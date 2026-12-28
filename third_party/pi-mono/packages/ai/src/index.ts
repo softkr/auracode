@@ -12,6 +12,8 @@ export type { AnthropicEffort, AnthropicOptions, AnthropicThinkingDisplay } from
 export {
 	DEFAULT_THINKING_MODEL_IDS,
 	isDefaultThinkingModelId,
+	rejectsDisabledThinking,
+	usesThinkingBudget,
 } from "./providers/anthropic.ts";
 export type { AzureOpenAIResponsesOptions } from "./providers/azure-openai-responses.ts";
 export * from "./providers/faux.ts";

@@ -1,11 +1,13 @@
 import type { AgentMessage } from '@earendil-works/pi-agent-core';
-import type {
-  Api,
-  CacheRetention,
-  Context,
-  Model,
-  SimpleStreamOptions,
-  Tool,
+import {
+  rejectsDisabledThinking,
+  usesThinkingBudget,
+  type Api,
+  type CacheRetention,
+  type Context,
+  type Model,
+  type SimpleStreamOptions,
+  type Tool,
 } from '@earendil-works/pi-ai';
 import {
   convertMessages,
@@ -142,7 +144,7 @@ function buildMessagesOptionsFromSimple(
   const reasoning =
     options.thinkingLevel && options.thinkingLevel !== 'off' ? options.thinkingLevel : undefined;
   if (!reasoning) return { ...base, thinkingEnabled: false };
-  if (model.compat?.forceAdaptiveThinking === true) {
+  if (!usesThinkingBudget(model)) {
     return {
       ...base,
       thinkingEnabled: true,
@@ -234,9 +236,11 @@ function buildMessagesThinking(
   options: MessagesPayloadOptions,
 ): { thinking?: unknown; outputConfig?: unknown } | undefined {
   if (!model.reasoning || options.thinkingEnabled === undefined) return undefined;
-  if (options.thinkingEnabled === false) return { thinking: { type: 'disabled' } };
+  if (options.thinkingEnabled === false) {
+    return rejectsDisabledThinking(model.id) ? undefined : { thinking: { type: 'disabled' } };
+  }
   const display = options.thinkingDisplay ?? 'summarized';
-  if (model.compat?.forceAdaptiveThinking === true) {
+  if (!usesThinkingBudget(model)) {
     return {
       thinking: { type: 'adaptive', display },
       ...(options.effort ? { outputConfig: { effort: options.effort } } : {}),
