@@ -1411,7 +1411,10 @@ export class TuiAltScreen extends TuiBase implements ViewportTUI {
 		buffer += preparedKittyScreen.evictedImageDeletion;
 
 		for (let row = 0; row < height; row++) {
-			if (!fullRedraw && !imagesNeedRedraw && screen[row] === this.previousScreen[row]) continue;
+			// Terminals can draw the IME composition underline into the row below the input (L051).
+			const belowChangedInput =
+				cursorPos !== null && row === cursorPos.row + 1 && screen[row - 1] !== this.previousScreen[row - 1];
+			if (!fullRedraw && !imagesNeedRedraw && !belowChangedInput && screen[row] === this.previousScreen[row]) continue;
 			buffer += `\x1b[${row + 1};1H\x1b[2K${preparedKittyScreen.lines[row] ?? ""}`;
 		}
 

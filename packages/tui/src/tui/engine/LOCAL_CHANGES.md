@@ -237,3 +237,11 @@ Remove `L024` when the selected Pi baseline natively matches legacy-terminal `Ct
 - Tradeoff: only covers misreads caused by a blocked event loop. A terminal that genuinely sends the tail later than the timeout keeps the existing behavior; no content-guessing swallow rule is added.
 - Evidence: `tui-stdin-buffer-blocked-loop.test.ts` queues the tail of a report over a real socket while the event loop is blocked and asserts a complete mouse sequence with no lone Escape, both cases failing before the change; it also confirms genuinely late input still yields Escape plus text. Real Warp was not verified.
 - Removal condition: the selected Pi baseline drains queued input before running the sequence timeout, or Aura Code stops blocking the event loop synchronously while reading input.
+
+## L051: Repaint the row below a changed input row
+
+- Product contract: an input method's composition underline does not stay on screen after the text is committed.
+- Cause: macOS Terminal can draw that underline in the first pixels of the row below the input. That row's text does not change, so the differential renderer never repainted it. A screenshot shows the underline there; Aura Code sends no underline sequence for the input.
+- Minimal difference: when the focused cursor's row changes, both renderers also rewrite the next row. Unchanged frames and cursor-less frames are unaffected.
+- Evidence: `test/unit/tui-ime-cursor.test.ts` asserts that both modes rewrite the input row and the row below and keep the cursor position. Virtual terminals do not draw composition text, so removal of the underline needs acceptance in macOS Terminal.
+- Removal condition: the selected Pi baseline repaints that row, or macOS Terminal clears its own composition underline.

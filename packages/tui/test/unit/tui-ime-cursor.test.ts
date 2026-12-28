@@ -197,4 +197,31 @@ describe("IME cursor through the product renderer", () => {
       }
     },
   );
+
+  it.each(["regular", "fullscreen"] as const)(
+    "repaints the row below the input when its text changes in %s mode",
+    async (mode) => {
+      const { terminal, renderer, editor } = setup(mode);
+      try {
+        renderer.start();
+        for (const text of ["전", "체"]) {
+          editor.handleInput(text);
+          renderer.ui.renderNow();
+          await terminal.flush();
+        }
+        const below = terminal.getViewport()[terminal.getCursorPosition().y + 1]!;
+        expect(below.trim()).not.toBe("");
+        terminal.writes = [];
+        editor.handleInput(" ");
+        renderer.ui.renderNow();
+        await terminal.flush();
+        const frame = terminal.writes.join("");
+        expect(frame).toContain(below.trim());
+        expect(frame.split("\x1b[2K")).toHaveLength(3); // the input row and the row below
+        expect(terminal.getCursorPosition()).toEqual({ x: 8, y: 2 });
+      } finally {
+        renderer.dispose();
+      }
+    },
+  );
 });
