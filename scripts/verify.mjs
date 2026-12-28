@@ -71,18 +71,20 @@ const steps = [
     script: "test:policy",
     platforms: ["darwin", "linux"],
   },
-  // Seatbelt sandbox backend; only macOS provides the native helper.
-  { name: "test:sandbox", script: "test:sandbox", platforms: ["darwin"] },
+  // Seatbelt sandbox backend; only macOS provides the native helper. The release
+  // build verifies on Linux, so the macOS package installation runs it instead.
+  { name: "test:sandbox", script: "test:sandbox", platforms: ["darwin"], package: true },
   {
     name: "test:release-package",
     command: ['scripts/verify-cli-release.mjs'],
+    package: true,
     packageOnly: true,
     platforms: ['darwin', 'linux'],
   },
 ];
 
 function skipReason(step) {
-  if (profile === 'package' && !step.packageOnly) return 'validating a CLI release archive';
+  if (profile === 'package' && !step.package) return 'validating a CLI release archive';
   if (profile !== 'package' && step.packageOnly) return 'requires a CLI release archive';
   if (profile === "windows" && !step.windows) return "not part of Windows contract";
   if (profile === "docs" && !step.docs) return "documentation-only change";

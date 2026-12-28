@@ -35,7 +35,8 @@ The workflow runs the full verification profile and secret scans, builds one
 `aura-code-X.Y.Z.tar.gz` installation package, and authenticates and installs
 that same archive on Linux and macOS with Bun 1.5.0. Each
 installation checks the generated `aura` launcher, SQLite, ripgrep, and
-the offline smoke/BYOK suites. Windows validation remains paused.
+the offline smoke/BYOK suites. The macOS job also runs the sandbox tests, which
+the Linux build cannot. Windows validation remains paused.
 
 Only after every installation succeeds does CI create a GitHub Release with the
 archive and its `.sha256` checksum. Tags such as `v0.4.13-rc.1` create prereleases.
@@ -84,7 +85,7 @@ Workspace and local-build manifests remain `private: true` to prevent accidental
 
 The `Source candidate` workflow exports the selected commit without Git history, verifies its receipt, and scans both repository history and the extracted source. Linux and macOS runners authenticate the same archive, install from public npm into fresh caches, and run the archive verification profile.
 
-Windows full validation is temporarily paused for Bun compatibility and source candidates. Ordinary pull requests run a focused Windows source-verification contract, but candidate reports still cover only Linux and macOS; a successful candidate does not establish Windows acceptance. Restore the Windows compatibility/source-candidate matrices and the required report set in `scripts/source-candidate.mjs` together when those checks are reliable again.
+Windows full validation is temporarily paused for Bun compatibility and source candidates. The manually started `Source verification` workflow runs a focused Windows contract, but candidate reports still cover only Linux and macOS; a successful candidate does not establish Windows acceptance. Restore the Windows compatibility/source-candidate matrices and the required report set in `scripts/source-candidate.mjs` together when those checks are reliable again.
 
 After both platform jobs pass, the workflow creates a `source-candidate-<full-SHA>` artifact containing:
 

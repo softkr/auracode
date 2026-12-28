@@ -58,7 +58,8 @@ working tree. Source export reads committed HEAD and rejects uncommitted tracked
 changes; report that limitation if only iteration checks are possible.
 
 Use `bun run verify --list` to inspect the current platform's gates. Use the `docs`
-profile only when every changed path qualifies under `scripts/ci-changes.mjs`.
+profile only when every changed path is in the documentation list in
+[CONTRIBUTING.md](../../../CONTRIBUTING.md).
 Skills under `.agents/skills`, unknown paths and inventory changes require the
 full profile. The `archive` profile is for source-archive validation, not a way to
 bypass the clean-commit export requirement.
