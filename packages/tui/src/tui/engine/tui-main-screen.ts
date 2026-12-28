@@ -642,6 +642,8 @@ export class TuiMainScreen extends TuiBase implements TUI {
 			}
 			lastChanged = newLines.length - 1;
 		}
+		// Terminals can draw the IME composition underline into the row below the input (L051).
+		if (cursorPos && lastChanged === cursorPos.row && lastChanged + 1 < newLines.length) lastChanged++;
 		if (firstChanged !== -1) {
 			const expandedRange = this.expandChangedRangeForKittyImages(firstChanged, lastChanged, newLines);
 			firstChanged = expandedRange.firstChanged;
