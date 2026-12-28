@@ -48,6 +48,7 @@ import {
   isRmCommand,
   splitCommand,
   parseWindowsNativeDelete,
+  isAutoReviewableAsk,
 } from '@mavis/permission';
 import type { AgentMessageProtocol } from '@mavis/agent-core/protocol/agent-message';
 
@@ -63,7 +64,7 @@ import type { MetricsClient } from '../common/metrics.js';
 import { logger } from '../common/logger.js';
 import { readLocalPermissionMode } from '../api/host-helpers.js';
 import { applyAskGate } from './ask-gate.js';
-import { selectMatchingRule } from './rule-match.js';
+import { permissionToolMatches, selectMatchingRule } from './rule-match.js';
 import {
   hasWindowsWriteOrDeleteCommand,
   hasWindowsWriteRedirection,
@@ -325,6 +326,8 @@ export interface LocalPermissionCheckResult {
    * this flag, so Hook output cannot bypass them.
    */
   hookAutoApprovalEligible?: boolean;
+  /** `auto` mode only: a model may clear this ask before the user is prompted. */
+  autoReviewEligible?: boolean;
   requestId?: string;
   ruleContents?: string[];
   ruleMatchers?: PermissionDecision['ruleMatchers'];
@@ -780,6 +783,11 @@ export class LocalPermissionFacade {
       return {
         behavior: 'ask',
         reason: localHardCheck.reason,
+        ...(mode === 'auto' &&
+        params.toolName === 'web_fetch' &&
+        selectMatchingRule(rules, params.toolName, params.input)?.ruleBehavior !== 'ask'
+          ? { autoReviewEligible: true }
+          : {}),
       };
     }
 
@@ -815,6 +823,21 @@ export class LocalPermissionFacade {
       ruleMatchers: decision.ruleMatchers,
       rewrittenInput: decision.rewrittenInput,
       ...(isOrdinaryFallbackAsk(decision.reason) ? { hookAutoApprovalEligible: true } : {}),
+      ...(mode === 'auto' &&
+      decision.skipAutoClassifier !== true &&
+      localHardCheck?.behavior !== 'deny' &&
+      (params.toolName !== 'bash' || command !== undefined) &&
+      isAutoReviewableAsk({
+        reason: decision.reason,
+        ...(command === undefined ? {} : { command }),
+        guarded: rules.some(
+          (rule) =>
+            rule.ruleBehavior !== 'allow' &&
+            permissionToolMatches(rule.ruleValue.toolName, params.toolName),
+        ),
+      })
+        ? { autoReviewEligible: true }
+        : {}),
     };
 
     // 'never' (Always allow / bypassPermissions): the raw pipeline still

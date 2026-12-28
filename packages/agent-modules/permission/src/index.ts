@@ -168,6 +168,7 @@ export { detectTextLocale, detectMessagesLocale, type UserLocaleHint } from './l
 
 // ── Ask-policy ──
 export { modeToAskPolicy } from './ask-policy.js';
+export { isAutoReviewableAsk } from './auto-review.js';
 export type { AskForApproval } from './ask-policy.js';
 
 export { createDeferredPluginHookPermissionCapability } from './plugin-hook-permission-port.js';

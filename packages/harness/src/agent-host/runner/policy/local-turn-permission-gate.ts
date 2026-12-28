@@ -224,6 +224,15 @@ interface BeforeToolCallInput {
     readonly behavior: 'allow' | 'ask';
     readonly reason?: string;
   };
+  /**
+   * `auto` mode: resolves true when a model judged the call safe, so the user is not asked.
+   * Any other outcome, including a failure, asks the user as before.
+   */
+  readonly autoReview?: (input: {
+    readonly toolName: string;
+    readonly toolInput: Readonly<Record<string, unknown>>;
+    readonly signal?: AbortSignal;
+  }) => Promise<boolean>;
   readonly beforeApproval?: (input: {
     readonly toolUseId: string;
     readonly toolName: string;
@@ -312,7 +321,13 @@ export class LocalTurnPermissionGate {
       request.toolInput,
       this.options.executionPlans?.validate,
     );
-    const blocked = await this.resolveCheckedPermission(input, request, decision, executionPlan);
+    const blocked = await this.resolveCheckedPermission(
+      // A side Session needs the user's own approval, never a model's.
+      sideApprovalRequired ? { ...input, autoReview: undefined } : input,
+      request,
+      decision,
+      executionPlan,
+    );
     // This trusted marker describes admission, not an error produced by tool execution.
     if (blocked) return { ...blocked, blockedBy: 'permission' };
     recordWriteTarget(resolveWriteTarget, input, request.toolName, writeTarget);
@@ -627,6 +642,19 @@ export class LocalTurnPermissionGate {
     }
     const miniAppBlock = await this.resolveMiniAppApproval(input, request);
     if (miniAppBlock) return miniAppBlock;
+    if (await autoReviewAllows(input, request, decision)) {
+      applyExecutionPlan(input.toolContext, executionPlan);
+      this.logEnforcement(input, request, {
+        policy_behavior: 'ask',
+        gate_result: 'proceed',
+        decision_source: 'auto_review',
+        approval_decision: 'allow',
+        rewrite_applied: Boolean(executionPlan?.transforms.length),
+        execution_plan_present: Boolean(executionPlan),
+        transform_count: executionPlan?.transforms.length ?? 0,
+      });
+      return undefined;
+    }
     const approval = await this.requestApproval(input, request, decision);
     if (approval === CONFIRMATION_UNAVAILABLE) return this.confirmationUnavailable(input, request);
     if (approval === 'deny') {
@@ -859,6 +887,27 @@ function shouldSkipPermissionCheck(
     isBuiltinTool(input.toolContext.toolCall) &&
     input.preToolPermission?.behavior !== 'ask'
   );
+}
+
+async function autoReviewAllows(
+  input: BeforeToolCallInput,
+  request: PermissionToolRequest,
+  decision: Extract<LocalTurnPermissionDecision, { readonly behavior: 'ask' }>,
+): Promise<boolean> {
+  // A plugin Hook that asked for approval wants the user, not a model.
+  if (decision.autoReviewEligible !== true || input.preToolPermission?.behavior === 'ask')
+    return false;
+  try {
+    return (
+      (await input.autoReview?.({
+        toolName: request.toolName,
+        toolInput: request.toolInput,
+        ...(input.signal ? { signal: input.signal } : {}),
+      })) === true
+    );
+  } catch {
+    return false;
+  }
 }
 
 async function checkPermissionDecision(

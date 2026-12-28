@@ -80,6 +80,10 @@ export function createHostedAgentPermissionCapabilities(
           ...(ruleMatchers ? { ruleMatchers } : {}),
           ...(decision.executionPlan ? { executionPlan: decision.executionPlan } : {}),
           ...(decision.hookAutoApprovalEligible === true ? { hookAutoApprovalEligible: true } : {}),
+          // Unattended runs keep refusing what local rules leave open; nobody is there to correct a model.
+          ...(decision.autoReviewEligible === true && host.supportsInteraction('permissionPrompt')
+            ? { autoReviewEligible: true }
+            : {}),
         };
       },
     },

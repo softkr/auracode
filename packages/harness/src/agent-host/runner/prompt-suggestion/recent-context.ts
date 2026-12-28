@@ -50,13 +50,19 @@ export function buildRecentConversationPrompt(
 
 /** The latest genuine user text, cleaned the same way the transcript is. */
 export function latestUserText(messages: readonly unknown[]): string {
-  for (let index = messages.length - 1; index >= 0; index -= 1) {
+  return recentUserTexts(messages, 1)[0] ?? '';
+}
+
+/** Up to `limit` latest genuine user texts, oldest first. */
+export function recentUserTexts(messages: readonly unknown[], limit: number): string[] {
+  const texts: string[] = [];
+  for (let index = messages.length - 1; index >= 0 && texts.length < limit; index -= 1) {
     const message = messages[index] as Partial<ContextMessage> | undefined;
     if (message?.role !== 'user') continue;
     const text = userWords(message.content);
-    if (text) return text;
+    if (text) texts.unshift(text);
   }
-  return '';
+  return texts;
 }
 
 /**

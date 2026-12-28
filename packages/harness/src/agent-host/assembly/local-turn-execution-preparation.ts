@@ -17,8 +17,10 @@ import type {
   LocalRuntimeTurnToolContext,
   LocalTurnExecutionPreparationSource,
 } from '../execution/executor.js';
+import { reviewAutoModeCall } from '../runner/policy/auto-mode-review.js';
 import { LocalTurnPermissionGate } from '../runner/policy/local-turn-permission-gate.js';
 import { LocalTurnInputPreparer } from './local-turn-input-preparation.js';
+import { buildPromptSuggestionPayloadTransform } from './payload/local-turn-payload-transform.js';
 import { readTrustedBuiltinAgentProfileIdentity } from './local-turn-tool-catalog-source.js';
 import { isTrustedCoordinator } from './local-turn-tool-authority.js';
 import {
@@ -217,6 +219,23 @@ export class NativeLocalTurnExecutionPreparationSource<
               parentSessionId: input.execution.session.parentSessionId,
             },
             sessionKind: input.execution.session.sessionKind,
+            autoReview: (call) =>
+              reviewAutoModeCall(
+                {
+                  resolved: input.execution.preparation.llm,
+                  payloadFactory: () =>
+                    buildPromptSuggestionPayloadTransform(input.execution.preparation),
+                  model: input.execution.preparation.llm.model,
+                  thinkingLevel: input.execution.preparation.llm.thinkingLevel ?? 'off',
+                },
+                {
+                  messages: toolContext.context.messages,
+                  cwd: input.execution.session.workspaceDir,
+                  toolName: call.toolName,
+                  toolInput: call.toolInput,
+                },
+                call.signal,
+              ),
             ...(prepared.channelContext ? { channelContext: prepared.channelContext } : {}),
             ...(input.execution.pluginHooks?.length
               ? {
