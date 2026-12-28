@@ -90,6 +90,7 @@ terminal; use `method: bel` for a bell fallback.
 | Updates | `aura update` and `/update` print the steps; there is no automatic update |
 | Telemetry | None. Aura Code sends no usage data, metrics, or crash reports |
 | Auto permissions | Local rules decide; anything they cannot decide asks for confirmation |
+| Model selection | A known provider needs only a URL and a key; `/model` then lists the [newest model of each family](examples.md#2-choose-your-own-model) |
 | Model catalog | Online catalog from [models.dev](https://models.dev) with a bundled snapshot as fallback; `AURA_OFFLINE=1` uses the cached or bundled one |
 
 ## Start without permission prompts

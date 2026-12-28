@@ -227,7 +227,7 @@ export class TuiProductAccess {
   ): Promise<void> {
     await this.context.service("provider.create").createUserModelProvider({
       ...input,
-      models: [...input.models],
+      models: input.models && [...input.models],
     });
   }
 

@@ -655,6 +655,66 @@ describe('custom provider candidate persistence implicit thinking default', () =
   });
 });
 
+describe('custom provider that follows the catalog', () => {
+  const baseUrl = 'https://api.anthropic.com';
+  const candidate = { name: 'Claude', baseUrl, apiKey: CUSTOM_KEY };
+
+  it('tests and selects a catalog model without saving the list', async () => {
+    const h = makeHarness();
+
+    const outcome = await h.service.saveUserModelProviderCandidate({
+      candidate,
+      modelId: 'claude-opus-5',
+      saveAndUse: true,
+    });
+
+    expect(outcome.ok).toBe(true);
+    expect(h.testCalls[0]?.target).toMatchObject({ api: 'anthropic-messages' });
+    const [key, provider] = Object.entries(h.config.custom_provider ?? {})[0] ?? [];
+    expect(provider?.options?.baseURL).toBe(baseUrl);
+    expect(provider).not.toHaveProperty('models');
+    expect(provider).not.toHaveProperty('automaticModels');
+    expect(h.config.defaultModel).toBe(`custom_provider:${key}/claude-opus-5`);
+  });
+
+  it('stays automatic after an edit and turns into a full list once models are chosen', async () => {
+    const h = makeHarness({
+      defaultModel: 'custom_provider:work/old',
+      custom_provider: {
+        work: {
+          options: { apiKey: CUSTOM_KEY, baseURL: baseUrl },
+          models: { newest: {}, old: { superseded: true, limit: { context: 5 } } },
+          automaticModels: true,
+        },
+      },
+    });
+    const save = async (models?: Array<{ modelId: string }>) => {
+      const view = h.service.listUserProviders()[0];
+      await h.service.saveUserModelProviderCandidate({
+        candidate: {
+          providerId: 'custom_provider:work',
+          expectedRevision: view?.configRevision,
+          name: 'Renamed',
+          baseUrl,
+          ...(models ? { models } : {}),
+        },
+        skipConnectionTest: true,
+      });
+      return h.config.custom_provider?.work;
+    };
+    expect(h.service.listUserProviders()[0]).toMatchObject({ automaticModels: true });
+
+    const chosen = await save([{ modelId: 'old' }]);
+    expect(chosen?.models).toEqual({ old: { limit: { context: 5 } } });
+    expect(chosen).not.toHaveProperty('automaticModels');
+
+    h.config.custom_provider!.work!.automaticModels = true;
+    const automatic = await save();
+    expect(automatic?.name).toBe('Renamed');
+    expect(automatic).not.toHaveProperty('models');
+  });
+});
+
 describe('custom provider candidate persistence', () => {
   it.each(['https://api.z.ai', 'https://open.bigmodel.cn'])(
     'persists and resolves only the explicitly retried Coding Plan endpoint on %s',

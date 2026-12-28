@@ -1,4 +1,8 @@
-import { getRuntimeRegion, isBackgroundNetworkDisabled } from '@mavis/config';
+import {
+  CATALOG_TRANSPORTS_BY_NPM,
+  getRuntimeRegion,
+  isBackgroundNetworkDisabled,
+} from '@mavis/config';
 
 import type { ByokProviderPresetView, UserModelInputView } from '../../contracts.js';
 import { normalizeProviderBaseUrl } from '../../connectivity/provider-request.js';
@@ -18,10 +22,6 @@ import {
   type RankModelsByRecencyInput,
 } from './model-recency.js';
 
-const OPENAI_BASE_URL = 'https://api.openai.com/v1';
-const MESSAGES_API_BASE_URL = 'https://api.anthropic.com';
-const OPENROUTER_BASE_URL = 'https://openrouter.ai/api/v1';
-const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta';
 const PROVIDER_ICON_BASE_URL = 'https://models.dev/logos';
 /** Providers with this ID prefix are not offered; aggregators that list their models are. */
 const EXCLUDED_PROVIDER_ID_PREFIX = 'minimax';
@@ -164,54 +164,11 @@ function parseProvider(providerId: string, value: unknown): ByokProviderPresetVi
   };
 }
 
-interface TransportContract {
-  readonly apiFormat: ModelProviderApi;
-  // Only the canonical Provider ID for this npm package may omit `api` and use
-  // the official base URL; every other provider must declare a valid `api`.
-  readonly canonical?: { readonly providerId: string; readonly baseUrl: string };
-}
-
-// OpenRouter ships its own SDK package in models.dev, but its wire protocol is
-// the OpenAI chat-completions API.
-const TRANSPORTS_BY_NPM = new Map<string, TransportContract>([
-  [
-    '@ai-sdk/openai',
-    {
-      apiFormat: 'openai-responses',
-      canonical: { providerId: 'openai', baseUrl: OPENAI_BASE_URL },
-    },
-  ],
-  ['@ai-sdk/openai-compatible', { apiFormat: 'openai-completions' }],
-  [
-    '@ai-sdk/anthropic',
-    {
-      apiFormat: 'anthropic-messages',
-      canonical: { providerId: 'anthropic', baseUrl: MESSAGES_API_BASE_URL },
-    },
-  ],
-  [
-    '@openrouter/ai-sdk-provider',
-    {
-      apiFormat: 'openai-completions',
-      canonical: { providerId: 'openrouter', baseUrl: OPENROUTER_BASE_URL },
-    },
-  ],
-  // `@ai-sdk/google-vertex` stays unmapped: Vertex uses project/location and
-  // Google Cloud credentials, not a base URL plus API key.
-  [
-    '@ai-sdk/google',
-    {
-      apiFormat: 'google-generative-ai',
-      canonical: { providerId: 'google', baseUrl: GEMINI_BASE_URL },
-    },
-  ],
-]);
-
 function resolveTransport(
   providerId: string,
   provider: Record<string, unknown>,
 ): { baseUrl: string; apiFormat: ModelProviderApi } | undefined {
-  const transport = TRANSPORTS_BY_NPM.get(stringValue(provider.npm) ?? '');
+  const transport = CATALOG_TRANSPORTS_BY_NPM.get(stringValue(provider.npm) ?? '');
   if (!transport) return undefined;
   const { apiFormat, canonical } = transport;
   const baseUrl =

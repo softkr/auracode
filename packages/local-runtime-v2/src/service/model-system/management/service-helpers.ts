@@ -1,4 +1,4 @@
-import { firstConfiguredModelKey } from '@mavis/config';
+import { firstConfiguredModelKey, getDataDir, withCatalogModels } from '@mavis/config';
 
 import { parseProviderId, parseSourceQualifiedModelKey } from '../resolution/model-key.js';
 import type {
@@ -38,15 +38,17 @@ export function resetUnavailableCustomDefaultModel(
 ): boolean {
   const selected = parseSourceQualifiedModelKey(draft.defaultModel);
   if (selected?.source !== 'custom_provider') return false;
-  const provider = (draft.custom_provider as LocalCustomProvidersConfig | undefined)?.[
-    selected.providerKey
-  ];
+  const providers = withCatalogModels(
+    draft.custom_provider as LocalCustomProvidersConfig | undefined,
+    getDataDir(),
+  );
+  const provider = providers?.[selected.providerKey];
   const model = provider?.models?.[selected.modelId];
   if (provider?.enabled !== false && model && model.enabled !== false) return false;
 
   draft.defaultModel = firstConfiguredModelKey({
     ...(currentConfig?.provider ? { provider: currentConfig.provider } : {}),
-    custom_provider: draft.custom_provider as LocalCustomProvidersConfig | undefined,
+    custom_provider: providers,
   });
   draft.defaultModelVariant = undefined;
   return true;

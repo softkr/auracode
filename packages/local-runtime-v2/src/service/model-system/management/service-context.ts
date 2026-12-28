@@ -1,4 +1,4 @@
-import { resolveProviderCredential } from '@mavis/config';
+import { getDataDir, resolveProviderCredential, withCatalogModels } from '@mavis/config';
 
 import {
   CUSTOM_PROVIDER_ID_PREFIX,
@@ -153,11 +153,16 @@ function candidateModelFields(
   implicitCustomProviderThinking: boolean,
 ): Pick<LocalCustomProviderConfig, 'models'> | Record<string, never> {
   if (input.models !== undefined) {
-    return {
-      models: mergeModelsFromInputs(current?.models, input.models, implicitCustomProviderThinking),
-    };
+    const models = mergeModelsFromInputs(
+      current?.models,
+      input.models,
+      implicitCustomProviderThinking,
+    );
+    // An explicit list is shown in full, also when it replaces an automatic one.
+    for (const model of Object.values(models)) delete model.superseded;
+    return { models };
   }
-  return current?.models ? { models: current.models } : {};
+  return current?.models && !current.automaticModels ? { models: current.models } : {};
 }
 
 interface ConnectionTestCase {
@@ -256,8 +261,9 @@ export class ModelProviderServiceContext {
     const baseUrl = requireCandidateBaseUrl(input.baseUrl);
     const options = candidateOptions(identity.current, input, baseUrl);
     const apiFormat = candidateApiFormat(identity.current, input);
+    const { automaticModels: _automatic, models: _models, ...current } = identity.current ?? {};
     const provider: LocalCustomProviderConfig = {
-      ...(identity.current ?? {}),
+      ...current,
       ...(input.name !== undefined ? { name: input.name.trim() } : {}),
       kind: identity.current?.kind ?? 'custom',
       enabled: identity.current?.enabled ?? true,
@@ -274,7 +280,7 @@ export class ModelProviderServiceContext {
     return {
       providerKey: identity.providerKey,
       providerId: `${CUSTOM_PROVIDER_ID_PREFIX}${identity.providerKey}`,
-      provider,
+      provider: withCatalogModels({ provider }, getDataDir())?.provider ?? provider,
       ...(identity.expectedRevision ? { expectedRevision: identity.expectedRevision } : {}),
     };
   }

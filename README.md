@@ -184,6 +184,8 @@ aura provider add --name my-provider --base-url https://example.com/v1 \
 aura
 ```
 
+For a known provider such as `https://api.anthropic.com` or `https://api.deepseek.com`, omit `--api-format` and `--model`: the URL and key are enough, and `/model` always lists the newest model of each family.
+
 Supported `--api-format` protocols: `openai-completions`, `openai-responses`, `anthropic-messages`, and `google-generative-ai`.
 
 `--use` tests the first listed model before saving and selecting it; a failed connection test saves nothing. Omit `--use` to save without testing or changing the default model. For custom or local models, add `--context-limit 32768 --output-limit 4096` (positive safe integers applied to every repeated `--model`) and `--support-image` when applicable. Inspect configured limits with `aura provider list --json`. See the [model examples](docs/examples.md#2-choose-your-own-model) for environment setup, connection checks, and single-run `--model` overrides.

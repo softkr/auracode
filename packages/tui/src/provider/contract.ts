@@ -42,6 +42,8 @@ export interface AuraRuntimeProviderView {
   readonly maskedApiKey?: string;
   readonly rawApiKey?: string;
   readonly configRevision?: string;
+  /** The models follow the online catalog instead of a saved list. */
+  readonly automaticModels?: boolean;
   readonly models?: readonly AuraProviderModel[];
   readonly status?: AuraProviderStatus;
   /** Ordinary API-key providers: their keys, never a value. */
@@ -65,6 +67,8 @@ export interface AuraProviderView {
   readonly enabled: boolean;
   readonly readOnly: boolean;
   readonly configRevision?: string;
+  /** The models follow the online catalog instead of a saved list. */
+  readonly automaticModels?: boolean;
   readonly apiFormat?: AuraProviderApiFormat;
   readonly baseUrl?: string;
   readonly hasApiKey: boolean;
@@ -129,8 +133,9 @@ export interface AuraCreateProviderInput {
   readonly name?: string;
   readonly baseUrl: string;
   readonly apiKey: string;
-  readonly apiFormat: AuraProviderApiFormat;
-  readonly models: readonly AuraProviderModelInput[];
+  readonly apiFormat?: AuraProviderApiFormat;
+  /** Omit to follow the catalog entry of `baseUrl`. */
+  readonly models?: readonly AuraProviderModelInput[];
   readonly saveAndUse?: boolean;
 }
 

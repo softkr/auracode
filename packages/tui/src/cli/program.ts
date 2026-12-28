@@ -222,9 +222,13 @@ export function createTuiProgram(options: CreateTuiProgramOptions): Command {
       '--api-format <format>',
       AURA_PROVIDER_API_FORMATS.join(', '),
       parseApiFormat,
-      'anthropic-messages',
     )
-    .option('--model <id>', 'model ID (repeatable)', collectOptionValue, [])
+    .option(
+      '--model <id>',
+      'model ID (repeatable); omit it to follow the newest models of a known URL',
+      collectOptionValue,
+      [],
+    )
     .option('--api-key-env <name>', 'environment variable containing the API key')
     .option('--context-limit <tokens>', 'context limit for every listed model', parsePositiveSafeInteger)
     .option('--output-limit <tokens>', 'output limit for every listed model', parsePositiveSafeInteger)
@@ -234,7 +238,7 @@ export function createTuiProgram(options: CreateTuiProgramOptions): Command {
       (commandOptions: {
         name: string;
         baseUrl: string;
-        apiFormat: AuraProviderApiFormat;
+        apiFormat?: AuraProviderApiFormat;
         model: string[];
         contextLimit?: number;
         outputLimit?: number;
@@ -242,9 +246,6 @@ export function createTuiProgram(options: CreateTuiProgramOptions): Command {
         apiKeyEnv?: string;
         use?: boolean;
       }) => {
-        if (commandOptions.model.length === 0) {
-          throw new Error('At least one --model <id> is required.');
-        }
         return runProvider({
           action: 'add',
           name: commandOptions.name,

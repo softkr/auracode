@@ -144,6 +144,7 @@ export type {
   GoalVerificationEvidenceMode,
   PartialGoalConfig,
 } from './goal-config.js';
+export { CATALOG_TRANSPORTS_BY_NPM, withCatalogModels } from './catalog-models.js';
 export {
   CUSTOM_PROVIDER_ID_PREFIX,
   firstConfiguredModelKey,

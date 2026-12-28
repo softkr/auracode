@@ -58,6 +58,8 @@ export interface LocalCustomProviderConfig extends LocalProviderConfig {
   /** Legacy adapter metadata. User saves remove it from custom providers. */
   npm?: string;
   enabled?: boolean;
+  /** Set on load, never saved: `models` came from the catalog because the config lists none. */
+  automaticModels?: boolean;
 }
 
 /** @internal Exported only for focused tests. */

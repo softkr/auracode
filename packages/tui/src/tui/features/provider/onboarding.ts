@@ -697,9 +697,7 @@ export class TuiProviderOnboarding implements Component, Focusable {
         baseUrl: this.presetBaseUrl || this.connection?.baseUrl || this.template.baseUrl,
         ...(apiKey ? { apiKey } : {}),
         apiFormat: this.template.apiFormat,
-        models: this.connection
-          ? additiveProviderModels(this.connection, this.template.models)
-          : this.template.models,
+        ...this.templateModels(this.template),
         modelId: this.selectedModelId,
         saveAndUse: true,
       };
@@ -724,6 +722,16 @@ export class TuiProviderOnboarding implements Component, Focusable {
       modelId: this.customModelId,
       saveAndUse: true,
     };
+  }
+
+  /** The template's own URL needs no saved list: its models follow the catalog. */
+  private templateModels(
+    template: AuraProviderTemplate,
+  ): Pick<AuraSaveProviderCandidateInput, 'models'> {
+    const { connection } = this;
+    if (connection && !connection.automaticModels)
+      return { models: additiveProviderModels(connection, template.models) };
+    return this.presetBaseUrl ? { models: template.models } : {};
   }
 
   private enterMode(mode: OnboardingMode): void {

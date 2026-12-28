@@ -61,6 +61,15 @@ aura exec "Explain this project's test entry points" --model <provider-id>/<mode
 
 Replace the example URL, model name, and IDs with your configuration and the IDs returned by the list command. `--use` tests the first listed model, then saves the provider and selects that model as the default. A failed connection test exits nonzero without saving or changing the default; correct the URL, key, or first model ID and retry. Omit `--use` to save without a connection test or default-model change. `exec --model` overrides only the current run. Backslash line continuations are for POSIX shells; use a single line in PowerShell.
 
+For a provider in the [models.dev](https://models.dev) catalog, the URL and the key are enough:
+
+```bash
+aura provider add --name Claude --base-url https://api.anthropic.com \
+  --api-key-env AURA_PROVIDER_API_KEY --use
+```
+
+Without `--model`, the provider follows the catalog, which Aura Code refreshes in the background when it starts. `/model` lists the newest model of each family; older models stay usable in the sessions and settings that already name them. The API format, token limits, and capabilities come from the catalog too. Known providers added from `/model` work the same way. Existing connections keep their saved list: to switch one over, delete its `models:` block under `custom_provider` in `config.yaml`. To pin a list instead, pass `--model` or edit the models in `/provider`. A URL that is not in the catalog needs `--model`.
+
 For a local server, configure its actual token limits explicitly:
 
 ```bash
