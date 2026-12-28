@@ -46,6 +46,8 @@ export type LocalTurnPermissionDecision =
       readonly executionPlan?: Readonly<LocalTurnPermissionExecutionPlan>;
       /** Only ordinary fallback prompts may be answered by a compatible Hook. */
       readonly hookAutoApprovalEligible?: boolean;
+      /** `auto` mode only: a model review may allow this call before the user is asked. */
+      readonly autoReviewEligible?: boolean;
       /** Metrics-only: the effective mode this ask was decided in. */
       readonly permissionMode?: string;
       /** Metrics-only: the layer that raised this ask. */
@@ -68,6 +70,7 @@ function isPermissionDecisionObject(decision: unknown): decision is Record<Prope
   const ruleContents = Reflect.get(decision, 'ruleContents');
   const ruleMatchers = Reflect.get(decision, 'ruleMatchers');
   const hookAutoApprovalEligible = Reflect.get(decision, 'hookAutoApprovalEligible');
+  const autoReviewEligible = Reflect.get(decision, 'autoReviewEligible');
   return (
     isPermissionBehavior(behavior) &&
     typeof reason === 'string' &&
@@ -75,7 +78,8 @@ function isPermissionDecisionObject(decision: unknown): decision is Record<Prope
     legacyRewrite === undefined &&
     isOptionalRuleContents(ruleContents) &&
     isOptionalRuleMatchers(ruleMatchers, ruleContents) &&
-    isOptionalBoolean(hookAutoApprovalEligible)
+    isOptionalBoolean(hookAutoApprovalEligible) &&
+    isOptionalBoolean(autoReviewEligible)
   );
 }
 

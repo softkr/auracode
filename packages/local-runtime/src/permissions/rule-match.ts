@@ -84,7 +84,7 @@ function permissionInputAction(toolName: string): LocalPermissionAction | undefi
   return undefined;
 }
 
-function permissionToolMatches(ruleToolName: string, toolName: string): boolean {
+export function permissionToolMatches(ruleToolName: string, toolName: string): boolean {
   return (
     ruleToolName === toolName ||
     (ruleToolName === FS_UMBRELLA_TOOL_NAME && FS_PERMISSION_TOOLS.has(toolName))

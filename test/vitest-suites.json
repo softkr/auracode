@@ -236,6 +236,7 @@
       "packages/harness/src/agent-host/runner/prompt-suggestion/prompt-suggestion-policy.test.ts",
       "packages/harness/src/agent-host/runner/prompt-suggestion/prompt-suggestion-service.test.ts",
       "packages/harness/src/agent-host/runner/prompt-suggestion/recent-context.test.ts",
+      "packages/harness/src/agent-host/runner/policy/auto-mode-review.test.ts",
       "packages/tui/test/unit/tui/features/composer/prompt-suggestion.test.ts",
       "packages/agent-modules/permission/test/unit/permission/tools/fs-permission-runtime-read.test.ts",
       "packages/local-runtime-v2/src/service/turn-system/runtime/session-readable-grants.test.ts",
