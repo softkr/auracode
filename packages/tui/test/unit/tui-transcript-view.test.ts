@@ -2380,7 +2380,7 @@ describe('TranscriptView PTC programs', () => {
     expect(rendered).not.toContain('"code"');
   });
 
-  it('settles a finished program into one summary that keeps only failed calls and an output preview', () => {
+  it('settles a finished program into what it read, its failed calls, and an output preview', () => {
     const view = new TranscriptView(() => [
       program('succeeded', {
         durationMs: 2_500,
@@ -2395,11 +2395,65 @@ describe('TranscriptView PTC programs', () => {
 
     expect(rendered).toContain('Ran code · Count TypeScript files · 3 calls · 1 failed · 2.5s');
     expect(rendered).toContain('× Read src/file-2.ts · ENOENT: missing file-2');
-    expect(rendered).not.toContain('src/file-1.ts');
-    expect(rendered).not.toContain('src/file-3.ts');
-    expect(rendered).toContain('line 3');
-    expect(rendered).not.toContain('line 4');
-    expect(rendered).toContain('… 2 more lines');
+    expect(rendered).toContain('✓ Read file-1.ts, file-3.ts');
+    expect(rendered).toContain('… 5 lines · ctrl+o to expand');
+    expect(rendered).not.toContain('line 1');
+  });
+
+  it('keeps a short result of a program that only read files', () => {
+    const view = new TranscriptView(() => [
+      program('succeeded', { detail: '{"files":2}' }),
+      child(1, 'succeeded'),
+    ]);
+
+    expect(plain(view)).toContain('{"files":2}');
+  });
+
+  it('gives each command its own row and previews its output with real line breaks', () => {
+    const view = new TranscriptView(() => [
+      program('succeeded', {
+        detail: JSON.stringify('ok\toccur 1.2s\nsays "hi"\n\u001b[31mred\u001b[0m\nlast\n'),
+      }),
+      child(1, 'succeeded'),
+      ...[2, 3, 4, 5, 6].map((index) =>
+        child(index, 'succeeded', {
+          title: 'bash',
+          content: JSON.stringify({ command: `make step-${index}` }),
+        }),
+      ),
+    ]);
+
+    const rows = plain(view).split('\n').map((line) => line.trim());
+
+    expect(rows).toEqual([
+      expect.stringContaining('Ran code · Count TypeScript files · 6 calls'),
+      '├ ✓ Read src/file-1.ts',
+      '├ ✓ Ran make step-2',
+      '├ ✓ Ran make step-3',
+      '├ ✓ Ran make step-4',
+      '└ … 2 more calls',
+      expect.stringMatching(/^ok\s+occur 1\.2s$/u),
+      'says "hi"',
+      'red',
+      '… 1 more line · ctrl+o to expand',
+    ]);
+  });
+
+  it.each([
+    ['texts inside an object', '{"ui":"<a>\\n<b>","n":1}', ['{"ui":', '<a>', '<b>', ',"n":1}']],
+    ['a text cut inside an escape', '"first\\nsecond\\u00', ['first', 'second']],
+    [
+      'console output as printed',
+      '<ptc_console>\n"a\\nb"\n</ptc_console>\n"c\\nd"',
+      ['"a\\nb"', 'c', 'd'],
+    ],
+  ])('shows %s', (_case, detail, expected) => {
+    const view = new TranscriptView(() => [program('succeeded', { detail })]);
+    view.toggleDetailMode();
+
+    const rows = plain(view).split('\n').map((line) => line.trim());
+
+    expect(rows.slice(-expected.length)).toEqual(expected);
   });
 
   it('labels a failed program and keeps its error output', () => {
