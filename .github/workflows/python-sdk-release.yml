@@ -16,6 +16,8 @@ concurrency:
   group: python-sdk-release-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  test:
+    uses: ./.github/workflows/python-sdk.yml
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -95,7 +97,7 @@ jobs:
           retention-days: 14
           if-no-files-found: error
   publish-pypi:
-    needs: build
+    needs: [test, build]
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -113,7 +115,7 @@ jobs:
         with:
           packages-dir: ${{ runner.temp }}/dist
   publish-testpypi:
-    needs: build
+    needs: [test, build]
     if: github.event_name == 'workflow_dispatch' && inputs.repository == 'testpypi'
     runs-on: ubuntu-latest
     timeout-minutes: 10

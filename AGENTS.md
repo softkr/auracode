@@ -37,10 +37,11 @@ Name new branches by the purpose of the change: `feat/<short-description>` for f
 | Vitest files per gate | `test/vitest-suites.json` | `vitest.oss.config.mjs`, `scripts/run-vitest-suite.mjs` |
 | Retired source paths | `scripts/lib/retired-sources.mjs` | `check:source` (must not exist), `check:standalone` (must not be bundled) |
 | Verification pipeline | `scripts/verify.mjs` | GitHub CI, `bun run verify` |
-| Documentation-only classification | `scripts/ci-changes.mjs` | source verification, release audit |
 | Source archive validation/extraction | `scripts/lib/source-archive.mjs` | source export, candidate validation |
 
 ## Common changes
+
+Changing a dependency version: update `bun.lock` with `bun install`, then edit `release/dependency-licenses.json` by hand from the installed package's `package.json`. `bun run check:source` names each missing or outdated entry.
 
 Adding a workspace package: add it to `workspaces` in `package.json` and to `packageRoots` in `release/extraction.json`, then run `bun run gen:tsconfig` and `bun scripts/source-inventory.mjs --write`.
 
@@ -54,7 +55,7 @@ Adding a verification gate: add a step to `scripts/verify.mjs`, with `platforms`
 
 `bun run verify` runs the same gates as CI in the same order; `bun run verify --list` shows which apply on the current platform. Run it before opening a pull request. Individual gates such as `bun run typecheck`, `bun run build`, and `bun run test:byok` remain available for iteration.
 
-The full profile is the local default. `platform` omits only duplicate type checking. Use `bun run verify --profile docs` only when every changed path qualifies under `scripts/ci-changes.mjs`; it runs source inventory, generated-path, source-export, and release-tool checks. `AGENTS.md`, bundled runtime prompts, and `release/` changes do not qualify for that profile. `archive` skips Git export for source archives; the candidate workflow authenticates the archive before invoking it. Keep profile selection in the shared verifier.
+The full profile is the local default. `platform` omits only duplicate type checking. Use `bun run verify --profile docs` only when every changed path is in the documentation list in `CONTRIBUTING.md`; it runs source inventory, generated-path, source-export, and release-tool checks. `AGENTS.md`, bundled runtime prompts, and `release/` changes do not qualify for that profile. `archive` skips Git export for source archives; the candidate workflow authenticates the archive before invoking it. Keep profile selection in the shared verifier.
 
 Source export reads committed `HEAD` and rejects uncommitted tracked changes. During editing, run the relevant individual gates; run the complete applicable profile on the reviewed commit with a clean tracked working tree before opening a PR. Report the checks actually run and any blocked or untested boundaries. Offline tests do not establish live-service or cross-platform acceptance.
 

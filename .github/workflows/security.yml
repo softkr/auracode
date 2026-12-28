@@ -15,9 +15,6 @@ jobs:
         with:
           fetch-depth: 0
       - uses: ./.github/actions/setup-gitleaks
-      - name: Classify change
-        id: changes
-        run: node scripts/ci-changes.mjs
       - name: Scan complete history and source snapshot
         shell: bash
         run: |
@@ -26,11 +23,7 @@ jobs:
           git archive HEAD | tar -x -C "$RUNNER_TEMP/source-audit"
           gitleaks dir "$RUNNER_TEMP/source-audit" --redact --config .gitleaks.toml
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-        if: steps.changes.outputs.docs_only != 'true'
       - run: bun install --frozen-lockfile
-        if: steps.changes.outputs.docs_only != 'true'
       - run: bun run build
-        if: steps.changes.outputs.docs_only != 'true'
       - name: Scan built distribution
-        if: steps.changes.outputs.docs_only != 'true'
         run: gitleaks dir dist --redact --config .gitleaks.toml

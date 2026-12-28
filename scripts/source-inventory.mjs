@@ -3,7 +3,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { createHash } from "node:crypto";
-import { inventoryPath, readExtraction } from "./lib/release-metadata.mjs";
+import {
+  dependencyLicensesPath,
+  dependencyLicenseViolations,
+  inventoryPath,
+  readExtraction,
+} from "./lib/release-metadata.mjs";
 import { retiredSourceRoots } from "./lib/retired-sources.mjs";
 import { readSuites, suiteInventoryViolations } from "./lib/vitest-suites.mjs";
 import {
@@ -40,6 +45,12 @@ function filesIn(directory, prefix = "") {
 }
 const files = filesIn(root).sort();
 const violations = suiteInventoryViolations(files, readSuites(root));
+violations.push(
+  ...dependencyLicenseViolations(
+    Bun.JSONC.parse(readFileSync(path.join(root, "bun.lock"), "utf8")),
+    JSON.parse(readFileSync(path.join(root, dependencyLicensesPath), "utf8")),
+  ),
+);
 // Standard MIT text with the reviewed first-party attribution.
 // Source: https://opensource.org/license/mit
 const rootLicenseSha256 =

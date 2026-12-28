@@ -7,39 +7,7 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  changes:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    outputs:
-      docs_only: ${{ steps.scope.outputs.docs_only }}
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-      - id: scope
-        run: bun scripts/ci-changes.mjs
-  docs:
-    needs: changes
-    if: needs.changes.outputs.docs_only == 'true'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-      - run: bun install --frozen-lockfile
-      - run: bun run verify --profile docs
-        env:
-          AURA_VERIFY_REPORT_DIR: ${{ runner.temp }}/verification
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: ${{ always() }}
-        with:
-          name: documentation-verification-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/verification/
-          retention-days: 7
   verify:
-    needs: changes
-    if: needs.changes.outputs.docs_only == 'false'
     name: verify (${{ matrix.os }})
     timeout-minutes: 15
     strategy:
@@ -74,29 +42,3 @@ jobs:
             ${{ runner.temp }}/verification/export.json
           retention-days: 7
           if-no-files-found: warn
-
-  verification:
-    name: verification
-    if: ${{ always() }}
-    needs: [changes, docs, verify]
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - name: Require every planned check
-        env:
-          CLASSIFICATION: ${{ needs.changes.result }}
-          DOCS_ONLY: ${{ needs.changes.outputs.docs_only }}
-          DOCS_RESULT: ${{ needs.docs.result }}
-          MATRIX_RESULT: ${{ needs.verify.result }}
-        shell: bash
-        run: |
-          test "$CLASSIFICATION" = success
-          if [ "$DOCS_ONLY" = true ]; then
-            test "$DOCS_RESULT" = success
-            test "$MATRIX_RESULT" = skipped
-          elif [ "$DOCS_ONLY" = false ]; then
-            test "$MATRIX_RESULT" = success
-            test "$DOCS_RESULT" = skipped
-          else
-            exit 1
-          fi

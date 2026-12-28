@@ -76,7 +76,8 @@ git tag -a code-sdk-python-vX.Y.Z -m "auracode-sdk X.Y.Z"
 git push origin code-sdk-python-vX.Y.Z
 ```
 
-The tag push starts the workflow. Its `build` job:
+The tag push starts the workflow. Its `test` job runs the `Python SDK` workflow on
+Linux, macOS and Windows, including the oldest and newest supported Python. Its `build` job:
 
 1. checks that the tag matches `pyproject.toml`, `__version__` and the first CHANGELOG heading,
    that the tagged commit is on `origin/main`, and that the version is not on PyPI yet;
@@ -88,7 +89,7 @@ The tag push starts the workflow. Its `build` job:
    (`scripts/lib/public-text-policy.mjs`) and Gitleaks;
 6. installs the wheel into an empty virtual environment and checks `auracode.__version__`.
 
-The `publish-pypi` job then waits for approval on the `pypi` environment and uploads exactly the
+After both jobs pass, the `publish-pypi` job waits for approval on the `pypi` environment and uploads exactly the
 checked files with `pypa/gh-action-pypi-publish`, which also attaches PyPI attestations.
 
 ## Pre-releases

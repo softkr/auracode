@@ -5,7 +5,7 @@ import path from 'node:path';
 import { tmpdir } from 'node:os';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { extractSourceArchive } from '../scripts/lib/source-archive.mjs';
-import { classifyChanges } from '../scripts/ci-changes.mjs';
+import { dependencyLicenseViolations } from '../scripts/lib/release-metadata.mjs';
 import { suiteInventoryViolations } from '../scripts/lib/vitest-suites.mjs';
 import { embeddedCredential, internalSourceReference } from '../scripts/lib/public-text-policy.mjs';
 import { Header } from 'tar';
@@ -483,11 +483,12 @@ test('Python SDK release publishes only tag pushes through Trusted Publishing af
   assert.ok(build.steps.some(step => step.run?.includes('release_check.py dist')));
   assert.ok(build.steps.some(step => step.run?.includes('public-text-policy.mjs')));
   assert.ok(build.steps.some(step => step.run?.includes('gitleaks dir')));
+  assert.equal(workflow.jobs.test.uses, './.github/workflows/python-sdk.yml');
   const publishers = { 'publish-pypi': ["github.event_name == 'push'", 'pypi'], 'publish-testpypi': ["github.event_name == 'workflow_dispatch' && inputs.repository == 'testpypi'", 'testpypi'] };
-  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['build', ...Object.keys(publishers)].sort());
+  assert.deepEqual(Object.keys(workflow.jobs).sort(), ['build', 'test', ...Object.keys(publishers)].sort());
   for (const [name, [condition, environment]] of Object.entries(publishers)) {
     const job = workflow.jobs[name];
-    assert.equal(job.needs, 'build');
+    assert.deepEqual(job.needs, ['test', 'build']);
     assert.equal(job.if, condition);
     assert.equal(job.environment.name, environment);
     assert.deepEqual(job.permissions, { 'id-token': 'write' });
@@ -495,7 +496,7 @@ test('Python SDK release publishes only tag pushes through Trusted Publishing af
     assert.ok(job.steps.some(step => step.uses?.startsWith('pypa/gh-action-pypi-publish@')));
   }
   for (const job of Object.values(workflow.jobs)) {
-    for (const step of job.steps) {
+    for (const step of job.steps ?? []) {
       if (step.uses && !step.uses.startsWith('./')) assert.match(step.uses, /@[a-f0-9]{40}$/);
       if (step.uses?.startsWith('actions/checkout@')) assert.equal(step.with['persist-credentials'], false);
       if (step.run) assert.doesNotMatch(step.run, /\$\{\{/);
@@ -632,43 +633,29 @@ test('documentation and archive profiles preserve their required validation gate
   const packageProfile = f.run(['--profile', 'package', '--list']);
   if (['linux', 'darwin'].includes(process.platform)) {
     assert.equal(packageProfile.status, 0, packageProfile.stderr);
-    assert.equal(packageProfile.stdout.trim(), 'test:release-package');
+    // The release build runs on Linux, so macOS must cover its own sandbox here.
+    assert.deepEqual(packageProfile.stdout.trim().split('\n'),
+      [...(process.platform === 'darwin' ? ['test:sandbox'] : []), 'test:release-package']);
   } else assert.notEqual(packageProfile.status, 0);
   const failure = f.run(['--profile', 'docs'], { VERIFY_FIXTURE_FAIL: 'check:source' });
   assert.equal(failure.status, 1);
   assert.equal(f.report().status, 'FAIL');
 });
 
-test('change classification is conservative for mixed changes, metadata and missing diffs', () => {
-  assert.deepEqual(classifyChanges(['README.md', 'docs/installation.md']), { docsOnly: true });
-  for (const files of [[], ['README.md', 'packages/tui/src/main.ts'], ['docs/run.mjs'], ['release/public-source.json'], ['.github/workflows/ci.yml'], ['scripts/export-source-preview.mjs']])
-    assert.equal(classifyChanges(files).docsOnly, false);
-  assert.deepEqual(classifyChanges(['.github/PULL_REQUEST_TEMPLATE.md', 'docs/releasing.md']), { docsOnly: true });
-  for (const file of ['.github/actions/setup-gitleaks/action.yml', '.github/ISSUE_TEMPLATE/config.yml', '.github/unknown.md', '.github/PULL_REQUEST_TEMPLATE.md/run.js'])
-    assert.equal(classifyChanges([file]).docsOnly, false, file);
-});
-
-test('CI aggregate rejects failed, cancelled, missing and unexpectedly skipped checks', { skip: process.platform === 'win32' }, () => {
-  // This shell step only runs on the aggregate job's Ubuntu runner.
-  const workflow = parseYaml(readFileSync(new URL('../.github/workflows/ci.yml', import.meta.url), 'utf8'));
-  const script = workflow.jobs.verification.steps[0].run;
-  const full = { CLASSIFICATION: 'success', DOCS_ONLY: 'false', DOCS_RESULT: 'skipped', MATRIX_RESULT: 'success' };
-  const docs = { CLASSIFICATION: 'success', DOCS_ONLY: 'true', DOCS_RESULT: 'success', MATRIX_RESULT: 'skipped' };
-  const run = env => spawnSync('bash', ['-e', '-c', script], { env: { ...process.env, ...env }, encoding: 'utf8' }).status;
-  assert.equal(run(full), 0);
-  assert.equal(run(docs), 0);
-  for (const result of ['failure', 'cancelled', 'skipped', '']) {
-    assert.notEqual(run({ ...full, MATRIX_RESULT: result }), 0);
-    assert.notEqual(run({ ...docs, DOCS_RESULT: result }), 0);
-    assert.notEqual(run({ ...full, CLASSIFICATION: result }), 0);
-  }
-  assert.notEqual(run({ ...full, DOCS_ONLY: '' }), 0);
-  for (const result of ['success', 'failure', 'cancelled', ''])
-    assert.notEqual(run({ ...docs, MATRIX_RESULT: result }), 0);
-  for (const result of ['success', 'failure', 'cancelled', ''])
-    assert.notEqual(run({ ...full, DOCS_RESULT: result }), 0);
-  for (const scope of ['', 'unknown', 'True'])
-    assert.notEqual(run({ ...full, DOCS_ONLY: scope }), 0);
+test('license record follows bun.lock except for packages of other platforms', () => {
+  const lock = { packages: {
+    a: ['a@2.0.0', '', {}, 'sha512-x'],
+    'b/@s/c': ['@s/c@1.0.0', '', {}, 'sha512-x'],
+    native: ['native@1.0.0', '', { os: 'win32', cpu: 'x64' }, 'sha512-x'],
+    local: ['local@workspace:packages/local'],
+  } };
+  const record = (...entries) => ({ packages: entries.map(([name, ...versions]) => ({ name, versions })) });
+  assert.deepEqual(dependencyLicenseViolations(lock, record(['a', '2.0.0'], ['@s/c', '1.0.0'])), []);
+  assert.deepEqual(dependencyLicenseViolations(lock, record(['a', '1.0.0'], ['native', '1.0.0'])), [
+    'release/dependency-licenses.json: missing a@2.0.0',
+    'release/dependency-licenses.json: missing @s/c@1.0.0',
+    'release/dependency-licenses.json: a@1.0.0 is not in bun.lock',
+  ]);
 });
 
 test('only release tags start GitHub Actions automatically', () => {
@@ -689,17 +676,12 @@ test('only release tags start GitHub Actions automatically', () => {
 test('source verification runs a focused Windows contract while compatibility remains macOS/Linux', () => {
   const readWorkflow = name => parseYaml(readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), 'utf8'));
   const ci = readWorkflow('ci');
-  assert.deepEqual(Object.keys(ci.jobs).sort(), ['changes', 'docs', 'verification', 'verify']);
+  assert.deepEqual(Object.keys(ci.jobs).sort(), ['verify']);
   assert.deepEqual(ci.jobs.verify.strategy.matrix.os, ['ubuntu-latest', 'macos-latest', 'windows-latest']);
   assert.deepEqual(ci.jobs.verify.strategy.matrix.include, [
     { os: 'ubuntu-latest', profile: 'full' },
     { os: 'windows-latest', profile: 'windows' },
   ]);
-  assert.equal(ci.jobs.verify.needs, 'changes');
-  assert.equal(ci.jobs.verify.if, "needs.changes.outputs.docs_only == 'false'");
-  assert.equal(ci.jobs.docs.if, "needs.changes.outputs.docs_only == 'true'");
-  assert.equal(ci.jobs.verification.if, '${{ always() }}');
-  assert.deepEqual(ci.jobs.verification.needs, ['changes', 'docs', 'verify']);
   assert.ok(ci.jobs.verify.steps.some(step => step.run === "bun run verify --profile ${{ matrix.profile || 'platform' }}"));
   const compatibility = readWorkflow('compatibility');
   assert.deepEqual(compatibility.jobs.compatibility.strategy.matrix.bun, ['1.5.0', 'latest']);
@@ -962,7 +944,6 @@ test('public support forms name every CLI surface', () => {
   }
   for (const retired of ['bug.yml', 'feature.yml'])
     assert.equal(existsSync(new URL(`../.github/ISSUE_TEMPLATE/${retired}`, import.meta.url)), false);
-  assert.equal(classifyChanges(['README_ZH.md', 'README.md']).docsOnly, true);
 });
 
 test('issue forms label incoming reports for triage and retain collaborator-only PR guidance', () => {
