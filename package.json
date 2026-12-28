@@ -20,7 +20,7 @@
     "check:standalone": "bun scripts/check-standalone-boundary.mjs",
     "check:tsconfig": "bun scripts/gen-tsconfig-paths.mjs",
     "gen:tsconfig": "bun scripts/gen-tsconfig-paths.mjs --write",
-    "typecheck": "tsc -p tsconfig.standalone.json",
+    "typecheck": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.standalone.json",
     "test:sandbox": "bun scripts/run-vitest-suite.mjs sandbox",
     "test:status-contract": "bun scripts/run-vitest-suite.mjs status-contract",
     "check:source": "bun scripts/source-inventory.mjs",

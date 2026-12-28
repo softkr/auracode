@@ -127,21 +127,9 @@ test('performance defaults to the 100-round suite; long history requires explici
   assert.equal(workflow.on.workflow_dispatch.inputs.suite.default, 'full');
   assert.deepEqual(workflow.on.workflow_dispatch.inputs.suite.options, ['full', 'basic']);
   const compare = workflow.jobs.performance.steps.find(s => s.name === 'Compare on this runner');
-  assert.equal(compare.env.PERF_SUITE, "${{ matrix.suite }}");
+  assert.equal(compare.env.PERF_SUITE, "${{ inputs.suite }}");
+  assert.equal(workflow.jobs.performance['timeout-minutes'], "${{ inputs.suite == 'full' && 45 || 15 }}");
   assert.match(compare.run, /--suite "\$PERF_SUITE"/);
-});
-
-test('performance labels select full coverage without interrupting checks for unrelated labels', () => {
-  const workflow = parseYaml(readFileSync(new URL('../.github/workflows/performance.yml', import.meta.url), 'utf8'));
-  const job = workflow.jobs.performance;
-  assert.deepEqual(workflow.on.pull_request.types, ['opened', 'synchronize', 'reopened', 'labeled', 'unlabeled']);
-  assert.equal(job.strategy.matrix.suite, `\${{ fromJSON((inputs.suite == 'full' || (github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'perf:full'))) && '["full"]' || '["basic"]') }}`);
-  assert.equal(job.if, `\${{ !contains(fromJSON('["labeled","unlabeled"]'), github.event.action) || github.event.label.name == 'perf:full' }}`);
-  assert.equal(job.name, `\${{ contains(fromJSON('["labeled","unlabeled"]'), github.event.action) && github.event.label.name != 'perf:full' && 'performance (label ignored)' || 'performance' }}`);
-  assert.equal(workflow.concurrency, undefined);
-  assert.equal(job.concurrency.group, `performance-\${{ github.event_name }}-\${{ github.ref }}-\${{ github.event_name == 'workflow_dispatch' && matrix.suite || 'auto' }}`);
-  assert.equal(job.concurrency['cancel-in-progress'], true);
-  assert.equal(job['timeout-minutes'], `\${{ matrix.suite == 'full' && 45 || 15 }}`);
 });
 
 test('performance request audit rejects truncated wire history and empty tool results', () => {
@@ -291,11 +279,9 @@ test('performance measurements require complete successful tool execution', () =
   }
 });
 
-test('performance workflow uses pinned mock input and an unprivileged PR job', () => {
+test('performance workflow uses pinned mock input and an unprivileged job', () => {
   const workflow = parseYaml(readFileSync(new URL('../.github/workflows/performance.yml', import.meta.url), 'utf8'));
   const config = JSON.parse(readFileSync(new URL('../scripts/perf/config.json', import.meta.url), 'utf8'));
-  assert.ok(Object.hasOwn(workflow.on, 'pull_request'));
-  assert.ok(!Object.hasOwn(workflow.on, 'pull_request_target'));
   assert.deepEqual(workflow.permissions, { contents: 'read' });
   const steps = workflow.jobs.performance.steps;
   const benchmark = steps.find(s => s.with?.repository === 'KonghaYao/harness-perf-benchmark');
@@ -526,7 +512,8 @@ function verificationFixture(t) {
   mkdirSync(path.join(root, 'scripts'), { recursive: true });
   const verifier = path.join(root, 'scripts/verify.mjs');
   copyFileSync(new URL('../scripts/verify.mjs', import.meta.url), verifier);
-  const manager = path.join(directory, 'gate.cjs');
+  // Bun's script shell treats backslashes as escapes.
+  const manager = path.join(directory, 'gate.cjs').replaceAll('\\', '/');
   writeFileSync(manager, `
     const fs = require('node:fs');
     const path = require('node:path');
@@ -684,11 +671,24 @@ test('CI aggregate rejects failed, cancelled, missing and unexpectedly skipped c
     assert.notEqual(run({ ...full, DOCS_ONLY: scope }), 0);
 });
 
-test('ordinary CI runs a focused Windows contract while compatibility remains macOS/Linux', () => {
+test('only release tags start GitHub Actions automatically', () => {
+  const directory = new URL('../.github/workflows/', import.meta.url);
+  const automatic = {};
+  for (const file of readdirSync(directory)) {
+    const { on } = parseYaml(readFileSync(new URL(file, directory), 'utf8'));
+    assert.ok(Object.hasOwn(on, 'workflow_dispatch'), file);
+    const { workflow_dispatch: _manual, workflow_call: _reusable, ...rest } = on;
+    if (Object.keys(rest).length) automatic[file] = rest;
+  }
+  assert.deepEqual(automatic, {
+    'cli-release.yml': { push: { tags: ['v*'] } },
+    'python-sdk-release.yml': { push: { tags: ['code-sdk-python-v*'] } },
+  });
+});
+
+test('source verification runs a focused Windows contract while compatibility remains macOS/Linux', () => {
   const readWorkflow = name => parseYaml(readFileSync(new URL(`../.github/workflows/${name}.yml`, import.meta.url), 'utf8'));
   const ci = readWorkflow('ci');
-  assert.ok(Object.hasOwn(ci.on, 'pull_request'));
-  assert.deepEqual(ci.on.push.branches, ['main']);
   assert.deepEqual(Object.keys(ci.jobs).sort(), ['changes', 'docs', 'verification', 'verify']);
   assert.deepEqual(ci.jobs.verify.strategy.matrix.os, ['ubuntu-latest', 'macos-latest', 'windows-latest']);
   assert.deepEqual(ci.jobs.verify.strategy.matrix.include, [
@@ -702,11 +702,9 @@ test('ordinary CI runs a focused Windows contract while compatibility remains ma
   assert.deepEqual(ci.jobs.verification.needs, ['changes', 'docs', 'verify']);
   assert.ok(ci.jobs.verify.steps.some(step => step.run === "bun run verify --profile ${{ matrix.profile || 'platform' }}"));
   const compatibility = readWorkflow('compatibility');
-  assert.deepEqual(Object.keys(compatibility.on).sort(), ['schedule', 'workflow_dispatch']);
   assert.deepEqual(compatibility.jobs.compatibility.strategy.matrix.bun, ['1.5.0', 'latest']);
   assert.deepEqual(compatibility.jobs.compatibility.strategy.matrix.os, ['ubuntu-latest', 'macos-latest']);
   const audit = readWorkflow('security');
-  assert.ok(Object.hasOwn(audit.on, 'pull_request'));
   assert.ok(audit.jobs['source-history-artifact'].steps.some(step => step.run?.includes('gitleaks dir dist')));
 });
 test('manual source candidates pin every checkout and receipt to the selected revision', () => {
@@ -932,7 +930,7 @@ test('suite runner pins its locale, preserves gate arguments and canonicalizes W
     const child = JSON.parse(result.stdout);
     assert.deepEqual(child.args, ['run', '--config', 'vitest.oss.config.mjs',
       ...(platform === 'win32' ? ['--maxWorkers', '1'] : []), 'test/example.test.ts']);
-    assert.equal(realpathSync(child.cwd), realpathSync(root));
+    assert.equal(realpathSync.native(child.cwd), realpathSync.native(root));
     const expected = platform === 'win32' ? realpathSync.native(alias) : alias;
     assert.equal(child.temp, expected);
     assert.equal(child.tmp, expected);

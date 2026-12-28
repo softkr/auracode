@@ -48,8 +48,7 @@ Never move an already distributed tag to different code.
 To exercise this workflow without publication, dispatch `CLI release` on a
 selected branch. An optional tag input must match the committed source version. A manual dispatch only builds and
 validates Actions artifacts, even when the requested tag already exists.
-PRs that change release tooling also run the build/install matrix using the
-committed source version, without creating a tag or publishing a release.
+PRs do not run this workflow; dispatch it on the PR branch when release tooling changes.
 
 To reproduce the packaging and installation checks locally, use a clean reviewed
 commit and keep output outside the repository:

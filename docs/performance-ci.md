@@ -1,17 +1,13 @@
 # Performance CI
 
-Every PR runs the `performance` check: the original 100-round scenario by default.
-Adding `perf:full` automatically runs the full suite. While the label remains,
-new commits and reopened PRs run the full suite too. Removing it starts a basic
-run and cancels any previous automatic run for that PR. Unrelated label changes
-skip benchmarking and do not replace the active `performance` check. Both
+The `Performance` workflow runs only when started from the Actions page. Both
 revisions build separately, then run serially on one `macos-15` runner with Node
 22.23.2 and Bun 1.4.2. Build and installation time are excluded.
 
-| Mode | Trigger | Scenarios | Job timeout |
-| --- | --- | --- | --- |
-| `basic` | PR without `perf:full`; optional manual run | `upstream-100` | 15 minutes |
-| `full` | Add `perf:full`, then new commits/reopens while labeled; optional manual run | Startup, `upstream-100`, `history-300` | 45 minutes |
+| Suite | Scenarios | Job timeout |
+| --- | --- | --- |
+| `basic` | `upstream-100` | 15 minutes |
+| `full` (default) | Startup, `upstream-100`, `history-300` | 45 minutes |
 
 | Scenario | Input | Purpose |
 | --- | --- | --- |
@@ -61,21 +57,17 @@ median that the pairs do not reproduce.
 These are initial regression budgets, not service-level targets or statistical
 confidence intervals. Locally, `PASS` exits 0, `REGRESSION` and execution
 errors exit 1, and `INCONCLUSIVE` exits 2. In CI the workflow converts exit 2
-for the basic suite into a passing `performance` check with a warning annotation,
-so persistent hosted-runner noise cannot block unrelated pull requests. The
-full suite keeps exit 2 as a failed check because labeled performance work must
+for the basic suite into a passing `performance` check with a warning annotation.
+The full suite keeps exit 2 as a failed check because performance work must
 produce a real `PASS`. The annotation, job summary and report all state that
 the run is inconclusive. An inconclusive run is neither a confirmed regression
-nor a pass and does not satisfy the [full-coverage requirement](../CONTRIBUTING.md#performance-checks)
-for labeled performance PRs; rerun for a clean measurement before relying on
+nor a pass and does not satisfy the [full-coverage requirement](../CONTRIBUTING.md#performance-checks); rerun for a clean measurement before relying on
 the result.
 Tune budgets from repeated same-revision measurements. Review changes to
 scenarios, comparison logic or limits as changes to the performance contract.
-The workflow does not change branch protection; maintainers can add
-`performance` as a required check after runner calibration; its name stays the
-same for basic and full runs. The summary and artifact identify the selected
-suite. Follow the [label and review requirements](../CONTRIBUTING.md#performance-checks)
-when deciding which PRs need full coverage.
+The summary and artifact identify the selected suite. Follow the
+[review requirements](../CONTRIBUTING.md#performance-checks) when deciding which
+PRs need full coverage.
 
 The Job Summary contains machine/method and comparison tables. The 14-day
 artifact includes JSON results, configuration, commit and fixture hashes,
@@ -95,9 +87,7 @@ bun scripts/perf/run.mjs --base /path/to/base --head /path/to/head \
 
 The output directory must be new. The CLI defaults to `--suite basic`; pass
 `--suite full` explicitly for the complete suite or `--scenario startup` for a
-focused local check. Once the workflow is merged into the default branch, open
+focused local check. To run on GitHub, open
 **Actions → Performance → Run workflow**, choose the PR branch, set the baseline
-ref, and select `full` for long-history testing. Manual runs use a separate
-concurrency group and do not cancel automatic PR checks. The workflow uses read-only
-permissions and `pull_request`, without comments or secrets. See GitHub's
-[event security guidance](https://docs.github.com/en/actions/reference/security/securely-using-pull_request_target).
+ref, and select `full` for long-history testing. The
+workflow uses read-only permissions, without comments or secrets.
