@@ -11,6 +11,10 @@ export {
   type CliServiceOptions,
 } from "./cli-service.js";
 export {
+  reviewProjectMcp,
+  trustProjectMcp,
+} from "../service/mcp/project-trust.js";
+export {
   PermissionReply,
   QuestionnaireSelectionMode,
   QuestionnaireStatus,

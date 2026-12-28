@@ -15,7 +15,6 @@ export type {
   ComputerUseCaptureSession,
   EvalTurnAbort,
   EvalTurnOutcome,
-  LocalEvalReporterFactoryPort,
   LocalEvalReporterPort,
 } from './eval-reporter.js';
 export {

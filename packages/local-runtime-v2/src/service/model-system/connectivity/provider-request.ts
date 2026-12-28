@@ -1,8 +1,4 @@
-import {
-  withAuraCodeUserAgent,
-  withOpenCodeGoHeaders,
-  withOpenRouterAttributionHeaders,
-} from '@mavis/shared';
+import { withAuraCodeUserAgent, withOpenCodeGoHeaders } from '@mavis/shared';
 
 import type { ModelProviderApi } from '../identity.js';
 
@@ -32,11 +28,7 @@ export function buildProviderHeaders(input: {
   const defaults = defaultProviderHeaders(input.api, input.apiKey);
   const headers = new Headers(defaults);
   const attributedHeaders = withAuraCodeUserAgent(
-    withOpenCodeGoHeaders(
-      input.baseUrl,
-      withOpenRouterAttributionHeaders(input.baseUrl, input.headers),
-      input.sessionId,
-    ),
+    withOpenCodeGoHeaders(input.baseUrl, input.headers, input.sessionId),
   );
   for (const [name, value] of Object.entries(attributedHeaders)) {
     headers.set(name, value);

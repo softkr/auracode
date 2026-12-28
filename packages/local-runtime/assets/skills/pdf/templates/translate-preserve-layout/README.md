@@ -82,7 +82,6 @@ For a full production trace of a rich Goldman Sachs research EML translated to C
 preserving cid chart images, links, A4 geometry, and CJK typography, load:
 
 - [`../../docs/email-translation-goldman-two-sessions-case.md`](../../docs/email-translation-goldman-two-sessions-case.md)
-- [`cases/goldman-china-two-sessions-cn.html`](cases/goldman-china-two-sessions-cn.html)
 
 Use the case when the source EML has `text/html` plus inline `cid:` images. It contains the
 optimized reusable translation prompt, Doctype-safe segment extraction, and verification gates; do

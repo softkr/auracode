@@ -35,6 +35,8 @@ const CATALOG = {
   },
 };
 
+const NEWER_THAN_BUNDLED = Number.MAX_SAFE_INTEGER;
+
 let dataDir: string;
 
 function writeSnapshot(content: string): void {
@@ -53,7 +55,7 @@ const listedIds = (provider: CustomProviderConfig | undefined) =>
 
 beforeEach(() => {
   dataDir = mkdtempSync(join(tmpdir(), 'catalog-models-'));
-  writeSnapshot(JSON.stringify({ version: 1, catalog: CATALOG }));
+  writeSnapshot(JSON.stringify({ version: 1, updatedAt: NEWER_THAN_BUNDLED, catalog: CATALOG }));
 });
 
 afterEach(() => rmSync(dataDir, { recursive: true, force: true }));
@@ -93,6 +95,17 @@ describe('withCatalogModels', () => {
     ['OAuth', { kind: 'oauth', options: { baseURL: 'https://api.anthropic.com' } }],
   ])('leaves a provider with %s unchanged', (_case, provider) => {
     expect(load(provider)).toEqual(provider);
+  });
+
+  it('uses the bundled snapshot when the downloaded one is older', () => {
+    const options = { baseURL: 'https://api.deepseek.com' };
+    expect(listedIds(load({ options }))).toEqual(['deepseek-flash']);
+
+    writeSnapshot(JSON.stringify({ version: 1, updatedAt: 1, catalog: CATALOG }));
+
+    const listed = listedIds(load({ options }));
+    expect(listed).not.toEqual([]);
+    expect(listed).not.toEqual(['deepseek-flash']);
   });
 
   it.each(['{damaged', '{"version":2,"catalog":{}}'])(

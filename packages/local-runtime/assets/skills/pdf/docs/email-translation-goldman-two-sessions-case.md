@@ -17,15 +17,8 @@ Before this case, pdf already had:
 
 This case adds a concrete EML trace: MIME asset extraction, cid replacement,
 Doctype-safe segment extraction, an optimized reusable LLM prompt, in-place HTML
-mutation, A4 render, image/link verification, and a filled HTML exemplar.
-Regenerate PDFs from the HTML when evaluating; do not store the rendered PDF in
-the case.
-
-## Files in this case
-
-- `templates/translate-preserve-layout/cases/goldman-china-two-sessions-cn.html`
-  — filled Chinese HTML from the successful run. It preserves the source email's
-  table layout, Goldman Sachs logo, exhibit images, and hyperlinks.
+mutation, A4 render, and image/link verification. The translated email itself is
+not included: it is third-party content and carried a live tracking pixel.
 
 ## Trigger and boundary
 
@@ -81,6 +74,7 @@ from email import policy
 from email.parser import BytesParser
 from pathlib import Path
 import json
+import re
 
 src = Path("<INPUT.eml>")
 out = Path("<TMP>/email")
@@ -104,6 +98,8 @@ if html is None:
     raise SystemExit("no text/html part found")
 for a in assets:
     html = html.replace(f"cid:{a['cid']}", a["filename"]).replace(f"cid%3A{a['cid']}", a["filename"])
+# Loading a remote image tells the sender that the email was opened, so drop them before rendering.
+html = re.sub(r"<img\b[^>]*\bsrc\s*=\s*[\"']?\s*(?:https?:)?//[^>]*>", "", html, flags=re.I)
 (out / "source.html").write_text(html, encoding="utf-8")
 (out / "assets.json").write_text(json.dumps(assets, ensure_ascii=False, indent=2), encoding="utf-8")
 ```
@@ -251,7 +247,6 @@ body, table, td, p, span, font, a, b {
 }
 p, td.copybody, .copybody, font { line-height: 1.6 !important; }
 img { max-width: 100% !important; height: auto !important; }
-img[src^="https://publishing.gs.com/CI0"] { display: none !important; width: 1px !important; height: 1px !important; }
 figure, img { page-break-inside: avoid; }
 a { color: #446EA6; }
 @media screen {
@@ -273,12 +268,6 @@ bash <SKILL>/scripts/make.sh render \
   --out <OUTPUT_PATH> \
   --format A4 --wait 15000 \
   2><TMP>/render-translated.log
-```
-
-The final case HTML is stored at:
-
-```text
-<SKILL>/templates/translate-preserve-layout/cases/goldman-china-two-sessions-cn.html
 ```
 
 ### 6. Verification gates

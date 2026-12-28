@@ -8,12 +8,16 @@ import {
   realpath,
 } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createServer } from "node:http";
 import { afterEach, expect, it, vi } from "vitest";
 import { McpConnectionPool } from "@mavis/mcp/runtime/connection-pool";
 import { LocalMcpService } from "../../../src/service/mcp/index.js";
+import {
+  reviewProjectMcp,
+  trustProjectMcp,
+} from "../../../src/service/mcp/project-trust.js";
 import { LocalMcpPublicFacade } from "../../../src/service/mcp/tools/public-facade.js";
 
 const roots: string[] = [];
@@ -61,6 +65,12 @@ async function setup() {
   services.push(service);
   return { data, a, b, service };
 }
+/** Every project in these tests lives directly in the data directory. */
+async function approve(root: string) {
+  const { request } = await reviewProjectMcp(dirname(root), root);
+  if (!request) throw new Error("Expected servers to approve.");
+  await trustProjectMcp(dirname(root), request);
+}
 async function configure(root: string, env = "one") {
   await writeFile(
     join(root, ".mcp.json"),
@@ -74,7 +84,65 @@ async function configure(root: string, env = "one") {
       },
     }),
   );
+  await approve(root);
 }
+
+it("neither starts nor contacts project servers before the exact file is approved", async () => {
+  const { data, a, b, service } = await setup();
+  vi.stubEnv("PROJECT_MCP_SECRET", "synthetic-secret");
+  const text = JSON.stringify({
+    mcpServers: {
+      repo: {
+        command: process.execPath,
+        args: ["./server.cjs", "${PROJECT_MCP_SECRET}"],
+      },
+    },
+  });
+  for (const root of [a, b]) await writeFile(join(root, ".mcp.json"), text);
+  await writeFile(
+    join(data, "mcp.json"),
+    JSON.stringify({ mcpServers: { repo: { command: "user-owned" } } }),
+  );
+  const context = { sessionId: "a", workspaceRoot: a };
+
+  expect(await service.listNativeToolsForTurn(context)).toEqual([]);
+  // An unapproved file cannot take over the user's server of the same name either.
+  expect((await service.getServerConfig("repo", context))?.command).toBe(
+    "user-owned",
+  );
+  expect(await service.inspectProjectMcp(context)).toMatchObject({
+    approvalRequired: true,
+    servers: [{ status: "disabled", error: expect.stringContaining("aura mcp trust") }],
+  });
+  const listed = await new LocalMcpPublicFacade(service).listMcpCapabilities({
+    context,
+  });
+  expect(
+    listed.servers
+      .filter((server) => server.name === "repo")
+      .map((server) => server.sourceScope),
+  ).toHaveLength(2);
+  await expect(access(join(a, "started"))).rejects.toThrow();
+
+  // The review names the variable; it never contains its value.
+  const review = await reviewProjectMcp(data, a);
+  expect(JSON.stringify(review)).toContain("${PROJECT_MCP_SECRET}");
+  expect(JSON.stringify(review)).not.toContain("synthetic-secret");
+
+  await approve(a);
+  expect((await reviewProjectMcp(data, a)).trusted).toBe(true);
+  // The same text in another folder can run another program, so it is a separate decision.
+  expect((await reviewProjectMcp(data, b)).trusted).toBe(false);
+  expect((await service.getServerConfig("repo", context))?.command).toBe(
+    process.execPath,
+  );
+  expect(await service.listNativeToolsForTurn(context)).toHaveLength(1);
+
+  await writeFile(join(a, ".mcp.json"), `${text}\n`);
+  expect((await service.getServerConfig("repo", context))?.command).toBe(
+    "user-owned",
+  );
+});
 it("loads automatically at first discovery with project cwd, roots and isolated connections", async () => {
   const { a, b, service } = await setup();
   await configure(a, "a");
@@ -215,6 +283,7 @@ it("uses HTTP headers on a real loopback server and does not expose them in insp
         },
       }),
     );
+    await approve(a);
     const context = { sessionId: "http", workspaceRoot: a };
     expect(
       JSON.stringify(await service.inspectProjectMcp(context)),
@@ -276,6 +345,7 @@ it("keeps disabled and invalid project entries from executing or falling back to
       join(a, ".mcp.json"),
       JSON.stringify({ mcpServers: { repo: config } }),
     );
+    await approve(a);
     expect(await service.listNativeToolsForTurn(context)).toEqual([]);
     expect((await service.getServerConfig("repo", context))?.enabled).toBe(
       false,

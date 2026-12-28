@@ -1,10 +1,7 @@
-import { createHash } from 'node:crypto';
 import { resolveModelAvailability } from '@mavis/config';
-import { logger as runtimeLogger } from '@mavis/shared/local-runtime-logging';
 import {
   SUBAGENT_MODEL_RULES_CONFIG_KEY,
   matchSubagentModelRule,
-  parseSubagentModelRulesDocument,
   type ParsedSubagentModelRules,
   type SubagentModelRule,
   type SubagentModelRuleConfigState,
@@ -13,7 +10,6 @@ import {
   type SubagentModelRuleModelOptions,
 } from '@mavis/shared/subagent-model-rules';
 
-import { createCommonConfigStore, type CommonConfigStore } from './common-config-store.js';
 import { modelConfigForRef } from './catalog/list-models.js';
 import { normalizeModelThinkingEffortOptions } from './resolution/model-ref.js';
 import { parseSourceQualifiedModelKey } from './resolution/model-key.js';
@@ -52,13 +48,8 @@ export interface SubagentModelRuleDecision {
   readonly rule?: SubagentModelRule;
 }
 
-export interface SubagentModelRuleLogSink {
-  info(fields: Readonly<Record<string, unknown>>, message?: string): void;
-  warn(fields: Readonly<Record<string, unknown>>, message?: string): void;
-}
-
 export interface SubagentModelRuleRuntime {
-  /** Reads the cached config value and parses it against the current catalog. */
+  /** Host-injected rules, parsed against the current catalog. */
   read(config: LocalConversationRuntimeConfig): ParsedSubagentModelRules;
   close(): void;
 }
@@ -133,42 +124,6 @@ export function unknownSubagentModelRules(): ParsedSubagentModelRules {
 }
 
 /**
- * Parses one `agent_subagent_model_rules` value. Invalid entries are dropped
- * with a reason; an unusable document degrades to `invalid_json`, which the
- * decision treats exactly like a missing key.
- */
-export function parseSubagentModelRules(
-  raw: unknown,
-  /** Omit to validate structure only; catalog-dependent checks then defer to the decision. */
-  catalog?: SubagentModelRuleCatalog,
-): ParsedSubagentModelRules {
-  const configSha256 = sha256Prefix(raw);
-  return parseSubagentModelRulesDocument(raw, {
-    ...(catalog ? { catalog } : {}),
-    ...(configSha256 ? { configSha256 } : {}),
-  });
-}
-
-/** Maps one cached store value onto a parse result. */
-export function readSubagentModelRules(
-  value: { readonly state: 'unknown' | 'absent' | 'present'; readonly value?: unknown },
-  catalog?: SubagentModelRuleCatalog,
-): ParsedSubagentModelRules {
-  if (value.state === 'unknown') return unknownSubagentModelRules();
-  if (value.state === 'absent') {
-    return {
-      state: 'absent',
-      version: '',
-      ruleCount: 0,
-      validRuleCount: 0,
-      rules: [],
-      dropped: [],
-    };
-  }
-  return parseSubagentModelRules(value.value, catalog);
-}
-
-/**
  * Applies the trigger conditions in order. Every non-substituting outcome keeps
  * today's inheritance, and names why.
  */
@@ -194,94 +149,4 @@ export function decideSubagentModelRule(input: {
     return { decision: 'kept', reason: 'target_unavailable', matchedRuleId: rule.id };
   }
   return { decision: 'substituted', reason: 'substituted', matchedRuleId: rule.id, rule };
-}
-
-/**
- * Owns the `common_config` cache for the rules key and logs the load event as
- * soon as the fetched value changes — first read, a changed document and
- * present → absent included — so an Apollo edit is visible in the logs without
- * waiting for the next Task. An unchanged value never logs twice.
- */
-export function createSubagentModelRuleRuntime(
-  options: {
-    readonly store?: CommonConfigStore;
-    readonly log?: SubagentModelRuleLogSink;
-    /** Current model catalog for refresh-time validation; absent defers it to decisions. */
-    readonly config?: () => LocalConversationRuntimeConfig;
-    /** Transport override for the store this runtime creates. */
-    readonly fetchValues?: (keys: readonly string[]) => Promise<Readonly<Record<string, unknown>>>;
-  } = {},
-): SubagentModelRuleRuntime {
-  const log = options.log ?? runtimeLogger;
-  let lastKey: string | undefined;
-
-  const logIfChanged = (parsed: ParsedSubagentModelRules): void => {
-    const key = `${parsed.state}:${parsed.configSha256 ?? ''}`;
-    if (key === lastKey) return;
-    lastKey = key;
-    logRefreshed(log, parsed);
-  };
-  const parseFetched = (values: Readonly<Record<string, unknown>>): ParsedSubagentModelRules =>
-    readSubagentModelRules(
-      Object.hasOwn(values, SUBAGENT_MODEL_RULES_CONFIG_KEY)
-        ? { state: 'present', value: values[SUBAGENT_MODEL_RULES_CONFIG_KEY] }
-        : { state: 'absent' },
-      refreshCatalog(options.config),
-    );
-
-  const ownsStore = options.store === undefined;
-  const store =
-    options.store ??
-    createCommonConfigStore({
-      keys: [SUBAGENT_MODEL_RULES_CONFIG_KEY],
-      ...(options.fetchValues ? { fetchValues: options.fetchValues } : {}),
-      onRefresh: (values) => logIfChanged(parseFetched(values)),
-    });
-  store.start();
-
-  return {
-    read(config) {
-      const parsed = readSubagentModelRules(
-        store.get(SUBAGENT_MODEL_RULES_CONFIG_KEY),
-        subagentModelRuleCatalog(config),
-      );
-      if (!ownsStore) logIfChanged(parsed);
-      return parsed;
-    },
-    close() {
-      store.close();
-    },
-  };
-}
-
-function refreshCatalog(
-  config: (() => LocalConversationRuntimeConfig) | undefined,
-): SubagentModelRuleCatalog | undefined {
-  if (!config) return undefined;
-  try {
-    return subagentModelRuleCatalog(config());
-  } catch {
-    return undefined;
-  }
-}
-
-function logRefreshed(log: SubagentModelRuleLogSink, parsed: ParsedSubagentModelRules): void {
-  const degraded = parsed.state === 'invalid_json' || parsed.dropped.length > 0;
-  const fields = {
-    event: 'subagent_model_rules_refreshed',
-    state: parsed.state,
-    version: parsed.version,
-    rule_count: parsed.ruleCount,
-    valid_rule_count: parsed.validRuleCount,
-    dropped: parsed.dropped.map(({ index, reason }) => ({ index, reason })),
-    ...(parsed.configSha256 ? { config_sha256: parsed.configSha256 } : {}),
-  };
-  if (degraded) log.warn(fields, 'Subagent model rules reloaded with unusable entries');
-  else log.info(fields, 'Subagent model rules reloaded');
-}
-
-function sha256Prefix(raw: unknown): string | undefined {
-  if (raw === undefined) return undefined;
-  const text = typeof raw === 'string' ? raw : (JSON.stringify(raw) ?? String(raw));
-  return createHash('sha256').update(text).digest('hex').slice(0, 12);
 }

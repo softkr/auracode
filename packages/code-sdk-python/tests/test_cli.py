@@ -47,7 +47,8 @@ def test_npm_cmd_shim_runs_its_js_entry_with_bun(tmp_path: Path) -> None:
     cli = resolve_cli(str(shim), {}, platform="win32")
     assert cli.path == str(entry)
     command = cli.command(["--version"])
-    assert Path(command[0]).stem == "bun" and command[1:] == [str(entry), "--version"]
+    assert Path(command[0]).stem == "bun" and command[1] == "--no-env-file"
+    assert command[-2:] == [str(entry), "--version"]
 
 
 def test_unknown_batch_file_is_rejected_instead_of_run_through_cmd(tmp_path: Path) -> None:

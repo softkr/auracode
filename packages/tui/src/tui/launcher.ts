@@ -53,6 +53,7 @@ import {
   writeTuiThemeSetting,
 } from '../host/tui-settings.js';
 import { validateBunnyStartup } from '../cli/contract.js';
+import { readProjectMcpNotice } from '../cli/mcp-trust.js';
 import {
   systemPromptRestartArguments,
   type SystemPromptOverrides,
@@ -321,6 +322,7 @@ export async function launchTui(
         productFeatures: { advisor: isAuraAdvisorAvailable(advisorConfigured) },
         dataDir,
         readConfigIssues: readProfileConfigNotice,
+        readProjectMcpNotice: () => readProjectMcpNotice(dataDir, workspaceDir),
         version: options.version,
         workspaceDir,
         terminalCapabilities,

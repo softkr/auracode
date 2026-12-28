@@ -576,7 +576,6 @@ export async function createRuntimeServices(
   const lateBunny = bindLateBunnyOwners(sessionSystem.coordinatorOwnership, {
     metrics: options.metrics,
     nowMs,
-    trajectory: product.runner?.evalReporterFactory,
   });
   const { planEntryEnabled, agentPlanEntryEnabled } = createPlanEntryReaders(
     product.preparation.configBuilder.config,
@@ -1618,7 +1617,6 @@ function initializeRuntimeSandbox(
   return composeLocalSandboxService({
     ...options,
     configWriter: options.compatibility.sandbox.writeConfig,
-    evalReporter: options.compatibility.sandbox.eval,
     sandboxDescriptors: options.overrides?.sandbox?.descriptors,
   });
 }

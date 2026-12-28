@@ -1,5 +1,5 @@
 import { logger } from "../common/logger.js";
-import type { LocalEventWriter } from "../events/sink.js";
+import { LocalEventSink, type LocalEventWriter } from "../events/sink.js";
 import { PiTurnRunner } from "@mavis/agent-core/pi-turn-runner";
 import { RuntimeEventStatus, RuntimeEventType } from "@mavis/protocol";
 import {
@@ -15,7 +15,6 @@ import {
   type ContentSafetyReviewPort,
 } from "@mavis/shared/local-runtime-safety";
 import type { MetricsClient } from "../common/metrics.js";
-import type { LocalEvalReporterFactoryLike } from "../eval/types.js";
 import { createLocalTurnEventReporting } from "../turns/event-reporter.js";
 import { combineAbortSignals } from "./abort-signals.js";
 import {
@@ -32,7 +31,6 @@ import {
   PI_TURN_RUNNER_LOGGER,
   withLlmResponseIdentifierLogging,
 } from "./pi-turn-observability.js";
-import { runLocalRuntimeEvalTurn } from "./host-eval.js";
 import {
   ContextUsageTurnTracker,
   withContextUsageEventWriter,
@@ -73,7 +71,6 @@ export class LocalRuntimeHost {
   private readonly outputSafetyRetryDelay?: () => Promise<void>;
   private readonly reviewContent: ContentSafetyReviewPort;
   private readonly metricsClient?: MetricsClient;
-  private readonly evalReporterFactory?: LocalEvalReporterFactoryLike;
   readonly contextUsageRuntime: ContextUsageRuntime;
 
   constructor(options: LocalRuntimeHostOptions = {}) {
@@ -93,7 +90,6 @@ export class LocalRuntimeHost {
       options.outputSafetyMaxRegenerations ?? OUTPUT_SAFETY_MAX_REGENERATIONS;
     this.outputSafetyRetryDelay = options.outputSafetyRetryDelay;
     this.metricsClient = options.metricsClient;
-    this.evalReporterFactory = options.evalReporterFactory;
     this.contextUsageRuntime = createContextUsageRuntime(options);
     this.reviewContent =
       options.reviewContent ?? (async () => ({ pass: true }));
@@ -109,7 +105,10 @@ export class LocalRuntimeHost {
         input.caller === "channel_feishu");
     const observation = { regenerations: 0 };
     try {
-      return await this.runTurnCore(input, observation);
+      return await this.executeTurn(
+        { ...input, eventWriter: input.eventWriter ?? new LocalEventSink() },
+        observation,
+      );
     } finally {
       if (isUserTurn) {
         try {
@@ -127,17 +126,6 @@ export class LocalRuntimeHost {
         }
       }
     }
-  }
-
-  private runTurnCore<TCtx extends LocalToolContext = LocalToolContext>(
-    input: LocalRuntimeTurnInput<TCtx>,
-    observation: { regenerations: number },
-  ): Promise<LocalRuntimeTurnOutput> {
-    return runLocalRuntimeEvalTurn({
-      input,
-      reporterFactory: this.evalReporterFactory,
-      execute: (evalInput) => this.executeTurn(evalInput, observation),
-    });
   }
 
   private async executeTurn<TCtx extends LocalToolContext = LocalToolContext>(

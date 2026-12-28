@@ -117,7 +117,7 @@ export class LocalMcpService {
     private options: LocalMcpServiceOptions = {},
   ) {
     this.sessionServers = new SessionMcpServers(options.connectionPool);
-    this.projectMcp = new ProjectMcpRuntime(options.connectionPool);
+    this.projectMcp = new ProjectMcpRuntime(dataDir, options.connectionPool);
     this.serverAuth = new McpServerAuth({
       runtime: options,
       dataDir,

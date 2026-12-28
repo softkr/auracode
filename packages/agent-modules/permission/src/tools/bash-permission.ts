@@ -45,6 +45,7 @@ import {
   formatHardBlockedBashReason,
   normalizedNameCommand,
 } from './bash-fast-allow.js';
+import { fastAllowNeedsReview } from './bash-review-required.js';
 import { detectSlowCommand } from './slow-command-scan.js';
 import { parseWindowsNativeDelete } from './windows-native-delete.js';
 import { resolvePermissionPath, type PermissionPathResolutionContext } from '../path-resolver.js';
@@ -1554,7 +1555,12 @@ function evaluateSingleSubcommand(
     SAFE_BASH_FIRST_WORDS.has(firstWord) &&
     !normalizedCommandNameHidesDanger(command, bashCtx);
   const sigkill = isDestructiveKillCommand(command, firstWord);
-  if (safe && !commandHasIoRedirect(command, bashCtx) && !sigkill) {
+  if (
+    safe &&
+    !commandHasIoRedirect(command, bashCtx) &&
+    !sigkill &&
+    !fastAllowNeedsReview(command, bashCtx)
+  ) {
     return logLayer(
       'fast-allow-first-word',
       {

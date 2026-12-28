@@ -54,7 +54,7 @@ interface Logger {
   warn?(fields: Record<string, unknown>, message: string): void;
 }
 
-/** The trace sink every Bunny trace emitter reports through (Developer Tools, then Session Clio). */
+/** The trace sink every Bunny trace emitter reports through (Developer Tools). */
 interface TraceSink {
   reportRuntimeEvent(
     sessionId: string,
@@ -106,7 +106,7 @@ export interface BunnyMemoryWrite {
 
 /**
  * Bunny's telemetry (decision 5). Bunny's modules call its named methods; it decides what goes
- * to the trace (Developer Tools and Session Clio), the metrics and the local log. It reports
+ * to the trace (Developer Tools), the metrics and the local log. It reports
  * only at boundaries — a Turn's end, a compaction's result, a write, a failure — never from a
  * streaming loop, and nothing it does can fail the caller.
  */

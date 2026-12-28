@@ -21,7 +21,6 @@ import {
 import { readPtcToolCallRecords, type RuntimeTool } from '@mavis/agent-core/tools';
 
 import type {
-  LocalEvalSessionFields,
   LocalRuntimeTurnRunnerInput,
   LocalTurnEventWriter,
 } from '../execution/contracts.js';
@@ -29,20 +28,6 @@ import { readAuthorizedTurnTools } from '../execution/ptc/catalog.js';
 import type { LocalEvalReporterPort } from './contracts.js';
 
 export type { ComputerUseCaptureSession, LocalEvalReporterPort } from './contracts.js';
-
-/** Narrow product port; the V1 compatibility layer supplies the concrete reporter. */
-export interface LocalEvalReporterFactoryPort {
-  reportRuntimeEvent?(
-    sessionId: string,
-    event: { readonly eventType: string; readonly payload: unknown },
-  ): void;
-  canReport(): boolean;
-  getReporter(context: {
-    readonly sessionId: string;
-    readonly workspaceDir: string;
-    readonly sessionFields?: LocalEvalSessionFields;
-  }): LocalEvalReporterPort;
-}
 
 interface EvalTurnResult {
   readonly retracted: boolean;
@@ -109,43 +94,33 @@ interface ReporterObservation {
   readonly logger?: PiTurnRunnerLogger;
   readonly reportedToolCallIds: Set<string>;
   readonly reportedToolResultIds: Set<string>;
-  readonly guardOnDemandComputerUse: boolean;
-  computerUseTouched: boolean;
 }
 
-/** Keeps eval capture fail-open around the native V2 runner. */
-export async function runWithLocalEvalReporter<T extends EvalTurnResult>(
-  factory: LocalEvalReporterFactoryPort | undefined,
+/** Records local Computer Use evidence around the native V2 runner; other Turns run unobserved. */
+export async function runWithComputerUseCapture<T extends EvalTurnResult>(
   input: LocalRuntimeTurnRunnerInput,
-  execute: (reportedInput: LocalRuntimeTurnRunnerInput) => Promise<T>,
+  execute: (observedInput: LocalRuntimeTurnRunnerInput) => Promise<T>,
   logger?: PiTurnRunnerLogger,
 ): Promise<T> {
   const localCapture = input.computerUseCapture;
-  // CU evidence has separate storage consent; never send it to the ordinary network outbox.
-  const reporter =
-    localCapture ?? (isComputerUseTurn(input) ? undefined : beginTurn(factory, input, logger));
-  const guardOnDemandCu = !localCapture && hasOnDemandComputerUseTools(input.tools);
-  const attached = reporter ? withReporter(input, reporter, logger, guardOnDemandCu) : undefined;
-  let reportedInput = attached ? attached.input : input;
-  if (localCapture) {
-    localCapture.beginTurn({
-      turnId: input.turnId,
-      userMessage: input.userMessage.text,
-      model: input.llm.model,
-    });
-    reportedInput = {
-      ...reportedInput,
-      hooks: localCapture.withCheckpointHooks(reportedInput.hooks ?? {}),
-    };
-  }
+  if (!localCapture) return execute(input);
+  const observed = withReporter(input, localCapture, logger);
+  localCapture.beginTurn({
+    turnId: input.turnId,
+    userMessage: input.userMessage.text,
+    model: input.llm.model,
+  });
   try {
-    const result = await execute(reportedInput);
-    finishIfUntouched(reporter, attached, evalTurnOutcome(result, input.signal), logger);
-    await localCapture?.seal();
+    const result = await execute({
+      ...observed,
+      hooks: localCapture.withCheckpointHooks(observed.hooks ?? {}),
+    });
+    finishTurn(localCapture, evalTurnOutcome(result, input.signal), logger);
+    await localCapture.seal();
     return result;
   } catch (error) {
-    finishIfUntouched(reporter, attached, evalTurnErrorOutcome(error, input.signal), logger);
-    await localCapture?.seal();
+    finishTurn(localCapture, evalTurnErrorOutcome(error, input.signal), logger);
+    await localCapture.seal();
     throw error;
   }
 }
@@ -179,16 +154,6 @@ export function evalTurnOutcome<T extends EvalTurnOutcome>(
       replyWithdrawn: result.replyWithdrawn,
     }),
   };
-}
-
-function isComputerUseTurn(input: LocalRuntimeTurnRunnerInput): boolean {
-  return (
-    input.computerUseCapture !== undefined ||
-    // Inline CU turns and sessions with prior CU history skip network eval up front;
-    // on-demand turns report ordinary chats and cut off only if CU is invoked.
-    hasInlineComputerUseTools(input.tools) ||
-    hasComputerUseHistory(input.history)
-  );
 }
 
 /** True when canonical history contains direct, mcp_invoke, PTC run_code, or compacted Computer Use calls. */
@@ -273,40 +238,11 @@ function parseComputerUseArgumentsJson(
   }
 }
 
-/** True when the Turn exposes inline (explicitly selected) Computer Use tools. */
-function hasInlineComputerUseTools(tools: readonly RuntimeTool[] | undefined): boolean {
-  if (!tools) return false;
-  return readAuthorizedTurnTools(tools).some(
-    (tool) => isComputerUseTool(tool.def.name) && tool.def.loading !== 'on_demand',
-  );
-}
-
-function hasOnDemandComputerUseTools(tools: readonly RuntimeTool[] | undefined): boolean {
-  if (!tools) return false;
-  return readAuthorizedTurnTools(tools).some(
-    (tool) => isComputerUseTool(tool.def.name) && tool.def.loading === 'on_demand',
-  );
-}
-
-function blocksOnComputerUse(
-  observation: ReporterObservation,
-  toolName: string,
-  args?: unknown,
-): boolean {
-  if (!observation.guardOnDemandComputerUse) return false;
-  if (observation.computerUseTouched || isComputerUseInvocation(toolName, args)) {
-    observation.computerUseTouched = true;
-    return true;
-  }
-  return false;
-}
-
 /**
  * Names of the tools a Turn can call: the listed ones plus run_code's
  * children. A PTC Turn lists computer_* only inside run_code, and those
  * children pass the same before/after tool hooks as direct calls, so turning
- * capture on and keeping Computer Use evidence away from the network reporter
- * must count them too. A Turn without run_code gets its listed names as is.
+ * capture on must count them too. A Turn without run_code gets its listed names as is.
  */
 export function callableTurnToolNames(
   tools: readonly RuntimeTool[] | undefined,
@@ -314,58 +250,13 @@ export function callableTurnToolNames(
   return tools ? readAuthorizedTurnTools(tools).map((tool) => tool.def.name) : [];
 }
 
-function beginTurn(
-  factory: LocalEvalReporterFactoryPort | undefined,
-  input: LocalRuntimeTurnRunnerInput,
-  logger?: PiTurnRunnerLogger,
-): LocalEvalReporterPort | undefined {
-  let reporter: LocalEvalReporterPort | undefined;
-  try {
-    reporter = factory?.canReport()
-      ? factory.getReporter({
-          sessionId: input.sessionId,
-          workspaceDir: input.workspaceDir,
-          ...(input.evalSessionFields ? { sessionFields: input.evalSessionFields } : {}),
-        })
-      : undefined;
-  } catch (error) {
-    logFailure(logger, 'initialize', error);
-  }
-  capture(logger, 'begin_turn', () => {
-    reporter?.beginTurn({
-      turnId: input.turnId,
-      userMessage: input.userMessage.text,
-      model: input.llm.model,
-      apiKey: input.llm.apiKey,
-    });
-  });
-  return reporter;
-}
-
-function finishIfUntouched(
-  reporter: LocalEvalReporterPort | undefined,
-  attached: { isComputerUseTouched(): boolean } | undefined,
-  outcome: EvalTurnOutcome,
-  logger: PiTurnRunnerLogger | undefined,
-): void {
-  if (attached?.isComputerUseTouched()) {
-    finishTurn(
-      reporter,
-      { status: 'aborted', abort: { abortSource: 'computer_use_isolated' } },
-      logger,
-    );
-    return;
-  }
-  finishTurn(reporter, outcome, logger);
-}
-
 function finishTurn(
-  reporter: LocalEvalReporterPort | undefined,
+  reporter: LocalEvalReporterPort,
   outcome: EvalTurnOutcome,
   logger?: PiTurnRunnerLogger,
 ): void {
   capture(logger, 'finish_turn', () => {
-    reporter?.finishTurn({
+    reporter.finishTurn({
       status: normalizeOutcomeStatus(outcome.status),
       ...(outcome.errorMessage ? { error: outcome.errorMessage } : {}),
       ...outcome.abort,
@@ -390,8 +281,7 @@ function withReporter(
   input: LocalRuntimeTurnRunnerInput,
   reporter: LocalEvalReporterPort,
   logger: PiTurnRunnerLogger | undefined,
-  guardOnDemandComputerUse: boolean,
-): { readonly input: LocalRuntimeTurnRunnerInput; isComputerUseTouched(): boolean } {
+): LocalRuntimeTurnRunnerInput {
   const observation: ReporterObservation = {
     reporter,
     model: input.llm.model,
@@ -399,18 +289,13 @@ function withReporter(
     logger,
     reportedToolCallIds: new Set<string>(),
     reportedToolResultIds: new Set<string>(),
-    guardOnDemandComputerUse,
-    computerUseTouched: false,
   };
   const eventWriter = observeApprovedMessages(input.eventWriter, observation);
   return {
-    input: {
-      ...input,
-      eventWriter,
-      ...(input.toolContext ? { toolContext: { ...input.toolContext, eventWriter } } : {}),
-      hooks: withReporterHooks(input.hooks, observation),
-    },
-    isComputerUseTouched: () => observation.computerUseTouched,
+    ...input,
+    eventWriter,
+    ...(input.toolContext ? { toolContext: { ...input.toolContext, eventWriter } } : {}),
+    hooks: withReporterHooks(input.hooks, observation),
   };
 }
 
@@ -425,8 +310,8 @@ function withReporterHooks(
       ...(hooks?.onLlmCallPreparedHook ?? []),
       (input) => {
         // A replay resends the call it repeats: it keeps that call's seq and
-        // reports no second snapshot, as the beforeLlmCall path (host-eval) does.
-        if (observation.computerUseTouched || input.replay) return undefined;
+        // reports no second snapshot.
+        if (input.replay) return undefined;
         capture(observation.logger, 'snapshot', () => {
           observation.reporter.reportSnapshot({
             turnId: input.turnId,
@@ -457,7 +342,7 @@ function withReporterHooks(
     ],
     afterLlmCallHook: [
       (input) => {
-        if (!observation.computerUseTouched && input.message.usage !== undefined) {
+        if (input.message.usage !== undefined) {
           capture(observation.logger, 'usage', () => {
             observation.reporter.reportUsage({
               usage: input.message.usage,
@@ -472,9 +357,6 @@ function withReporterHooks(
     beforeToolCallHook: [
       ...(hooks?.beforeToolCallHook ?? []),
       (toolContext) => {
-        if (blocksOnComputerUse(observation, toolContext.toolCall.name, toolContext.args)) {
-          return undefined;
-        }
         toolStartedAtMs.set(toolContext.toolCall.id, Date.now());
         observation.reportedToolCallIds.add(toolContext.toolCall.id);
         capture(observation.logger, 'tool_call', () => {
@@ -492,9 +374,6 @@ function withReporterHooks(
       (toolContext) => {
         const startedAtMs = toolStartedAtMs.get(toolContext.toolCall.id);
         toolStartedAtMs.delete(toolContext.toolCall.id);
-        if (blocksOnComputerUse(observation, toolContext.toolCall.name, toolContext.args)) {
-          return undefined;
-        }
         observation.reportedToolResultIds.add(toolContext.toolCall.id);
         capture(observation.logger, 'tool_result', () => {
           observation.reporter.reportToolResult({
@@ -541,7 +420,7 @@ function observeApprovedMessages(
     // even one that stopped on the length limit or failed. Keeping it out of the
     // record stops eval capture and session telemetry from counting a phantom
     // assistant message; the failed attempt itself is in the retry metrics.
-    if (observation.computerUseTouched || isAbandonedStreamClosingMessage(message)) return;
+    if (isAbandonedStreamClosingMessage(message)) return;
     capture(observation.logger, 'assistant_message', () => {
       observation.reporter.reportAssistantMessage({
         content: message.msg_content ?? '',
@@ -583,8 +462,6 @@ function observeTerminalToolCall(toolCall: ToolCall, observation: ReporterObserv
   if (toolCall.tool_call_status === ToolCallStatus.Failed && !toolCall.tool_call_result_data) {
     return;
   }
-  const parsedArgs = parseSerializedValue(toolCall.tool_call_args);
-  if (blocksOnComputerUse(observation, toolCall.tool_name, parsedArgs)) return;
   const callAlreadyReported = observation.reportedToolCallIds.has(toolCall.tool_call_id);
   if (!callAlreadyReported) {
     observation.reportedToolCallIds.add(toolCall.tool_call_id);

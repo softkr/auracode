@@ -47,7 +47,6 @@ import {
   memoryFailure,
   memoryModelFailure,
   type BunnyMemoryWrite,
-  type BunnyStateTraceSink,
   type BunnyTelemetry,
   type SpaceTidySpaces,
   createBunnyMessageReactions,
@@ -92,8 +91,6 @@ export function composeBunnyWithMemory(
   input: Parameters<typeof initializeRuntimeBunnyMemory>[0] & {
     product: {
       preparation: { configBuilder: { config: () => LocalRuntimeConfig } };
-      /** The trajectory Bunny's state injections are recorded in (spec 17.1). */
-      runner?: { readonly evalReporterFactory?: BunnyStateTraceSink };
       /**
        * Computer Use facts; `resolveComputerUseSelection` is the explicit-selection store a task
        * grant reuses. Absent, or without it, a dispatch asking for Computer Use is refused.
@@ -173,7 +170,7 @@ export function composeBunnyWithMemory(
                 : {}),
               memoryUnreadable: state.memoryReads.unreadable,
               // A part a Turn left out is traced where the coordinator's handlings are (12.1).
-              emergencyTrace: segmentTraceSink(state, input.product.runner),
+              emergencyTrace: segmentTraceSink(state),
             },
             trace: state.traceStore,
           }
@@ -214,7 +211,7 @@ export function composeBunnyWithMemory(
       nowMs: input.nowMs,
       isMainConversation: (sessionId) => isBunnyMainConversation(input.sessionSystem, sessionId),
     }),
-    ...lateTurnStateParts(state, input.product.runner),
+    ...lateTurnStateParts(state),
   });
   const lifecycle = bunny.lifecycle(
     memory.readyOwners(input.owners.miniAppComposition.ready),
@@ -261,29 +258,23 @@ export function composeBunnyWithMemory(
 /** Bunny's Turn state and the trace segment compaction reports to, once the late state exists. */
 function lateTurnStateParts(
   state: Pick<LateBunnyState, 'port' | 'traceStore' | 'telemetry' | 'segmentRebuilt'> | undefined,
-  runner: { readonly evalReporterFactory?: BunnyStateTraceSink } | undefined,
 ): Pick<CoordinatorTurnExtension, 'turnState' | 'segmentTrace' | 'segmentReset'> {
   if (!state) return {};
   return {
     turnState: state.port,
-    segmentTrace: segmentTraceSink(state, runner),
+    segmentTrace: segmentTraceSink(state),
     segmentReset: state.segmentRebuilt,
   };
 }
 
 /**
- * The trace segment compaction and the emergency rebuild report to: recorded for Developer
- * Tools, then projected to Session Clio (spec 17.1); the telemetry also reports each
- * compaction's result.
+ * The trace segment compaction and the emergency rebuild report to: recorded locally for
+ * Developer Tools; the telemetry also reports each compaction's result.
  */
 function segmentTraceSink(
   state: Pick<LateBunnyState, 'traceStore' | 'telemetry'>,
-  runner: { readonly evalReporterFactory?: BunnyStateTraceSink } | undefined,
 ): NonNullable<CoordinatorTurnExtension['segmentTrace']> {
-  return (
-    state.telemetry?.segmentTrace() ??
-    recordingBunnyTraceSink(state.traceStore, runner?.evalReporterFactory)
-  );
+  return state.telemetry?.segmentTrace() ?? recordingBunnyTraceSink(state.traceStore);
 }
 
 type MemoryOptions = Parameters<typeof initializeBunnyMemory>[0];

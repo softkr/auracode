@@ -9,7 +9,6 @@ import type {
   PiLLMRequestObserver,
 } from '@mavis/agent-core/pi-turn-runner';
 import type { MetricsClient } from '../common/metrics.js';
-import type { LocalEvalReporterFactoryLike } from '../eval/types.js';
 import type { ContextUsageToolCalibration } from '../context/context-usage-calibration.js';
 import type { LocalRuntimeAuthContext } from '../runtime/model-resolver.js';
 import type { LocalRuntimeRoutingContext } from '../runtime/routing-headers.js';
@@ -207,8 +206,6 @@ export interface LocalSessionControllerOptions {
   fetchImpl?: typeof fetch;
   /** Host-owned observer for each physical LLM request lifecycle. */
   observeLLMRequest?: PiLLMRequestObserver;
-  /** Optional eval reporter shared across all sessions owned by this controller. */
-  evalReporterFactory?: LocalEvalReporterFactoryLike;
   /** Production v2 composition uses this to fail closed before legacy Turn writes. */
   assertTurnStartAllowed?: () => void;
   /** Production v2 composition uses this to fail closed before legacy Session writes. */
@@ -227,7 +224,6 @@ export class LocalSessionController {
   private readonly router: LocalSessionRouter;
   private readonly nowMs: () => number;
   private readonly turnTimings: LocalActiveTurnTimingRegistry;
-  private readonly evalReporterFactory?: LocalEvalReporterFactoryLike;
   private readonly assertTurnStartAllowed: () => void;
   private readonly assertSessionMutationAllowed: (
     operation: 'create' | 'update' | 'delete',
@@ -236,7 +232,6 @@ export class LocalSessionController {
   constructor(options: LocalSessionControllerOptions = {}) {
     this.nowMs = options.nowMs ?? (() => Date.now());
     this.turnTimings = options.turnTimings ?? new LocalActiveTurnTimingRegistry(this.nowMs);
-    this.evalReporterFactory = options.evalReporterFactory;
     this.assertTurnStartAllowed = options.assertTurnStartAllowed ?? (() => undefined);
     this.assertSessionMutationAllowed = options.assertSessionMutationAllowed ?? (() => undefined);
     this.store = options.store ?? new InMemoryLocalSessionStore();
@@ -251,9 +246,6 @@ export class LocalSessionController {
             ...(options.metricsClient ? { metricsClient: options.metricsClient } : {}),
             fetchImpl: options.fetchImpl,
             ...(options.observeLLMRequest ? { observeLLMRequest: options.observeLLMRequest } : {}),
-            ...(options.evalReporterFactory
-              ? { evalReporterFactory: options.evalReporterFactory }
-              : {}),
           }),
         legacyOpencodeEnabled: options.legacyOpencodeEnabled,
         telemetry: options.telemetry,
@@ -413,16 +405,12 @@ export class LocalSessionController {
       updatedAtMs: fields.updatedAtMs ?? this.nowMs(),
     };
     await this.store.upsert(updated);
-    if (!session.archived && updated.archived) {
-      this.evalReporterFactory?.releaseReporter(sessionId);
-    }
     return updated;
   }
 
   async deleteSession(sessionId: string): Promise<void> {
     this.assertSessionMutationAllowed('delete');
     await this.store.delete(sessionId);
-    this.evalReporterFactory?.releaseReporter(sessionId);
   }
 
   get activeTurnTimingReader(): LocalActiveTurnTimingReader {

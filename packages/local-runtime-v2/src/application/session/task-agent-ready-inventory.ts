@@ -1,6 +1,5 @@
 import type { AgentExecutionProfile, SubagentTelemetryHost } from '../../service/agent/index.js';
 import {
-  createSubagentModelRuleRuntime,
   type SubagentModelRuleRuntime,
 } from '../../service/model-system/index.js';
 import type { InitializedMcpService } from '../../service/mcp/index.js';
@@ -67,9 +66,9 @@ export function bindTaskAgentBindingCapture(
   input.sessionSystem.sessions.records.bindTaskAgentBindingCapture(
     createTaskAgentBindingCaptureCoordinator({
       agentService: input.agentService,
-      subagentModelRules:
-        input.options.subagentModelRules ??
-        createSubagentModelRuleRuntime({ config: input.product.preparation.configBuilder.config }),
+      ...(input.options.subagentModelRules
+        ? { subagentModelRules: input.options.subagentModelRules }
+        : {}),
       ...(input.options.telemetry
         ? { subagentTelemetry: input.options.telemetry }
         : lazyTaskTelemetryHost(input.options.compatibility?.extensionTaskHost)),

@@ -81,7 +81,6 @@ import {
 } from '../events/runtime-event-writer.js';
 import { inputReviewRunnerOptions } from '../runner/policy/input-review-runner-options.js';
 import type {
-  LocalEvalSessionFields,
   LocalContextUsagePromptRange,
   LocalRuntimeTurnExecutorOptions,
   LocalRuntimeTurnRunnerInput,
@@ -418,13 +417,11 @@ export class LocalRuntimeTurnExecutor<
     const sideEventRouter = createTurnSideEventRouter(eventWriter);
     const preemption = startUserSteeringPreemption(input, this.options.logger, sideEventRouter);
     let runnerResult: LocalRuntimeTurnRunnerResult | void;
-    const evalSessionFields = this.projectEvalSessionFields(input.session, input.lease.sessionId);
     try {
       runnerResult = await this.options.runtime.runTurn({
         sessionId: input.lease.sessionId,
         turnId: input.lease.turnId,
         workspaceDir: input.session.workspaceDir,
-        ...(evalSessionFields ? { evalSessionFields } : {}),
         systemPrompt: prepared.systemPrompt,
         promptMetadata: (
           input.preparation.agentConfig as { prompt_metadata?: Readonly<Record<string, unknown>> }
@@ -917,30 +914,6 @@ export class LocalRuntimeTurnExecutor<
       this.options.reportFailure?.(sessionId, message);
     } catch {
       // Diagnostic reporting cannot replace the owning Turn failure.
-    }
-  }
-
-  private projectEvalSessionFields(
-    session: SessionContext,
-    sessionId: string,
-  ): LocalEvalSessionFields | undefined {
-    try {
-      return {
-        agentName: session.agentName === 'main' ? 'mavis' : session.agentName,
-        sessionKind: session.sessionKind,
-        sessionType: session.sessionType,
-        parentSessionId: session.parentSessionId,
-        sessionOrigin: session.sessionOrigin,
-        sessionCreatedAtMs: session.createdAtMs,
-        isDefaultWorkspace: session.isDefaultWorkspace,
-        sessionPurpose: session.purpose,
-      };
-    } catch (error) {
-      this.reportBestEffortFailure(
-        sessionId,
-        `local_eval_session_fields_failed:${error instanceof Error ? error.name : typeof error}`,
-      );
-      return undefined;
     }
   }
 }

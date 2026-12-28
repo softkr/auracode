@@ -1,7 +1,7 @@
 /**
  * Bunny's trace as Developer Tools reads it (spec 17.1): the runtime events
  * Bunny's main conversation emits, kept in a bounded window per session in
- * memory. A restart clears it; Session Clio still receives every event.
+ * memory. A restart clears it.
  */
 import { appendFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -249,25 +249,16 @@ export class BunnyTraceStore {
 }
 
 /**
- * The sink Bunny's trace emitters report through: records Bunny events for
- * Developer Tools, then forwards every event to Session Clio when it exists.
- * Neither side can fail the caller.
+ * The sink Bunny's trace emitters report through: records Bunny events locally for
+ * Developer Tools. It cannot fail the caller.
  */
-export function recordingBunnyTraceSink(
-  store: Pick<BunnyTraceStore, 'record'>,
-  forward?: { reportRuntimeEvent?(sessionId: string, event: BunnyTraceEvent): unknown },
-): BunnyTraceSink {
+export function recordingBunnyTraceSink(store: Pick<BunnyTraceStore, 'record'>): BunnyTraceSink {
   return {
     reportRuntimeEvent: (sessionId, event) => {
       try {
         store.record(sessionId, event);
       } catch {
         // Reading the trace is diagnostics; it never changes the Turn.
-      }
-      try {
-        forward?.reportRuntimeEvent?.(sessionId, event);
-      } catch {
-        // Same for the Session Clio projection.
       }
     },
   };

@@ -55,7 +55,7 @@ Aura Code needs no vendor account and sends no telemetry. Models come from the A
 
 - **4-protocol BYOK**: Connect third-party and self-hosted endpoints speaking `anthropic-messages`, `openai-completions`, `openai-responses`, or native `google-generative-ai` (Gemini), with multi-key rotation (`options.apiKeys`) and custom relay headers.
 - **Multimodal & media budgeting**: Process images, PDFs, audio, and video on models that declare support, backed by unified `requestMedia` encoding limits and automatic oversized-request (HTTP 413) fallback recovery.
-- **Remote MCP OAuth & progressive tool disclosure**: Authorize OAuth-protected MCP servers via `/mcp` or `aura mcp login <name>` (including `--project` `.mcp.json` servers, local `--plugin` servers, and `--no-browser` URL paste-back over SSH). Catalogs exceeding 64 MCP tools load schemas on demand through `tool_search`.
+- **Remote MCP OAuth & progressive tool disclosure**: Authorize OAuth-protected MCP servers via `/mcp` or `aura mcp login <name>` (including `--project` `.mcp.json` servers, local `--plugin` servers, and `--no-browser` URL paste-back over SSH). A project's `.mcp.json` servers stay off until you approve them with `aura mcp trust`. Catalogs exceeding 64 MCP tools load schemas on demand through `tool_search`.
 - **Plugin V1, Hooks & OS sandboxing**: Install Plugins from GitHub with `aura plugin add <url>` or use local ones ([Plugin V1 specification](docs/plugins/package-format-v1.md), public JSON Schemas, and `bun run check:plugin`), synchronous lifecycle [Hooks](docs/hooks.md), controlled-tab headless Chrome automation (`run_script`), recoverable trash-delete guardrails, and native OS sandboxing (`third_party/sandbox-runtime`).
 
 See [capabilities and service boundaries](docs/tui-capabilities.md) for what needs network access.
@@ -184,7 +184,7 @@ aura provider add --name my-provider --base-url https://example.com/v1 \
 aura
 ```
 
-For a known provider such as `https://api.anthropic.com` or `https://api.deepseek.com`, omit `--api-format` and `--model`: the URL and key are enough, and `/model` always lists the newest model of each family.
+For a known provider such as `https://api.anthropic.com` or `https://api.deepseek.com`, omit `--api-format` and `--model`: the URL and key are enough, and `/model` lists the newest model of each family as of your installed release.
 
 Supported `--api-format` protocols: `openai-completions`, `openai-responses`, `anthropic-messages`, and `google-generative-ai`.
 

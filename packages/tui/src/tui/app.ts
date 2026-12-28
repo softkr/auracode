@@ -1039,6 +1039,10 @@ export function createTuiApp(options: CreateTuiAppOptions): TuiApp {
       void goalFlow?.refresh().catch(() => undefined);
       void ready.then(() => featureFlow.noticeMcpAuthAttention()).catch(() => undefined);
       noticeConfigIssues();
+      void options
+        .readProjectMcpNotice?.()
+        .then((notice) => notice && appendLocalCell(notice, 'warning'))
+        .catch(() => undefined);
     },
     suspend,
     resume,

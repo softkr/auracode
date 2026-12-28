@@ -235,7 +235,6 @@ export type HarnessObservability = Pick<
   | 'metricsClient'
   | 'onLLMRequestFailure'
   | 'observeLLMRequest'
-  | 'evalReporterFactory'
   | 'llmCaptureFactory'
   | 'beginComputerUseCapture'
 >;

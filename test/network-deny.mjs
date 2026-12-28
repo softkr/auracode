@@ -27,14 +27,6 @@ function withOfflinePolicy(delegate) {
   return function (input, init) {
     const url = new URL(typeof input === 'string' || input instanceof URL ? input : input.url);
     if (allowed && url.origin === allowed.origin) return delegate(input, init);
-  // Offline acceptance: these requests return only local failure responses and never reach servers.
-  // Keep attempted requests in a separate log; unknown addresses still fail tests.
-  if (process.env.AURA_TEST_MANAGED_OFFLINE === '1' && [
-    'models.dev',
-    ].includes(url.hostname) && url.protocol === 'https:') {
-      appendFileSync(process.env.AURA_TEST_NETWORK_AUDIT + '.managed', `${url.origin}${url.pathname}\n`);
-      return Promise.resolve(new Response(JSON.stringify({ error: 'Managed service offline fixture' }), { status: 503 }));
-    }
     return denied();
   };
 }

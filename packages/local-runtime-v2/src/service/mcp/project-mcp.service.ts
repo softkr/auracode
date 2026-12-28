@@ -12,9 +12,14 @@ import {
   isReservedProjectMcpName,
   type ProjectMcpDocument,
 } from './project-config.js';
+import { isProjectMcpTrusted } from './project-trust.js';
+
+const APPROVAL_REQUIRED =
+  'Not started. Run "aura mcp trust" in this folder to review and approve .mcp.json.';
 
 interface ProjectSnapshot {
   document: ProjectMcpDocument;
+  trusted: boolean;
   sessionId: string;
   /** Caller-visible workspace spelling; `document.root` is its realpath. */
   workspaceRoot: string;
@@ -42,18 +47,27 @@ export class ProjectMcpRuntime {
     { snapshot: ProjectSnapshot; name: string }
   >();
 
-  constructor(private readonly pool?: McpConnectionPool) {}
+  constructor(
+    private readonly dataDir: () => string,
+    private readonly pool?: McpConnectionPool,
+  ) {}
 
   async resolve(context?: LocalMcpRuntimeContext): Promise<Record<string, LocalMcpServerConfig>> {
     if (!context?.workspaceRoot || !context.sessionId) return {};
     const document = await readProjectMcpConfig(context.workspaceRoot);
+    const trusted = await isProjectMcpTrusted(this.dataDir(), document);
     const current = this.snapshots.get(context.sessionId);
-    if (current?.document.root === document.root && current.document.digest === document.digest) {
+    if (
+      current?.document.root === document.root &&
+      current.document.digest === document.digest &&
+      current.trusted === trusted
+    ) {
       return current.servers;
     }
     await this.clearSnapshot(context.sessionId);
     const snapshot: ProjectSnapshot = {
       document,
+      trusted,
       sessionId: context.sessionId,
       workspaceRoot: context.workspaceRoot,
       servers: Object.create(null),
@@ -62,7 +76,8 @@ export class ProjectMcpRuntime {
       active: true,
       abort: new AbortController(),
     };
-    for (const entry of document.entries) {
+    // Unapproved entries neither run nor replace a user server of the same name.
+    for (const entry of trusted ? document.entries : []) {
       if (isReservedProjectMcpName(entry.name)) continue;
       const config = {
         ...entry.config,
@@ -88,6 +103,7 @@ export class ProjectMcpRuntime {
     return {
       path: snapshot.document.path,
       digest: snapshot.document.digest,
+      approvalRequired: !snapshot.trusted && snapshot.document.entries.length > 0,
       ...(snapshot.document.error ? { error: snapshot.document.error } : {}),
       servers: snapshot.document.entries.map((entry) => {
         const config = entry.config;
@@ -186,6 +202,7 @@ function projectStatus(
   snapshot: ProjectSnapshot,
   entry: ProjectMcpDocument['entries'][number],
 ): { status: ProjectMcpPreview['servers'][number]['status']; error?: string } {
+  if (!snapshot.trusted) return { status: 'disabled', error: APPROVAL_REQUIRED };
   if (entry.error) return { status: 'error', error: entry.error };
   if (entry.config?.enabled === false) return { status: 'disabled' };
   return snapshot.statuses.get(entry.name) ?? { status: 'configured' };

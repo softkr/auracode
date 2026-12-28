@@ -117,11 +117,6 @@
       "import": "./dist/runtime-transport/index.js",
       "default": "./dist/runtime-transport/index.js"
     },
-    "./eval-meta-info": {
-      "types": "./src/eval-meta-info.ts",
-      "import": "./dist/eval-meta-info.js",
-      "default": "./dist/eval-meta-info.js"
-    },
     "./bounded-json-stringify": {
       "types": "./src/bounded-json-stringify.ts",
       "import": "./dist/bounded-json-stringify.js",
@@ -431,9 +426,6 @@
       ],
       "document-preview": [
         "src/document-preview.ts"
-      ],
-      "eval-meta-info": [
-        "src/eval-meta-info.ts"
       ],
       "bounded-json-stringify": [
         "src/bounded-json-stringify.ts"

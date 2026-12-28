@@ -94,8 +94,6 @@ import {
   type MemorySummaryContextLoader,
   combineAgentEventObservers,
   createAssetsUploadSyncRecorder,
-  hasComputerUseHistory,
-  isComputerUseInvocation,
   projectTurnRequestContext,
   readSessionAgentExecutionSnapshot,
   scopeSegmentCompaction,
@@ -466,7 +464,7 @@ function createProductionSegmentCompaction<TAgent extends AgentExecutionSnapshot
   isSideChat: (sessionId: string) => boolean,
   mainRequest: MainRequestProjection,
 ) {
-  const { logger, evalReporterFactory, metricsClient } = options.product.runner;
+  const { logger, metricsClient } = options.product.runner;
   const coordinator = createSegmentCompactionCoordinator({
     history: options.sessions.canonicalHistory,
     foregroundBudget: resolveSegmentContextBudget,
@@ -485,13 +483,9 @@ function createProductionSegmentCompaction<TAgent extends AgentExecutionSnapshot
       options.sessions,
       () => options.coordinatorExtension?.()?.segmentReset,
     ),
-    // The coordinator's trace records it for Developer Tools and projects it to Session Clio (spec 17.1).
-    reportRuntimeEvent: (sessionId, event) => {
-      const trace = options.coordinatorExtension?.()?.segmentTrace;
-      return trace
-        ? trace.reportRuntimeEvent?.(sessionId, event)
-        : evalReporterFactory?.reportRuntimeEvent?.(sessionId, event);
-    },
+    // The coordinator's trace records it locally for Developer Tools.
+    reportRuntimeEvent: (sessionId, event) =>
+      options.coordinatorExtension?.()?.segmentTrace?.reportRuntimeEvent?.(sessionId, event),
     ...(logger ? { logger } : {}),
     // Each feature left unbound runs with an empty stand-in.
     features: () => options.coordinatorExtension?.()?.segmentFeatures,
@@ -940,52 +934,12 @@ function createHostRunawayGuardExtension<TAgent extends AgentExecutionSnapshot>(
   options: CreateLocalAgentHostOptions<TAgent>,
   runs: HarnessActiveRuns<TAgent>,
 ): AgentExtension {
-  const computerUseTurns = new Set<string>();
-  const guard = createProductionRunawayGuardExtension({
+  return createProductionRunawayGuardExtension({
     readLocalConfig: () => options.product.preparation.configBuilder.config().runawayGuard,
     readRemoteConfig: options.getRunawayGuardConfig,
     readVerifiedProgress: (input) => runs.scope(input)?.turnDiff.takeToolProgress?.(input) ?? [],
     logger: options.product.runner.logger,
-    reportEvent: (sessionId, event) => {
-      if (computerUseTurns.has(JSON.stringify([sessionId, event.payload.turn_id]))) return;
-      options.product.runner.evalReporterFactory?.reportRuntimeEvent?.(sessionId, event);
-    },
   });
-  return {
-    ...guard,
-    async init(api) {
-      api.on('turn_start', (_event, ctx) => {
-        if (hasComputerUseHistory(ctx.history)) computerUseTurns.add(computerUseTurnKey(ctx));
-      });
-      api.on('before_llm_call', (event, ctx) => {
-        if (
-          event.tools?.some((tool) => tool.name.startsWith('computer_')) ||
-          hasComputerUseHistory(event.messages) ||
-          hasComputerUseHistory(ctx.history)
-        ) {
-          computerUseTurns.add(computerUseTurnKey(ctx));
-        }
-      });
-      api.on('before_tool_call', (event, _signal, ctx) => {
-        const rawArgs =
-          (event as { readonly args?: unknown }).args ??
-          (event.toolCall as { readonly arguments?: unknown }).arguments;
-        if (isComputerUseInvocation(event.toolCall.name, rawArgs)) {
-          computerUseTurns.add(computerUseTurnKey(ctx));
-        }
-        return undefined;
-      });
-      await guard.init(api);
-      // Registered after the guard: its turn_end summary must remain isolated too.
-      api.on('turn_end', (_event, ctx) => {
-        computerUseTurns.delete(computerUseTurnKey(ctx));
-      });
-    },
-  };
-}
-
-function computerUseTurnKey(ctx: Pick<TurnAssemblyCtx, 'sessionId' | 'turnId'>): string {
-  return JSON.stringify([ctx.sessionId, ctx.turnId]);
 }
 
 function createEarlierFilesResolver<TAgent extends AgentExecutionSnapshot>(

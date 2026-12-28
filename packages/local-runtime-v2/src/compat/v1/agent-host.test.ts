@@ -94,15 +94,8 @@ describe("createV1AgentHostProductCapabilities", () => {
       reportFailure: vi.fn(),
       metricsClient: undefined,
     };
-    const evalReporterFactory = {
-      canReport: vi.fn(() => true),
-      getReporter: vi.fn(),
-      releaseReporter: vi.fn(),
-      flush: vi.fn(),
-    };
     const product = createV1AgentHostProductCapabilities(
       { createHostedAgentCapabilities: () => hosted } as never,
-      evalReporterFactory,
     );
 
     expect(product.preparation.configBuilder.config).toBe(hosted.config);
@@ -145,7 +138,6 @@ describe("createV1AgentHostProductCapabilities", () => {
     expect(product.executor.fileChanges.begin).toBe(hosted.fileChanges.begin);
     expect(product.runner.contextUsage).toBe(hosted.contextUsage);
     expect(product.runner.logger).toBe(hosted.runnerLogger);
-    expect(product.runner.evalReporterFactory).toBe(evalReporterFactory);
     expect(product).not.toHaveProperty("agents");
     expect(product.normalExtensions?.map((extension) => extension.id)).toEqual([
       "local-v1-goal-budget-guard",

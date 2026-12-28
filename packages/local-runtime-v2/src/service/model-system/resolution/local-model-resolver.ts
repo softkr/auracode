@@ -21,7 +21,7 @@ import {
   type ProviderAuthMode,
 } from '@mavis/config';
 import { ThinkingLevel, type IAgentConfig, type IModelRef } from '@mavis/protocol';
-import { withOpenCodeGoHeaders, withOpenRouterAttributionHeaders } from '@mavis/shared';
+import { withOpenCodeGoHeaders } from '@mavis/shared';
 
 import {
   ModelLoginRequiredError,
@@ -49,7 +49,7 @@ import {
   planCustomProviderResolution,
   readStringRecord,
 } from './model-resolver-byok.js';
-import { buildLocalProviderHeaders, readAgentHeaderId } from './model-resolver-helpers.js';
+import { buildLocalProviderHeaders } from './model-resolver-helpers.js';
 import { hasOpenPlatformThinkingVariants } from './openplatform-thinking.js';
 import { withByokErrorAttribution } from './byok-error-attribution.js';
 import { withLocalDynamicMaxTokens } from './dynamic-max-tokens.js';
@@ -243,13 +243,7 @@ export class LocalModelResolver implements LocalModelResolverLike {
       maxTokens,
       maxRequestBodyBytes,
       headers: buildLocalProviderHeaders({
-        headers: withOpenCodeGoHeaders(
-          baseUrl,
-          withOpenRouterAttributionHeaders(baseUrl, input.configHeaders),
-          input.sessionId,
-        ),
-        sessionId: input.sessionId,
-        agentId: readAgentHeaderId(input.agentConfig),
+        headers: withOpenCodeGoHeaders(baseUrl, input.configHeaders, input.sessionId),
       }),
       ...(streamFn ? { streamFn } : {}),
       ...(this.options.fetchImpl ? { fetch: this.options.fetchImpl } : {}),

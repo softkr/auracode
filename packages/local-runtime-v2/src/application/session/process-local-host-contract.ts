@@ -61,7 +61,6 @@ import type {
   ReopenQuestionnaireAfterSafetyRecallInput,
 } from '../../service/questionnaire/index.js';
 import type { LocalCronRuntime } from '../../service/cron/index.js';
-import type { LocalEvalReporterFactory } from '../../service/session-clio/index.js';
 import type { HostedAgentCapabilities } from '../../service/session-handoff/index.js';
 import type {
   LocalPiHistoryStore,
@@ -90,11 +89,6 @@ export type { LocalRuntimeAuthContext } from '../../service/model-system/index.j
 /** 复用 Task 执行宿主的完整配置输入，不使用 ModelSystem 的局部配置视图。 */
 export type LocalRuntimeConfig = ReturnType<LocalTaskRunnerHost['configGetter']>;
 
-/** 完整复用消费者的 Eval 契约，保留可选能力和 transport 配置。 */
-type LocalEvalReporterFactoryLike = NonNullable<
-  NonNullable<ConstructorParameters<typeof LocalSessionController>[0]>['evalReporterFactory']
->;
-type LocalEvalReporterFactoryOptions = ConstructorParameters<typeof LocalEvalReporterFactory>[0];
 type LocalSessionRecord = NonNullable<Awaited<ReturnType<LocalSessionController['getSession']>>>;
 type LocalSessionListOptions = NonNullable<Parameters<LocalSessionController['listSessions']>[0]>;
 /** Goal owner 绑定的子 Session 轮次归属端口。 */
@@ -169,13 +163,7 @@ export interface ProcessLocalProductHostOptions {
   getCollectionPolicy?: CollectionPolicyGetter;
   createWorkspaceIndexingObservationSink?: WorkspaceIndexingObservationSinkFactory;
   fetchImpl?: typeof fetch;
-  evalCapture?: LocalEvalReporterFactoryOptions;
   configUpdater?: (body: Record<string, unknown>) => Promise<{ config: LocalRuntimeConfig }>;
-  hostDiagnosticsProvider?: {
-    uploadDiagnosticBundle?(
-      body: Record<string, unknown>,
-    ): Promise<Record<string, unknown>> | Record<string, unknown>;
-  };
   skillRegistryDiagnostics?: LocalSkillRegistryDiagnosticSink;
   skillEnabledState?: LocalSkillEnabledStatePort;
   cliSunsetNotice?: CliSunsetNoticeEvaluator;
@@ -419,7 +407,6 @@ export interface ProcessLocalCreatedHost {
   ready: Promise<void>;
   metricsClient: MetricsClient;
   observability: ObservabilityLogger;
-  evalReporterFactory?: LocalEvalReporterFactoryLike;
   notifyAuthContextChanged?: (
     authState?: 'pending' | 'authenticated' | 'logged_out',
   ) => void | Promise<void>;

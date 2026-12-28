@@ -358,7 +358,7 @@ export function createTuiProgram(options: CreateTuiProgramOptions): Command {
 
   const mcp = program
     .command('mcp')
-    .description('Manage MCP server authorization')
+    .description('Manage MCP server authorization and project approval')
     .allowExcessArguments(false)
     .action(() => options.launchTui(withLane({ initialPrompt: '/mcp' })));
 
@@ -402,6 +402,13 @@ export function createTuiProgram(options: CreateTuiProgramOptions): Command {
     .action((name: string, commandOptions: McpTargetOptions) =>
       runMcp({ action: 'logout', ...mcpTarget(name, commandOptions) }),
     );
+
+  mcp
+    .command('trust')
+    .description("Review and approve the MCP servers in a project's .mcp.json")
+    .argument('[dir]', 'project directory (default: current directory)')
+    .allowExcessArguments(false)
+    .action((dir?: string) => runMcp({ action: 'trust', projectDir: resolve(dir ?? '.') }));
 
   for (const groupName of ['provider', 'plugin', 'mcp'] as const) {
     const group = program.commands.find((candidate) => candidate.name() === groupName);

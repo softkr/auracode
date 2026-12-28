@@ -10,12 +10,6 @@ Model System 是 Local Runtime v2 的模型 owner。它同时维护两组能力�
 preparation 接收该 resolver，Session 建立后再组装 `ModelProviderApplication`。Turn admission、HTTP
 DTO 映射、AgentHost lifecycle 和 Session persistence 仍由各自边界持有。
 
-OpenRouter 使用官方 `https://openrouter.ai` endpoint 时，Model
-System 会在真实推理、连接测试和模型发现请求中统一加入 Aura Code 的 app attribution
-headers：`HTTP-Referer`、`X-OpenRouter-Title` 和
-`X-OpenRouter-Categories`。这些产品身份字段由 Runtime 按 header
-name 大小写不敏感地覆盖，用户自定义 Provider headers 不能改变归因身份；其他 endpoint 不受影响。
-
 OpenCode Go 的官方 HTTPS 地址
 `https://opencode.ai/zen/go`、`https://opencode.ai/inference/go`（models.dev 当前按协议拆分的入口）及其子路径会自动携带
 `x-opencode-session` 和
@@ -28,8 +22,6 @@ name 大小写不敏感地覆盖静态配置，其他请求头保持原值。普
 ## 模块边界
 
 Provider ID、来源与 API 协议在 [identity.ts](./identity.ts) 统一定义。[initialize.ts](./initialize.ts) 绑定 profile 配置端口并组装进程内共享的 Model System。
-
-[common-config-store.ts](./common-config-store.ts) 在 Runtime 内缓存 Apollo 的 `common_config`。启动时读取，成功后每 27 到 30 分钟刷新。刷新失败时同步返回上次成功读取的值。首次读取成功前，以约 30 秒为起点，按倍数延长重试间隔。
 
 其他 service 的生产代码只从 `service/model-system/index.ts` 导入。当前 AgentHost
 preparation 消费 resolution capability，ModelProvider Controller 和 Session

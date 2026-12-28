@@ -12,6 +12,8 @@ export interface ProjectMcpDocument {
   digest: string;
   entries: Array<{ name: string; config?: LocalMcpServerConfig; error?: string }>;
   error?: string;
+  /** Present for a file that parsed; `servers` is the text before variable expansion. */
+  source?: { textDigest: string; servers: Record<string, unknown> };
 }
 
 export function projectMcpDigest(value: string): string {
@@ -80,7 +82,13 @@ function parseProjectMcpConfig(
       return { name, error: error instanceof Error ? error.message : 'Invalid MCP server.' };
     }
   });
-  return { root, path, entries, digest: projectMcpDigest(JSON.stringify([text, entries])) };
+  return {
+    root,
+    path,
+    entries,
+    digest: projectMcpDigest(JSON.stringify([text, entries])),
+    source: { textDigest: projectMcpDigest(text), servers },
+  };
 }
 
 function parseServer(value: unknown, env: NodeJS.ProcessEnv): LocalMcpServerConfig {

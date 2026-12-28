@@ -1150,7 +1150,6 @@ export function buildRuntimeDoctorSnapshot(input: {
   runtimeStartupToken?: string;
   capabilities: Record<string, unknown>;
   surfaces: Record<string, unknown>;
-  hostDiagnosticsAvailable?: boolean;
 }): Record<string, unknown> {
   const dataDir = input.config.dataDir;
   const configPath = path.join(dataDir, "config.yaml");
@@ -1224,12 +1223,6 @@ export function buildRuntimeDoctorSnapshot(input: {
     },
     diagnostics: {
       bundleAvailable: true,
-      hostProvider: input.hostDiagnosticsAvailable
-        ? input.runtimeOwnerKind
-        : null,
-      hostCaptures: {
-        upload: Boolean(input.hostDiagnosticsAvailable),
-      },
     },
     capabilities: input.capabilities,
     surfaces: input.surfaces,

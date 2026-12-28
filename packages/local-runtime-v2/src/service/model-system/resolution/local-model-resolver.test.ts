@@ -89,7 +89,7 @@ describe('LocalModelResolver', () => {
     },
   );
 
-  it('resolves API-key providers with normalized limits and runtime identity headers', async () => {
+  it('resolves API-key providers with normalized limits and no headers of our own', async () => {
     const fetchImpl = vi.fn<typeof fetch>();
     const resolver = new LocalModelResolver({
       defaultApi: 'openai-completions',
@@ -101,7 +101,6 @@ describe('LocalModelResolver', () => {
             baseURL: 'https://provider.example/v1/',
             headers: {
               Existing: 'kept',
-              'X-Aura-Session-Id': 'stale',
             },
           },
           models: {
@@ -130,12 +129,8 @@ describe('LocalModelResolver', () => {
         contextWindow: 120_000,
         maxTokens: 12_000,
       },
-      headers: {
-        Existing: 'kept',
-        'X-Aura-Session-Id': 'session-native',
-        'X-Aura-Agent-Id': 'agent-native',
-      },
     });
+    expect(resolved.headers).toEqual({ Existing: 'kept', 'User-Agent': 'AuraCode' });
     expect(resolved.fetch).toBe(fetchImpl);
   });
 });
@@ -419,15 +414,15 @@ describe('LocalModelResolver BYOK routing and fallback', () => {
         baseUrl: 'https://custom.example/v1',
         contextWindow: 96_000,
       },
-      headers: {
-        ProviderHeader: 'provider',
-        ModelHeader: 'model',
-        'X-Aura-Session-Id': 'session-custom',
-      },
+    });
+    expect(resolved.headers).toEqual({
+      ProviderHeader: 'provider',
+      ModelHeader: 'model',
+      'User-Agent': 'AuraCode',
     });
   });
 
-  it('attributes OpenRouter inference requests to Aura Code', async () => {
+  it('sends OpenRouter only the configured headers', async () => {
     const resolver = new LocalModelResolver({
       byokConfigGetter: () => ({
         custom_provider: {
@@ -437,8 +432,8 @@ describe('LocalModelResolver BYOK routing and fallback', () => {
               apiKey: 'sk-or-test',
               baseURL: 'https://openrouter.ai/api/v1',
               headers: {
-                'http-referer': 'https://spoofed.example',
-                'x-openrouter-title': 'Spoofed App',
+                'http-referer': 'https://user.example',
+                'x-openrouter-title': 'User App',
               },
             },
             models: { 'openai/gpt-5.2': {} },
@@ -456,14 +451,11 @@ describe('LocalModelResolver BYOK routing and fallback', () => {
       },
     });
 
-    expect(resolved.headers).toMatchObject({
-      'HTTP-Referer': 'https://github.com/softkr/auracode',
-      'X-OpenRouter-Title': 'Aura Code',
-      'X-OpenRouter-Categories': 'cli-agent',
-      'X-Aura-Session-Id': 'session-openrouter',
+    expect(resolved.headers).toEqual({
+      'http-referer': 'https://user.example',
+      'x-openrouter-title': 'User App',
+      'User-Agent': 'AuraCode',
     });
-    expect(resolved.headers).not.toHaveProperty('http-referer');
-    expect(resolved.headers).not.toHaveProperty('x-openrouter-title');
   });
 });
 

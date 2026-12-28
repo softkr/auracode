@@ -21,6 +21,7 @@ import { createTuiRuntime, shutdownTuiRuntime } from '../runtime/lifecycle.js';
 import type { TuiMcpAuthPort, TuiMcpAuthScope, TuiMcpAuthTarget } from '../runtime/port.js';
 import { sanitizeTerminalText } from '../terminal-text.js';
 import { isSshSession } from '../tui/platform/terminal-capabilities.js';
+import { trustProjectMcpServers } from './mcp-trust.js';
 
 const DEFAULT_POLL_INTERVAL_MS = 1_000;
 /** Slightly longer than the Runtime's 10-minute attempt expiry, so its outcome normally wins. */
@@ -42,7 +43,7 @@ interface AuraMcpTargetRequest {
   readonly projectDir?: string;
 }
 
-export type AuraMcpCliRequest =
+type AuraMcpAuthRequest =
   | (AuraMcpTargetRequest & {
       readonly action: 'login';
       /** False for `--no-browser`: print the address and accept the pasted redirect. */
@@ -50,6 +51,10 @@ export type AuraMcpCliRequest =
       readonly setClientSecret: boolean;
     })
   | (AuraMcpTargetRequest & { readonly action: 'logout' });
+
+export type AuraMcpCliRequest =
+  | AuraMcpAuthRequest
+  | { readonly action: 'trust'; readonly projectDir: string };
 
 /** Terminal side effects; tests replace them, the default uses this process's TTY. */
 export interface AuraMcpCommandIo {
@@ -75,6 +80,7 @@ export interface RunAuraMcpCommandOptions {
   readonly version: string;
   readonly lane?: string;
   readonly createContext?: (workspaceDir: string, lane?: string) => Promise<AuraMcpCommandContext>;
+  readonly resolveDataDir?: () => Promise<string>;
   readonly io?: AuraMcpCommandIo;
   readonly pollIntervalMs?: number;
   /** Test seam for {@link DEFAULT_WAIT_DEADLINE_MS}. */
@@ -88,6 +94,13 @@ interface ResolvedScope {
 
 export async function runAuraMcpCommand(options: RunAuraMcpCommandOptions): Promise<string> {
   const { request } = options;
+  if (request.action === 'trust') {
+    return trustProjectMcpServers({
+      dataDir: await (options.resolveDataDir ?? prepareTuiDataDir)(),
+      projectDir: request.projectDir,
+      io: options.io ?? createProcessMcpCommandIo(),
+    });
+  }
   if (
     request.action === 'login' &&
     request.setClientSecret &&
@@ -118,7 +131,7 @@ export async function runAuraMcpCommand(options: RunAuraMcpCommandOptions): Prom
  * `--project` has no Session, so it borrows a synthetic Session id; the credential
  * namespace depends only on the directory's realpath, shared with TUI and Desktop.
  */
-async function resolveScope(request: AuraMcpCliRequest): Promise<ResolvedScope> {
+async function resolveScope(request: AuraMcpAuthRequest): Promise<ResolvedScope> {
   if (!request.projectDir) return { scope: {}, workspaceDir: process.cwd() };
   let workspaceRoot: string;
   try {
@@ -449,7 +462,7 @@ function createProcessMcpCommandIo(): AuraMcpCommandIo {
     readSecret: (prompt) => readMaskedLine(prompt),
     confirm: async (prompt) => {
       if (!process.stdin.isTTY) {
-        throw new Error('Confirming this source requires an interactive terminal.');
+        throw new Error('This confirmation requires an interactive terminal.');
       }
       const answer = await question(prompt);
       if (answer === undefined) throw new Error('Authorization cancelled.');

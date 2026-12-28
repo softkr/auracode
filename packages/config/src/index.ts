@@ -1,4 +1,3 @@
-export { isBackgroundNetworkDisabled } from './background-network.js';
 export { isLocalSourceProvenanceEnabled } from './source-provenance.js';
 export { isPtcTurnEnabled, type PtcTurnFacts } from './ptc-turn.js';
 export { resolveEffectivePtc, type PtcConfigView } from './effective-ptc.js';
