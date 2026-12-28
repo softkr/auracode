@@ -31,6 +31,8 @@ export interface TuiInteractiveLaunchRequest {
    * process only; absent leaves config.yaml and the surface default in charge.
    */
   readonly ptc?: boolean;
+  /** `--dangerously-skip-permissions`: Full access for this process; config.yaml is unchanged. */
+  readonly skipPermissions?: boolean;
   readonly lane?: string;
   readonly systemPromptOverrides?: SystemPromptOverrides;
 }
@@ -45,6 +47,7 @@ export interface RawTuiInteractiveOptions extends RawSystemPromptOptions {
   readonly tuiMode?: TuiMode;
   readonly mode?: string;
   readonly ptc?: boolean;
+  readonly dangerouslySkipPermissions?: boolean;
   readonly lane?: string;
   readonly env?: TuiBuildEnvironment;
 }
@@ -98,7 +101,13 @@ export function applyInteractiveCliContract(
         parseContextMode,
       ),
     )
-    .addOption(new Option('--resume <id>').hideHelp());
+    .addOption(new Option('--resume <id>').hideHelp())
+    .addOption(
+      new Option(
+        '--dangerously-skip-permissions',
+        'start in Full access mode, which runs tools without asking; permission mode changes last for this process only and config.yaml is unchanged',
+      ),
+    );
   applyPtcCliOptions(configured);
   applyProfileCliOption(configured);
   applySystemPromptCliOptions(configured).allowExcessArguments(false).showHelpAfterError();
@@ -174,6 +183,7 @@ export function resolveInteractiveLaunchRequest(
     ...(commandOptions.tuiMode ? { tuiMode: commandOptions.tuiMode } : {}),
     ...(commandOptions.mode === 'lightweight' ? { contextMode: 'lightweight' as const } : {}),
     ...(typeof commandOptions.ptc === 'boolean' ? { ptc: commandOptions.ptc } : {}),
+    ...(commandOptions.dangerouslySkipPermissions ? { skipPermissions: true } : {}),
     ...(commandOptions.lane ? { lane: commandOptions.lane } : {}),
     ...(systemPromptOverrides ? { systemPromptOverrides } : {}),
   };

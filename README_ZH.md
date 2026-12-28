@@ -211,6 +211,7 @@ aura "查找失败的单测，修复实现并运行相关测试验证。"
 | 引用工作区文件或目录 | `@` |
 | 切换 Plan Mode / 查看完整计划 | `Shift+Tab`（Plan Review 中按 `Ctrl+O`） |
 | 切换权限模式（`ask`、`auto`、`full`） | `Alt+M`（或 `/permission`） |
+| 启动时跳过权限确认（仅本次运行） | `aura --dangerously-skip-permissions` |
 | 审查本地变更 / 管理自治目标与后台任务 | `/review` · `/goal` · `/tasks` |
 | 查看上下文占用、压缩、分叉或回退历史 | `/context` · `/compact` · `/fork` · `/rewind` |
 | 管理模型、MCP 服务、插件与偏好设置 | `/model` · `/mcp` · `/plugins` · `/settings` |

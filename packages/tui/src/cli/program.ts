@@ -111,6 +111,14 @@ export function createTuiProgram(options: CreateTuiProgramOptions): Command {
     if (actionCommand !== program && program.opts<RawTuiInteractiveOptions>().bunny) {
       throw new Error('--bunny is only supported by the interactive TUI, not subcommands.');
     }
+    if (
+      actionCommand !== program &&
+      program.opts<RawTuiInteractiveOptions>().dangerouslySkipPermissions
+    ) {
+      throw new Error(
+        '--dangerously-skip-permissions is only supported by the interactive TUI; use --permission full with aura exec.',
+      );
+    }
     rejectUnsupportedSystemPromptOptions(actionCommand);
     rejectUnsupportedProfileOption(actionCommand);
     activeProfile = inheritProfileOption(actionCommand);

@@ -91,6 +91,8 @@ export interface LaunchTuiOptions {
   contextMode?: AuraContextMode;
   /** `--ptc`: Programmatic Tool Calling for new Sessions in this process only. */
   ptc?: boolean;
+  /** `--dangerously-skip-permissions`: Full access in this process only. */
+  skipPermissions?: boolean;
   lane?: string;
   systemPromptOverrides?: SystemPromptOverrides;
 }
@@ -115,6 +117,8 @@ interface RuntimeLifecycleModule {
     defaultAgentName: string;
     ptcDefaultOn: true;
     ptcLaunchOverride?: boolean;
+    permissionMode?: 'bypassPermissions';
+    permissionModeScope?: 'process';
     observability: TuiObservability;
     contextMode?: AuraContextMode;
     lane?: string;
@@ -262,6 +266,12 @@ export async function launchTui(
           defaultAgentName,
           ptcDefaultOn: true,
           ...(options.ptc !== undefined ? { ptcLaunchOverride: options.ptc } : {}),
+          ...(options.skipPermissions
+            ? {
+                permissionMode: 'bypassPermissions' as const,
+                permissionModeScope: 'process' as const,
+              }
+            : {}),
           observability,
           ...(options.contextMode ? { contextMode: options.contextMode } : {}),
           ...(bedrockLane ? { lane: bedrockLane } : {}),

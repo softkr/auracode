@@ -92,6 +92,15 @@ terminal; use `method: bel` for a bell fallback.
 | Auto permissions | Local rules decide; anything they cannot decide asks for confirmation |
 | Model catalog | Online catalog from [models.dev](https://models.dev) with a bundled snapshot as fallback; `AURA_OFFLINE=1` uses the cached or bundled one |
 
+## Start without permission prompts
+
+`aura --dangerously-skip-permissions` starts in Full access: tools run without asking,
+including commands that read credential files or write outside the workspace. Only deny
+rules and catastrophic commands such as `rm -rf /` or `rm -rf ~` are still refused. The flag lasts for that process, and so does any
+permission mode you choose while it runs; `config.yaml` is unchanged. Use it only in a
+project you trust or an isolated environment. `/permission full` selects the same mode
+and saves it. For `aura exec`, use `--permission full`.
+
 ## Model request timeouts
 
 Each model request attempt has a first-response bound: if the provider accepts
