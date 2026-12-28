@@ -6,8 +6,6 @@ Thanks for your interest in contributing. For now, we only accept code and docum
 
 Repository collaborators should submit pull requests from feature branches; do not push directly to the default branch. Describe user-visible changes, checks you ran, live-service or platform validation you did not run, and documentation impact. Preserve real author identities and existing copyright notices.
 
-Add the `perf:full` label when the [performance rules](#performance-checks) require the full suite.
-
 The [PR template](.github/PULL_REQUEST_TEMPLATE.md) records checks, untested boundaries and permission to contribute under the existing applicable licenses. CODEOWNERS routes reviews; required checks and approvals must also be enabled in repository settings.
 
 ## Documentation language
@@ -37,17 +35,19 @@ bun install --frozen-lockfile
 bun run verify
 ```
 
-`bun run verify` runs the complete gate list in the same order as GitHub CI. Normal PR and main-branch checks use Bun 1.5.0 on Linux and macOS. The Linux job runs the full profile; the macOS job uses `bun run verify --profile platform`, which omits only the duplicate TypeScript compiler check. Windows runs the focused `bun run verify --profile windows` contract on PRs; the profile is Windows-only and fails closed elsewhere. It checks source inventory, release tooling, build boundaries, artifacts, and Windows-specific tests without running the full capability suite. Gates that depend on platform behaviour are selected by platform rather than skipped silently; run `bun run verify --list`, `bun run verify --profile platform --list`, or `bun run verify --profile windows --list` to inspect each plan. Individual gates remain available as their own scripts, such as `bun run typecheck` or `bun run test:byok`, while you iterate.
+GitHub Actions starts automatically only for release tags. Pull requests and pushes to `main` run no checks on GitHub, so run `bun run verify` locally before opening a pull request and report the result.
+
+`bun run verify` runs the complete gate list in the same order as the `Source verification` workflow, which maintainers start from the Actions page to check Linux, macOS and Windows with Bun 1.5.0. The Linux job runs the full profile; the macOS job uses `bun run verify --profile platform`, which omits only the duplicate TypeScript compiler check. Windows runs the focused `bun run verify --profile windows` contract; the profile is Windows-only and fails closed elsewhere. It checks source inventory, release tooling, build boundaries, artifacts, and Windows-specific tests without running the full capability suite. Gates that depend on platform behaviour are selected by platform rather than skipped silently; run `bun run verify --list`, `bun run verify --profile platform --list`, or `bun run verify --profile windows --list` to inspect each plan. Individual gates remain available as their own scripts, such as `bun run typecheck` or `bun run test:byok`, while you iterate.
 
 `bun run lint` (or `bun run lint:tui`) checks TUI source and tests with the Airbnb, TypeScript, import and Prettier rules. Errors fail verification; formatting, unused variables and explicit `any` remain warnings, The scripts use `--quiet` to keep existing warning debt out of CI logs; omit it when invoking ESLint directly to inspect warnings. The audited Pi engine retains its narrow style exceptions; its public facade uses the normal rules. Vendored Pi test copies are excluded. Full, platform, archive and Windows verification include this gate; docs and package-installation profiles do not.
 
-CI writes per-gate timing and exit metadata to the Job Summary and a seven-day `verification-<os>-<attempt>` artifact. For a local report, set `AURA_VERIFY_REPORT_DIR` to a directory outside the repository. Reports distinguish `PASS`, `FAIL`, intentional `SKIP`, and `NOT_RUN` after a failure. JSON is checkpointed before and after each gate; a cancelled run may leave `RUNNING`, which is not a pass. If installation fails before verification starts, no verification report is available. Reports do not collect command output, environment variables, or runtime data; read the corresponding gate's job log for failure details, including the existing bounded BYOK timeout diagnostics. CI jobs have a 15-minute verification limit and a 10-minute release-audit limit.
+The workflow writes per-gate timing and exit metadata to the Job Summary and a seven-day `verification-<os>-<attempt>` artifact. For a local report, set `AURA_VERIFY_REPORT_DIR` to a directory outside the repository. Reports distinguish `PASS`, `FAIL`, intentional `SKIP`, and `NOT_RUN` after a failure. JSON is checkpointed before and after each gate; a cancelled run may leave `RUNNING`, which is not a pass. If installation fails before verification starts, no verification report is available. Reports do not collect command output, environment variables, or runtime data; read the corresponding gate's job log for failure details, including the existing bounded BYOK timeout diagnostics. CI jobs have a 15-minute verification limit and a 10-minute release-audit limit.
 
-Existing README files, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, Markdown under `docs/`, and media directly under `docs/assets/` use the `docs` profile when they are the only changed paths. That profile checks the source inventory and generated paths, exports the committed source, and tests release tooling. History and source-snapshot secret scans still run; platform builds and distribution scans are skipped. Mixed changes, unknown paths, missing comparisons, and any `release/` inventory change get full CI. Documentation-only changes skip the platform matrix entirely. The `verification` aggregate check always runs and rejects failed, cancelled, or unexpectedly skipped jobs. Use it together with `source-history-artifact` as required checks when configuring branch protection; this repository's automation does not change administrative settings.
+Existing README files, `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, Markdown under `docs/`, and media directly under `docs/assets/` use the `docs` profile when they are the only changed paths. That profile checks the source inventory and generated paths, exports the committed source, and tests release tooling. Mixed changes, unknown paths, and any `release/` inventory change need the full profile. Manually started workflows always run the full checks. The `Release audit` workflow scans the history, the source snapshot and the built distribution for secrets.
 
-`Bun compatibility` runs weekly and on demand against macOS and Linux. Windows remains excluded from this matrix; the PR Windows contract is a focused check, not a substitute for the full compatibility matrix. It does not run automatically on PRs. Dispatch it on the selected branch for changes to supported Bun versions, native dependencies or compatibility-sensitive verification tooling, and before a source release. Dependabot proposes weekly Actions and npm updates, grouping Actions and development-tool minor/patch updates. External Actions use reviewed full commit SHAs, while local actions and reusable workflows come from the same checked-out revision.
+`Bun compatibility` runs on demand against macOS and Linux. Windows remains excluded from this matrix; the Windows contract is a focused check, not a substitute for the full compatibility matrix. Dispatch it on the selected branch for changes to supported Bun versions, native dependencies or compatibility-sensitive verification tooling, and before a source release. Dependabot proposes weekly Actions and npm updates, grouping Actions and development-tool minor/patch updates. External Actions use reviewed full commit SHAs, while local actions and reusable workflows come from the same checked-out revision.
 
-Source candidates are requested independently through the `Source candidate` workflow; ordinary PRs and main pushes do not produce them. Its Linux/macOS archive validation is described in [Releasing](docs/releasing.md). `CLI release` builds installable tar.gz packages from version tags and validates the same archive before attaching it to a GitHub Release. Its `package` verification profile tests installation of an existing archive; it does not replace full source verification.
+Source candidates are requested independently through the `Source candidate` workflow; releases do not produce them. Its Linux/macOS archive validation is described in [Releasing](docs/releasing.md). `CLI release` builds installable tar.gz packages from version tags and validates the same archive before attaching it to a GitHub Release. Its `package` verification profile tests installation of an existing archive; it does not replace full source verification.
 
 Source export reports separate archive creation, extraction, inventory validation, hashing, and cleanup timings in `export.json`. Windows uses native `tar` after complete archive preflight; other systems use the JavaScript extractor. The preflight rejects traversal, links, duplicate entries and Git metadata before writing files. A machine without native `tar` falls back to it. Set `AURA_SOURCE_EXTRACTOR=node` or `native` when comparing extractors locally.
 
@@ -59,30 +59,23 @@ Review added or removed files before running `bun scripts/source-inventory.mjs -
 
 ## Performance checks
 
-Every PR runs the pinned 100-round benchmark. Add the `perf:full` label
-for the changes below; it automatically selects startup, 100-round and 300-round
-long-history tests instead. Keep the label until merge so new commits run the
-full suite too.
+Run the `Performance` workflow from the Actions page, or `scripts/perf/run.mjs`
+locally, for the changes below. Select the `full` suite, which covers startup,
+100-round and 300-round long-history tests.
 
-| Change | Required performance coverage |
+| Change | Required suite |
 | --- | --- |
-| Performance optimization, including CPU, memory, startup or throughput fixes | `perf:full` |
-| History construction/serialization, token estimation/caching, session storage, streaming or the tool execution loop | `perf:full` |
-| Large runtime refactors spanning multiple components, or runtime dependency changes affecting these paths | `perf:full` |
-| Other changes, including documentation-only edits and mechanical changes outside runtime paths | Automatic 100-round basic check |
+| Performance optimization, including CPU, memory, startup or throughput fixes | `full` |
+| History construction/serialization, token estimation/caching, session storage, streaming or the tool execution loop | `full` |
+| Large runtime refactors spanning multiple components, or runtime dependency changes affecting these paths | `full` |
+| Other changes, including documentation-only edits and mechanical changes outside runtime paths | None |
 
-The author adds the label; reviewers verify the classification. File count alone
-does not make a change a large runtime refactor. Before merging a labeled PR,
-require a successful `performance` check with `Suite: full` for the latest PR
-head and intended base, and link the run in the PR's Validation section. Failed,
-cancelled or inconclusive runs do not satisfy this requirement. If the base
-changes after measurement, rerun against the updated base.
-
-Removing `perf:full` restores the basic suite; do not remove it to bypass a
-failure. Unrelated label changes do not run benchmarks. This is a review rule;
-repository administrators must configure required checks separately. See
-[Performance CI](docs/performance-ci.md) for manual dispatch, runner configuration
-and raw evidence.
+File count alone does not make a change a large runtime refactor. Before merging,
+record a passing `full` result for the latest PR head and intended base in the
+PR's Validation section. Failed, cancelled or inconclusive runs do not satisfy
+this requirement. If the base changes after measurement, rerun against the
+updated base. See [Performance CI](docs/performance-ci.md) for manual dispatch,
+runner configuration and raw evidence.
 
 ## Capability boundaries
 

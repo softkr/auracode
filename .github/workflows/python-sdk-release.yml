@@ -2,12 +2,6 @@ name: Python SDK release
 on:
   push:
     tags: ['code-sdk-python-v*']
-  pull_request:
-    paths:
-      - '.github/workflows/python-sdk-release.yml'
-      - 'packages/code-sdk-python/scripts/**'
-      - 'packages/code-sdk-python/pyproject.toml'
-      - 'packages/code-sdk-python/CHANGELOG.md'
   workflow_dispatch:
     inputs:
       repository:
