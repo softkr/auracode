@@ -68,6 +68,7 @@ export class AuraProviderApplication {
     ) {
       throw new Error('Reopen /provider and select an editable connection.');
     }
+    if (provider.automaticModels) return 0;
     const candidate = {
       providerId: provider.providerId,
       expectedRevision: provider.configRevision,
@@ -151,6 +152,7 @@ function normalizeCustomProvider(provider: AuraRuntimeProviderView): AuraProvide
     enabled: provider.enabled !== false,
     readOnly: provider.kind === 'oauth',
     ...(provider.configRevision ? { configRevision: provider.configRevision } : {}),
+    ...(provider.automaticModels ? { automaticModels: true } : {}),
     ...(apiFormat ? { apiFormat } : {}),
     ...(provider.baseUrl ? { baseUrl: provider.baseUrl } : {}),
     hasApiKey: Boolean(provider.hasApiKey),

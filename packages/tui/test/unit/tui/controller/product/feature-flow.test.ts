@@ -907,7 +907,6 @@ describe("TuiFeatureFlow", () => {
         baseUrl: "https://api.deepseek.com/v1",
         apiKey: "sk-secret",
         apiFormat: "openai-completions",
-        models: template.models,
         modelId: "deepseek-chat",
         saveAndUse: true,
       },

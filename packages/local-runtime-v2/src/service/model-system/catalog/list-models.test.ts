@@ -381,6 +381,19 @@ describe('model catalog capability and selection helpers', () => {
       expect.objectContaining({ modelId: 'enabled', selected: true, variant: 'thinking' }),
     ]);
   });
+
+  it('lists a superseded model only while it is selected', () => {
+    const runtimeConfig = config({
+      custom_provider: { work: { models: { newest: {}, older: { superseded: true } } } },
+    });
+    const listed = (modelId: string) =>
+      listByokRuntimeModels(runtimeConfig, { providerId: 'custom_provider:work', modelId }).map(
+        (entry) => entry.modelId,
+      );
+
+    expect(listed('newest')).toEqual(['newest']);
+    expect(listed('older')).toEqual(['newest', 'older']);
+  });
 });
 
 describe('implicit custom provider reasoning policies', () => {

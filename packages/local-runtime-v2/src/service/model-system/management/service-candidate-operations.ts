@@ -222,7 +222,10 @@ async function persistCandidate(
     }
     if (!(await persistCandidateCache(context, transaction))) return;
     transaction.input.beforeCommit?.();
-    tree[transaction.resolved.providerKey] = transaction.resolved.provider;
+    const { automaticModels, ...provider } = transaction.resolved.provider;
+    // Saving the automatic list would freeze it at today's models.
+    if (automaticModels) delete provider.models;
+    tree[transaction.resolved.providerKey] = provider;
     draft.custom_provider = tree as Record<string, unknown>;
     activateSavedCandidate(draft, transaction);
     resetUnavailableCustomDefaultModel(draft, currentConfig);

@@ -61,6 +61,7 @@ import { fileURLToPath } from "node:url";
 import yaml from "js-yaml";
 import { parseTuiConfig, type TuiConfig } from "./tui-config.js";
 import { parseConfiguredProviders, parseCustomProvidersConfig } from "./byok-config.js";
+import { catalogSnapshotSignature, withCatalogModels } from "./catalog-models.js";
 import {
   type CuBackend,
   DEFAULT_CU_BACKEND,
@@ -1147,6 +1148,8 @@ export interface ModelConfig {
   id?: string;
   name?: string;
   enabled?: boolean;
+  /** Set for a catalog model with a newer release: callable, but only listed while selected. */
+  superseded?: boolean;
   family?: string;
   release_date?: string;
   configuration_source?: ModelConfigurationSource;
@@ -1214,6 +1217,8 @@ export interface CustomProviderConfig extends ProviderConfig {
   kind?: string;
   /** Disabled providers keep their config but drop out of the effective model list. */
   enabled?: boolean;
+  /** Set on load, never saved: `models` came from the catalog because the config lists none. */
+  automaticModels?: boolean;
 }
 
 export type CustomProvidersConfig = Record<string, CustomProviderConfig>;
@@ -1723,13 +1728,14 @@ export function resetConfig(): void {
 
 let cachedConfigSignature: string | undefined;
 export function getConfig(): Config {
-  const signature = configFileSignature(getConfigPath());
+  const signature = configFileSignature(getConfigPath()) + catalogSnapshotSignature(getDataDir());
   if (_cached && signature === cachedConfigSignature) return _cached;
   _cached = null;
 
   const before = snapshotConfigFile(getConfigPath());
   const write = ensureConfigFile();
-  const readSignature = configFileSignature(getConfigPath());
+  const readSignature =
+    configFileSignature(getConfigPath()) + catalogSnapshotSignature(getDataDir());
   const file = readConfigFileForResolve(getConfigPath());
   const fileIssues = [
     ...trackConfigFileLifecycle(getConfigPath(), before, write, file),
@@ -1810,7 +1816,7 @@ export function resolveConfigFromRaw(
         : undefined,
     ...section(["advisor", "defaultAdvisor"], (source) => parseAdvisorConfigFields(source)),
     custom_provider: section("custom_provider", (source) =>
-      parseCustomProvidersConfig(source.custom_provider),
+      withCatalogModels(parseCustomProvidersConfig(source.custom_provider), dataDir),
     ),
     nexus:
       raw.nexus != null &&

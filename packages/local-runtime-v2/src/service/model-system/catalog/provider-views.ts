@@ -131,6 +131,7 @@ export function buildCustomProviderView(
       ? { headerNames: Object.keys(provider.options.headers).sort() }
       : {}),
     configRevision: modelConfigFingerprint(provider),
+    ...(provider.automaticModels ? { automaticModels: true } : {}),
     models: providerModelEntries(config, cache, {
       providerId,
       models: provider.models ?? {},
@@ -191,12 +192,17 @@ function providerModelEntries(
   },
 ): ModelProviderModelEntry[] {
   const selected = parseSourceQualifiedModelKey(resolveDefaultModelKey(config));
-  return Object.entries(input.models).map(([modelId, model]) =>
+  const isSelected = (modelId: string) =>
+    selected?.providerId === input.providerId && selected?.modelId === modelId;
+  const listed = Object.entries(input.models).filter(
+    ([modelId, model]) => !model.superseded || isSelected(modelId),
+  );
+  return listed.map(([modelId, model]) =>
     buildModelEntry({
       providerId: input.providerId,
       modelId,
       model,
-      selected: selected?.providerId === input.providerId && selected?.modelId === modelId,
+      selected: isSelected(modelId),
       providerSource: input.providerSource,
       providerKind: input.providerKind,
       providerName: input.providerName,

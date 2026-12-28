@@ -1,3 +1,5 @@
+import { getDataDir, withCatalogModels, type CustomProviderConfig } from '@mavis/config';
+
 import { AuraProviderApplication } from '../provider/application.js';
 import type { AuraProviderApiFormat, AuraProviderSnapshot } from '../provider/contract.js';
 import { prepareTuiDataDir } from '../runtime/data-dir.js';
@@ -10,7 +12,7 @@ export type AuraProviderCliRequest =
       readonly action: 'add';
       readonly name: string;
       readonly baseUrl: string;
-      readonly apiFormat: AuraProviderApiFormat;
+      readonly apiFormat?: AuraProviderApiFormat;
       readonly models: readonly string[];
       readonly contextLimit?: number;
       readonly outputLimit?: number;
@@ -60,13 +62,27 @@ export async function runAuraProviderCommand(
           `Provider API key is missing. Set ${envName} or pass --api-key-env <name>.`,
         );
       }
+      const known = request.models.length
+        ? undefined
+        : withCatalogModels<CustomProviderConfig>({ added: { options: { baseURL: request.baseUrl } } }, getDataDir())
+            ?.added;
+      const modelId = request.models[0] ?? Object.keys(known?.models ?? {})[0];
+      if (!modelId) {
+        throw new Error('No models are known for this URL. Pass at least one --model <id>.');
+      }
+      if (known && (request.contextLimit ?? request.outputLimit ?? request.supportImage)) {
+        throw new Error('Limits and --support-image need at least one --model <id>.');
+      }
       const input = {
         name: request.name,
         baseUrl: request.baseUrl,
         apiKey,
-        apiFormat: request.apiFormat,
-        models: request.models.map((modelId) => ({
-          modelId,
+        apiFormat:
+          request.apiFormat ??
+          (known?.api as AuraProviderApiFormat | undefined) ??
+          'anthropic-messages',
+        models: known ? undefined : request.models.map((id) => ({
+          modelId: id,
           ...(request.supportImage ? { capabilities: { support_image: true } } : {}),
           ...(request.contextLimit !== undefined || request.outputLimit !== undefined
             ? {
@@ -79,8 +95,6 @@ export async function runAuraProviderCommand(
         })),
       };
       if (request.saveAndUse) {
-        const modelId = request.models[0];
-        if (!modelId) throw new Error('At least one --model <id> is required.');
         const result = await context.application.saveCandidate({
           ...input,
           modelId,

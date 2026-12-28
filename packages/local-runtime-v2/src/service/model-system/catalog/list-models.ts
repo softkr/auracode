@@ -394,6 +394,7 @@ export function listByokRuntimeModels(
     const providerKind = customProviderKind(provider);
     for (const [modelId, model] of Object.entries(provider.models ?? {})) {
       if (model.enabled === false) continue;
+      if (model.superseded && !isSelected(providerId, modelId)) continue;
       entries.push(
         buildModelEntry({
           providerId,

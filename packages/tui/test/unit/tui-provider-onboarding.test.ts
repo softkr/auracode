@@ -143,7 +143,6 @@ describe("TuiProviderOnboarding", () => {
       baseUrl: "https://api.deepseek.com/v1",
       apiKey: "sk-super-secret",
       apiFormat: "openai-completions",
-      models: knownTemplate.models,
       modelId: "deepseek-chat",
       saveAndUse: true,
     });
@@ -423,6 +422,23 @@ describe("existing connection onboarding", () => {
     });
     expect(onComplete).toHaveBeenCalledWith(
       expect.objectContaining({ reused: true }),
+    );
+  });
+
+  it("does not replace an automatic model list with a saved one", async () => {
+    const onSave = vi.fn(async () => ({ success: true }));
+    const onboarding = new TuiProviderOnboarding({
+      templates: [knownTemplate],
+      providers: [{ ...savedConnection, automaticModels: true }],
+      onSave,
+      onComplete: vi.fn(),
+      onCancel: vi.fn(),
+      requestRender: vi.fn(),
+    });
+    for (let step = 0; step < 4; step += 1) onboarding.handleInput("\r");
+    await vi.waitFor(() => expect(onSave).toHaveBeenCalledOnce());
+    expect(onSave).toHaveBeenCalledWith(
+      expect.not.objectContaining({ models: expect.anything() }),
     );
   });
 

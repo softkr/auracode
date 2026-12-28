@@ -184,6 +184,8 @@ aura provider add --name my-provider --base-url https://example.com/v1 \
 aura
 ```
 
+对于已知提供方（例如 `https://api.anthropic.com` 或 `https://api.deepseek.com`），可省略 `--api-format` 和 `--model`：只需地址和 Key，`/model` 会始终列出每个系列的最新模型。
+
 支持的 `--api-format` 协议：`openai-completions`、`openai-responses`、`anthropic-messages` 与 `google-generative-ai`。
 
 `--use` 会先测试第一个模型，成功后保存并设为默认模型；连接测试失败时不保存。省略 `--use` 则仅保存而不测试或切换默认模型。对于自定义或本地模型，可添加 `--context-limit 32768 --output-limit 4096`（正安全整数，应用于每个重复传入的 `--model`），支持图像输入时可加 `--support-image`。使用 `aura provider list --json` 查看已配置上限；连接检查与单次运行 `--model` 覆盖用法见[模型示例](docs/examples.md#2-choose-your-own-model)。

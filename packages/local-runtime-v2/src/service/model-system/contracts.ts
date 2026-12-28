@@ -97,6 +97,8 @@ export interface LocalCustomProviderConfig extends LocalProviderConfig {
   kind?: string;
   npm?: string;
   enabled?: boolean;
+  /** Set on load, never saved: `models` came from the catalog because the config lists none. */
+  automaticModels?: boolean;
 }
 
 export type LocalCustomProvidersConfig = Record<string, LocalCustomProviderConfig>;
@@ -348,6 +350,8 @@ export interface ModelProviderView {
   maskedApiKey?: string;
   headerNames?: string[];
   configRevision?: string;
+  /** The models follow the catalog; the config lists none. */
+  automaticModels?: boolean;
   models: ModelProviderModelEntry[];
   status?: ModelCacheStatusView;
   /** Ordinary API-key providers: every key in order, never a key value. */

@@ -1,3 +1,4 @@
+import { runAuraProviderCommand } from '../../src/cli/provider-command.js';
 import { describe, expect, it, vi } from 'vitest';
 import type { AuraProviderModel, AuraProviderView } from '../../src/provider/contract.js';
 import { AuraProviderApplication } from '../../src/provider/application.js';
@@ -265,6 +266,12 @@ describe('saved provider model refresh', () => {
     expect(port.saveUserModelProviderCandidate).not.toHaveBeenCalled();
   });
 
+  it('has nothing to refresh for a provider that follows the catalog', async () => {
+    const port = createPort();
+    await expect(new AuraProviderApplication(port).refreshModels({ ...provider, automaticModels: true })).resolves.toBe(0);
+    expect(port.discoverUserModelsCandidate).not.toHaveBeenCalled();
+  });
+
   it('keeps the saved configuration when discovery fails', async () => {
     const port = createPort();
     port.discoverUserModelsCandidate.mockRejectedValue(new Error('Authentication failed'));
@@ -302,4 +309,44 @@ it('forwards unsaved discovery credentials without saving the candidate', async 
   ]);
   expect(port.discoverUserModelsCandidate).toHaveBeenCalledWith(candidate);
   expect(port.saveUserModelProviderCandidate).not.toHaveBeenCalled();
+});
+
+describe('provider add without --model', () => {
+  const add = async (request: { baseUrl: string; saveAndUse?: boolean; contextLimit?: number }) => {
+    const port = createPort();
+    port.saveUserModelProviderCandidate.mockResolvedValue({ success: true });
+    await runAuraProviderCommand({
+      version: 'test',
+      environment: { AURA_PROVIDER_API_KEY: 'synthetic-key' },
+      request: { action: 'add', name: 'Claude', models: [], ...request },
+      createContext: async () => ({
+        application: new AuraProviderApplication(port),
+        dataDir: '',
+        shutdown: async () => undefined,
+      }),
+    });
+    return port;
+  };
+
+  it('takes the API format and the model to test from the catalog', async () => {
+    const created = await add({ baseUrl: 'https://api.deepseek.com' });
+    expect(created.createUserModelProvider).toHaveBeenCalledWith(
+      expect.objectContaining({ apiFormat: 'openai-completions', models: undefined }),
+    );
+    const used = await add({ baseUrl: 'https://api.anthropic.com', saveAndUse: true });
+    expect(used.saveUserModelProviderCandidate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        apiFormat: 'anthropic-messages',
+        models: undefined,
+        modelId: expect.stringMatching(/^claude-/u),
+      }),
+    );
+  });
+
+  it('asks for a model when the URL is unknown or limits were given', async () => {
+    await expect(add({ baseUrl: 'https://relay.example/v1' })).rejects.toThrow('--model <id>');
+    await expect(
+      add({ baseUrl: 'https://api.anthropic.com', contextLimit: 5 }),
+    ).rejects.toThrow('--model <id>');
+  });
 });
