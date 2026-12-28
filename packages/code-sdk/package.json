@@ -1,0 +1,59 @@
+{
+  "name": "@softkr/auracode-sdk",
+  "version": "0.1.0",
+  "description": "TypeScript SDK for driving the local Aura Code (aura) agent from Node.js.",
+  "keywords": [
+    "aura-code",
+    "aura",
+    "agent",
+    "coding-agent",
+    "sdk"
+  ],
+  "homepage": "https://github.com/softkr/auracode",
+  "bugs": {
+    "url": "https://github.com/softkr/auracode/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/softkr/auracode.git",
+    "directory": "packages/code-sdk"
+  },
+  "license": "MIT",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "src",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
+  },
+  "engines": {
+    "node": ">=22.19 <23 || >=24.2 <27"
+  },
+  "scripts": {
+    "clean:build": "bun -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+    "build": "bun run clean:build && tsc --build --force",
+    "typecheck": "tsc --noEmit -p tsconfig.check.json",
+    "test": "bun ../../scripts/run-vitest-suite.mjs code-sdk",
+    "release:check": "bun scripts/release-check.mjs",
+    "prepublishOnly": "bun scripts/release-tools.mjs"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@softkr/auracode": "workspace:*"
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "contractVersion": 1,
+  "contentDigestFormat": "sha256-tree-v1:<64 lowercase hex>",
+  "archiveSha256Format": "<64 lowercase hex>",
+  "limits": {
+    "maxArchiveBytes": 67108864,
+    "maxArchiveEntries": 2048,
+    "maxFiles": 1024,
+    "maxFileBytes": 16777216,
+    "maxTotalBytes": 67108864,
+    "maxPathBytes": 512,
+    "maxSegmentBytes": 128,
+    "maxPathSegments": 16
+  },
+  "cases": [
+    {
+      "name": "empty-tree",
+      "valid": true,
+      "contentDigest": "sha256-tree-v1:f50f7be87b47ba0f186010b2d248c596f844efa17133abfbe78f3dabda8a6023",
+      "archiveSha256": "8739c76e681f900923b900c9df0ef75cf421d39cabb54650c4b9ad19b6a76d85",
+      "archiveSize": 22,
+      "fileCount": 0,
+      "totalBytes": 0
+    },
+    {
+      "name": "minimal-package",
+      "valid": true,
+      "contentDigest": "sha256-tree-v1:092d365dc66e335c11d5bcae5cc321b3ec9336882091af71942d37950a2c0bda",
+      "archiveSha256": "5eab4abd41cfbe52890e730ff808b3f05809cb2124945967d380a9480ea49299",
+      "archiveSize": 383,
+      "fileCount": 2,
+      "totalBytes": 113
+    },
+    {
+      "name": "source-order-ignored",
+      "valid": true,
+      "contentDigest": "sha256-tree-v1:092d365dc66e335c11d5bcae5cc321b3ec9336882091af71942d37950a2c0bda",
+      "archiveSha256": "5eab4abd41cfbe52890e730ff808b3f05809cb2124945967d380a9480ea49299",
+      "archiveSize": 383,
+      "fileCount": 2,
+      "totalBytes": 113
+    },
+    {
+      "name": "metadata-ignored",
+      "valid": true,
+      "contentDigest": "sha256-tree-v1:092d365dc66e335c11d5bcae5cc321b3ec9336882091af71942d37950a2c0bda",
+      "archiveSha256": "5eab4abd41cfbe52890e730ff808b3f05809cb2124945967d380a9480ea49299",
+      "archiveSize": 383,
+      "fileCount": 2,
+      "totalBytes": 113
+    },
+    {
+      "name": "empty-directories-ignored",
+      "valid": true,
+      "contentDigest": "sha256-tree-v1:092d365dc66e335c11d5bcae5cc321b3ec9336882091af71942d37950a2c0bda",
+      "archiveSha256": "5eab4abd41cfbe52890e730ff808b3f05809cb2124945967d380a9480ea49299",
+      "archiveSize": 383,
+      "fileCount": 2,
+      "totalBytes": 113
+    },
+    {
+      "name": "utf8-content-and-empty-file",
+      "valid": true,
+      "contentDigest": "sha256-tree-v1:98b3b3efdc2879be1d1a7e7c7fcb5ab2a183245dc4f329c3cd57907d6512635e",
+      "archiveSha256": "dceb48e00e8a26d027fd7c6b3ab8d95def8b1170cf5accfc7ab831ae565206e0",
+      "archiveSize": 296,
+      "fileCount": 2,
+      "totalBytes": 68
+    },
+    {
+      "name": "content-change",
+      "valid": true,
+      "contentDigest": "sha256-tree-v1:7b81cb54fd3aa8d1e37d059d72303ee3da0ab090fa68f9d1ebdd22e0bd7015dd",
+      "archiveSha256": "7ab11dd1372e2e2098176ebe8a2b91efc40a613d5c2f0539550d66634c16a378",
+      "archiveSize": 385,
+      "fileCount": 2,
+      "totalBytes": 115
+    },
+    {
+      "name": "absolute-path",
+      "valid": false,
+      "error": "ABSOLUTE_PATH"
+    },
+    {
+      "name": "path-traversal",
+      "valid": false,
+      "error": "PATH_TRAVERSAL"
+    },
+    {
+      "name": "empty-segment",
+      "valid": false,
+      "error": "PATH_TRAVERSAL"
+    },
+    {
+      "name": "backslash-path",
+      "valid": false,
+      "error": "BACKSLASH_PATH"
+    },
+    {
+      "name": "unicode-path",
+      "valid": false,
+      "error": "NON_PORTABLE_PATH"
+    },
+    {
+      "name": "case-collision",
+      "valid": false,
+      "error": "CASE_COLLISION"
+    },
+    {
+      "name": "parent-segment-case-collision",
+      "valid": false,
+      "error": "CASE_COLLISION"
+    },
+    {
+      "name": "duplicate-path",
+      "valid": false,
+      "error": "DUPLICATE_PATH"
+    },
+    {
+      "name": "windows-reserved-path",
+      "valid": false,
+      "error": "WINDOWS_RESERVED_PATH"
+    },
+    {
+      "name": "windows-trailing-dot",
+      "valid": false,
+      "error": "NON_PORTABLE_PATH"
+    },
+    {
+      "name": "segment-too-long",
+      "valid": false,
+      "error": "SEGMENT_TOO_LONG"
+    },
+    {
+      "name": "file-parent-conflict",
+      "valid": false,
+      "error": "PATH_TYPE_CONFLICT"
+    },
+    {
+      "name": "symlink-entry",
+      "valid": false,
+      "error": "SYMLINK_NOT_ALLOWED"
+    },
+    {
+      "name": "special-entry",
+      "valid": false,
+      "error": "SPECIAL_ENTRY_NOT_ALLOWED"
+    },
+    {
+      "name": "compressed-entry",
+      "valid": false,
+      "error": "UNSUPPORTED_COMPRESSION"
+    },
+    {
+      "name": "single-file-size-limit",
+      "valid": false,
+      "error": "FILE_TOO_LARGE"
+    },
+    {
+      "name": "total-size-bomb-limit",
+      "valid": false,
+      "error": "TOTAL_SIZE_LIMIT"
+    }
+  ]
+}

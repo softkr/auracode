@@ -1,0 +1,13 @@
+{
+  "name": "@softkr/auracode",
+  "version": "0.7.0",
+  "private": true,
+  "description": "Test double for the installed CLI package; never published.",
+  "type": "module",
+  "bin": {
+    "aura": "aura.mjs"
+  },
+  "exports": {
+    "./package.json": "./package.json"
+  }
+}

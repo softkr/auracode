@@ -1,0 +1,123 @@
+// BYOK source resolution planning for the model resolver: turns a
+// source-qualified provider reference (`custom_provider:<key>`)
+// into concrete credentials + limits, without touching the legacy provider
+// tree path. Custom providers never consult the Pi catalog by name; missing
+// limits use the dedicated BYOK fallbacks (not the legacy 2048 default).
+import type { Api } from '@earendil-works/pi-ai';
+
+import type { LocalCustomProvidersConfig } from '../config/types.js';
+import {
+  mergeProviderHeaders,
+  normalizeProviderBaseUrl,
+  type ModelProviderApi,
+} from '../model-provider/provider-request.js';
+
+export interface LocalByokProviderConfig {
+  custom_provider?: LocalCustomProvidersConfig;
+}
+
+export const BYOK_FALLBACK_MODEL_LIMITS = {
+  contextWindow: 200_000,
+  maxTokens: 16_384,
+} as const;
+
+export interface ByokResolutionPlan {
+  provider: string;
+  api: Api;
+  apiKey?: string;
+  authProvider?: string;
+  runtimeProvider?: string;
+  baseUrl: string;
+  contextWindow: number;
+  maxTokens: number;
+  configHeaders?: Record<string, string>;
+}
+
+type ResolvedByokResolutionPlan = Omit<ByokResolutionPlan, 'apiKey' | 'authProvider'> & {
+  apiKey: string;
+};
+
+export async function resolveByokResolutionPlan(
+  plan: ByokResolutionPlan,
+  providerAuthGetter:
+    | ((provider: string) => Promise<string | undefined> | string | undefined)
+    | undefined,
+): Promise<ResolvedByokResolutionPlan> {
+  const { authProvider, apiKey: configuredApiKey, ...resolved } = plan;
+  const apiKey = (
+    authProvider ? await providerAuthGetter?.(authProvider) : configuredApiKey
+  )?.trim();
+  if (!apiKey) {
+    throw new Error(
+      authProvider
+        ? `LocalModelResolver: ${authProvider} login required; no OAuth credentials found.`
+        : `LocalModelResolver: api_key not configured for provider "${plan.provider}".`,
+    );
+  }
+  return { ...resolved, apiKey };
+}
+
+export function planCustomProviderResolution(input: {
+  byok: LocalByokProviderConfig | undefined;
+  provider: string;
+  providerKey: string;
+  modelId: string;
+}): ByokResolutionPlan | undefined {
+  const cfg = input.byok?.custom_provider?.[input.providerKey];
+  if (!cfg) return undefined;
+  // Disabled providers keep their config but must never be called.
+  if (cfg.enabled === false) return undefined;
+  // Custom models must come from the user's config: an unconfigured model id
+  // (deleted, typo, dangling session reference) is rejected by the caller.
+  const modelConfig = cfg.models?.[input.modelId];
+  if (!modelConfig) return undefined;
+  const authProvider =
+    cfg.kind === 'oauth' || cfg.options?.authMode === 'oauth' ? input.providerKey : undefined;
+  const apiKey = cfg.options?.apiKey?.trim();
+  if (!apiKey && !authProvider) {
+    throw new Error(`LocalModelResolver: api_key not configured for provider "${input.provider}".`);
+  }
+  const baseUrl = cfg.options?.baseURL?.trim();
+  if (!baseUrl) {
+    throw new Error(
+      `LocalModelResolver: base_url not configured for provider "${input.provider}".`,
+    );
+  }
+  const configHeaders = mergeProviderHeaders(
+    readStringRecord(cfg.options?.headers),
+    readStringRecord(modelConfig.headers),
+  );
+  const api = resolveCustomProviderApi(cfg.api);
+  return {
+    provider: input.provider,
+    api,
+    ...(apiKey ? { apiKey } : {}),
+    ...(authProvider ? { authProvider, runtimeProvider: authProvider } : {}),
+    baseUrl:
+      api === 'openai-codex-responses'
+        ? baseUrl.replace(/\/+$/u, '')
+        : normalizeProviderBaseUrl(api as ModelProviderApi, baseUrl),
+    contextWindow: modelConfig.limit?.context ?? BYOK_FALLBACK_MODEL_LIMITS.contextWindow,
+    maxTokens: modelConfig.limit?.output ?? BYOK_FALLBACK_MODEL_LIMITS.maxTokens,
+    ...(configHeaders ? { configHeaders } : {}),
+  };
+}
+
+function resolveCustomProviderApi(value: unknown): Api {
+  if (
+    value === 'openai-completions' ||
+    value === 'openai-responses' ||
+    value === 'openai-codex-responses'
+  ) {
+    return value;
+  }
+  return 'anthropic-messages';
+}
+
+export function readStringRecord(value: unknown): Record<string, string> | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const entries = Object.entries(value as Record<string, unknown>).filter(
+    (entry): entry is [string, string] => typeof entry[1] === 'string',
+  );
+  return entries.length > 0 ? Object.fromEntries(entries) : undefined;
+}

@@ -1,0 +1,94 @@
+import type { ThinkingLevelMap } from '@earendil-works/pi-ai';
+import type { ThinkingLevel as PiThinkingLevel } from '@earendil-works/pi-agent-core';
+
+import type { ModelProviderApi } from './provider-request.js';
+
+const PI_THINKING_LEVELS = new Set<string>(['minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
+
+export interface ModelThinkingProtocolConfig {
+  effort: string;
+  piLevel: PiThinkingLevel;
+  thinkingLevelMap: ThinkingLevelMap;
+  requestPatch: Record<string, unknown>;
+  /** Smallest max_tokens used by the connection-test request. */
+  minimumMaxTokens: number;
+  /** The Messages-compatible API uses adaptive thinking for an explicit effort. */
+  forceAdaptiveThinking?: true;
+  /** Chat Completions must stay on the top-level reasoning_effort field. */
+  completionsThinkingFormat?: 'openai';
+}
+
+export function normalizeModelThinkingEffort(value: unknown): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const effort = value.trim();
+  return effort || undefined;
+}
+
+export function normalizeModelThinkingEffortOptions(value: unknown): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const options: string[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    const option = normalizeModelThinkingEffort(item);
+    if (!option || seen.has(option)) continue;
+    seen.add(option);
+    options.push(option);
+  }
+  return options.length > 0 ? options : undefined;
+}
+
+/**
+ * Use the higher midpoint for an even-sized ordered list. This keeps a
+ * two-choice off/on model enabled until the user makes a session choice.
+ */
+export function resolveModelThinkingMiddleEffort(
+  effortOptions: readonly string[] | undefined,
+): string | undefined {
+  if (!effortOptions?.length) return undefined;
+  return effortOptions[Math.floor(effortOptions.length / 2)];
+}
+
+/**
+ * Keep the user-defined effort value intact and use only the Provider form's
+ * explicit API format to choose its wire location. The internal Pi level is a
+ * transport key; thinkingLevelMap maps it back to the exact user value.
+ */
+export function resolveModelThinkingProtocol(
+  api: ModelProviderApi,
+  value: unknown,
+): ModelThinkingProtocolConfig | undefined {
+  const effort = normalizeModelThinkingEffort(value);
+  if (!effort) return undefined;
+
+  const piLevel = PI_THINKING_LEVELS.has(effort) ? (effort as PiThinkingLevel) : 'high';
+  const base = {
+    effort,
+    piLevel,
+    thinkingLevelMap: { [piLevel]: effort },
+    minimumMaxTokens: 1,
+  } satisfies Omit<ModelThinkingProtocolConfig, 'requestPatch'>;
+
+  if (api === 'anthropic-messages') {
+    return {
+      ...base,
+      forceAdaptiveThinking: true,
+      requestPatch: {
+        thinking: { type: 'adaptive' },
+        output_config: { effort },
+      },
+    };
+  }
+
+  if (api === 'openai-completions') {
+    return {
+      ...base,
+      requestPatch: { reasoning_effort: effort },
+      completionsThinkingFormat: 'openai',
+    };
+  }
+
+  return {
+    ...base,
+    requestPatch: { reasoning: { effort } },
+  };
+}

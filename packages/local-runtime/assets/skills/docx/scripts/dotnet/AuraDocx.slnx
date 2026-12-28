@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="AuraDocx.Cli/AuraDocx.Cli.csproj" />
+  <Project Path="AuraDocx.Core/AuraDocx.Core.csproj" />
+</Solution>

@@ -1,0 +1,3 @@
+[install]
+# Sources resolve dependencies from the root node_modules, so keep the flat layout.
+linker = "hoisted"

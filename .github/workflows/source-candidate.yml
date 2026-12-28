@@ -1,0 +1,125 @@
+name: Source candidate
+on:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      revision:
+        type: string
+        required: true
+env:
+  AURA_CANDIDATE_REVISION: ${{ inputs.revision || github.sha }}
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.revision || github.sha }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.AURA_CANDIDATE_REVISION }}
+          fetch-depth: 0
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile
+      - name: Export committed source
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/candidate"
+          bun scripts/export-source-preview.mjs --out "$RUNNER_TEMP/candidate/aura-code-source.tar.gz"
+          bun scripts/source-candidate.mjs unpack --archive "$RUNNER_TEMP/candidate/aura-code-source.tar.gz" --revision "$REVISION" --destination "$RUNNER_TEMP/source-audit"
+        env:
+          REVISION: ${{ env.AURA_CANDIDATE_REVISION }}
+      - uses: ./.github/actions/setup-gitleaks
+      - name: Scan history and the exact exported source
+        shell: bash
+        run: |
+          gitleaks git --redact --config .gitleaks.toml --log-opts=--all
+          gitleaks dir "$RUNNER_TEMP/source-audit" --redact --config .gitleaks.toml
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: unverified-source-${{ env.AURA_CANDIDATE_REVISION }}
+          path: ${{ runner.temp }}/candidate/
+          retention-days: 1
+          overwrite: true
+          if-no-files-found: error
+  validate:
+    needs: export
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows validation is temporarily paused until its checks are reliable.
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.AURA_CANDIDATE_REVISION }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: unverified-source-${{ env.AURA_CANDIDATE_REVISION }}
+          path: ${{ runner.temp }}/candidate
+      - name: Authenticate and unpack into a fresh directory
+        shell: bash
+        run: bun scripts/source-candidate.mjs unpack --archive "$RUNNER_TEMP/candidate/aura-code-source.tar.gz" --revision "$REVISION" --destination "$RUNNER_TEMP/candidate-source"
+        env:
+          REVISION: ${{ env.AURA_CANDIDATE_REVISION }}
+      - name: Cold install from the exported source
+        working-directory: ${{ runner.temp }}/candidate-source/aura-code
+        shell: bash
+        run: bun install --frozen-lockfile --cache-dir "$RUNNER_TEMP/candidate-store" --registry https://registry.npmjs.org/
+      - name: Verify the exported source
+        working-directory: ${{ runner.temp }}/candidate-source/aura-code
+        run: bun run verify --profile archive
+        env:
+          AURA_VERIFY_REPORT_DIR: ${{ runner.temp }}/candidate-report
+          AURA_VERIFY_REVISION: ${{ env.AURA_CANDIDATE_REVISION }}
+      - uses: ./.github/actions/setup-gitleaks
+        if: runner.os == 'Linux'
+      - name: Scan the candidate Linux distribution
+        if: runner.os == 'Linux'
+        shell: bash
+        run: gitleaks dir "$RUNNER_TEMP/candidate-source/aura-code/dist" --redact --config .gitleaks.toml
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: ${{ always() }}
+        timeout-minutes: 2
+        with:
+          name: candidate-validation-${{ matrix.os }}
+          path: ${{ runner.temp }}/candidate-report/
+          retention-days: 14
+          overwrite: true
+  publish:
+    needs: [export, validate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: ${{ env.AURA_CANDIDATE_REVISION }}
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      - run: bun install --frozen-lockfile
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          name: unverified-source-${{ env.AURA_CANDIDATE_REVISION }}
+          path: ${{ runner.temp }}/candidate
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: candidate-validation-*
+          path: ${{ runner.temp }}/candidate/reports
+      - name: Require matching Linux and macOS validation reports
+        shell: bash
+        run: bun scripts/source-candidate.mjs finalize --archive "$RUNNER_TEMP/candidate/aura-code-source.tar.gz" --revision "$REVISION" --reports "$RUNNER_TEMP/candidate/reports"
+        env:
+          REVISION: ${{ env.AURA_CANDIDATE_REVISION }}
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: source-candidate-${{ env.AURA_CANDIDATE_REVISION }}
+          path: ${{ runner.temp }}/candidate/
+          retention-days: 14
+          overwrite: true
+          if-no-files-found: error
