@@ -90,6 +90,11 @@ describe("Anthropic forceAdaptiveThinking compat override", () => {
 		"claude-fable-5",
 		"claude-mythos-5",
 		"claude-mythos-preview",
+		"claude-opus-5-6",
+		"claude-sonnet-5-6",
+		"claude-sonnet-5-5[1m]",
+		"claude-haiku-5-5",
+		"claude-fable-5-2",
 	])("omits thinking while preserving effort for default-thinking model %s", async (modelId) => {
 		const model = {
 			...makeCustomModel(),
@@ -117,6 +122,41 @@ describe("Anthropic forceAdaptiveThinking compat override", () => {
 		expect(payload.thinking).toEqual({ type: "disabled" });
 		expect(payload.output_config).toBeUndefined();
 	});
+
+	it.each(["claude-opus-5-6", "claude-opus-5-5", "claude-sonnet-5-6", "claude-sonnet-5-5[1m]", "claude-fable-5-2"])(
+		"omits thinking when reasoning is off for %s, which rejects thinking.type=disabled",
+		async (modelId) => {
+			const payload = await capturePayload({ ...makeCustomModel(), id: modelId });
+
+			expect(payload).not.toHaveProperty("thinking");
+			expect(payload.output_config).toBeUndefined();
+		},
+	);
+
+	it("still disables thinking for Claude Haiku 5.5", async () => {
+		const payload = await capturePayload({ ...makeCustomModel(), id: "claude-haiku-5-5" });
+
+		expect(payload.thinking).toEqual({ type: "disabled" });
+	});
+
+	it.each(["claude-opus-4-8", "claude-opus-4-7", "claude-sonnet-4-6", "anthropic/claude-opus-4.6"])(
+		"uses adaptive thinking for custom %s without compat metadata",
+		async (modelId) => {
+			const payload = await capturePayload({ ...makeCustomModel(), id: modelId }, { reasoning: "medium" });
+
+			expect(payload.thinking).toEqual({ type: "adaptive", display: "summarized" });
+			expect(payload.output_config).toEqual({ effort: "medium" });
+		},
+	);
+
+	it.each(["claude-haiku-4-5", "claude-sonnet-4-5-20250929", "claude-opus-4-5-20251101"])(
+		"keeps the thinking budget for older model %s",
+		async (modelId) => {
+			const payload = await capturePayload({ ...makeCustomModel(), id: modelId }, { reasoning: "medium" });
+
+			expect(payload.thinking?.type).toBe("enabled");
+		},
+	);
 
 	it("omits thinking with native xhigh effort for Claude Fable 5", async () => {
 		const payload = await capturePayload(getModel("anthropic", "claude-fable-5"), { reasoning: "xhigh" });

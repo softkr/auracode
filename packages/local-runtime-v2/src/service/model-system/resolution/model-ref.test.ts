@@ -487,6 +487,13 @@ describe('BYOK Think Effort selection', () => {
       });
     }
   });
+
+  it('omits the disabled thinking config for a model that rejects it', () => {
+    const protocol = resolveByokThinkingProtocol('anthropic-messages', 'off', 'claude-sonnet-5-6');
+
+    expect(protocol).toMatchObject({ enabled: false });
+    expect(protocol?.requestPatch).toHaveProperty('thinking', undefined);
+  });
 });
 
 describe('modelRefForModel think-effort vs variant', () => {

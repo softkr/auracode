@@ -1,11 +1,13 @@
 import type { AgentMessage } from '@earendil-works/pi-agent-core';
-import type {
-  Api,
-  CacheRetention,
-  Context,
-  Model,
-  SimpleStreamOptions,
-  Tool,
+import {
+  rejectsDisabledThinking,
+  usesThinkingBudget,
+  type Api,
+  type CacheRetention,
+  type Context,
+  type Model,
+  type SimpleStreamOptions,
+  type Tool,
 } from '@earendil-works/pi-ai';
 import {
   convertMessages,
@@ -141,7 +143,7 @@ function buildMessagesOptionsFromSimple(
   const reasoning =
     options.thinkingLevel && options.thinkingLevel !== 'off' ? options.thinkingLevel : undefined;
   if (!reasoning) return { ...base, thinkingEnabled: false };
-  if (model.compat?.forceAdaptiveThinking === true) {
+  if (!usesThinkingBudget(model)) {
     return {
       ...base,
       thinkingEnabled: true,
@@ -215,7 +217,7 @@ function buildMessagesParams(
   if (model.reasoning) {
     if (options.thinkingEnabled) {
       const display = options.thinkingDisplay ?? 'summarized';
-      if (model.compat?.forceAdaptiveThinking === true) {
+      if (!usesThinkingBudget(model)) {
         params.thinking = { type: 'adaptive', display };
         if (options.effort) params.output_config = { effort: options.effort };
       } else {
@@ -225,7 +227,7 @@ function buildMessagesParams(
           display,
         };
       }
-    } else if (options.thinkingEnabled === false) {
+    } else if (options.thinkingEnabled === false && !rejectsDisabledThinking(model.id)) {
       params.thinking = { type: 'disabled' };
     }
   }

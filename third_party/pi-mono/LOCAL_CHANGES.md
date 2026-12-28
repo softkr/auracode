@@ -13,6 +13,15 @@ This directory vendors `pi-mono` as source so MiniMax can patch, validate, and s
 
 No upstream source files are changed in the baseline import.
 
+### 2026-12-28 — thinking request format of the Claude 5.x models
+
+- Reason: `claude-sonnet-5-6` with thinking on returned `400 "thinking.type.enabled" is not supported for this model`. Adaptive thinking was sent only when a model declared `compat.forceAdaptiveThinking`, which custom providers do not, and point releases such as `5-6` were not recognized. Models that reject `thinking: {type: "disabled"}` also received it.
+- Affected package: `packages/ai` (`@earendil-works/pi-ai`), `src/providers/anthropic.ts` and `src/index.ts`. Claude 5.x, Opus 4.6 to 4.8, and Sonnet 4.6 now use adaptive thinking with `output_config.effort`; an explicit `compat.forceAdaptiveThinking` still wins. `disabled` is omitted for models that reject it. New exports: `usesThinkingBudget` and `rejectsDisabledThinking`. Older models keep `budget_tokens`. The Bedrock provider is unchanged.
+- Change type: generic, upstreamable.
+- Product integration: the token-count payloads, the dynamic output limit, and the disabled-thinking protocol use the two exports instead of their own rules.
+- Upstream PR: not opened.
+- Validation: `packages/ai/test/anthropic-force-adaptive-thinking.test.ts` and `packages/local-runtime-v2/src/service/model-system/resolution/model-ref.test.ts`. Not run against the live API.
+
 ### 2026-10-28 — configurable text truncation limits for the read tool
 
 - Reason: a MCode `run_code` (PTC) child call hands its result to the program, not to the model context, so the host needs `read` to return a whole file for that caller, or exactly the `offset`/`limit` window it asked for. Pi hard-codes a 2000-line / 50KB head truncation inside `read`, which even an explicit `limit` cannot exceed, so a script paged the same data across many small calls.

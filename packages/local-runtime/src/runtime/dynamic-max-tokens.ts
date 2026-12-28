@@ -1,4 +1,10 @@
-import { streamSimple, type Api, type Context, type Model } from '@earendil-works/pi-ai';
+import {
+  streamSimple,
+  usesThinkingBudget,
+  type Api,
+  type Context,
+  type Model,
+} from '@earendil-works/pi-ai';
 import type { AgentMessage, StreamFn } from '@earendil-works/pi-agent-core';
 import { LLM_RETRY_CALL_IDENTITY } from '@mavis/agent-core/pi-turn-runner';
 import {
@@ -133,7 +139,7 @@ export function estimatePiContextTokens(context: Context, _model?: Model<Api>): 
  * In budget thinking mode, pi-ai adds the thinking budget to the caller cap
  * (`adjustMaxTokensForThinking`: `maxTokens = min(caller + budget, model limit)`). Deduct the same
  * amount before clamping so the final request fits remaining capacity. Adaptive thinking
- * (`forceAdaptiveThinking`) uses effort without changing maxTokens, so no deduction is needed.
+ * (`usesThinkingBudget` is false) uses effort without changing maxTokens, so no deduction is needed.
  */
 function thinkingBudgetTokens(
   model: Model<Api>,
@@ -141,9 +147,7 @@ function thinkingBudgetTokens(
 ): number {
   const reasoning = options?.reasoning;
   if (!reasoning) return 0;
-  if ((model as { compat?: { forceAdaptiveThinking?: boolean } }).compat?.forceAdaptiveThinking) {
-    return 0;
-  }
+  if (!usesThinkingBudget(model as Model<'anthropic-messages'>)) return 0;
   const level = reasoning === 'xhigh' || reasoning === 'max' ? 'high' : reasoning;
   return options?.thinkingBudgets?.[level] ?? PI_DEFAULT_THINKING_BUDGETS[level] ?? 0;
 }

@@ -1,4 +1,9 @@
-import { isDefaultThinkingModelId, type Api, type ThinkingLevelMap } from '@earendil-works/pi-ai';
+import {
+  isDefaultThinkingModelId,
+  rejectsDisabledThinking,
+  type Api,
+  type ThinkingLevelMap,
+} from '@earendil-works/pi-ai';
 import type { ThinkingLevel as PiThinkingLevel } from '@earendil-works/pi-agent-core';
 import { normalizeMaxImagesPerRequest } from '@mavis/agent-core/pi-turn-runner';
 import {
@@ -202,6 +207,7 @@ export function resolveDefaultThinkingEffort(
 function resolveDisabledThinkingProtocol(
   api: Api,
   effort: string,
+  modelId: unknown,
 ): ModelThinkingProtocolConfig | undefined {
   if (!isThinkingEffortDisabled(effort)) return undefined;
   const piLevel: PiThinkingLevel = 'high';
@@ -217,7 +223,10 @@ function resolveDisabledThinkingProtocol(
   if (api === 'anthropic-messages') {
     return {
       ...base,
-      requestPatch: { thinking: { type: 'disabled' }, output_config: undefined },
+      requestPatch: {
+        thinking: rejectsDisabledThinking(modelId) ? undefined : { type: 'disabled' },
+        output_config: undefined,
+      },
     };
   }
   if (api === 'openai-completions') {
@@ -241,7 +250,7 @@ export function resolveModelThinkingProtocol(
   const effort = normalizeModelThinkingEffort(value);
   if (!effort) return undefined;
 
-  const disabledProtocol = resolveDisabledThinkingProtocol(api, effort);
+  const disabledProtocol = resolveDisabledThinkingProtocol(api, effort, modelId);
   if (disabledProtocol) return disabledProtocol;
 
   // Level names are case-insensitive (`LOW` is `low`); `effort` keeps the authored text.

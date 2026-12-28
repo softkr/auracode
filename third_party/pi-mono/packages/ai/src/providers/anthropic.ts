@@ -164,18 +164,48 @@ export type AnthropicThinkingDisplay = "summarized" | "omitted";
 export const DEFAULT_THINKING_MODEL_IDS = [
 	"claude-opus-5",
 	"claude-sonnet-5",
+	"claude-haiku-5",
 	"claude-fable-5",
 	"claude-mythos-5",
 	"claude-mythos-preview",
 ] as const;
 
+/** Default-thinking models that still accept `thinking.type=disabled`; the others answer it with a 400. */
+const DISABLEABLE_THINKING_MODEL_IDS: readonly string[] = ["claude-opus-5", "claude-sonnet-5", "claude-haiku-5-5"];
+
+const ADAPTIVE_THINKING_MODEL_ID = /(?:opus-4[-.][678]|sonnet-4[-.]6)(?!\d)/u;
+
+// BYOK owns the model's context configuration. Ignore only the exact [1m]
+// decoration for thinking classification; preserve the wire model id.
+function normalizeModelId(modelId: string): string {
+	return modelId
+		.trim()
+		.toLowerCase()
+		.replace(/\[1m\]$/u, "");
+}
+
 export function isDefaultThinkingModelId(value: unknown): boolean {
 	if (typeof value !== "string") return false;
-	const normalizedId = value.trim().toLowerCase();
-	// BYOK owns the model's context configuration. Ignore only the exact [1m]
-	// decoration for default-thinking classification; preserve the wire model id.
-	const baseId = normalizedId.replace(/\[1m\]$/u, "");
-	return (DEFAULT_THINKING_MODEL_IDS as readonly string[]).includes(baseId);
+	// Point releases (`claude-sonnet-5-6`) keep the thinking behavior of their family.
+	const familyId = normalizeModelId(value).replace(/-5-\d{1,2}$/u, "-5");
+	return (DEFAULT_THINKING_MODEL_IDS as readonly string[]).includes(familyId);
+}
+
+export function rejectsDisabledThinking(modelId: unknown): boolean {
+	return (
+		typeof modelId === "string" &&
+		isDefaultThinkingModelId(modelId) &&
+		!DISABLEABLE_THINKING_MODEL_IDS.includes(normalizeModelId(modelId))
+	);
+}
+
+/** Whether `thinking.type=enabled` with a token budget applies; newer models reject it with a 400. */
+export function usesThinkingBudget(model: Model<"anthropic-messages">): boolean {
+	return !isDefaultThinkingModelId(model.id) && !usesAdaptiveThinking(model);
+}
+
+function usesAdaptiveThinking(model: Model<"anthropic-messages">): boolean {
+	return model.compat?.forceAdaptiveThinking ?? ADAPTIVE_THINKING_MODEL_ID.test(model.id.toLowerCase());
 }
 
 const FINE_GRAINED_TOOL_STREAMING_BETA = "fine-grained-tool-streaming-2025-05-14";
@@ -844,20 +874,9 @@ export const streamSimpleAnthropic: StreamFunction<"anthropic-messages", SimpleS
 		return streamAnthropic(model, context, { ...base, thinkingEnabled: false } satisfies AnthropicOptions);
 	}
 
-	// Current Claude default-thinking models do not need an explicit `thinking`
-	// parameter. Keep the agent's reasoning effort on output_config only.
-	if (isDefaultThinkingModelId(model.id)) {
-		const effort = mapThinkingLevelToEffort(model, options.reasoning);
-		return streamAnthropic(model, context, {
-			...base,
-			thinkingEnabled: true,
-			effort,
-		} satisfies AnthropicOptions);
-	}
-
-	// For models with adaptive thinking: use an effort level.
+	// For default-thinking and adaptive models: use an effort level.
 	// For older models: use budget-based thinking.
-	if (model.compat?.forceAdaptiveThinking === true) {
+	if (!usesThinkingBudget(model)) {
 		const effort = mapThinkingLevelToEffort(model, options.reasoning);
 		return streamAnthropic(model, context, {
 			...base,
@@ -898,7 +917,7 @@ function createClient(
 	fetch?: StreamOptions["fetch"],
 ): { client: Anthropic; isOAuthToken: boolean } {
 	// Adaptive thinking models have interleaved thinking built in, so skip the beta header.
-	const needsInterleavedBeta = interleavedThinking && model.compat?.forceAdaptiveThinking !== true;
+	const needsInterleavedBeta = interleavedThinking && !usesAdaptiveThinking(model);
 	const betaFeatures: string[] = [];
 	if (useFineGrainedToolStreamingBeta) {
 		betaFeatures.push(FINE_GRAINED_TOOL_STREAMING_BETA);
@@ -1072,7 +1091,7 @@ function buildParams(
 				if (options.effort) {
 					params.output_config = { effort: options.effort };
 				}
-			} else if (model.compat?.forceAdaptiveThinking === true) {
+			} else if (usesAdaptiveThinking(model)) {
 				// Adaptive thinking: Claude decides when and how much to think.
 				params.thinking = { type: "adaptive", display };
 				if (options.effort) {
@@ -1092,7 +1111,7 @@ function buildParams(
 					display,
 				};
 			}
-		} else if (options?.thinkingEnabled === false) {
+		} else if (options?.thinkingEnabled === false && !rejectsDisabledThinking(model.id)) {
 			params.thinking = { type: "disabled" };
 		}
 	}
