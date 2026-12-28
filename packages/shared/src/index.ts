@@ -40,11 +40,6 @@ export {
 export { KeyedOperationLane } from './keyed-operation-lane.js';
 export { isSensitiveHandoffPath } from './session-handoff-sensitive-path.js';
 export {
-  OPENROUTER_ATTRIBUTION_HEADERS,
-  isOpenRouterApiUrl,
-  withOpenRouterAttributionHeaders,
-} from './openrouter-attribution.js';
-export {
   isRetryableWindowsFileError,
   retryWindowsFileSystemOperation,
   type WindowsFileSystemRetryOptions,

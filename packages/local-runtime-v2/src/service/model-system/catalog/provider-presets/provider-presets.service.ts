@@ -1,19 +1,13 @@
-import {
-  CATALOG_TRANSPORTS_BY_NPM,
-  getRuntimeRegion,
-  isBackgroundNetworkDisabled,
-} from '@mavis/config';
+import { CATALOG_TRANSPORTS_BY_NPM, getRuntimeRegion } from '@mavis/config';
+import { MODELS_DEV_CATALOG_SOURCE_URL } from '@mavis/shared/models-dev';
 
 import type { ByokProviderPresetView, UserModelInputView } from '../../contracts.js';
 import { normalizeProviderBaseUrl } from '../../connectivity/provider-request.js';
 import type { ModelProviderApi } from '../../identity.js';
 import { isGeminiRejectedEffort } from '../../resolution/model-ref.js';
-import { fetchModelsDevCatalog, MODELS_DEV_URL } from './provider-presets.client.js';
 import {
   readProviderPresetSnapshotCandidates,
-  resolveProviderPresetLocalCatalogPath,
   type ProviderPresetRepositoryOptions,
-  writeProviderPresetSnapshot,
 } from './provider-presets.repository.js';
 import {
   buildModelRecencyIndex,
@@ -37,26 +31,15 @@ const PROVIDER_PLAN_NAMES = new Map([
   ['zhipuai', 'Zhipu AI API'],
   ['zhipuai-coding-plan', 'Zhipu AI Coding Plan'],
 ]);
-const refreshInFlight = new Map<string, Promise<void>>();
-const refreshAttemptedAt = new Map<string, number>();
-/** Longest a model ranking waits for a catalog refresh before using the current snapshot. */
-const MODEL_RECENCY_REFRESH_WAIT_MS = 3_000;
-/** A snapshot older than this is refreshed before ranking; failures retry after the throttle. */
-const MODEL_RECENCY_STALE_MS = 6 * 60 * 60_000;
-const MODEL_RECENCY_RETRY_MS = 10 * 60_000;
 
 export interface ProviderPresetCatalogOptions extends ProviderPresetRepositoryOptions {
-  readonly modelsDevFetch?: typeof fetch;
-  readonly modelsDevTimeoutMs?: number;
   readonly regionGetter?: () => 'cn' | 'en';
-  readonly now?: () => number;
 }
 
 interface ModelsDevCatalogSnapshot {
   readonly version: 1;
-  readonly source: typeof MODELS_DEV_URL;
+  readonly source: typeof MODELS_DEV_CATALOG_SOURCE_URL;
   readonly updatedAt: number;
-  readonly etag?: string;
   readonly catalog: Record<string, unknown>;
 }
 
@@ -66,47 +49,18 @@ interface ParsedModelsDevCatalogSnapshot {
 }
 
 export class ProviderPresetCatalog {
-  private readonly refreshKey: string;
   private recency?: { readonly updatedAt: number; readonly index: ModelRecencyIndex };
 
-  constructor(private readonly options: ProviderPresetCatalogOptions = {}) {
-    this.refreshKey =
-      resolveProviderPresetLocalCatalogPath(options) ?? options.bundledCatalogPath ?? 'default';
-    this.startRefresh();
-  }
-
-  private startRefresh(): void {
-    if (isBackgroundNetworkDisabled()) return;
-    if (refreshInFlight.has(this.refreshKey)) return;
-    refreshAttemptedAt.set(this.refreshKey, (this.options.now ?? Date.now)());
-    refreshInFlight.set(
-      this.refreshKey,
-      refreshModelsDevSnapshotInBackground(this.options, this.refreshKey),
-    );
-  }
+  constructor(private readonly options: ProviderPresetCatalogOptions = {}) {}
 
   /**
-   * Orders model ids newest first by models.dev `last_updated`. Refreshes a
-   * stale snapshot first, waiting at most a few seconds; offline or failed
-   * refreshes fall back to the cached or bundled snapshot.
+   * Orders model ids newest first by the local models.dev snapshot's
+   * `last_updated`. Never contacts models.dev.
    */
   async rankModelsByRecency(
     input: RankModelsByRecencyInput & { readonly signal?: AbortSignal },
   ): Promise<string[]> {
-    const now = (this.options.now ?? Date.now)();
-    let latest = await latestCatalogSnapshot(this.options);
-    const lastAttempt = refreshAttemptedAt.get(this.refreshKey) ?? 0;
-    if (
-      (!latest || now - latest.snapshot.updatedAt > MODEL_RECENCY_STALE_MS) &&
-      now - lastAttempt > MODEL_RECENCY_RETRY_MS
-    ) {
-      this.startRefresh();
-    }
-    const pending = refreshInFlight.get(this.refreshKey);
-    if (pending) {
-      await waitBounded(pending, MODEL_RECENCY_REFRESH_WAIT_MS, input.signal);
-      latest = await latestCatalogSnapshot(this.options);
-    }
+    const latest = await latestCatalogSnapshot(this.options);
     input.signal?.throwIfAborted();
     if (!latest) return [...new Set(input.modelIds)];
     if (this.recency?.updatedAt !== latest.snapshot.updatedAt) {
@@ -278,40 +232,6 @@ function orderProviderPresets(
   ];
 }
 
-async function refreshModelsDevSnapshot(options: ProviderPresetCatalogOptions): Promise<void> {
-  const current = await latestCatalogSnapshot(options);
-  const result = await fetchModelsDevCatalog({
-    fetchImpl: options.modelsDevFetch,
-    timeoutMs: options.modelsDevTimeoutMs,
-    etag: current?.snapshot.etag,
-  });
-  if (result.kind === 'not_modified') return;
-  const presets = parseModelsDevProviderPresets(result.catalog);
-  if (presets.length === 0) throw new Error('models.dev returned no supported providers');
-  const snapshot: ModelsDevCatalogSnapshot = {
-    version: 1,
-    source: MODELS_DEV_URL,
-    updatedAt: (options.now ?? Date.now)(),
-    ...(result.etag ? { etag: result.etag } : {}),
-    catalog: result.catalog,
-  };
-  const localCatalogPath = resolveProviderPresetLocalCatalogPath(options);
-  if (localCatalogPath) await writeProviderPresetSnapshot(localCatalogPath, snapshot);
-}
-
-async function refreshModelsDevSnapshotInBackground(
-  options: ProviderPresetCatalogOptions,
-  refreshKey: string,
-): Promise<void> {
-  try {
-    await refreshModelsDevSnapshot(options);
-  } catch {
-    // The validated local snapshot remains authoritative when refresh fails.
-  } finally {
-    refreshInFlight.delete(refreshKey);
-  }
-}
-
 async function latestCatalogSnapshot(
   options: ProviderPresetCatalogOptions,
 ): Promise<ParsedModelsDevCatalogSnapshot | undefined> {
@@ -331,7 +251,7 @@ function parseCatalogSnapshot(value: unknown): ParsedModelsDevCatalogSnapshot {
   if (
     !isRecord(value) ||
     value.version !== 1 ||
-    value.source !== MODELS_DEV_URL ||
+    value.source !== MODELS_DEV_CATALOG_SOURCE_URL ||
     !updatedAt ||
     !isRecord(value.catalog)
   ) {
@@ -341,13 +261,11 @@ function parseCatalogSnapshot(value: unknown): ParsedModelsDevCatalogSnapshot {
   if (presets.length === 0) {
     throw new Error('models.dev catalog snapshot has no supported providers');
   }
-  const etag = stringValue(value.etag);
   return {
     snapshot: {
       version: 1,
-      source: MODELS_DEV_URL,
+      source: MODELS_DEV_CATALOG_SOURCE_URL,
       updatedAt,
-      ...(etag ? { etag } : {}),
       catalog: value.catalog,
     },
     presets,
@@ -360,36 +278,6 @@ function isHttpUrl(value: string): boolean {
     return url.protocol === 'https:' || url.protocol === 'http:';
   } catch {
     return false;
-  }
-}
-
-async function settled(task: Promise<void>): Promise<void> {
-  try {
-    await task;
-  } catch {
-    // A failed refresh leaves the current snapshot in place.
-  }
-}
-
-/** Resolves when `task` settles or `ms` elapses; rejects only when `signal` aborts. */
-async function waitBounded(task: Promise<void>, ms: number, signal?: AbortSignal): Promise<void> {
-  signal?.throwIfAborted();
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  let onAbort: (() => void) | undefined;
-  try {
-    await Promise.race([
-      settled(task),
-      new Promise<void>((resolve) => {
-        timer = setTimeout(resolve, ms);
-      }),
-      new Promise<never>((_, reject) => {
-        onAbort = () => reject(signal?.reason);
-        signal?.addEventListener('abort', onAbort, { once: true });
-      }),
-    ]);
-  } finally {
-    clearTimeout(timer);
-    if (onAbort) signal?.removeEventListener('abort', onAbort);
   }
 }
 

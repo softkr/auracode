@@ -159,11 +159,18 @@ function fromExecutable(
   return { kind: 'exec', path, source };
 }
 
+/**
+ * Bun otherwise loads `.env` and runs the `bunfig.toml` preload of the working directory, which
+ * can be an untrusted checkout. Matches the shebang of the CLI entry.
+ */
+const BUN_ISOLATION_ARGS =
+  process.platform === 'win32' ? ['--no-env-file'] : ['--no-env-file', '--config=/dev/null'];
+
 export function buildSpawnCommand(cli: ResolvedCli, args: readonly string[]): SpawnCommand {
   if (cli.kind === 'exec') return { command: cli.path, args: [...args] };
   // The CLI needs Bun even when the host application runs on Node.js.
   const bun = process.versions.bun ? process.execPath : 'bun';
-  return { command: bun, args: [cli.path, ...args] };
+  return { command: bun, args: [...BUN_ISOLATION_ARGS, cli.path, ...args] };
 }
 
 function readEnv(

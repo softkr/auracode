@@ -77,7 +77,10 @@ export class LocalMcpPublicFacade {
         tools: [],
       }),
     );
-    const overrides = new Set([...projected, ...client].map((server) => server.name));
+    // Unapproved project servers are listed but do not replace the user's own.
+    const overrides = new Set(
+      [...(project?.approvalRequired ? [] : projected), ...client].map((server) => server.name),
+    );
     const sessionNames = new Set(client.map((server) => server.name));
     const configured = [
       ...configuredStatuses

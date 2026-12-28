@@ -5,7 +5,6 @@ import { copyV2LayoutMigrationReceipt } from "../persistence/migration/v2-migrat
 import type { LocalRuntimeConfig } from "../config/types.js";
 import { logger } from "../common/logger.js";
 import { noopMetricsClient, type MetricsClient } from "../common/metrics.js";
-import { LocalEvalReporterFactory } from "../eval/reporter.js";
 import type { AgentReferenceResolver } from "../agent/port.js";
 import type { LocalAgentRuntimePort } from "../agent/runtime-port.js";
 import { LocalSessionController } from "../sessions/controller.js";
@@ -85,9 +84,6 @@ export function createLocalRuntimeHost(
     createLocalRuntimeTelemetrySink(observability),
   );
   const metricsClient = options.metricsClient ?? noopMetricsClient;
-  const evalReporterFactory = options.evalCapture
-    ? new LocalEvalReporterFactory(options.evalCapture)
-    : undefined;
   const bashCompletionCorrelation = new LocalBashCompletionCorrelation(
     metricsClient,
   );
@@ -134,7 +130,6 @@ export function createLocalRuntimeHost(
     metricsClient,
     fetchImpl: options.fetchImpl,
     observeLLMRequest: bashCompletionCorrelation.observeLLMRequest,
-    ...(evalReporterFactory ? { evalReporterFactory } : {}),
     assertTurnStartAllowed: () => assertConversationUnavailable("turn-start"),
     assertSessionMutationAllowed: (operation) =>
       assertConversationUnavailable(`session-controller-${operation}`),
@@ -177,17 +172,14 @@ export function createLocalRuntimeHost(
     fetchImpl: options.fetchImpl,
     bashCompletionCorrelation,
     configUpdater: options.configUpdater,
-    hostDiagnosticsProvider: options.hostDiagnosticsProvider,
     skillRegistryDiagnostics: options.skillRegistryDiagnostics,
     skillEnabledState: options.skillEnabledState,
     cliSunsetNotice: options.cliSunsetNotice,
     defaultWorkspaceDir: options.defaultWorkspaceDir,
     legacyOpencodeEnabled,
     telemetry,
-    ...(evalReporterFactory ? { evalReporterFactory } : {}),
     threadGoalRuntimeEventSink: createThreadGoalObservabilityEventSink(
       observability,
-      evalReporterFactory,
     ),
     matrixLogger: createMatrixToolLogger(observability),
     nowMs,
@@ -217,7 +209,6 @@ export function createLocalRuntimeHost(
     ready,
     metricsClient,
     observability,
-    ...(evalReporterFactory ? { evalReporterFactory } : {}),
   };
 }
 

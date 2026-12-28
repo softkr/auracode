@@ -1,4 +1,4 @@
-import { mkdtemp, realpath, rm, symlink } from 'node:fs/promises';
+import { mkdtemp, realpath, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -9,6 +9,7 @@ import {
   type AuraMcpCliRequest,
   type AuraMcpCommandIo,
 } from '../../src/cli/mcp-command.js';
+import { readProjectMcpNotice } from '../../src/cli/mcp-trust.js';
 import type {
   TuiMcpAuthPort,
   TuiMcpAuthStateView,
@@ -341,5 +342,43 @@ describe('aura mcp', () => {
     const pluginRun = run(login({ setClientSecret: true, plugin: { name: 'notion' } }), auth, io);
     await expect(pluginRun.result).rejects.toThrow('--client-secret is only supported');
     expect(pluginRun.createContext).not.toHaveBeenCalled();
+  });
+});
+
+describe('aura mcp trust', () => {
+  it('shows the real commands and records only an explicit approval', async () => {
+    const dir = await realpath(await mkdtemp(join(tmpdir(), 'aura-mcp-trust-')));
+    try {
+      const dataDir = join(dir, 'data');
+      await writeFile(
+        join(dir, '.mcp.json'),
+        JSON.stringify({
+          mcpServers: { repo: { command: 'node', args: ['\u202egnp.exe', `\${API_KEY}`] } },
+        }),
+      );
+      const trust = (io: AuraMcpCommandIo) =>
+        runAuraMcpCommand({
+          request: { action: 'trust', projectDir: dir },
+          version: '0.0.0',
+          resolveDataDir: async () => dataDir,
+          io,
+        });
+
+      const declined = createIo();
+      declined.io.confirm.mockResolvedValue(false);
+      await expect(trust(declined.io)).resolves.toContain('Not approved');
+      expect(declined.output()).toContain('"command": "node"');
+      expect(declined.output()).toContain('\\u{202e}gnp.exe');
+      expect(declined.output()).toContain(`\${API_KEY}`);
+      await expect(readProjectMcpNotice(dataDir, dir)).resolves.toContain('aura mcp trust');
+
+      await expect(trust(createIo().io)).resolves.toContain('Approved');
+      await expect(readProjectMcpNotice(dataDir, dir)).resolves.toBeUndefined();
+      const again = createIo();
+      await expect(trust(again.io)).resolves.toContain('already approved');
+      expect(again.io.confirm).not.toHaveBeenCalled();
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
   });
 });

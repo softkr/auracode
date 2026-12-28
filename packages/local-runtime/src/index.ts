@@ -90,7 +90,6 @@ export {
   searchFiles,
 } from "./files/api.js";
 
-export { collectEvalMetaInfo } from "@mavis/shared/eval-meta-info";
 
 export {
   getConfig as getDefaultLocalRuntimeConfig,

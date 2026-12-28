@@ -1,5 +1,5 @@
 // Models of a custom provider configured with only a URL and a key. They come from the models.dev
-// snapshot that every start refreshes, so the picker follows new releases without a config edit.
+// snapshot bundled with each release, or from a newer one that an earlier version downloaded.
 
 import fs from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -192,23 +192,24 @@ function catalogModelConfig(model: Record<string, unknown>): ModelConfig {
 }
 
 function readNewestCatalog(dataDir: string): Record<string, unknown> | undefined {
-  const cached = readSnapshot(cachedSnapshotPath(dataDir));
-  if (cached) return cached;
-  for (const directory of BUNDLED_SNAPSHOT_DIRECTORIES) {
-    const bundled = readSnapshot(join(MODULE_DIRECTORY, directory, `${SNAPSHOT_NAME}.gz`));
-    if (bundled) return bundled;
-  }
-  return undefined;
+  const bundledPaths = BUNDLED_SNAPSHOT_DIRECTORIES.map((directory) =>
+    join(MODULE_DIRECTORY, directory, `${SNAPSHOT_NAME}.gz`),
+  );
+  return [cachedSnapshotPath(dataDir), ...bundledPaths]
+    .flatMap((filePath) => readSnapshot(filePath) ?? [])
+    .sort((left, right) => right.updatedAt - left.updatedAt)[0]?.catalog;
 }
 
-function readSnapshot(filePath: string): Record<string, unknown> | undefined {
+function readSnapshot(
+  filePath: string,
+): { updatedAt: number; catalog: Record<string, unknown> } | undefined {
   try {
     const bytes = fs.readFileSync(filePath);
     const value: unknown = JSON.parse(
       (filePath.endsWith('.gz') ? gunzipSync(bytes) : bytes).toString('utf8'),
     );
     return isRecord(value) && value.version === 1 && isRecord(value.catalog)
-      ? value.catalog
+      ? { updatedAt: positiveInteger(value.updatedAt) ?? 0, catalog: value.catalog }
       : undefined;
   } catch {
     // A missing or damaged snapshot falls through to the next one.

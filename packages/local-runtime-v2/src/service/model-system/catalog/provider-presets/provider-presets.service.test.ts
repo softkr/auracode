@@ -1,14 +1,13 @@
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 
 import { providerCompletionUrl, providerModelsUrls } from '../../connectivity/provider-request.js';
 import { ProviderPresetCatalog } from './provider-presets.service.js';
 import { modelsFromInputs } from '../../management/service-input.js';
 import { buildModelEntry } from '../list-models.js';
-import { waitFor } from '../../../../../test/helpers/time-budget.js';
 
 const temporaryDirectories: string[] = [];
 
@@ -29,12 +28,11 @@ function rawCatalog(modelId: string) {
   };
 }
 
-function snapshot(updatedAt: number, modelId: string, etag?: string) {
+function snapshot(updatedAt: number, modelId: string) {
   return {
     version: 1,
     source: 'https://models.dev/api.json',
     updatedAt,
-    ...(etag ? { etag } : {}),
     catalog: rawCatalog(modelId),
   };
 }
@@ -86,7 +84,6 @@ async function parsePresetsForTest(catalog: Record<string, unknown>, region: 'cn
   );
   return new ProviderPresetCatalog({
     ...paths,
-    modelsDevFetch: vi.fn(() => new Promise<Response>(() => undefined)) as unknown as typeof fetch,
     regionGetter: () => region,
   }).listProviderPresets();
 }
@@ -563,19 +560,15 @@ describe('models.dev reasoning effort metadata', () => {
 });
 
 describe('models.dev Provider Preset snapshots', () => {
-  it('lists the newest valid local snapshot without waiting for network', async () => {
+  it('lists the newest valid local snapshot', async () => {
     const paths = await catalogPaths();
     await writeFile(
       paths.bundledCatalogPath,
       gzipSync(JSON.stringify(snapshot(20, 'bundled-new'))),
     );
     await writeFile(paths.localCatalogPath, JSON.stringify(snapshot(10, 'local-old')));
-    const neverFetches = vi.fn(
-      () => new Promise<Response>(() => undefined),
-    ) as unknown as typeof fetch;
     const catalog = new ProviderPresetCatalog({
       ...paths,
-      modelsDevFetch: neverFetches,
       regionGetter: () => 'cn',
     });
 
@@ -592,130 +585,6 @@ describe('models.dev Provider Preset snapshots', () => {
     await expect(catalog.listProviderPresets()).resolves.toMatchObject([
       { models: [{ modelId: 'bundled-new' }] },
     ]);
-    expect(neverFetches).toHaveBeenCalledOnce();
-  });
-
-  it.each([
-    ['HTTP 503', () => vi.fn(async () => new Response(null, { status: 503 })) as typeof fetch],
-    [
-      'timeout',
-      () =>
-        vi.fn(
-          (_url: string | URL | Request, init?: RequestInit) =>
-            new Promise<Response>((_resolve, reject) => {
-              init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
-            }),
-        ) as typeof fetch,
-    ],
-  ])(
-    'keeps the local snapshot immediately available after a models.dev %s',
-    async (_label, fetchFactory) => {
-      const paths = await catalogPaths();
-      await writeFile(paths.bundledCatalogPath, gzipSync(JSON.stringify(snapshot(10, 'bundled'))));
-      await writeFile(paths.localCatalogPath, JSON.stringify(snapshot(20, 'local')));
-      const modelsDevFetch = fetchFactory();
-      const catalog = new ProviderPresetCatalog({
-        ...paths,
-        modelsDevFetch,
-        modelsDevTimeoutMs: 5,
-        regionGetter: () => 'cn',
-      });
-
-      await expect(catalog.listProviderPresets()).resolves.toMatchObject([
-        { models: [{ modelId: 'local' }] },
-      ]);
-      await waitFor(() => expect(modelsDevFetch).toHaveBeenCalled());
-    },
-  );
-
-  it('revalidates with the stored ETag and saves the refreshed catalog', async () => {
-    const paths = await catalogPaths();
-    await writeFile(
-      paths.bundledCatalogPath,
-      gzipSync(JSON.stringify(snapshot(20, 'bundled', 'old-etag'))),
-    );
-    let finishFetch: (response: Response) => void = () => undefined;
-    let modelsDevRequestInit: RequestInit | undefined;
-    const modelsDevFetch = vi.fn((_input: string | URL | Request, init?: RequestInit) => {
-      modelsDevRequestInit = init;
-      return new Promise<Response>((resolve) => {
-        finishFetch = resolve;
-      });
-    }) as unknown as typeof fetch;
-    const catalog = new ProviderPresetCatalog({
-      ...paths,
-      modelsDevFetch,
-      regionGetter: () => 'en',
-      now: () => 30,
-    });
-
-    await expect(catalog.listProviderPresets()).resolves.toMatchObject([
-      { models: [{ modelId: 'bundled' }] },
-    ]);
-    await waitFor(() => expect(modelsDevRequestInit).toBeDefined());
-    expect(new Headers(modelsDevRequestInit?.headers).get('if-none-match')).toBe('old-etag');
-
-    finishFetch(
-      new Response(JSON.stringify(rawCatalog('network-new')), {
-        status: 200,
-        headers: { etag: 'new-etag' },
-      }),
-    );
-    await waitFor(async () => {
-      expect(JSON.parse(await readFile(paths.localCatalogPath, 'utf8'))).toEqual(
-        snapshot(30, 'network-new', 'new-etag'),
-      );
-    });
-    await expect(catalog.listProviderPresets()).resolves.toMatchObject([
-      { models: [{ modelId: 'network-new' }] },
-    ]);
-  });
-
-  it.each([
-    ['304', () => new Response(null, { status: 304 })],
-    ['HTTP error', () => new Response(null, { status: 503 })],
-    ['invalid JSON', () => new Response('{invalid', { status: 200 })],
-    ['empty supported set', () => new Response(JSON.stringify({ unsupported: true }))],
-  ])('keeps the valid snapshot after a %s refresh', async (_label, responseFactory) => {
-    const paths = await catalogPaths();
-    await writeFile(paths.bundledCatalogPath, gzipSync(JSON.stringify(snapshot(20, 'stable'))));
-    const catalog = new ProviderPresetCatalog({
-      ...paths,
-      modelsDevFetch: vi.fn(async () => responseFactory()) as typeof fetch,
-      regionGetter: () => 'en',
-    });
-
-    await waitFor(() =>
-      expect(catalog.listProviderPresets()).resolves.toMatchObject([
-        { models: [{ modelId: 'stable' }] },
-      ]),
-    );
-    await expect(readFile(paths.localCatalogPath, 'utf8')).rejects.toThrow();
-  });
-
-  it('isolates a timed out models.dev refresh and keeps the local snapshot available', async () => {
-    const paths = await catalogPaths();
-    await writeFile(paths.bundledCatalogPath, gzipSync(JSON.stringify(snapshot(20, 'stable'))));
-    let requestSignal: AbortSignal | undefined;
-    const modelsDevFetch = vi.fn(
-      (_url: string | URL | Request, init?: RequestInit) =>
-        new Promise<Response>((_resolve, reject) => {
-          requestSignal = init?.signal ?? undefined;
-          requestSignal?.addEventListener('abort', () => reject(requestSignal?.reason));
-        }),
-    ) as typeof fetch;
-    const catalog = new ProviderPresetCatalog({
-      ...paths,
-      modelsDevFetch,
-      modelsDevTimeoutMs: 5,
-      regionGetter: () => 'cn',
-    });
-
-    await waitFor(() => expect(requestSignal?.aborted).toBe(true));
-    await expect(catalog.listProviderPresets()).resolves.toMatchObject([
-      { models: [{ modelId: 'stable' }] },
-    ]);
-    await expect(readFile(paths.localCatalogPath, 'utf8')).rejects.toThrow();
   });
 });
 
@@ -740,7 +609,7 @@ describe('models.dev model recency ranking', () => {
     };
   }
 
-  it('ranks with a fresh snapshot without waiting for the network', async () => {
+  it('ranks with the cached snapshot', async () => {
     const paths = await catalogPaths();
     await writeFile(
       paths.localCatalogPath,
@@ -748,9 +617,7 @@ describe('models.dev model recency ranking', () => {
     );
     const catalog = new ProviderPresetCatalog({
       ...paths,
-      modelsDevFetch: vi.fn(async () => new Response(null, { status: 304 })) as typeof fetch,
       regionGetter: () => 'en',
-      now: () => 2_000,
     });
 
     await expect(
@@ -758,33 +625,7 @@ describe('models.dev model recency ranking', () => {
     ).resolves.toEqual(['newer', 'older', 'unknown']);
   });
 
-  it('refreshes a stale snapshot before ranking and uses the fetched catalog', async () => {
-    const paths = await catalogPaths();
-    const stale = 1;
-    const now = stale + 7 * 60 * 60_000;
-    await writeFile(
-      paths.localCatalogPath,
-      JSON.stringify(datedSnapshot(stale, { a: '2026-01-01', b: '2026-02-01' })),
-    );
-    const fresh = datedSnapshot(now, { a: '2026-09-01', b: '2026-02-01' }).catalog;
-    const modelsDevFetch = vi.fn(
-      async () => new Response(JSON.stringify(fresh), { status: 200 }),
-    ) as typeof fetch;
-    const catalog = new ProviderPresetCatalog({
-      ...paths,
-      modelsDevFetch,
-      regionGetter: () => 'en',
-      now: () => now,
-    });
-
-    await expect(catalog.rankModelsByRecency({ modelIds: ['b', 'a'] })).resolves.toEqual([
-      'a',
-      'b',
-    ]);
-    expect(modelsDevFetch).toHaveBeenCalled();
-  });
-
-  it('falls back to the cached snapshot when the refresh fails', async () => {
+  it('ranks with the bundled snapshot when nothing is cached', async () => {
     const paths = await catalogPaths();
     await writeFile(
       paths.bundledCatalogPath,
@@ -792,11 +633,7 @@ describe('models.dev model recency ranking', () => {
     );
     const catalog = new ProviderPresetCatalog({
       ...paths,
-      modelsDevFetch: vi.fn(async () => {
-        throw new Error('offline');
-      }) as typeof fetch,
       regionGetter: () => 'en',
-      now: () => 10 * 60 * 60_000,
     });
 
     await expect(catalog.rankModelsByRecency({ modelIds: ['a', 'b'] })).resolves.toEqual([
@@ -810,7 +647,6 @@ describe('models.dev model recency ranking', () => {
     await writeFile(paths.localCatalogPath, JSON.stringify(datedSnapshot(1, { a: '2026-01-01' })));
     const catalog = new ProviderPresetCatalog({
       ...paths,
-      modelsDevFetch: vi.fn(() => new Promise<Response>(() => undefined)) as typeof fetch,
       regionGetter: () => 'en',
     });
     const controller = new AbortController();
@@ -845,36 +681,5 @@ describe('Provider Preset ordering', () => {
     await expect(
       orderedProviderIds(['tencent-coding-plan', 'aaa', ...globalPins], 'en'),
     ).resolves.toEqual([...globalPins, 'aaa', 'tencent-coding-plan']);
-  });
-
-  it('skips the background catalog refresh when AURA_OFFLINE=1', async () => {
-    vi.stubEnv('AURA_OFFLINE', '1');
-    try {
-      const paths = await catalogPaths();
-      await writeFile(
-        paths.bundledCatalogPath,
-        gzipSync(
-          JSON.stringify({
-            version: 1,
-            source: 'https://models.dev/api.json',
-            updatedAt: 1,
-            catalog: providerCatalog(['openai', 'anthropic']),
-          }),
-        ),
-      );
-      const modelsDevFetch = vi.fn(async () => new Response(null, { status: 304 })) as typeof fetch;
-      const catalog = new ProviderPresetCatalog({
-        ...paths,
-        modelsDevFetch,
-        regionGetter: () => 'en',
-      });
-      await expect(catalog.rankModelsByRecency({ modelIds: ['model'] })).resolves.toEqual(['model']);
-      await expect(
-        catalog.listProviderPresets().then((items) => items.map((item) => item.providerId)),
-      ).resolves.toEqual(['openai', 'anthropic']);
-      expect(modelsDevFetch).not.toHaveBeenCalled();
-    } finally {
-      vi.unstubAllEnvs();
-    }
   });
 });

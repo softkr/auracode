@@ -9,7 +9,7 @@ const violations = Object.keys(metafile.inputs).filter((input) =>
   retiredBuildInputs.some((prefix) => input.startsWith(prefix)),
 );
 const required = [
-  'packages/local-runtime-v2/src/service/model-system/catalog/provider-presets/provider-presets.client.ts',
+  'packages/local-runtime-v2/src/service/model-system/catalog/provider-presets/provider-presets.service.ts',
   'packages/local-runtime/src/web-search/local-web-search-client.ts',
 ];
 const emitted = new Set(Object.values(metafile.outputs).flatMap(output =>

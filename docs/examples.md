@@ -68,7 +68,7 @@ aura provider add --name Claude --base-url https://api.anthropic.com \
   --api-key-env AURA_PROVIDER_API_KEY --use
 ```
 
-Without `--model`, the provider follows the catalog, which Aura Code refreshes in the background when it starts. `/model` lists the newest model of each family; older models stay usable in the sessions and settings that already name them. The API format, token limits, and capabilities come from the catalog too. Known providers added from `/model` work the same way. Existing connections keep their saved list: to switch one over, delete its `models:` block under `custom_provider` in `config.yaml`. To pin a list instead, pass `--model` or edit the models in `/provider`. A URL that is not in the catalog needs `--model`.
+Without `--model`, the provider follows the catalog bundled with Aura Code, which changes when you update Aura Code. `/model` lists the newest model of each family; older models stay usable in the sessions and settings that already name them. The API format, token limits, and capabilities come from the catalog too. Known providers added from `/model` work the same way. Existing connections keep their saved list: to switch one over, delete its `models:` block under `custom_provider` in `config.yaml`. To pin a list instead, pass `--model` or edit the models in `/provider`. A URL that is not in the catalog needs `--model`.
 
 For a local server, configure its actual token limits explicitly:
 
@@ -271,11 +271,11 @@ The plugin is installed as `<name>@local` and enabled immediately. The output sh
 ## 5. Connect an authenticated project MCP server
 
 Choose a service you trust and review what you will send before starting a task.
-Enabled project servers connect automatically during tool discovery or calls;
-connecting exposes the canonical workspace root through MCP `roots/list`, even
-to a remote server. Tool calls send their arguments to that service. A tool
-permission prompt happens after connection and does not prevent this initial
-contact. This optional configuration leaves built-in search unchanged.
+A project's servers stay off until you approve its `.mcp.json` with
+`aura mcp trust`. After that, enabled servers connect automatically during tool
+discovery or calls; connecting exposes the canonical workspace root through MCP `roots/list`, even
+to a remote server. Tool calls send their arguments to that service, and calls to
+an approved server's tools do not ask for permission by default. This optional configuration leaves built-in search unchanged.
 
 Create `.mcp.json` in the workspace root you will launch Aura Code from:
 
@@ -302,16 +302,23 @@ variable in the shell that will launch Aura Code, for example in Bash:
 read -r -s -p 'Research MCP API key: ' RESEARCH_MCP_API_KEY
 export RESEARCH_MCP_API_KEY
 cd /absolute/path/to/your-project
+aura mcp trust
 aura
 ```
 
 For PowerShell, use `Read-Host -AsSecureString` as in the [provider example](#2-choose-your-own-model), assigning the result to `$env:RESEARCH_MCP_API_KEY`.
 Only the session's main workspace directory is checked for `.mcp.json`; Aura Code
-does not search parent directories or `/add-dir` locations. No plugin import or
-MCP-specific approval command is needed.
+does not search parent directories or `/add-dir` locations.
+
+`aura mcp trust` prints the commands and addresses in the file and asks before it
+records your approval. The approval covers that folder and that exact file text:
+after any edit, and in every other checkout or worktree, run it again. It needs an
+interactive terminal; for unattended runs, define the servers in your own
+`mcp.json` in the data directory instead.
 
 Inside the TUI, enter `/mcp` (or `/mcp research` to filter). The **Project ·
-.mcp.json** section lists the server as `configured` before connection. Listing
+.mcp.json** section lists the server as `disabled` until you approve the file and
+as `configured` before connection. Listing
 configuration does not contact the server or prove authentication. Close the
 panel with `Esc`, then ask Aura Code to use a tool offered by your selected service
 with a small, non-sensitive input. Inspect the actual tool call and result with
@@ -327,8 +334,8 @@ To troubleshoot or change the configuration:
 - Set `"enabled": false` inside the `research` entry to stop using it. A valid
   disabled entry shows `disabled`; invalid fields or missing variables still
   show `error`.
-- After editing `.mcp.json`, close the panel and enter `/mcp reload` to reread
-  and display the configuration. It is not a connection or authentication test.
+- After editing `.mcp.json`, run `aura mcp trust` again, then close the panel and
+  enter `/mcp reload` to reread and display the configuration. It is not a connection or authentication test.
   Discovery and calls also reread the file automatically; a changed configuration
   retires the old connection and is used on the next discovery or call.
 - For a server that has already connected, exit Aura Code before editing and restart
@@ -362,9 +369,10 @@ Add the ones you need to `.mcp.json` in your project:
 }
 ```
 
-Servers that use browser sign-in need one command, run from the project directory:
+Approve the file, then sign in to servers that use the browser. Run both from the project directory:
 
 ```bash
+aura mcp trust
 aura mcp login notion --project
 ```
 

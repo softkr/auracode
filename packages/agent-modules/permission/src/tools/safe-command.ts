@@ -208,7 +208,7 @@ function isSafeBase64(command: readonly string[]): boolean {
     );
 }
 
-function isSafeFind(command: readonly string[]): boolean {
+export function isSafeFind(command: readonly string[]): boolean {
   const UNSAFE_FIND_OPTIONS = new Set([
     // Execute arbitrary commands.
     '-exec',

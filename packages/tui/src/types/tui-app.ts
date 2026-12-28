@@ -36,6 +36,8 @@ export interface CreateTuiAppOptions {
     /** Marks a deleted config.yaml as told once the notice is shown. */
     acknowledge?: () => void;
   };
+  /** Says that the project's MCP servers wait for approval; shown once on start. */
+  readProjectMcpNotice?: () => Promise<string | undefined>;
   workspaceDir: string;
   workspaceRoots?: readonly TuiWorkspaceRoot[];
   homeDir?: string;

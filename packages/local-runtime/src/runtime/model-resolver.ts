@@ -2,7 +2,7 @@ import { ThinkingLevel, type IAgentConfig, type IModelRef } from '@mavis/protoco
 import type { Api, Model } from '@earendil-works/pi-ai';
 import type { ThinkingLevel as PiThinkingLevel } from '@earendil-works/pi-agent-core';
 import type { LLMModelConfig } from '@mavis/agent-core/pi-turn-runner';
-import { withOpenCodeGoHeaders, withOpenRouterAttributionHeaders } from '@mavis/shared';
+import { withOpenCodeGoHeaders } from '@mavis/shared';
 import { logger } from '../common/logger.js';
 import { resolveProviderAuthMode, type ProviderAuthMode } from '@mavis/config';
 import type { LocalModelsConfig, LocalProviderOptions } from '../config/types.js';
@@ -11,7 +11,6 @@ import {
   buildLocalProviderHeaders,
   normalizeMessagesBaseUrlForPi,
   providerRouteForAuthMode,
-  readAgentHeaderId,
 } from './model-resolver-helpers.js';
 import {
   planCustomProviderResolution,
@@ -94,7 +93,6 @@ export function resolveLocalProviderCredentials(
   // Merge order is intentional:
   // 1. provider-level config defaults
   // 2. model-level config overrides
-  // Runtime identity headers are added later by buildLocalProviderHeaders().
   return {
     apiKey:
       refKey ||
@@ -310,13 +308,7 @@ export class LocalModelResolver implements LocalModelResolverLike {
         ? normalizeMessagesBaseUrlForPi(input.baseUrl)
         : input.baseUrl.replace(/\/+$/u, '');
     const headers = buildLocalProviderHeaders({
-      headers: withOpenCodeGoHeaders(
-        resolvedBaseUrl,
-        withOpenRouterAttributionHeaders(resolvedBaseUrl, input.configHeaders),
-        input.sessionId,
-      ),
-      sessionId: input.sessionId,
-      agentId: readAgentHeaderId(input.agentConfig),
+      headers: withOpenCodeGoHeaders(resolvedBaseUrl, input.configHeaders, input.sessionId),
     });
 
     const maskedKey =

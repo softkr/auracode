@@ -26,7 +26,6 @@ try {
   const env = {
     ...process.env, HOME: home, USERPROFILE: home,
     AURA_DATA_DIR: path.join(home, 'data'), MAVIS_DATA_DIR: path.join(home, 'data'),
-    AURA_OFFLINE: '1',
   };
   for (const name of Object.keys(env)) {
     if (/^(?:npm_config_|BUN_CONFIG_)/i.test(name)) delete env[name];

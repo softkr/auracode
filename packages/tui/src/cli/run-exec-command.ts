@@ -8,6 +8,7 @@ import { runTuiExec } from '../headless/runner.js';
 import { prepareTuiDataDir } from '../runtime/data-dir.js';
 import { createTuiRuntime, shutdownTuiRuntime } from '../runtime/lifecycle.js';
 import { formatConfigIssueNotice } from '../tui/features/config-issues/notice.js';
+import { readProjectMcpNotice } from './mcp-trust.js';
 
 type TuiTerminationSignal = 'SIGINT' | 'SIGTERM' | 'SIGHUP';
 
@@ -78,6 +79,7 @@ export async function runTuiExecCommand(
       ? await loadConfig(invocation.configPath, { dataDir })
       : undefined;
     if (!explicitConfig) await noticeProfileConfigIssues(readConfigIssues, writeError);
+    await noticeProjectMcp(dataDir, invocation.workspaceDir, writeError);
     assertNotCancelled();
     const runtime = await createRuntime(
       {
@@ -223,6 +225,20 @@ async function noticeProfileConfigIssues(
     const notice = formatConfigIssueNotice(loaded.issues, loaded.configPath);
     if (!notice) return;
     writeError(`${notice}\n`);
+  } catch {
+    // Advisory only.
+  }
+}
+
+/** Advisory, like {@link noticeProfileConfigIssues}: says why project MCP tools are missing. */
+async function noticeProjectMcp(
+  dataDir: string,
+  workspaceDir: string,
+  writeError: (value: string) => void,
+): Promise<void> {
+  try {
+    const notice = await readProjectMcpNotice(dataDir, workspaceDir);
+    if (notice) writeError(`${notice}\n`);
   } catch {
     // Advisory only.
   }

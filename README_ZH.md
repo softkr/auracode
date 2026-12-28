@@ -55,7 +55,7 @@ Aura Code 不需要任何厂商账号，也不发送遥测数据。模型来自�
 
 - **四协议 BYOK**：支持接入 `anthropic-messages`、`openai-completions`、`openai-responses` 及原生 `google-generative-ai`（Gemini）协议的自定义端点，支持多 Key 轮询（`options.apiKeys`）与自定义中转鉴权头。
 - **多模态与媒体体积预算**：在声明支持的模型上处理图像、PDF、音频与视频输入，内置统一的 `requestMedia` 编码预算与超限请求（HTTP 413）自动降级重试。
-- **远程 MCP OAuth 与渐进式工具披露**：通过 `/mcp` 或 `aura mcp login <name>` 完成远程 OAuth MCP 服务授权（覆盖用户配置、项目 `.mcp.json` `--project`、本地插件 `--plugin`，以及 SSH 下的 `--no-browser` 回调粘贴）；当 MCP 工具超过 64 个或 Schema 体积过大时，自动通过 `tool_search` 按需加载。
+- **远程 MCP OAuth 与渐进式工具披露**：通过 `/mcp` 或 `aura mcp login <name>` 完成远程 OAuth MCP 服务授权（覆盖用户配置、项目 `.mcp.json` `--project`、本地插件 `--plugin`，以及 SSH 下的 `--no-browser` 回调粘贴）；项目 `.mcp.json` 中的服务需先用 `aura mcp trust` 批准才会启用；当 MCP 工具超过 64 个或 Schema 体积过大时，自动通过 `tool_search` 按需加载。
 - **Plugin V1、Hooks 与原生系统沙盒**：支持用 `aura plugin add <url>` 从 GitHub 安装插件，也支持本地插件（已公开 [Plugin V1 包格式规范](docs/plugins/package-format-v1.md)、JSON Schema 与零依赖校验器 `bun run check:plugin`）、同步生命周期 [Hooks](docs/hooks.md)、带 QuickJS `run_script` 的受控标签页无头浏览器、可恢复回收站删除保护及跨平台原生沙盒（`third_party/sandbox-runtime`）。
 
 哪些能力需要联网，见[能力与服务边界](docs/tui-capabilities.md)。
@@ -184,7 +184,7 @@ aura provider add --name my-provider --base-url https://example.com/v1 \
 aura
 ```
 
-对于已知提供方（例如 `https://api.anthropic.com` 或 `https://api.deepseek.com`），可省略 `--api-format` 和 `--model`：只需地址和 Key，`/model` 会始终列出每个系列的最新模型。
+对于已知提供方（例如 `https://api.anthropic.com` 或 `https://api.deepseek.com`），可省略 `--api-format` 和 `--model`：只需地址和 Key，`/model` 会列出截至当前安装版本每个系列的最新模型。
 
 支持的 `--api-format` 协议：`openai-completions`、`openai-responses`、`anthropic-messages` 与 `google-generative-ai`。
 

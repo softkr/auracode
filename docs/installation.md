@@ -22,7 +22,9 @@ it). Add that directory to your `PATH` if the command is not found. The command 
 build output in your checkout, so keep the checkout in place.
 
 To run a build without installing the command, use `bun run aura` in the checkout, or
-`bun /absolute/path/to/auracode/dist/cli.js` from another project.
+`bun --no-env-file --config=/dev/null /absolute/path/to/auracode/dist/cli.js` from another
+project. The two options stop Bun from loading that project's `.env` and `bunfig.toml`, which can
+run code; the installed `aura` command already sets them.
 
 On Windows, check out the repository on a local NTFS volume outside cloud-synced folders and
 run `bun scripts/check-windows-source-location.mjs` before `bun install`. Workspace links need

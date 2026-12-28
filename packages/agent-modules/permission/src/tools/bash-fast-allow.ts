@@ -22,7 +22,7 @@ import { consumeShellWrapperPrefix } from './bash-wrapper-unwrap.js';
 import type { BashCheckContext } from './bash-context.js';
 
 /** Shell facts that decide how Windows executable names resolve. */
-type FirstWordShell = Pick<BashCheckContext, 'platform' | 'shellFamily'>;
+export type FirstWordShell = Pick<BashCheckContext, 'platform' | 'shellFamily'>;
 
 /**
  * Shells keep their `.exe` suffix: `bash.exe -c …` must not inherit the
@@ -109,10 +109,11 @@ export function normalizedNameCommand(
   return [located.word, ...located.tokens.slice(located.index + 1)].join(' ');
 }
 
-function locateFirstWord(
+/** `assignments` holds the `NAME=value` tokens that precede the command word. */
+export function locateFirstWord(
   command: string,
   shell: FirstWordShell | undefined,
-): { word: string; tokens: string[]; index: number } | undefined {
+): { word: string; tokens: string[]; index: number; assignments: string[] } | undefined {
   // POSIX shell line-continuation: `\` followed by a newline is the same as
   // a single whitespace. Without this fold the tokenizer keeps the literal
   // backslash, mis-identifying `MAVIS_SESSION=x \↵ git push` as starting
@@ -122,11 +123,13 @@ function locateFirstWord(
   const tokens = shellTokenize(joined.trim());
   let i = 0;
   const assignedVars: string[] = [];
+  const assignments: string[] = [];
   while (i < tokens.length) {
     const tok = tokens[i] ?? '';
     const m = tok.match(/^([A-Za-z_][A-Za-z0-9_]*)=/);
     if (!m) break;
     assignedVars.push(m[1]!);
+    assignments.push(tok);
     i++;
   }
   // env-var prefix can also take the form `env [-i] K=V K=V <cmd>`. Detect
@@ -141,6 +144,7 @@ function locateFirstWord(
       const m = t.match(/^([A-Za-z_][A-Za-z0-9_]*)=/);
       if (!m) break;
       assignedVars.push(m[1]!);
+      assignments.push(t);
       j++;
     }
     if (j < tokens.length) {
@@ -177,6 +181,7 @@ function locateFirstWord(
     word: normalizeWindowsCommandName(exe.toLowerCase(), shell),
     tokens,
     index: i,
+    assignments,
   };
 }
 

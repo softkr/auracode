@@ -184,10 +184,7 @@ test(
       AURA_PROVIDER_API_KEY: "fixture-only-key",
       AURA_TEST_ALLOWED_ORIGIN: new URL(baseUrl).origin,
       AURA_TEST_NETWORK_AUDIT: networkAudit,
-      AURA_TEST_MANAGED_OFFLINE: "1",
       AURA_TEST_PROCESS_PROBE: "1",
-      // An ambient offline flag also stops the catalog refresh asserted below.
-      AURA_OFFLINE: "",
       BUN_OPTIONS: `--preload=${fileURLToPath(new URL("./network-deny.mjs", import.meta.url))}`,
     };
     let commandSequence = 0;
@@ -301,17 +298,11 @@ test(
       for (const name of proxyNames) assert.equal(isolated[name], "");
       assert.equal(isolated.PATH, environment.PATH);
       const beforeRequests = requests.length;
-      const managedAudit = `${networkAudit}.managed`;
-      const beforeManaged = readFileSync(managedAudit, "utf8").length;
       await run([
         "provider", "test", selected.providerId, "--model", "fixture-model",
       ], environment);
       assert.ok(requests.length > beforeRequests, "The local provider must receive the request");
       assert.equal(requests[beforeRequests].body.model, "fixture-model");
-      assert.match(
-        readFileSync(managedAudit, "utf8").slice(beforeManaged),
-        /https:\/\/models\.dev\/api\.json/,
-      );
       assert.equal(existsSync(networkAudit), false, "No outbound network attempt is allowed");
       for (const [name, value] of Object.entries(proxies)) assert.equal(environment[name], value);
     }
@@ -595,12 +586,6 @@ test(
       false,
       "Startup, completed turns and resume must not create indexing artifacts",
     );
-    const managedAudit = `${networkAudit}.managed`;
-    assert.doesNotMatch(
-      existsSync(managedAudit) ? readFileSync(managedAudit, "utf8") : "",
-      /workspace-indexing/,
-      "No workspace indexing request may be attempted",
-    );
     const verificationDb = new Database(dbPath, { readonly: true });
     try {
       assert.deepEqual(
@@ -747,7 +732,6 @@ test(
           MAVIS_DATA_DIR: dataDir,
           AURA_TEST_ALLOWED_ORIGIN: origin,
           AURA_TEST_NETWORK_AUDIT: networkAudit,
-          AURA_TEST_MANAGED_OFFLINE: "1",
           BUN_OPTIONS: `--preload=${fileURLToPath(new URL("./network-deny.mjs", import.meta.url))}`,
         },
         stdio: ["ignore", "pipe", "pipe"],
@@ -995,7 +979,6 @@ function cancellationTest(cancellation) {
           MAVIS_DATA_DIR: dataDir,
           AURA_TEST_ALLOWED_ORIGIN: origin,
           AURA_TEST_NETWORK_AUDIT: networkAudit,
-          AURA_TEST_MANAGED_OFFLINE: "1",
           BUN_OPTIONS: `--preload=${fileURLToPath(new URL("./network-deny.mjs", import.meta.url))}`,
         },
         stdio: ["ignore", "pipe", "pipe"],

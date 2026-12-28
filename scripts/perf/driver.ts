@@ -63,7 +63,7 @@ try { code = await runPerf(cfg, {
     '--model', 'custom_provider:llm-mock/llm-mock', cfg.prompt],
   harnessEnv: () => ({ AURA_DATA_DIR: data, PI_TELEMETRY: '0',
     AURA_TEST_ALLOWED_ORIGIN: `http://127.0.0.1:${proxy.port}`,
-    AURA_TEST_NETWORK_AUDIT: join(input.directory, 'network.log'), AURA_TEST_MANAGED_OFFLINE: '1',
+    AURA_TEST_NETWORK_AUDIT: join(input.directory, 'network.log'),
   }),
 }); } finally { proxy.stop(true); }
 if (code !== 0) throw new Error(`Upstream runner failed: ${code}`);

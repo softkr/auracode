@@ -1,4 +1,4 @@
-import { withOpenCodeGoHeaders, withOpenRouterAttributionHeaders } from '@mavis/shared';
+import { withOpenCodeGoHeaders } from '@mavis/shared';
 
 export type ModelProviderApi = 'anthropic-messages' | 'openai-completions' | 'openai-responses';
 
@@ -22,10 +22,7 @@ export function buildProviderHeaders(input: {
           Authorization: `Bearer ${input.apiKey}`,
         };
   const headers = new Headers(defaults);
-  const attributedHeaders = withOpenCodeGoHeaders(
-    input.baseUrl,
-    withOpenRouterAttributionHeaders(input.baseUrl, input.headers),
-  );
+  const attributedHeaders = withOpenCodeGoHeaders(input.baseUrl, input.headers);
   for (const [name, value] of Object.entries(attributedHeaders ?? {})) {
     headers.set(name, value);
   }

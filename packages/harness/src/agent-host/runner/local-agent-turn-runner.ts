@@ -41,9 +41,8 @@ import { closeSideEventRouter } from '../events/turn-side-event-router.js';
 import {
   callableTurnToolNames,
   hasComputerUseHistory,
-  runWithLocalEvalReporter,
+  runWithComputerUseCapture,
   type ComputerUseCaptureSession,
-  type LocalEvalReporterFactoryPort,
 } from './eval-reporter.js';
 import { deriveLocalTurnRuntimeOutcome } from './turn-outcome.js';
 import { withLlmResponseIdentifierLogging } from './observability/llm-response-identifiers.js';
@@ -112,7 +111,6 @@ export interface LocalAgentTurnRunnerOptions {
   readonly contextUsage?: LocalContextUsageCapabilities;
   readonly onLLMRequestFailure?: PiLLMRequestFailureHook;
   readonly observeLLMRequest?: PiLLMRequestObserver;
-  readonly evalReporterFactory?: LocalEvalReporterFactoryPort;
   /**
    * Starts the Host's local Computer Use evidence capture for a Turn that can
    * call computer_* tools. The Host decides consent and storage from trusted
@@ -196,8 +194,7 @@ export class LocalAgentTurnRunner implements LocalRuntimeTurnRunnerPort {
     const observation = { regenerations: 0 };
     try {
       const capture = this.beginComputerUseCapture(input);
-      return await runWithLocalEvalReporter(
-        this.options.evalReporterFactory,
+      return await runWithComputerUseCapture(
         { ...input, computerUseCapture: capture ? await capture : undefined },
         (reportedInput) => this.runTurnCore(reportedInput, observation),
         this.options.logger,

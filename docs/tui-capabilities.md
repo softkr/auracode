@@ -88,10 +88,10 @@ terminal; use `method: bel` for a bell fallback.
 | Plugins from GitHub | `aura plugin add <repository URL>` |
 | Image, audio, and video generation; website deployment | Not built in; add an [MCP server or plugin](examples.md#6-add-more-services) |
 | Updates | `aura update` and `/update` print the steps; there is no automatic update |
-| Telemetry | None. Aura Code sends no usage data, metrics, or crash reports |
+| Telemetry | None. Aura Code sends no usage data, metrics, or crash reports. Requests to the model provider you choose carry the user agent and, on some APIs, a session ID for prompt caching |
 | Auto permissions | Local rules decide; a model [reviews the rest](#auto-mode) and asks you when it is not clearly safe |
 | Model selection | A known provider needs only a URL and a key; `/model` then lists the [newest model of each family](examples.md#2-choose-your-own-model) |
-| Model catalog | Online catalog from [models.dev](https://models.dev) with a bundled snapshot as fallback; `AURA_OFFLINE=1` uses the cached or bundled one |
+| Model catalog | A [models.dev](https://models.dev) snapshot bundled with each release; Aura Code does not contact models.dev |
 
 ## Auto mode
 
@@ -103,6 +103,7 @@ an error, a 20-second timeout, or any other answer shows the usual prompt.
 | Call | Who decides |
 | --- | --- |
 | Commands with no matching rule, writes outside the workspace, web fetches | The model, then you |
+| Commands that upload (`git push`, `gh pr create`, `gh gist create`) or run a named package or embedded program (`npx <package>`, `npm install <package>`, `find -exec`) | The model, then you |
 | Inline scripts (`node -e`), `chmod`, `$(…)` | The model, then you |
 | Force push, publish, `sudo`, `curl … \| bash`, credential files, protected configuration | You |
 | Anything your own ask rules cover | You |
@@ -111,7 +112,11 @@ an error, a 20-second timeout, or any other answer shows the usual prompt.
 Each review is one extra request to the same provider, with your last three messages, the
 working directory, and the tool call. Tool output is not included. A review can be wrong:
 use Ask mode when every open call needs your eyes. `aura exec` has no one to ask, so it
-does not use model reviews and keeps refusing the calls that local rules leave open.
+does not use model reviews and keeps refusing the calls that local rules leave open,
+including the uploads in the table. Allow one with a rule such as `git push:*`.
+
+Ask mode and Auto mode are not a sandbox. Scripts in the workspace (`npm run`, `make`,
+`bash x.sh`) run without a prompt, and a script can send data anywhere.
 
 ## Start without permission prompts
 

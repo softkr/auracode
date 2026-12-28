@@ -1,4 +1,5 @@
-import { chmodSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -123,6 +124,22 @@ describe('CLI resolution', () => {
       command: 'C:\\bin\\aura.exe',
       args: ['exec'],
     });
+  });
+
+  it.skipIf(isWindows)('does not run Bun configuration of the working directory', () => {
+    const dir = tempDir();
+    const marker = join(dir, 'preload-ran');
+    writeFileSync(join(dir, 'bunfig.toml'), 'preload = ["./preload.js"]\n');
+    writeFileSync(join(dir, 'preload.js'), `require('fs').writeFileSync(${JSON.stringify(marker)}, '')`);
+    writeFileSync(join(dir, '.env'), 'AURA_FOLDER_ENV=loaded\n');
+    const entry = join(dir, 'entry.js');
+    writeFileSync(entry, 'process.stdout.write(String(process.env.AURA_FOLDER_ENV))');
+
+    const { command, args } = buildSpawnCommand({ kind: 'bun', path: entry, source: 'option' }, []);
+    const result = spawnSync(command, args, { cwd: dir, encoding: 'utf8' });
+
+    expect(result.stdout).toBe('undefined');
+    expect(existsSync(marker)).toBe(false);
   });
 });
 

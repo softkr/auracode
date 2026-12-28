@@ -33,15 +33,10 @@ import { logger } from "../common/logger.js";
 import type { MetricsClient } from "../common/metrics.js";
 import type { LocalRuntimeConfig } from "../config/types.js";
 import type { LocalConfigUpdateResult } from "../config/update.js";
-import type { LocalEvalReporterFactoryLike } from "../eval/types.js";
 import type { GlobalEventPublisher } from "../events/global-events.js";
 import type { LocalHookService } from "../hooks/api.js";
 import type { LegacyHistoryReader } from "../legacy-opencode/legacy-history-reader.js";
 import type { CliSunsetNoticeEvaluator } from "../memory/cli-sunset-notice.js";
-import {
-  hostDiagnosticsUnavailable,
-  type LocalHostDiagnosticsProvider,
-} from "../observability/diagnostics-provider.js";
 import type {
   LocalCommunicationMessageStore,
   LocalRuntimeMessageStore,
@@ -114,9 +109,7 @@ export interface LocalRuntimeApiHostOptions {
   /** Skip constructor-time recovery until the owning runtime has bound owned actions. */
   deferQuestionnaireRecovery?: boolean;
   telemetry?: LocalRuntimeTelemetrySink;
-  /** Existing Session Clio reporter used for non-message runtime observations. */
-  evalReporterFactory?: LocalEvalReporterFactoryLike;
-  /** Complete host-owned Goal event projection; when present it also owns Clio mirroring. */
+  /** Complete host-owned Goal event projection. */
   threadGoalRuntimeEventSink?: ThreadGoalRuntimeEventSink;
   matrixLogger?: MatrixToolLogger;
   metricsReporter?: ModuleMetricsReporter;
@@ -217,7 +210,6 @@ export interface LocalRuntimeApiHostOptions {
    * keeps the construction-time start.
    */
   deferChannelStartup?: boolean;
-  hostDiagnosticsProvider?: LocalHostDiagnosticsProvider;
   agentName?: string;
   agentDisplayName?: string;
   defaultWorkspaceDir?: string;
@@ -226,24 +218,6 @@ export interface LocalRuntimeApiHostOptions {
   runtimeStartupToken?: string;
   sessionLockRenewalIntervalMs?: number;
   nowMs?: () => number;
-}
-
-export async function routeDiagnosticsApi(
-  hostDiagnosticsProvider: LocalHostDiagnosticsProvider | undefined,
-  request: Request,
-  parts: string[],
-): Promise<Response> {
-  const method = request.method.toUpperCase();
-  if (method === "POST" && parts[1] === "upload") {
-    return json(
-      hostDiagnosticsProvider?.uploadDiagnosticBundle
-        ? await hostDiagnosticsProvider.uploadDiagnosticBundle(
-            await readJsonBody(request),
-          )
-        : hostDiagnosticsUnavailable("diagnostic-upload"),
-    );
-  }
-  return notFound(`/diagnostics/${parts.slice(1).join("/")}`);
 }
 
 // ─── HTTP response header constants ─────────────────────────────────────

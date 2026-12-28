@@ -20,7 +20,6 @@ type HostedAgentCapabilitySource = Pick<
   LocalRuntimeApiHost,
   "createHostedAgentCapabilities"
 >;
-type HostedEvalReporterFactory = CreatedLocalRuntimeHost["evalReporterFactory"];
 type HostedAgentCapabilities = ReturnType<
   LocalRuntimeApiHost["createHostedAgentCapabilities"]
 >;
@@ -131,7 +130,6 @@ function createV1ModelResolver(
  */
 export function createV1AgentHostProductCapabilities(
   source: HostedAgentCapabilitySource,
-  evalReporterFactory?: HostedEvalReporterFactory,
 ): V1AgentHostProductCapabilities {
   const hosted = source.createHostedAgentCapabilities();
   const goalTurnLifecycle = createV1ThreadGoalTurnLifecycle(
@@ -210,7 +208,6 @@ export function createV1AgentHostProductCapabilities(
       ...(hosted.observeLLMRequest
         ? { observeLLMRequest: hosted.observeLLMRequest }
         : {}),
-      ...(evalReporterFactory ? { evalReporterFactory } : {}),
     },
     executor: {
       createChildBashLifecycle: hosted.createChildBashLifecycle,

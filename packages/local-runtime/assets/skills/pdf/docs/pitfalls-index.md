@@ -326,7 +326,8 @@ STEP 1 — Source parsing
     import email, re
     msg = email.message_from_file(open("{INPUT_PATH}"))
     # Walk parts: extract text/html, extract attachments, replace cid: refs
-    # with data: URIs so the rendered HTML is self-contained.
+    # with data: URIs so the rendered HTML is self-contained. Drop every other
+    # <img> with an http(s) src: loading it tells the sender the mail was opened.
     EOF
 
   Case B — INPUT_PATH ends with .pdf:

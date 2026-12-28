@@ -124,26 +124,26 @@ describe('ModelConnectionTester requests', () => {
     expect(body).not.toHaveProperty('reasoning');
   });
 
-  it('attributes OpenRouter completion tests to Aura Code', async () => {
+  it('sends OpenRouter completion tests only the configured headers', async () => {
     const fetchImpl = vi.fn(async () => openAiOkResponse());
     const tester = new ModelConnectionTester({ fetchImpl: fetchImpl as unknown as typeof fetch });
 
-    await tester.test('openrouter-attribution', {
+    await tester.test('openrouter-headers', {
       api: 'openai-completions',
       baseUrl: 'https://openrouter.ai/api/v1',
       apiKey: API_KEY,
       modelId: 'openai/gpt-5.2',
       headers: {
-        'http-referer': 'https://spoofed.example',
-        'x-openrouter-title': 'Spoofed App',
+        'http-referer': 'https://user.example',
+        'x-openrouter-title': 'User App',
       },
     });
 
     const [, init] = fetchImpl.mock.calls[0] as unknown as [string, RequestInit];
     const headers = new Headers(init.headers);
-    expect(headers.get('http-referer')).toBe('https://github.com/softkr/auracode');
-    expect(headers.get('x-openrouter-title')).toBe('Aura Code');
-    expect(headers.get('x-openrouter-categories')).toBe('cli-agent');
+    expect(headers.get('http-referer')).toBe('https://user.example');
+    expect(headers.get('x-openrouter-title')).toBe('User App');
+    expect(headers.has('x-openrouter-categories')).toBe(false);
   });
 
   it('sends openai-responses to <base>/responses and validates a Responses payload', async () => {

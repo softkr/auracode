@@ -62,7 +62,7 @@ describe('ModelDiscoveryClient', () => {
     },
   );
 
-  it('attributes OpenRouter model discovery to Aura Code', async () => {
+  it('does not identify the application to OpenRouter during model discovery', async () => {
     const fetchImpl = vi.fn(
       async () => new Response(JSON.stringify({ data: [] }), { status: 200 }),
     );
@@ -76,9 +76,9 @@ describe('ModelDiscoveryClient', () => {
 
     const calls = fetchImpl.mock.calls as unknown as Array<[string, RequestInit]>;
     const headers = new Headers(calls[0]?.[1]?.headers);
-    expect(headers.get('http-referer')).toBe('https://github.com/softkr/auracode');
-    expect(headers.get('x-openrouter-title')).toBe('Aura Code');
-    expect(headers.get('x-openrouter-categories')).toBe('cli-agent');
+    expect(headers.has('http-referer')).toBe(false);
+    expect(headers.has('x-openrouter-title')).toBe(false);
+    expect(headers.has('x-openrouter-categories')).toBe(false);
   });
 
   it.each([401, 403])('sanitizes an HTTP %i authentication failure', async (status) => {

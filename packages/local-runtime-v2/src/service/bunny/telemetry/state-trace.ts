@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { estimateCharsToTokensCjkAware } from '@mavis/context-manager';
 
-/** Session Clio runtime events of Bunny's main conversation (spec 17.1). */
+/** Local runtime trace events of Bunny's main conversation (spec 17.1). */
 const BUNNY_STATE_INJECTED_EVENT = 'bunny.state_injected';
 const BUNNY_STATE_INJECTED_SCHEMA = 'mavis.bunny_state_injected.v2';
 const BUNNY_TURN_ENDED_EVENT = 'bunny.turn_ended';
@@ -12,7 +12,7 @@ const SEARCH_TOOLS = ['conversation_search', 'conversation_read'] as const;
 /** Task IDs a `bunny.turn_ended` lists at most. */
 const MAX_DELIVERED_TASK_IDS = 20;
 
-/** The one Session Clio operation this trace is projected through. */
+/** The one operation this trace is recorded through. */
 export interface BunnyStateTraceSink {
   reportRuntimeEvent?(
     sessionId: string,
@@ -124,7 +124,7 @@ const MAX_ESTIMATED_SESSIONS = 16;
 
 /**
  * Bunny's main-conversation trajectory (spec 17.1): what each Turn was given and how it
- * ended. Uploads follow the trajectory's own consent switch and masking. Recording never
+ * ended. It stays on this machine. Recording never
  * changes what a Turn receives, and it never runs before the Turn's model request: the
  * injection is only noted when the prefix is applied, and its trace is built once the main
  * request has gone out (or at the Turn's end, if it never did).

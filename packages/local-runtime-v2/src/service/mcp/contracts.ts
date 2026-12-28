@@ -256,6 +256,8 @@ export interface McpRuntimeCapability {
 export interface ProjectMcpPreview {
   path: string;
   digest: string;
+  /** The file has servers the user has not approved; none of them run. */
+  approvalRequired: boolean;
   error?: string;
   servers: Array<{
     name: string;

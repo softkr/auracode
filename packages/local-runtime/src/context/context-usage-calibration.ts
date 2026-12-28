@@ -18,9 +18,6 @@ const DEFAULT_RETRY_COOLDOWN_MS = 60_000;
 const MAX_RETRY_COOLDOWN_MS = 30 * 60_000;
 const MAX_TRACKED_FAILED_ENDPOINTS = 128;
 const REQUEST_CONTEXT_HEADERS = new Set([
-  'x-aura-session-id',
-  'x-aura-agent-id',
-  'x-aura-timezone-offset',
   'x-opencode-session',
   'x-request-id',
   'traceparent',

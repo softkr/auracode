@@ -44,7 +44,6 @@ function fixture(t, environment = process.env) {
       AURA_DATA_DIR: dataDir,
       MAVIS_DATA_DIR: dataDir,
       AURA_TEST_NETWORK_AUDIT: audit,
-      AURA_TEST_MANAGED_OFFLINE: "1",
       AURA_TEST_PROCESS_PROBE: "1",
       BUN_OPTIONS: `--preload=${fileURLToPath(new URL("./network-deny.mjs", import.meta.url))}`,
     },
@@ -65,6 +64,19 @@ test("CLI version and command help work outside the source directory", (t) => {
     assert.equal(result.status, 0, result.stderr);
     assert.ok(result.stdout.includes(expected), result.stdout);
   }
+});
+test("CLI launcher ignores Bun configuration and env files of the current folder", { skip: process.platform === "win32" }, (t) => {
+  const options = fixture(t);
+  const marker = path.join(options.cwd, "preload-ran");
+  writeFileSync(path.join(options.cwd, "bunfig.toml"), 'preload = ["./preload.js"]\n');
+  writeFileSync(path.join(options.cwd, "preload.js"),
+    `require("fs").writeFileSync(${JSON.stringify(marker)}, String(process.env.AURA_FOLDER_ENV));\n`);
+  writeFileSync(path.join(options.cwd, ".env"), "AURA_FOLDER_ENV=loaded\n");
+  const [interpreter, ...interpreterArgs] = readFileSync(cli, "utf8").split("\n", 1)[0].slice(2).split(" ");
+  assertSuccessfulChild(spawnSync(interpreter, [...interpreterArgs, cli, "--version"], {
+    ...options, encoding: "utf8", timeout: 15000,
+  }));
+  assert.equal(existsSync(marker), false, "The folder's bunfig.toml preload ran");
 });
 test("CLI defaults to the shared user config without migrating the old source directory", (t) => {
   const options = fixture(t);

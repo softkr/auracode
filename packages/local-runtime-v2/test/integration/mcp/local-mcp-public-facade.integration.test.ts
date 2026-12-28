@@ -8,6 +8,7 @@ describe("LocalMcpPublicFacade", () => {
       inspectProjectMcp: async () => ({
         path: "/repo/.mcp.json",
         digest: "test",
+        approvalRequired: false,
         servers: [],
       }),
       getSessionMcpServers: () => undefined,

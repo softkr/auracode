@@ -1,6 +1,6 @@
 # 项目级 MCP 配置
 
-本地 Runtime 按当前 session 的主工作目录读取 `.mcp.json`，Desktop、Aura Code 交互式 TUI、`aura exec`、`aura acp` 和使用同一 Runtime 的 CLI 共用这一能力。无需导入，也不设置 MCP 专属批准或配置摘要授权。
+本地 Runtime 按当前 session 的主工作目录读取 `.mcp.json`，Desktop、Aura Code 交互式 TUI、`aura exec`、`aura acp` 和使用同一 Runtime 的 CLI 共用这一能力。无需导入，但必须先用 `aura mcp trust` 批准该文件；批准前不会启动命令，也不会访问任何地址。
 
 ```json
 {
@@ -23,10 +23,11 @@
 
 - Runtime 从 session 的 canonical `workspaceDir` 读取配置。不会因为客户端类型不同而跳过项目文件；项目路径不依赖启动 Runtime 进程时的 cwd。
 - 读取配置或展示列表不会启动 MCP。实际 turn 工具发现或调用时，Runtime 自动连接有效且未禁用的 server。
-- stdio 连接会执行项目配置里的命令，远程连接会访问配置的 URL；这是项目配置自动加载的产品约定。工具调用仍走原有权限策略，但工具权限确认发生在连接之后，不替代进程启动控制。
-- 工具发现和调用前重新读取配置。文件内容或展开后的环境变量变化时，中止旧 project 调用、关闭旧连接，后续请求自动使用新配置，不再弹出批准窗口。
+- stdio 连接会执行项目配置里的命令，远程连接会访问配置的 URL，因此只对已批准的文件生效。`aura mcp trust` 显示未展开变量的命令和地址，确认后把项目 canonical 目录与文件原文的 SHA-256 写入数据目录的 `project-mcp-trust.json`。
+- 批准只对该目录和该文件原文有效。修改文件、换一个 checkout 或 worktree 都需要重新批准。命令需要交互式终端；无人值守运行请把 server 写入 profile 的 `mcp.json`。
+- 工具发现和调用前重新读取配置。文件内容或展开后的环境变量变化时，中止旧 project 调用并关闭旧连接。文件内容变化后需要重新批准；只有环境变量变化时，后续请求自动使用新值。
 - 可以在 `.mcp.json` 中设置 `enabled: false` 停用条目。删除文件或整份文件无效时，移除项目层并恢复同名 profile 配置。
-- 文件始终只读，不会导入或写回 profile 的 `mcp.json`，不持久化项目配置授权。
+- 文件始终只读，不会导入或写回 profile 的 `mcp.json`。
 
 ## 项目边界与格式
 
@@ -39,13 +40,13 @@
 
 ## 同名规则与状态
 
-普通配置同名按 **ACP session > project > profile** 整条替换，不跨来源拼接 URL、command、env 或 headers。禁用或错误的 project entry 仍遮蔽同名 profile entry，避免悄悄连接另一个目标；保留的 builtin 名称不能被项目配置覆盖。插件仍由插件 Runtime 独立管理。
+普通配置同名按 **ACP session > project > profile** 整条替换，不跨来源拼接 URL、command、env 或 headers。已批准文件中禁用或错误的 project entry 仍遮蔽同名 profile entry，避免悄悄连接另一个目标；未批准文件不遮蔽任何 profile entry；保留的 builtin 名称不能被项目配置覆盖。插件仍由插件 Runtime 独立管理。
 
 配置、连接与错误状态按 session、canonical 项目目录和配置版本隔离；清除 ACP 客户端注入不会清除项目文件配置。会话删除通过公共 Runtime 生命周期清理项目及客户端连接。
 
 - TUI `/mcp`：显示当前 session 的 Built-in、User-configured、Project、Client session 配置和状态。
-- TUI `/mcp reload`：重新读取并展示；`/mcp <filter>` 按 server 名过滤。没有 `approve` / `deny` 操作，它们可作为普通过滤词。
+- TUI `/mcp reload`：重新读取并展示；`/mcp <filter>` 按 server 名过滤。批准只能通过 `aura mcp trust` 完成，`/mcp` 中没有批准操作。
 - ACP `/mcp <filter>`：列出当前 ACP session 的有效配置。
 - 检查接口不回显 args、env、headers、URL query。全局 MCP 管理继续操作 profile 文件；项目文件的变更直接在项目中进行。
 
-连接成功后状态为 `available`；未连接为 `configured`；禁用或无效时为 `disabled` / `error`。没有 `pending_approval` 状态。
+连接成功后状态为 `available`；未连接为 `configured`；禁用或无效时为 `disabled` / `error`。未批准的 server 显示为 `disabled`，并提示运行 `aura mcp trust`；检查接口同时返回 `approvalRequired: true`。

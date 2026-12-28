@@ -24,6 +24,11 @@ _CMD_SHIM_ENTRY = re.compile(r'"%~?dp0%?\\?([^"%]+\.(?:c|m)?js)"', re.IGNORECASE
 #: JS entry in an npm / pnpm POSIX shell or PowerShell shim.
 _SHELL_SHIM_ENTRY = re.compile(r'"\$basedir[\\/]([^"$]+\.(?:c|m)?js)"')
 _SHIM_HEAD_BYTES = 4096
+#: Bun otherwise loads ``.env`` and runs the ``bunfig.toml`` preload of the working directory,
+#: which can be an untrusted checkout. Matches the shebang of the CLI entry.
+_BUN_ISOLATION_ARGS = (
+    ("--no-env-file",) if sys.platform == "win32" else ("--no-env-file", "--config=/dev/null")
+)
 
 
 @dataclass(frozen=True)
@@ -35,7 +40,7 @@ class ResolvedCli:
 
     def command(self, args: list[str]) -> list[str]:
         if self.path.lower().endswith(_JS_SUFFIXES):
-            return [shutil.which("bun") or "bun", self.path, *args]
+            return [shutil.which("bun") or "bun", *_BUN_ISOLATION_ARGS, self.path, *args]
         return [self.path, *args]
 
 

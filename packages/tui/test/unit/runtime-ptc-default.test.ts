@@ -166,7 +166,6 @@ async function hostConfig(
         readExplicitBetaFeature ?? ((_path, feature) => saved[feature as keyof SavedPtcFlags]),
       createLogging: () => logging,
       createObservability: () => noopTuiObservability,
-      resolveEvalCaptureConfig: () => undefined,
     },
   );
   try {

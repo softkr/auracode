@@ -71,7 +71,6 @@ import type {
   LocalMessageChannelContext,
   LocalMessageInput,
 } from "../messages/input.js";
-import type { LocalHostDiagnosticsProvider } from "../observability/diagnostics-provider.js";
 import { LocalPermissionRuleStore } from "../permissions/rules.js";
 import type { LocalPermissionHostHandle as PermHostHandle } from "../permissions/service.js";
 import { resolveLocalPermissionService } from "../permissions/service.js";
@@ -174,7 +173,6 @@ import {
   type LocalTeamTaskDispatchInput,
   type LocalTeamTaskDispatchResult,
 } from "../team/api.js";
-import { createThreadGoalEvalEventSink } from "../thread-goal/eval-observability.js";
 import {
   LocalThreadGoalIntegration,
   type InternalGoalPromptTurn,
@@ -391,9 +389,6 @@ export class LocalRuntimeApiHost {
   private readonly feishuOnboardService: LocalFeishuOnboardService;
   private readonly telegramChannelApi: LocalTelegramChannelApi;
   private readonly wechatChannelApi: LocalWeChatChannelApi;
-  private readonly hostDiagnosticsProvider:
-    | LocalHostDiagnosticsProvider
-    | undefined;
   private readonly permissionRules: LocalPermissionRuleStore;
   private readonly permissionApprovalService: LocalPermissionApprovalService;
   private readonly legacyMigrator: LegacyOpencodeMigrator | undefined;
@@ -841,13 +836,7 @@ export class LocalRuntimeApiHost {
       formatError: formatUnknownError,
       ...(options.threadGoalRuntimeEventSink
         ? { emitRuntimeEvent: options.threadGoalRuntimeEventSink }
-        : options.evalReporterFactory
-          ? {
-              emitRuntimeEvent: createThreadGoalEvalEventSink(
-                options.evalReporterFactory,
-              ),
-            }
-          : {}),
+        : {}),
     });
     this.mcpRuntime = options.mcpService;
     this.hookService =
@@ -980,7 +969,6 @@ export class LocalRuntimeApiHost {
     });
     this.telegramChannelApi = subsys.telegramChannelApi;
     this.wechatChannelApi = subsys.wechatChannelApi;
-    this.hostDiagnosticsProvider = options.hostDiagnosticsProvider;
     this.permissionRules = new LocalPermissionRuleStore(
       () => this.configGetter().dataDir,
       this.metricsClient,
@@ -1489,7 +1477,6 @@ export class LocalRuntimeApiHost {
       runtimeStartupToken: this.runtimeStartupToken,
       capabilities: this.capabilities as unknown as Record<string, unknown>,
       surfaces: this.surfaces as unknown as Record<string, unknown>,
-      hostDiagnosticsAvailable: Boolean(this.hostDiagnosticsProvider),
     });
   }
 
@@ -1517,7 +1504,6 @@ export class LocalRuntimeApiHost {
       runtimeStartupToken: this.runtimeStartupToken,
       capabilities: this.capabilities as unknown as Record<string, unknown>,
       surfaces: this.surfaces as unknown as Record<string, unknown>,
-      hostDiagnosticsAvailable: Boolean(this.hostDiagnosticsProvider),
     });
     return {
       ...doctor,

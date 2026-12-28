@@ -30,6 +30,19 @@ export const retiredSourceRoots = [
   "packages/local-runtime-v2/src/service/prompt-config/storage/prompt-crypto.ts",
   "packages/local-runtime-v2/src/service/prompt-config/storage/read-context.ts",
   "packages/tui/src/update/service.ts",
+  // Everything below sent data to a third party: conversation capture, the
+  // diagnostic bundle upload, app attribution and the models.dev download.
+  "packages/local-runtime/src/eval/",
+  "packages/local-runtime/src/runtime/host-eval.ts",
+  "packages/local-runtime/src/observability/diagnostics-provider.ts",
+  "packages/local-runtime-v2/src/service/sandbox/observability/eval-adapter.ts",
+  "packages/local-runtime-v2/src/service/model-system/catalog/provider-presets/provider-presets.client.ts",
+  "packages/shared/src/eval-meta-info.ts",
+  "packages/shared/src/openrouter-attribution.ts",
+  // Polled a vendor endpoint for settings that changed runtime behavior remotely.
+  "packages/local-runtime-v2/src/service/model-system/common-config-store.ts",
+  // A real third-party email with a live tracking pixel.
+  "packages/local-runtime/assets/skills/pdf/templates/translate-preserve-layout/cases/goldman-china-two-sessions-cn.html",
 ];
 
 // May exist as public source, but must never be reachable from the standalone

@@ -1804,16 +1804,6 @@ describe('LocalRuntimeTurnExecutor', () => {
       captureToolTiming: true,
       tools: [],
       disableBuiltinToolFallback: true,
-      evalSessionFields: {
-        agentName: 'mavis',
-        sessionKind: 'cron',
-        sessionType: 'branch',
-        parentSessionId: 'parent session/with separators',
-        sessionOrigin: 'legacy-opencode',
-        sessionCreatedAtMs: 1_700_000_000_000,
-        isDefaultWorkspace: false,
-        sessionPurpose: 'scheduled maintenance',
-      },
       toolContext: {
         sessionId: 'session-1',
         turnId: 'turn-1',
@@ -1843,35 +1833,6 @@ describe('LocalRuntimeTurnExecutor', () => {
       'event:event-1',
       `event:terminal-${RuntimeEventStatus.COMPLETED}`,
     ]);
-  });
-
-  it('keeps Turn execution fail-open when the SessionContext eval projection throws', async () => {
-    let captured: LocalRuntimeTurnRunnerInput<LocalToolContext> | undefined;
-    const input = executionInput();
-    const session = { ...input.session };
-    Object.defineProperty(session, 'purpose', {
-      get: () => {
-        throw new Error('purpose unavailable');
-      },
-    });
-    const reportFailure = vi.fn(() => {
-      throw new Error('diagnostic unavailable');
-    });
-    const runner = new LocalRuntimeTurnExecutor({
-      ...options(async (runInput) => {
-        captured = runInput;
-        await runInput.eventWriter.pushRuntime(terminalEvent(RuntimeEventStatus.COMPLETED));
-      }),
-      reportFailure,
-    });
-
-    await expect(runner.execute({ ...input, session })).resolves.toEqual({ status: 'completed' });
-
-    expect(captured?.evalSessionFields).toBeUndefined();
-    expect(reportFailure).toHaveBeenCalledWith(
-      'session-1',
-      'local_eval_session_fields_failed:Error',
-    );
   });
 });
 

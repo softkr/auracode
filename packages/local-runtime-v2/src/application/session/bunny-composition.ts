@@ -691,8 +691,6 @@ function recordingUserInputTurns(
 export function bindLateBunnyOwners(
   ownership: Pick<SessionSystemOwner['coordinatorOwnership'], 'standing' | 'agentOf'>,
   timing: BunnySteerTimingOptions & {
-    /** The trajectory the trace is projected to (Session Clio). */
-    readonly trajectory?: Parameters<typeof recordingBunnyTraceSink>[1];
     readonly logger?: ConstructorParameters<typeof BunnyTelemetry>[0]['logger'];
   } = {},
 ) {
@@ -709,7 +707,7 @@ export function bindLateBunnyOwners(
   // A Bunny shadow run (dev/test only) also appends the trace to disk so it outlives the process.
   const traceStore = new BunnyTraceStore(Date.now, bunnyTraceJournalFromEnv());
   const telemetry = new BunnyTelemetry({
-    trace: recordingBunnyTraceSink(traceStore, timing.trajectory),
+    trace: recordingBunnyTraceSink(traceStore),
     ...(timing.metrics ? { metrics: timing.metrics } : {}),
     ...(timing.logger ? { logger: timing.logger } : {}),
     taskIdOf: assignmentTaskId,

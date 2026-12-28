@@ -228,7 +228,6 @@ export { fitsReminderInFinalRequest } from './agent-host/runner/reminder/reminde
 export { createSessionIdentityReminderHook } from './agent-host/runner/reminder/session-identity-reminder.js';
 export { createTodoCadenceReminderHook } from './agent-host/runner/reminder/todo-cadence-reminder.js';
 export {
-  hasComputerUseHistory,
   isComputerUseInvocation,
   readComputerUseInvocationArgs,
 } from './agent-host/runner/eval-reporter.js';

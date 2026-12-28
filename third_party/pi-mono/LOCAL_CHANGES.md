@@ -428,3 +428,10 @@ For future changes, add one entry per MiniMax patch with:
 - Reason: Aura Code does not ship the `minimax` and `minimax-cn` direct providers.
 - Affected packages: `packages/ai` (`models.generated.ts`, `types.ts`, `env-api-keys.ts`, `scripts/generate-models.ts`) and `packages/coding-agent` (default model, display name and help text). Models of the same vendor offered by other providers are unchanged.
 - This file and `.vendor.json` replace files with vendor-specific names.
+
+## 2026-12-29: Stop downloading fd and ripgrep
+
+- Reason: Aura Code must not contact hosts the user did not choose, and the archives were executed without a checksum.
+- Affected package: `@earendil-works/pi-coding-agent` (`src/utils/tools-manager.ts`). `ensureTool` returns an installed binary or `undefined`; the GitHub release lookup, download and extraction are removed.
+- Type: Aura Code-specific.
+- Validation: `bun run typecheck`, `bun run build`; `dist` contains no `releases/latest` request.

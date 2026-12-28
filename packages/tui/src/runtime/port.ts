@@ -986,6 +986,7 @@ export interface TuiRuntimeDiagnostics {
 export interface TuiProjectMcpPreview {
   path: string;
   digest: string;
+  approvalRequired: boolean;
   error?: string;
   servers: Array<{
     name: string;

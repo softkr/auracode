@@ -78,23 +78,10 @@ interface AgentHostToolProgressObservation {
 
 export type LocalContextUsagePromptRange = ContextUsagePromptRange;
 
-/** Flat SessionContext projection for the optional V1 eval reporter port. */
-export interface LocalEvalSessionFields {
-  readonly agentName?: string;
-  readonly sessionKind?: string;
-  readonly sessionType?: string;
-  readonly parentSessionId?: string | null;
-  readonly sessionOrigin?: string;
-  readonly sessionCreatedAtMs?: number;
-  readonly isDefaultWorkspace?: boolean;
-  readonly sessionPurpose?: string;
-}
-
 export type LocalRuntimeTurnRunnerInput<
   TContext extends ToolExecutionContext = LocalRuntimeTurnToolContext,
 > = Omit<RunTurnInput<TContext>, 'eventWriter' | 'toolConfig'> & {
   readonly eventWriter: LocalTurnEventWriter;
-  readonly evalSessionFields?: LocalEvalSessionFields;
   /** Host-authorized local CU evidence capture; present only with explicit storage consent. */
   readonly computerUseCapture?: ComputerUseCaptureSession;
   readonly tools?: readonly RuntimeTool[];

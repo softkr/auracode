@@ -147,9 +147,7 @@ export const SAFE_BASH_FIRST_WORDS: ReadonlySet<string> = new Set([
   'sha512sum',
   'shasum',
   'cksum',
-  // Project / IM tools
-  'lark-cli',
-  'archon',
+  // Project tools
   'mavis',
   'mavis-trash',
   // Trash-cli entries

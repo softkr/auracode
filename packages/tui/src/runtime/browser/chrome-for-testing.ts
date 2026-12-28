@@ -18,7 +18,6 @@ import { arch, platform } from 'node:os';
 import { dirname, isAbsolute, join, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 
-import { getRuntimeRegion } from '@mavis/config';
 import JSZip from 'jszip';
 
 /**
@@ -53,7 +52,6 @@ const CHROME_FOR_TESTING_RELEASE: ChromeForTestingRelease = {
 };
 
 const GOOGLE_SOURCE = 'https://storage.googleapis.com/chrome-for-testing-public';
-const NPMMIRROR_SOURCE = 'https://cdn.npmmirror.com/binaries/chrome-for-testing';
 const DEFAULT_STALL_TIMEOUT_MS = 30_000;
 const INSTALLED_MARKER = '.aura-installed';
 const STAGING_PREFIX = '.staging-';
@@ -70,7 +68,6 @@ export interface EnsureChromeForTestingOptions {
   readonly signal?: AbortSignal;
   readonly platform?: NodeJS.Platform;
   readonly arch?: string;
-  readonly region?: 'cn' | 'en';
   readonly fetch?: typeof fetch;
   readonly release?: ChromeForTestingRelease;
   readonly stallTimeoutMs?: number;
@@ -111,17 +108,6 @@ export function resolveChromeForTestingExecutable(
   return target === 'linux64' ? join(root, 'chrome') : join(root, 'chrome.exe');
 }
 
-/** Mirrors serve byte-identical archives; the regional mirror goes first. */
-export function resolveChromeForTestingUrls(
-  version: string,
-  target: ChromeForTestingPlatform,
-  region: 'cn' | 'en',
-): readonly string[] {
-  const sources =
-    region === 'cn' ? [NPMMIRROR_SOURCE, GOOGLE_SOURCE] : [GOOGLE_SOURCE, NPMMIRROR_SOURCE];
-  return sources.map((source) => `${source}/${version}/${target}/chrome-${target}.zip`);
-}
-
 const installs = new Map<string, Promise<string>>();
 
 /**
@@ -160,11 +146,7 @@ export async function ensureChromeForTesting(
       executable,
       version: release.version,
       archive,
-      urls: resolveChromeForTestingUrls(
-        release.version,
-        target,
-        options.region ?? getRuntimeRegion(),
-      ),
+      url: `${GOOGLE_SOURCE}/${release.version}/${target}/chrome-${target}.zip`,
       fetchImpl: options.fetch ?? fetch,
       stallTimeoutMs: options.stallTimeoutMs ?? DEFAULT_STALL_TIMEOUT_MS,
     }).finally(() => installs.delete(installDir));
@@ -179,7 +161,7 @@ interface InstallPlan {
   readonly executable: string;
   readonly version: string;
   readonly archive: ChromeForTestingArchive;
-  readonly urls: readonly string[];
+  readonly url: string;
   readonly fetchImpl: typeof fetch;
   readonly stallTimeoutMs: number;
 }
@@ -198,19 +180,18 @@ async function install(plan: InstallPlan): Promise<string> {
   heartbeat.unref();
   try {
     const archivePath = join(staging, 'chrome.zip');
-    const failures: string[] = [];
-    let downloaded = false;
-    for (const url of plan.urls) {
-      try {
-        await downloadArchive(url, archivePath, plan.archive, plan.fetchImpl, plan.stallTimeoutMs);
-        downloaded = true;
-        break;
-      } catch (error) {
-        failures.push(`${url}: ${error instanceof Error ? error.message : String(error)}`);
-      }
-    }
-    if (!downloaded) {
-      throw new Error(`CHROME_FOR_TESTING_DOWNLOAD_FAILED: ${failures.join('; ')}`);
+    try {
+      await downloadArchive(
+        plan.url,
+        archivePath,
+        plan.archive,
+        plan.fetchImpl,
+        plan.stallTimeoutMs,
+      );
+    } catch (error) {
+      throw new Error(
+        `CHROME_FOR_TESTING_DOWNLOAD_FAILED: ${plan.url}: ${error instanceof Error ? error.message : String(error)}`,
+      );
     }
     const extracted = join(staging, 'install');
     await extractArchive(archivePath, extracted);
