@@ -62,6 +62,8 @@ const APPEND_ONLY_RETAINED_ROWS = { high: 3_000, low: 1_500 } as const;
 const PTC_RUNNING_CHILD_LIMIT = 3;
 /** Failed or interrupted child calls kept below a finished program in compact mode. */
 const PTC_PROBLEM_CHILD_LIMIT = 3;
+/** Rows that say what a finished program did; all reads share one, all searches another. */
+const PTC_COMPLETED_ROW_LIMIT = 4;
 /** Leave room for the program description before giving up on keeping the row metadata. */
 const MIN_PTC_DESCRIPTION_WIDTH = 8;
 
@@ -969,7 +971,7 @@ function renderPtcGroup(
       }
     });
     if (program.detail?.trim())
-      lines.push(...renderExecutionDetail(program.detail, width, blockRail));
+      lines.push(...renderExecutionDetail(readableProgramOutput(program.detail), width, blockRail));
     return lines;
   }
 
@@ -984,13 +986,22 @@ function renderPtcGroup(
     }
     rows.push(...visible.map(({ cell, state }) => renderPtcChildLabel(cell, state, true)));
   } else {
+    const completed = renderPtcCompletedRows(
+      entries.flatMap(({ cell, state }) => (state === 'succeeded' ? [cell] : [])),
+    );
     const problems = entries.filter(({ state }) => state === 'failed' || state === 'interrupted');
     const visible = problems.slice(0, PTC_PROBLEM_CHILD_LIMIT);
-    rows.push(...visible.map(({ cell, state }) => renderPtcChildLabel(cell, state, true)));
-    const folded = program.ptcFoldedChildren;
+    rows.push(
+      ...completed.rows,
+      ...visible.map(({ cell, state }) => renderPtcChildLabel(cell, state, true)),
+    );
     const more =
-      problems.length - visible.length + (folded ? folded.failed + folded.interrupted : 0);
-    if (more > 0) rows.push(chalk.hex(colors.muted)(`… ${more} more`));
+      completed.hiddenCalls +
+      problems.length -
+      visible.length +
+      (program.ptcFoldedChildren?.calls ?? 0);
+    if (more > 0)
+      rows.push(chalk.hex(colors.muted)(`… ${more} more ${more === 1 ? 'call' : 'calls'}`));
   }
   rows.forEach((row, index) => {
     const connector = chalk.hex(colors.dim)(
@@ -1001,18 +1012,79 @@ function renderPtcGroup(
     );
   });
   if (!running && program.detail?.trim()) {
+    const output = readableProgramOutput(program.detail);
+    const limit = previewLineLimit(program);
+    // The result of a program that only read files repeats their content; its rows name them.
+    const repeatsFiles =
+      program.status === 'succeeded' &&
+      entries.length > 0 &&
+      entries.every(({ cell }) => isExplorationTool(cell)) &&
+      renderExecutionDetail(output, width, blockRail).length > limit;
     lines.push(
       ...renderExecutionDetailPreview(
-        program.detail,
+        output,
         width,
         blockRail,
-        previewLineLimit(program),
-        undefined,
+        repeatsFiles ? 0 : limit,
+        'ctrl+o to expand',
         program.status === 'succeeded' ? 'head' : 'tail',
       ),
     );
   }
   return lines;
+}
+
+function isExplorationTool(cell: TranscriptCell): boolean {
+  const family = resolveTranscriptToolDefinition(cell.title)?.family;
+  return family === 'read' || family === 'search';
+}
+
+/** `Read main.go, config.go` in one row; every other call keeps its own. */
+function renderPtcCompletedRows(cells: readonly TranscriptCell[]): {
+  readonly rows: string[];
+  readonly hiddenCalls: number;
+} {
+  const groups = new Map<string, TranscriptCell[]>();
+  for (const cell of cells) {
+    const key = isExplorationTool(cell)
+      ? formatToolAction(cell.title, 'succeeded', cell.content)
+      : cell.id;
+    groups.set(key, [...(groups.get(key) ?? []), cell]);
+  }
+  const all = [...groups.values()];
+  const visible = all.slice(0, PTC_COMPLETED_ROW_LIMIT);
+  return {
+    rows: visible.map((group) => renderPtcChildLabel(group[0]!, 'succeeded', false, group)),
+    hiddenCalls: all.slice(PTC_COMPLETED_ROW_LIMIT).flat().length,
+  };
+}
+
+/**
+ * A program returns its value as one line of JSON, so a text it read arrives as `"a\nb"`. Shows
+ * such texts with their real line breaks. Console output is not JSON and stays as printed.
+ */
+function readableProgramOutput(detail: string): string {
+  const consoleEnd = detail.lastIndexOf('</ptc_console>');
+  const printed = detail.slice(0, Math.max(0, consoleEnd));
+  const value = detail
+    .slice(printed.length)
+    .replace(/^["{[].*$/gmu, (line) =>
+      line.replace(/"([^"\\]*(?:\\.[^"\\]*)*)(?:"|\\?$)/gu, (literal: string, body: string) => {
+        const text = decodeJsonStringBody(body);
+        if (literal.length === line.length) return text ?? literal;
+        return text?.includes('\n') ? `\n${text.replace(/\n$/u, '')}\n` : literal;
+      }),
+    );
+  return `${printed}${value}`.replace(/^<\/?ptc_console>\n?/gmu, '').trimEnd();
+}
+
+function decodeJsonStringBody(body: string): string | undefined {
+  try {
+    // A shortened result can end inside a unicode escape.
+    return JSON.parse(`"${body.replace(/\\u[\da-f]{0,3}$/iu, '')}"`) as string;
+  } catch {
+    return undefined;
+  }
 }
 
 function renderPtcHeader(
@@ -1097,6 +1169,7 @@ function renderPtcChildLabel(
   cell: TranscriptCell,
   state: PtcChildState,
   inlineError: boolean,
+  group: readonly TranscriptCell[] = [cell],
 ): string {
   // An interrupted call never finished, so it keeps its in-progress verb.
   const action = formatToolAction(
@@ -1104,7 +1177,10 @@ function renderPtcChildLabel(
     state === 'running' || state === 'interrupted' ? 'running' : 'succeeded',
     cell.content,
   );
-  const summary = formatTuiToolSummary(cell.content);
+  const summary =
+    group.length === 1
+      ? formatTuiToolSummary(cell.content)
+      : [...new Set(group.map(shortToolTarget))].filter(Boolean).join(', ');
   if (state === 'interrupted') {
     return chalk.hex(colors.muted)(`⊘ ${action}${summary ? ` ${summary}` : ''} · interrupted`);
   }
@@ -1118,6 +1194,12 @@ function renderPtcChildLabel(
   return `${icon} ${chalk.hex(colors.text)(action)}${
     summary ? chalk.hex(colors.muted)(` ${summary}`) : ''
   }${error ? chalk.hex(colors.error)(` · ${error}`) : ''}`;
+}
+
+function shortToolTarget(cell: TranscriptCell): string {
+  const target = formatTuiToolSummary(cell.content);
+  const isFile = resolveTranscriptToolDefinition(cell.title)?.family === 'read';
+  return isFile ? (target.split(/[\\/]/u).at(-1) ?? target) : target;
 }
 
 interface RunCodeInput {
@@ -1729,7 +1811,7 @@ function renderExecutionDetailPreview(
   const direction = edge === 'head' ? 'more' : 'earlier';
   const omission = sourceTruncated
     ? `${direction} content`
-    : `${omitted} ${direction} ${omitted === 1 ? 'line' : 'lines'}`;
+    : `${omitted} ${maxLines > 0 ? `${direction} ` : ''}${omitted === 1 ? 'line' : 'lines'}`;
   const hint = chalk.hex(colors.muted)(`… ${omission}${expandHint ? ` · ${expandHint}` : ''}`);
   const hintLine = truncateToWidth(
     `${prefix}${hint}`,

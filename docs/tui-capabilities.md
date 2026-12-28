@@ -356,8 +356,9 @@ permissions, approvals and cancellation behave as they do for direct calls, read
 subagents such as Explore still call tools directly, and time spent waiting for an
 approval does not count toward the program's own time limit.
 
-In the transcript `run_code` lists its child calls as a group, collapses to call and
-failure counts when it finishes, and reopens with `Ctrl+O`. Child calls receive their
+In the transcript `run_code` lists its child calls as a group. When it finishes, the
+group shrinks to what was read or searched, the commands that ran, any failures, and a
+short output preview; `Ctrl+O` shows everything. Child calls receive their
 full result inside the program, while reading a Session returns tool-call summaries by
 default. Denying a child call fails only that call, like a native denial; stopping the
 turn stops the whole program.
