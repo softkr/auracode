@@ -63,13 +63,13 @@ jobs:
       - name: Package the tagged CLI
         shell: bash
         run: bun scripts/package-cli-release.mjs "$AURA_RELEASE_TAG" "$RUNNER_TEMP/package"
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: cli-package
           path: ${{ runner.temp }}/package/
           retention-days: 14
           if-no-files-found: error
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ always() }}
         with:
           name: cli-build-report
@@ -92,7 +92,7 @@ jobs:
         with:
           bun-version: ${{ matrix.bun }}
       - run: bun install --frozen-lockfile
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cli-package
           path: ${{ runner.temp }}/package
@@ -100,7 +100,7 @@ jobs:
         env:
           AURA_RELEASE_ARCHIVE: ${{ runner.temp }}/package/aura-code-${{ needs.build.outputs.version }}.tar.gz
           AURA_VERIFY_REPORT_DIR: ${{ runner.temp }}/install-report
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         if: ${{ always() }}
         with:
           name: cli-install-${{ matrix.os }}-bun-${{ matrix.bun }}
@@ -120,11 +120,11 @@ jobs:
         with:
           persist-credentials: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           name: cli-package
           path: ${{ runner.temp }}/package
-      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
         with:
           pattern: cli-install-*
           path: ${{ runner.temp }}/reports
