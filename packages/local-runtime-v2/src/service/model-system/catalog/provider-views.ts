@@ -192,17 +192,12 @@ function providerModelEntries(
   },
 ): ModelProviderModelEntry[] {
   const selected = parseSourceQualifiedModelKey(resolveDefaultModelKey(config));
-  const isSelected = (modelId: string) =>
-    selected?.providerId === input.providerId && selected?.modelId === modelId;
-  const listed = Object.entries(input.models).filter(
-    ([modelId, model]) => !model.superseded || isSelected(modelId),
-  );
-  return listed.map(([modelId, model]) =>
+  return Object.entries(input.models).map(([modelId, model]) =>
     buildModelEntry({
       providerId: input.providerId,
       modelId,
       model,
-      selected: isSelected(modelId),
+      selected: selected?.providerId === input.providerId && selected?.modelId === modelId,
       providerSource: input.providerSource,
       providerKind: input.providerKind,
       providerName: input.providerName,

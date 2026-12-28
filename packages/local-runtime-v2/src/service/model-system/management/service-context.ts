@@ -153,14 +153,9 @@ function candidateModelFields(
   implicitCustomProviderThinking: boolean,
 ): Pick<LocalCustomProviderConfig, 'models'> | Record<string, never> {
   if (input.models !== undefined) {
-    const models = mergeModelsFromInputs(
-      current?.models,
-      input.models,
-      implicitCustomProviderThinking,
-    );
-    // An explicit list is shown in full, also when it replaces an automatic one.
-    for (const model of Object.values(models)) delete model.superseded;
-    return { models };
+    return {
+      models: mergeModelsFromInputs(current?.models, input.models, implicitCustomProviderThinking),
+    };
   }
   return current?.models && !current.automaticModels ? { models: current.models } : {};
 }

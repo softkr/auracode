@@ -13,6 +13,7 @@ import type {
 import { AssistantMessageEventStream } from "../utils/event-stream.ts";
 import { headersToRecord } from "../utils/headers.ts";
 import { notifyProviderError } from "../utils/provider-error.ts";
+import { createWithoutEnvHeaders } from "../utils/sdk-env.ts";
 import { clampOpenAIPromptCacheKey } from "./openai-prompt-cache.ts";
 import { convertResponsesMessages, convertResponsesTools, processResponsesStream } from "./openai-responses-shared.ts";
 import { buildBaseOptions } from "./simple-options.ts";
@@ -236,13 +237,17 @@ function createClient(model: Model<"azure-openai-responses">, apiKey: string, op
 
 	const { baseUrl, apiVersion } = resolveAzureConfig(model, options);
 
-	return new AzureOpenAI({
-		apiKey,
-		apiVersion,
-		dangerouslyAllowBrowser: true,
-		defaultHeaders: headers,
-		baseURL: baseUrl,
-	});
+	return createWithoutEnvHeaders(
+		baseUrl,
+		() =>
+			new AzureOpenAI({
+				apiKey,
+				apiVersion,
+				dangerouslyAllowBrowser: true,
+				defaultHeaders: headers,
+				baseURL: baseUrl,
+			}),
+	);
 }
 
 function buildParams(

@@ -41,7 +41,7 @@ function defaultProviderHeaders(api: ModelProviderApi, apiKey: string): Record<s
     return {
       'content-type': 'application/json',
       'x-api-key': apiKey,
-      [MESSAGES_VERSION_HEADER]: '2023-06-01',
+      [MESSAGES_VERSION_HEADER]: '2026-10-21',
     };
   }
   if (api === 'google-generative-ai') {

@@ -78,7 +78,7 @@ describe('ModelConnectionTester requests', () => {
     expect(init.method).toBe('POST');
     const headers = new Headers(init.headers);
     expect(headers.get('x-api-key')).toBe(API_KEY);
-    expect(headers.get(MESSAGES_VERSION_HEADER)).toBe('2023-06-01');
+    expect(headers.get(MESSAGES_VERSION_HEADER)).toBe('2026-10-21');
     const body = JSON.parse(String(init.body)) as Record<string, unknown>;
     expect(body.max_tokens).toBe(16_384);
     expect(body.model).toBe('acme-large');

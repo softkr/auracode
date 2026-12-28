@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import Anthropic, { type ClientOptions } from "@anthropic-ai/sdk";
 import type {
 	CacheControlEphemeral,
 	ContentBlockParam,
@@ -31,6 +31,7 @@ import { headersToRecord } from "../utils/headers.ts";
 import { parseJsonWithRepair, parseStreamingJson } from "../utils/json-parse.ts";
 import { notifyProviderError, withProviderEventObserver } from "../utils/provider-error.ts";
 import { sanitizeSurrogates } from "../utils/sanitize-unicode.ts";
+import { createWithoutEnvHeaders } from "../utils/sdk-env.ts";
 
 import { resolveCloudflareBaseUrl } from "./cloudflare.ts";
 import { buildCopilotDynamicHeaders, hasCopilotVisionInput } from "./github-copilot-headers.ts";
@@ -224,7 +225,6 @@ function getAnthropicCompat(
 		sendSessionAffinityHeaders:
 			model.compat?.sendSessionAffinityHeaders ?? !!(isFireworks || isCloudflareAiGatewayAnthropic),
 		supportsCacheControlOnTools: model.compat?.supportsCacheControlOnTools ?? !isFireworks,
-		supportsTemperature: model.compat?.supportsTemperature ?? true,
 		allowEmptySignature: model.compat?.allowEmptySignature ?? false,
 	};
 }
@@ -906,6 +906,13 @@ function isOAuthToken(apiKey: string): boolean {
 	return apiKey.includes("sk-ant-oat");
 }
 
+function newAnthropic(options: ClientOptions & { baseURL: string }): Anthropic {
+	return createWithoutEnvHeaders(
+		options.baseURL,
+		() => new Anthropic({ ...options, openTelemetry: { traces: false, propagation: false } }),
+	);
+}
+
 function createClient(
 	model: Model<"anthropic-messages">,
 	apiKey: string,
@@ -928,9 +935,9 @@ function createClient(
 	const fetchOption = fetch ? { fetch } : {};
 
 	if (model.provider === "cloudflare-ai-gateway") {
-		const client = new Anthropic({
-			apiKey: null,
-			authToken: null,
+		const client = newAnthropic({
+			// Without a credential here the SDK signs in with one it finds on this machine. The null header below keeps it off the wire.
+			apiKey,
 			baseURL: resolveCloudflareBaseUrl(model),
 			dangerouslyAllowBrowser: true,
 			...fetchOption,
@@ -939,7 +946,6 @@ function createClient(
 					accept: "application/json",
 					"anthropic-dangerous-direct-browser-access": "true",
 					"cf-aig-authorization": `Bearer ${apiKey}`,
-					"x-api-key": null,
 					Authorization: null,
 					...(betaFeatures.length > 0 ? { "anthropic-beta": betaFeatures.join(",") } : {}),
 				},
@@ -953,8 +959,7 @@ function createClient(
 
 	// Copilot: Bearer auth, selective betas.
 	if (model.provider === "github-copilot") {
-		const client = new Anthropic({
-			apiKey: null,
+		const client = newAnthropic({
 			authToken: apiKey,
 			baseURL: model.baseUrl,
 			dangerouslyAllowBrowser: true,
@@ -976,8 +981,7 @@ function createClient(
 
 	// OAuth: Bearer auth, Claude Code identity headers
 	if (isOAuthToken(apiKey)) {
-		const client = new Anthropic({
-			apiKey: null,
+		const client = newAnthropic({
 			authToken: apiKey,
 			baseURL: model.baseUrl,
 			dangerouslyAllowBrowser: true,
@@ -1001,15 +1005,17 @@ function createClient(
 	// API key auth
 	const sessionAffinityHeaders: Record<string, string | null> =
 		sessionId && getAnthropicCompat(model).sendSessionAffinityHeaders ? { "x-session-affinity": sessionId } : {};
-	const client = new Anthropic({
+	const client = newAnthropic({
 		apiKey,
-		authToken: null,
 		baseURL: model.baseUrl,
 		dangerouslyAllowBrowser: true,
 		...fetchOption,
 		defaultHeaders: mergeHeaders(
 			{
 				accept: "application/json",
+				// The SDK sends keys as a bearer token; compatible endpoints expect x-api-key.
+				"x-api-key": apiKey,
+				Authorization: null,
 				"anthropic-dangerous-direct-browser-access": "true",
 				...(betaFeatures.length > 0 ? { "anthropic-beta": betaFeatures.join(",") } : {}),
 			},
@@ -1062,11 +1068,6 @@ function buildParams(
 				...(cacheControl ? { cache_control: cacheControl } : {}),
 			},
 		];
-	}
-
-	// Temperature is incompatible with extended thinking and unsupported on Claude Opus 4.7+.
-	if (options?.temperature !== undefined && !options?.thinkingEnabled && compat.supportsTemperature) {
-		params.temperature = options.temperature;
 	}
 
 	if (context.tools && context.tools.length > 0) {

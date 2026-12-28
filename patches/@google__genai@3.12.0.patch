@@ -1,8 +1,8 @@
 diff --git a/dist/index.cjs b/dist/index.cjs
-index dab778d361cd90f87c8ae674ca52a982c11196b1..e57822425cc8b32f5c222ec86ca592c602d81166 100644
+index ca166756a2fcb05f46ee8491d7b665af7a0c712b..c7ed9a984e702655e14a57077dec7ccbdee26f95 100644
 --- a/dist/index.cjs
 +++ b/dist/index.cjs
-@@ -24045,7 +24045,9 @@ class StreamContinuation {
+@@ -27161,7 +27161,9 @@ class StreamContinuation {
          if (chunk.promptFeedback !== undefined && chunk.promptFeedback !== null) {
              hop.hasPromptFeedback = true;
          }
@@ -13,7 +13,7 @@ index dab778d361cd90f87c8ae674ca52a982c11196b1..e57822425cc8b32f5c222ec86ca592c6
              if (this.accumulatedUsageAcrossHops) {
                  const mergedUsage = mergeUsageMetadata(this.accumulatedUsageAcrossHops, chunk.usageMetadata);
                  chunk = Object.assign(new GenerateContentResponse(), chunk, {
-@@ -24074,7 +24076,8 @@ class StreamContinuation {
+@@ -27190,7 +27192,8 @@ class StreamContinuation {
                  !isResumableFinishReason(firstCandidate.finishReason)) {
                  hop.token = undefined;
              }
@@ -24,10 +24,10 @@ index dab778d361cd90f87c8ae674ca52a982c11196b1..e57822425cc8b32f5c222ec86ca592c6
          return chunk;
      }
 diff --git a/dist/index.mjs b/dist/index.mjs
-index d871bdfbd14bb2e671a29885e4c4f1e0b6889b94..3bd2fecc34e97ddc2c99e741e3c349d84773bfc1 100644
+index f1ff67f0e19508d3ff284e4c46969f587529a986..6c15658ff8a789ed4d2835d152295a1e92346b55 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -24043,7 +24043,9 @@ class StreamContinuation {
+@@ -27159,7 +27159,9 @@ class StreamContinuation {
          if (chunk.promptFeedback !== undefined && chunk.promptFeedback !== null) {
              hop.hasPromptFeedback = true;
          }
@@ -38,7 +38,7 @@ index d871bdfbd14bb2e671a29885e4c4f1e0b6889b94..3bd2fecc34e97ddc2c99e741e3c349d8
              if (this.accumulatedUsageAcrossHops) {
                  const mergedUsage = mergeUsageMetadata(this.accumulatedUsageAcrossHops, chunk.usageMetadata);
                  chunk = Object.assign(new GenerateContentResponse(), chunk, {
-@@ -24072,7 +24074,8 @@ class StreamContinuation {
+@@ -27188,7 +27190,8 @@ class StreamContinuation {
                  !isResumableFinishReason(firstCandidate.finishReason)) {
                  hop.token = undefined;
              }
@@ -49,10 +49,10 @@ index d871bdfbd14bb2e671a29885e4c4f1e0b6889b94..3bd2fecc34e97ddc2c99e741e3c349d8
          return chunk;
      }
 diff --git a/dist/node/index.cjs b/dist/node/index.cjs
-index 869de5ce631c9252664ca4c7eab8d77dab51f1a6..609b2c589de4d3d5e9f50c87a27ffa120f86a13d 100644
+index de673f91d5bfba27b297bd4d6061681080dd8d93..65f1961939411586de5b11784313ce94448568d3 100644
 --- a/dist/node/index.cjs
 +++ b/dist/node/index.cjs
-@@ -15527,7 +15527,9 @@ let StreamContinuation$1 = class StreamContinuation {
+@@ -26480,7 +26480,9 @@ class StreamContinuation {
          if (chunk.promptFeedback !== undefined && chunk.promptFeedback !== null) {
              hop.hasPromptFeedback = true;
          }
@@ -63,7 +63,7 @@ index 869de5ce631c9252664ca4c7eab8d77dab51f1a6..609b2c589de4d3d5e9f50c87a27ffa12
              if (this.accumulatedUsageAcrossHops) {
                  const mergedUsage = mergeUsageMetadata(this.accumulatedUsageAcrossHops, chunk.usageMetadata);
                  chunk = Object.assign(new GenerateContentResponse(), chunk, {
-@@ -15556,7 +15558,8 @@ let StreamContinuation$1 = class StreamContinuation {
+@@ -26509,7 +26511,8 @@ class StreamContinuation {
                  !isResumableFinishReason(firstCandidate.finishReason)) {
                  hop.token = undefined;
              }
@@ -74,10 +74,10 @@ index 869de5ce631c9252664ca4c7eab8d77dab51f1a6..609b2c589de4d3d5e9f50c87a27ffa12
          return chunk;
      }
 diff --git a/dist/node/index.mjs b/dist/node/index.mjs
-index 38d63efcc34b3c5cb379a38d50851e69ab26fed6..27911ecb49ea8363c4a4b25f4f8d5c5bafabe745 100644
+index cbf10a499de8e1de9f1b27113fef6418dd357126..508e4eaf757a65fe8e86f08b6133c1e876770aea 100644
 --- a/dist/node/index.mjs
 +++ b/dist/node/index.mjs
-@@ -15505,7 +15505,9 @@ let StreamContinuation$1 = class StreamContinuation {
+@@ -26458,7 +26458,9 @@ class StreamContinuation {
          if (chunk.promptFeedback !== undefined && chunk.promptFeedback !== null) {
              hop.hasPromptFeedback = true;
          }
@@ -88,7 +88,7 @@ index 38d63efcc34b3c5cb379a38d50851e69ab26fed6..27911ecb49ea8363c4a4b25f4f8d5c5b
              if (this.accumulatedUsageAcrossHops) {
                  const mergedUsage = mergeUsageMetadata(this.accumulatedUsageAcrossHops, chunk.usageMetadata);
                  chunk = Object.assign(new GenerateContentResponse(), chunk, {
-@@ -15534,7 +15536,8 @@ let StreamContinuation$1 = class StreamContinuation {
+@@ -26487,7 +26489,8 @@ class StreamContinuation {
                  !isResumableFinishReason(firstCandidate.finishReason)) {
                  hop.token = undefined;
              }
@@ -99,10 +99,10 @@ index 38d63efcc34b3c5cb379a38d50851e69ab26fed6..27911ecb49ea8363c4a4b25f4f8d5c5b
          return chunk;
      }
 diff --git a/dist/web/index.mjs b/dist/web/index.mjs
-index e4f7dd60585091d8bb3720262135582b31f00b81..ec917ad951da7a00361a9ec2ad1eae0e8bd6b47b 100644
+index ec5a4abe5dd43923e63b4dd8dca5ef0e46cad3e8..df295acea2eb0ecc1d69b3d5bba613930cc25c63 100644
 --- a/dist/web/index.mjs
 +++ b/dist/web/index.mjs
-@@ -15497,7 +15497,9 @@ let StreamContinuation$1 = class StreamContinuation {
+@@ -26450,7 +26450,9 @@ class StreamContinuation {
          if (chunk.promptFeedback !== undefined && chunk.promptFeedback !== null) {
              hop.hasPromptFeedback = true;
          }
@@ -113,7 +113,7 @@ index e4f7dd60585091d8bb3720262135582b31f00b81..ec917ad951da7a00361a9ec2ad1eae0e
              if (this.accumulatedUsageAcrossHops) {
                  const mergedUsage = mergeUsageMetadata(this.accumulatedUsageAcrossHops, chunk.usageMetadata);
                  chunk = Object.assign(new GenerateContentResponse(), chunk, {
-@@ -15526,7 +15528,8 @@ let StreamContinuation$1 = class StreamContinuation {
+@@ -26479,7 +26481,8 @@ class StreamContinuation {
                  !isResumableFinishReason(firstCandidate.finishReason)) {
                  hop.token = undefined;
              }

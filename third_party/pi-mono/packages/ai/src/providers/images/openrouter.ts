@@ -17,6 +17,7 @@ import type {
 } from "../../types.ts";
 import { headersToRecord } from "../../utils/headers.ts";
 import { sanitizeSurrogates } from "../../utils/sanitize-unicode.ts";
+import { createWithoutEnvHeaders } from "../../utils/sdk-env.ts";
 
 interface OpenRouterGeneratedImage {
 	image_url?: string | { url?: string };
@@ -109,16 +110,20 @@ function createClient(
 	optionsHeaders?: Record<string, string>,
 	fetch?: ImagesOptions["fetch"],
 ): OpenAI {
-	return new OpenAI({
-		apiKey,
-		baseURL: model.baseUrl,
-		dangerouslyAllowBrowser: true,
-		...(fetch ? { fetch } : {}),
-		defaultHeaders: {
-			...model.headers,
-			...optionsHeaders,
-		},
-	});
+	return createWithoutEnvHeaders(
+		model.baseUrl,
+		() =>
+			new OpenAI({
+				apiKey,
+				baseURL: model.baseUrl,
+				dangerouslyAllowBrowser: true,
+				...(fetch ? { fetch } : {}),
+				defaultHeaders: {
+					...model.headers,
+					...optionsHeaders,
+				},
+			}),
+	);
 }
 
 type OpenRouterImagesCreateParams = Omit<ChatCompletionCreateParamsNonStreaming, "modalities"> & {

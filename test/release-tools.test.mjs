@@ -19,6 +19,7 @@ import { validateReleaseReports } from '../scripts/publish-cli-release.mjs';
 import { compareVersions, releaseCli } from '../scripts/release-cli.mjs';
 import { compareRuns, exitCodeForStatus, renderReport, spread, validateRun, validateRequest, validateToolOutput, median, selectScenarios } from '../scripts/perf/report.mjs';
 import { checkWindowsSourceLocation, runWindowsSourceLocationCheck } from '../scripts/check-windows-source-location.mjs';
+import { newestModels } from '../scripts/refresh-model-catalog.mjs';
 
 test('Windows source preflight accepts local NTFS without parsing fsutil display text', () => {
   for (const fsutilOutput of ['E: - Fixed Drive\r\n', 'E: - Festplatte\r\n', new Error('Error 5: Access is denied')]) {
@@ -1015,4 +1016,24 @@ test('TUI lint failure stops full and platform verification before compilation o
     assert.equal(report.gates.find(gate => gate.name === 'lint:tui').exitCode, 17);
     assert.equal(report.gates.find(gate => gate.name === 'build').status, 'NOT_RUN');
   }
+});
+
+test('model catalog refresh keeps only the newest tool-calling models of each family', () => {
+  const model = (family, release_date, extra = {}) => ({ family, release_date, tool_call: true, ...extra });
+  assert.deepEqual(
+    Object.keys(
+      newestModels({
+        'opus-1': model('opus', '2026-01-01'),
+        'opus-2': model('opus', '2026-06-01'),
+        'opus-2-fast': model('opus', '2026-07-01'),
+        'opus-2-20260601': model('opus', '2026-06-01'),
+        'opus-3-retired': model('opus', '2026-08-01', { status: 'deprecated' }),
+        'opus-4-chat': model('opus', '2026-09-01', { tool_call: false }),
+        'nova-small': model('nova', '2026-02-01'),
+        'nova-large': model('nova', '2026-02-01'),
+        'no-family': model(undefined, '2025-01-01'),
+      }),
+    ),
+    ['opus-2', 'nova-small', 'nova-large', 'no-family'],
+  );
 });

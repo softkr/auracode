@@ -4,7 +4,6 @@ import { streamSimple } from "../src/stream.ts";
 import type { Context, Model, SimpleStreamOptions } from "../src/types.ts";
 
 interface MistralPayload {
-	promptMode?: "reasoning";
 	reasoningEffort?: "none" | "high";
 }
 
@@ -47,20 +46,11 @@ describe("Mistral reasoning mode selection", () => {
 		const payload = await capturePayload(getModel("mistral", "mistral-small-2603"), { reasoning: "medium" });
 
 		expect(payload.reasoningEffort).toBe("high");
-		expect(payload.promptMode).toBeUndefined();
 	});
 
 	it("omits reasoning controls for Mistral Small 4 when thinking is off", async () => {
 		const payload = await capturePayload(getModel("mistral", "mistral-small-2603"));
 
-		expect(payload.reasoningEffort).toBeUndefined();
-		expect(payload.promptMode).toBeUndefined();
-	});
-
-	it("uses prompt_mode for Magistral reasoning models", async () => {
-		const payload = await capturePayload(getModel("mistral", "magistral-medium-latest"), { reasoning: "medium" });
-
-		expect(payload.promptMode).toBe("reasoning");
 		expect(payload.reasoningEffort).toBeUndefined();
 	});
 
@@ -68,13 +58,11 @@ describe("Mistral reasoning mode selection", () => {
 		const payload = await capturePayload(getModel("mistral", "mistral-medium-3.5"), { reasoning: "medium" });
 
 		expect(payload.reasoningEffort).toBe("high");
-		expect(payload.promptMode).toBeUndefined();
 	});
 
 	it("omits reasoning controls for Mistral Medium 3.5 when thinking is off", async () => {
 		const payload = await capturePayload(getModel("mistral", "mistral-medium-3.5"));
 
 		expect(payload.reasoningEffort).toBeUndefined();
-		expect(payload.promptMode).toBeUndefined();
 	});
 });

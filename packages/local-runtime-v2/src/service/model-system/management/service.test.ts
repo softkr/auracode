@@ -664,7 +664,7 @@ describe('custom provider that follows the catalog', () => {
 
     const outcome = await h.service.saveUserModelProviderCandidate({
       candidate,
-      modelId: 'claude-opus-5',
+      modelId: 'claude-opus-5-6',
       saveAndUse: true,
     });
 
@@ -674,7 +674,7 @@ describe('custom provider that follows the catalog', () => {
     expect(provider?.options?.baseURL).toBe(baseUrl);
     expect(provider).not.toHaveProperty('models');
     expect(provider).not.toHaveProperty('automaticModels');
-    expect(h.config.defaultModel).toBe(`custom_provider:${key}/claude-opus-5`);
+    expect(h.config.defaultModel).toBe(`custom_provider:${key}/claude-opus-5-6`);
   });
 
   it('stays automatic after an edit and turns into a full list once models are chosen', async () => {
@@ -683,7 +683,7 @@ describe('custom provider that follows the catalog', () => {
       custom_provider: {
         work: {
           options: { apiKey: CUSTOM_KEY, baseURL: baseUrl },
-          models: { newest: {}, old: { superseded: true, limit: { context: 5 } } },
+          models: { newest: {}, old: { limit: { context: 5 } } },
           automaticModels: true,
         },
       },

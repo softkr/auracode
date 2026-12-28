@@ -139,32 +139,16 @@ function findCatalogProvider(
   return match && { api: match.api, models: catalogModels(match.models) };
 }
 
-/** Newest first. Every model but the newest of its family is `superseded`: callable, not listed. */
+/** Newest first. */
 function catalogModels(models: Record<string, unknown>): Record<string, ModelConfig> {
-  const usable = Object.entries(models)
-    .flatMap(([id, model]) =>
-      isRecord(model) && model.tool_call === true
-        ? [{ id, model, family: String(model.family ?? id), released: String(model.release_date) }]
-        : [],
-    )
-    .sort((left, right) => right.released.localeCompare(left.released));
-  const listedFamilies = new Set<string>();
-  const entries = usable.map(({ id, model, family }): [string, ModelConfig] => {
-    // `gpt-6-luna-healthcare` or a dated `claude-haiku-4-5-20251001` never stands for its family.
-    const isVariant = usable.some(
-      (other) =>
-        other.family === family &&
-        id.startsWith(`${other.id}-`) &&
-        /^(?:[a-z]|\d{8}$)/iu.test(id.slice(other.id.length + 1)),
-    );
-    const listed = !isVariant && model.status !== 'deprecated' && !listedFamilies.has(family);
-    if (listed) listedFamilies.add(family);
-    return [id, { ...catalogModelConfig(model), ...(listed ? {} : { superseded: true }) }];
-  });
-  return Object.fromEntries([
-    ...entries.filter(([, model]) => !model.superseded),
-    ...entries.filter(([, model]) => model.superseded),
-  ]);
+  return Object.fromEntries(
+    Object.entries(models)
+      .flatMap(([id, model]) => (isRecord(model) && model.tool_call === true ? [{ id, model }] : []))
+      .sort((left, right) =>
+        String(right.model.release_date).localeCompare(String(left.model.release_date)),
+      )
+      .map(({ id, model }) => [id, catalogModelConfig(model)]),
+  );
 }
 
 function catalogModelConfig(model: Record<string, unknown>): ModelConfig {

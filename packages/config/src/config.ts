@@ -1148,8 +1148,6 @@ export interface ModelConfig {
   id?: string;
   name?: string;
   enabled?: boolean;
-  /** Set for a catalog model with a newer release: callable, but only listed while selected. */
-  superseded?: boolean;
   family?: string;
   release_date?: string;
   configuration_source?: ModelConfigurationSource;

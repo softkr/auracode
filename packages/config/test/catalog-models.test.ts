@@ -19,12 +19,8 @@ const CATALOG = {
   anthropic: {
     npm: '@ai-sdk/anthropic',
     models: {
-      'claude-opus-5': model('claude-opus', '2026-07-01'),
-      'claude-opus-5-6': model('claude-opus', '2026-12-01'),
-      'claude-opus-6-beta': model('claude-opus', '2026-12-20', { status: 'deprecated' }),
       'claude-haiku-5-5': model('claude-haiku', '2026-11-01'),
-      'claude-haiku-5-5-20261115': model('claude-haiku', '2026-11-15'),
-      'claude-haiku-5-5-healthcare': model('claude-haiku', '2026-11-20'),
+      'claude-opus-5-6': model('claude-opus', '2026-12-01'),
       'claude-embed': model('claude-embed', '2026-12-01', { tool_call: false }),
     },
   },
@@ -49,9 +45,7 @@ function load(provider: CustomProviderConfig): CustomProviderConfig | undefined 
 }
 
 const listedIds = (provider: CustomProviderConfig | undefined) =>
-  Object.entries(provider?.models ?? {})
-    .filter(([, entry]) => !entry.superseded)
-    .map(([id]) => id);
+  Object.keys(provider?.models ?? {});
 
 beforeEach(() => {
   dataDir = mkdtempSync(join(tmpdir(), 'catalog-models-'));
@@ -62,7 +56,7 @@ afterEach(() => rmSync(dataDir, { recursive: true, force: true }));
 
 describe('withCatalogModels', () => {
   it.each(['https://api.anthropic.com', 'https://API.anthropic.com/v1/'])(
-    'lists the newest model of each family for %s and keeps the others callable',
+    'lists the catalog models for %s, newest first',
     (baseURL) => {
       const provider = load({ options: { baseURL } });
 
@@ -72,12 +66,8 @@ describe('withCatalogModels', () => {
         automaticModels: true,
         models: {
           'claude-opus-5-6': { limit: { context: 1_000_000, output: 128_000 }, reasoning: true },
-          'claude-opus-5': { superseded: true },
-          'claude-opus-6-beta': { superseded: true },
-          'claude-haiku-5-5-20261115': { superseded: true },
         },
       });
-      expect(provider?.models).not.toHaveProperty('claude-embed');
     },
   );
 

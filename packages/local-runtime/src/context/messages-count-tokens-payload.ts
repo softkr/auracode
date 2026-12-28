@@ -260,7 +260,6 @@ function getMessagesCompat(model: Model<'anthropic-messages'>) {
     sendSessionAffinityHeaders:
       model.compat?.sendSessionAffinityHeaders ?? !!(isFireworks || isCloudflareAiGatewayMessages),
     supportsCacheControlOnTools: model.compat?.supportsCacheControlOnTools ?? !isFireworks,
-    supportsTemperature: model.compat?.supportsTemperature ?? true,
     allowEmptySignature: model.compat?.allowEmptySignature ?? false,
   };
 }
