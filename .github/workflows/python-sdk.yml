@@ -1,14 +1,5 @@
 name: Python SDK
 on:
-  push:
-    branches: [main]
-    paths:
-      - "packages/code-sdk-python/**"
-      - ".github/workflows/python-sdk.yml"
-  pull_request:
-    paths:
-      - "packages/code-sdk-python/**"
-      - ".github/workflows/python-sdk.yml"
   workflow_dispatch:
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}

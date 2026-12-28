@@ -6,7 +6,7 @@ installer. The npm name `aura-code` belongs to an unrelated project; do not inst
 ## Install from source
 
 You need Git and Bun 1.5.0 or later. The first installation needs access to public npm.
-CI runs on Linux and macOS with Bun 1.5.0. Windows builds have not been tested with Bun.
+Releases are checked on Linux and macOS with Bun 1.5.0. Windows builds have not been tested with Bun.
 
 ```bash
 git clone https://github.com/softkr/auracode.git
