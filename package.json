@@ -95,7 +95,7 @@
     "express-rate-limit>ip-address": "10.4.0",
     "vitest": "4.1.11",
     "@vitest/coverage-v8": "4.1.11",
-    "vite": "7.3.6",
+    "vite": "8.4.6",
     "hono": "4.13.5"
   },
   "patchedDependencies": {
