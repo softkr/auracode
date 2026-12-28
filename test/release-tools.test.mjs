@@ -526,7 +526,8 @@ function verificationFixture(t) {
   mkdirSync(path.join(root, 'scripts'), { recursive: true });
   const verifier = path.join(root, 'scripts/verify.mjs');
   copyFileSync(new URL('../scripts/verify.mjs', import.meta.url), verifier);
-  const manager = path.join(directory, 'gate.cjs');
+  // Bun's script shell treats backslashes as escapes.
+  const manager = path.join(directory, 'gate.cjs').replaceAll('\\', '/');
   writeFileSync(manager, `
     const fs = require('node:fs');
     const path = require('node:path');
@@ -932,7 +933,7 @@ test('suite runner pins its locale, preserves gate arguments and canonicalizes W
     const child = JSON.parse(result.stdout);
     assert.deepEqual(child.args, ['run', '--config', 'vitest.oss.config.mjs',
       ...(platform === 'win32' ? ['--maxWorkers', '1'] : []), 'test/example.test.ts']);
-    assert.equal(realpathSync(child.cwd), realpathSync(root));
+    assert.equal(realpathSync.native(child.cwd), realpathSync.native(root));
     const expected = platform === 'win32' ? realpathSync.native(alias) : alias;
     assert.equal(child.temp, expected);
     assert.equal(child.tmp, expected);
