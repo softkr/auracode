@@ -96,13 +96,8 @@ export function usesGoogleThinkingLevel<T extends GoogleApiType>(model: Model<T>
 	const id = model.id.toLowerCase();
 	if (isLegacyGeminiBudgetModelId(id)) return false;
 	return (
-		// Gemini 3 Pro/Flash with or without a minor version, such as
-		// gemini-3-flash-preview, gemini-3.1-pro-preview and gemini-3.8-flash.
-		/gemini-3(?:\.\d+)?-(?:pro|flash)/.test(id) ||
-		// Rolling aliases pointing at Gemini 3+ (e.g. gemini-flash-latest, gemini-pro-latest).
-		/gemini-(?:flash|pro)(?:-lite)?-latest/.test(id) ||
-		// Gemini 4 and later, such as gemini-4-carbon, gemini-4-argon, gemini-4-hydrogen.
-		/gemini-(?:[4-9]|[1-9]\d)/.test(id) ||
+		// Gemini 3 and later, including names without a version (gemini-helium, gemini-flash-latest).
+		id.includes("gemini-") ||
 		// Both hosted Gemma 4 naming forms: gemma-4-* and gemma4-*.
 		/gemma-?4/.test(id) ||
 		// Custom/gateway model IDs configured with explicit discrete effort mappings.
@@ -150,11 +145,7 @@ export function getDisabledGoogleThinkingConfig<T extends GoogleApiType>(model: 
 	if (fallback === "off") {
 		const id = model.id.toLowerCase();
 		if (/gemma-?4/.test(id)) return { thinkingBudget: 0 };
-		return (getGeminiMajorVersion(model.id) ?? 0) >= 3 ||
-			/gemini-(?:flash|pro)(?:-lite)?-latest/.test(id) ||
-			hasExplicitThinkingLevelMap(model)
-			? { thinkingLevel: GoogleSdkThinkingLevel.LOW }
-			: { thinkingBudget: 0 };
+		return { thinkingLevel: GoogleSdkThinkingLevel.LOW };
 	}
 	const apiLevel = toGoogleThinkingLevel(resolveGoogleThinkingLevel(model, fallback));
 	return { thinkingLevel: toGoogleSdkThinkingLevel(apiLevel) };
@@ -305,11 +296,11 @@ export function getGeminiMajorVersion(modelId: string): number | undefined {
  * Gemini 3+ returns an id with every function call and matches responses by it.
  */
 export function requiresToolCallId(modelId: string): boolean {
-	const geminiMajorVersion = getGeminiMajorVersion(modelId);
 	return (
 		modelId.startsWith("claude-") ||
 		modelId.startsWith("gpt-oss-") ||
-		(geminiMajorVersion !== undefined && geminiMajorVersion >= 3)
+		// A name without a version, such as gemini-helium, is a current model.
+		(/(?:^|\/)gemini-/i.test(modelId) && (getGeminiMajorVersion(modelId) ?? 3) >= 3)
 	);
 }
 

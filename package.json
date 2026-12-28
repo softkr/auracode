@@ -19,6 +19,7 @@
     "test:byok": "bun test --timeout 120000 ./test/byok.test.mjs",
     "check:standalone": "bun scripts/check-standalone-boundary.mjs",
     "check:tsconfig": "bun scripts/gen-tsconfig-paths.mjs",
+    "refresh:models": "bun scripts/refresh-model-catalog.mjs && bun third_party/pi-mono/packages/ai/scripts/generate-models.ts",
     "gen:tsconfig": "bun scripts/gen-tsconfig-paths.mjs --write",
     "typecheck": "node --max-old-space-size=4096 node_modules/typescript/bin/tsc -p tsconfig.standalone.json",
     "test:sandbox": "bun scripts/run-vitest-suite.mjs sandbox",
@@ -98,7 +99,7 @@
     "hono": "4.13.5"
   },
   "patchedDependencies": {
-    "@google/genai@2.32.0": "patches/@google__genai@2.32.0.patch"
+    "@google/genai@3.12.0": "patches/@google__genai@3.12.0.patch"
   },
   "trustedDependencies": [
     "esbuild"

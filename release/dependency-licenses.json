@@ -12,47 +12,15 @@
     {
       "name": "@anthropic-ai/sdk",
       "versions": [
-        "0.91.1"
+        "1.25.0"
       ],
-      "license": "MIT",
+      "license": "Apache-2.0",
       "homepage": "https://github.com/anthropics/anthropic-sdk-typescript#readme"
-    },
-    {
-      "name": "@aws-crypto/sha256-browser",
-      "versions": [
-        "5.2.0"
-      ],
-      "license": "Apache-2.0",
-      "homepage": "https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/sha256-browser"
-    },
-    {
-      "name": "@aws-crypto/sha256-js",
-      "versions": [
-        "5.2.0"
-      ],
-      "license": "Apache-2.0",
-      "homepage": "https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/sha256-js"
-    },
-    {
-      "name": "@aws-crypto/supports-web-crypto",
-      "versions": [
-        "5.2.0"
-      ],
-      "license": "Apache-2.0",
-      "homepage": "https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/supports-web-crypto"
-    },
-    {
-      "name": "@aws-crypto/util",
-      "versions": [
-        "5.2.0"
-      ],
-      "license": "Apache-2.0",
-      "homepage": "https://github.com/aws/aws-sdk-js-crypto-helpers/tree/master/packages/util"
     },
     {
       "name": "@aws-sdk/client-bedrock-runtime",
       "versions": [
-        "3.1048.0"
+        "3.1197.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/clients/client-bedrock-runtime"
@@ -60,7 +28,7 @@
     {
       "name": "@aws-sdk/core",
       "versions": [
-        "3.978.0"
+        "3.982.2"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/core"
@@ -68,7 +36,7 @@
     {
       "name": "@aws-sdk/credential-provider-env",
       "versions": [
-        "3.972.71"
+        "3.972.91"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-env"
@@ -76,7 +44,7 @@
     {
       "name": "@aws-sdk/credential-provider-http",
       "versions": [
-        "3.972.73"
+        "3.973.2"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-http"
@@ -84,7 +52,7 @@
     {
       "name": "@aws-sdk/credential-provider-ini",
       "versions": [
-        "3.973.16"
+        "3.974.2"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-ini"
@@ -92,7 +60,7 @@
     {
       "name": "@aws-sdk/credential-provider-login",
       "versions": [
-        "3.972.78"
+        "3.973.2"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-login"
@@ -100,7 +68,7 @@
     {
       "name": "@aws-sdk/credential-provider-node",
       "versions": [
-        "3.972.83"
+        "3.973.2"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-node"
@@ -108,7 +76,7 @@
     {
       "name": "@aws-sdk/credential-provider-process",
       "versions": [
-        "3.972.71"
+        "3.972.91"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-process"
@@ -116,7 +84,7 @@
     {
       "name": "@aws-sdk/credential-provider-sso",
       "versions": [
-        "3.973.15"
+        "3.974.2"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-sso"
@@ -124,7 +92,7 @@
     {
       "name": "@aws-sdk/credential-provider-web-identity",
       "versions": [
-        "3.972.77"
+        "3.973.2"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/credential-provider-web-identity"
@@ -132,7 +100,7 @@
     {
       "name": "@aws-sdk/eventstream-handler-node",
       "versions": [
-        "3.972.34"
+        "3.972.46"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/eventstream-handler-node"
@@ -140,7 +108,7 @@
     {
       "name": "@aws-sdk/middleware-eventstream",
       "versions": [
-        "3.972.29"
+        "3.972.42"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/middleware-eventstream"
@@ -148,7 +116,7 @@
     {
       "name": "@aws-sdk/middleware-websocket",
       "versions": [
-        "3.972.53"
+        "3.972.73"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/middleware-websocket"
@@ -156,7 +124,7 @@
     {
       "name": "@aws-sdk/nested-clients",
       "versions": [
-        "3.997.45"
+        "3.998.10"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages/nested-clients"
@@ -164,7 +132,7 @@
     {
       "name": "@aws-sdk/signature-v4-multi-region",
       "versions": [
-        "3.996.46"
+        "3.996.53"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages/signature-v4-multi-region"
@@ -172,8 +140,7 @@
     {
       "name": "@aws-sdk/token-providers",
       "versions": [
-        "3.1048.0",
-        "3.1129.0"
+        "3.1197.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages/token-providers"
@@ -181,23 +148,15 @@
     {
       "name": "@aws-sdk/types",
       "versions": [
-        "3.974.5"
+        "3.975.2"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/types"
     },
     {
-      "name": "@aws-sdk/util-locate-window",
-      "versions": [
-        "3.965.10"
-      ],
-      "license": "Apache-2.0",
-      "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/util-locate-window"
-    },
-    {
       "name": "@aws-sdk/xml-builder",
       "versions": [
-        "3.972.40"
+        "3.972.45"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/aws/aws-sdk-js-v3/tree/main/packages-internal/xml-builder"
@@ -301,7 +260,7 @@
     {
       "name": "@google/genai",
       "versions": [
-        "2.32.0"
+        "3.12.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/googleapis/js-genai#readme"
@@ -445,7 +404,7 @@
     {
       "name": "@mistralai/mistralai",
       "versions": [
-        "2.7.0"
+        "4.3.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/mistralai/client-ts#readme"
@@ -662,7 +621,7 @@
     {
       "name": "@smithy/core",
       "versions": [
-        "3.33.3"
+        "3.44.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/core"
@@ -670,7 +629,7 @@
     {
       "name": "@smithy/credential-provider-imds",
       "versions": [
-        "4.5.2"
+        "4.6.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/credential-provider-imds"
@@ -678,24 +637,15 @@
     {
       "name": "@smithy/fetch-http-handler",
       "versions": [
-        "5.8.0"
+        "5.8.1"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/fetch-http-handler"
     },
     {
-      "name": "@smithy/is-array-buffer",
-      "versions": [
-        "2.2.0"
-      ],
-      "license": "Apache-2.0",
-      "homepage": "https://github.com/awslabs/smithy-typescript/tree/main/packages/is-array-buffer"
-    },
-    {
       "name": "@smithy/node-http-handler",
       "versions": [
-        "4.12.1",
-        "4.7.3"
+        "4.14.2"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/node-http-handler"
@@ -703,7 +653,7 @@
     {
       "name": "@smithy/signature-v4",
       "versions": [
-        "5.7.3"
+        "5.8.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/signature-v4"
@@ -711,26 +661,18 @@
     {
       "name": "@smithy/types",
       "versions": [
-        "4.18.0"
+        "4.22.0"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/smithy-lang/smithy-typescript/tree/main/packages/types"
     },
     {
-      "name": "@smithy/util-buffer-from",
+      "name": "@stablelib/base64",
       "versions": [
-        "2.2.0"
+        "1.0.1"
       ],
-      "license": "Apache-2.0",
-      "homepage": "https://github.com/awslabs/smithy-typescript/tree/main/packages/util-buffer-from"
-    },
-    {
-      "name": "@smithy/util-utf8",
-      "versions": [
-        "2.3.0"
-      ],
-      "license": "Apache-2.0",
-      "homepage": "https://github.com/awslabs/smithy-typescript/tree/main/packages/util-utf8"
+      "license": "MIT",
+      "homepage": "https://github.com/StableLib/stablelib/tree/master/packages/base64"
     },
     {
       "name": "@standard-schema/spec",
@@ -2197,6 +2139,14 @@
       ],
       "license": "MIT",
       "homepage": "https://github.com/davidmarkclements/fast-safe-stringify#readme"
+    },
+    {
+      "name": "fast-sha256",
+      "versions": [
+        "1.3.0"
+      ],
+      "license": "Unlicense",
+      "homepage": "https://github.com/dchest/fast-sha256-js"
     },
     {
       "name": "fast-uri",
@@ -3749,7 +3699,7 @@
     {
       "name": "openai",
       "versions": [
-        "6.26.0"
+        "7.82.1"
       ],
       "license": "Apache-2.0",
       "homepage": "https://github.com/openai/openai-node#readme"
@@ -4658,6 +4608,14 @@
       ],
       "license": "MIT",
       "homepage": "https://github.com/shtylman/node-stackback#readme"
+    },
+    {
+      "name": "standardwebhooks",
+      "versions": [
+        "1.3.0"
+      ],
+      "license": "MIT",
+      "homepage": "https://github.com/standard-webhooks/standard-webhooks/tree/main/libraries/javascript"
     },
     {
       "name": "statuses",

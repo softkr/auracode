@@ -13,6 +13,22 @@ This directory vendors `pi-mono` as source so MiniMax can patch, validate, and s
 
 No upstream source files are changed in the baseline import.
 
+### 2026-12-29 — newest provider SDKs and models only
+
+- Reason: the bundled model list and the provider SDKs were months behind, and older models are no longer offered.
+- Affected package: `packages/ai` (`@earendil-works/pi-ai`).
+  - SDKs: `@anthropic-ai/sdk` 1.25.0, `openai` 7.82.1, `@google/genai` 3.12.0, `@mistralai/mistralai` 4.3.0, `@aws-sdk/client-bedrock-runtime` 3.1197.0, `@smithy/node-http-handler` 4.14.2. The `@google/genai` stream patch in `patches/` moved to 3.12.0 unchanged.
+  - `scripts/generate-models.ts` reads the models.dev snapshot bundled with the product, which holds only the newest model of each family, instead of downloading the full list. Hand-written entries for older models are gone. `kimi-coding` is no longer a known provider.
+  - `src/providers/anthropic.ts`: requests use API version `2026-10-21`, which rejects sampling parameters, so `temperature` and `compat.supportsTemperature` are gone. The SDK now sends keys as a bearer token; this provider still sends `x-api-key`, which compatible endpoints expect. SDK tracing is off, and the Cloudflare branch passes its key so that the SDK does not look for other credentials on the machine.
+  - `src/utils/sdk-env.ts` (new): the SDKs turn `ANTHROPIC_CUSTOM_HEADERS`, `OPENAI_CUSTOM_HEADERS`, `OPENAI_ORG_ID`, and `OPENAI_PROJECT_ID` into headers for any host. Clients are built without them; the OpenAI organization and project still go to `api.openai.com`.
+  - `src/providers/mistral.ts`: loads only the SDK's chat client, because the package entry point needs optional voice dependencies. Every listed reasoning model takes `reasoning_effort`, so `prompt_mode` is gone and the chosen level is sent instead of always `high`.
+  - `src/providers/google-shared.ts`: Gemini names without a version number count as current models.
+- Affected package: `packages/coding-agent`, `src/core/model-resolver.ts`. Default models point at models that are still listed.
+- Change type: product policy (model list), generic (SDK migration and header isolation).
+- Product integration: the token-count, connection-test, and model-discovery requests send the same API version.
+- Upstream PR: not opened.
+- Validation: `packages/local-runtime-v2/test/unit/provider-request-headers.test.ts`. Not run against live APIs. Vendored upstream tests that name removed models were not updated; they are outside this distribution's verification.
+
 ### 2026-12-28 — thinking request format of the Claude 5.x models
 
 - Reason: `claude-sonnet-5-6` with thinking on returned `400 "thinking.type.enabled" is not supported for this model`. Adaptive thinking was sent only when a model declared `compat.forceAdaptiveThinking`, which custom providers do not, and point releases such as `5-6` were not recognized. Models that reject `thinking: {type: "disabled"}` also received it.

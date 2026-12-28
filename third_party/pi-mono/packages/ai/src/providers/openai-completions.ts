@@ -34,6 +34,7 @@ import { headersToRecord } from "../utils/headers.ts";
 import { parseStreamingJson } from "../utils/json-parse.ts";
 import { notifyProviderError, withProviderEventObserver } from "../utils/provider-error.ts";
 import { sanitizeSurrogates } from "../utils/sanitize-unicode.ts";
+import { createWithoutEnvHeaders } from "../utils/sdk-env.ts";
 import { isCloudflareProvider, resolveCloudflareBaseUrl } from "./cloudflare.ts";
 import { buildCopilotDynamicHeaders, hasCopilotVisionInput } from "./github-copilot-headers.ts";
 import { clampOpenAIPromptCacheKey } from "./openai-prompt-cache.ts";
@@ -512,13 +513,18 @@ function createClient(
 				}
 			: headers;
 
-	return new OpenAI({
-		apiKey,
-		baseURL: isCloudflareProvider(model.provider) ? resolveCloudflareBaseUrl(model) : model.baseUrl,
-		dangerouslyAllowBrowser: true,
-		...(fetch ? { fetch } : {}),
-		defaultHeaders,
-	});
+	const baseURL = isCloudflareProvider(model.provider) ? resolveCloudflareBaseUrl(model) : model.baseUrl;
+	return createWithoutEnvHeaders(
+		baseURL,
+		() =>
+			new OpenAI({
+				apiKey,
+				baseURL,
+				dangerouslyAllowBrowser: true,
+				...(fetch ? { fetch } : {}),
+				defaultHeaders,
+			}),
+	);
 }
 
 function urlHostMatches(baseUrl: string, domain: string): boolean {

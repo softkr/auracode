@@ -68,7 +68,7 @@ aura provider add --name Claude --base-url https://api.anthropic.com \
   --api-key-env AURA_PROVIDER_API_KEY --use
 ```
 
-Without `--model`, the provider follows the catalog bundled with Aura Code, which changes when you update Aura Code. `/model` lists the newest model of each family; older models stay usable in the sessions and settings that already name them. The API format, token limits, and capabilities come from the catalog too. Known providers added from `/model` work the same way. Existing connections keep their saved list: to switch one over, delete its `models:` block under `custom_provider` in `config.yaml`. To pin a list instead, pass `--model` or edit the models in `/provider`. A URL that is not in the catalog needs `--model`.
+Without `--model`, the provider follows the catalog bundled with Aura Code, which changes when you update Aura Code. `/model` lists the newest model of each family; older models are not included, so a session or setting that names one needs a new choice in `/model`, or the old model added with `--model`. The API format, token limits, and capabilities come from the catalog too. Known providers added from `/model` work the same way. Existing connections keep their saved list: to switch one over, delete its `models:` block under `custom_provider` in `config.yaml`. To pin a list instead, pass `--model` or edit the models in `/provider`. A URL that is not in the catalog needs `--model`.
 
 For a local server, configure its actual token limits explicitly:
 

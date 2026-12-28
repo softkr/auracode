@@ -15,7 +15,7 @@ export function buildProviderHeaders(input: {
       ? {
           'content-type': 'application/json',
           'x-api-key': input.apiKey,
-          [MESSAGES_VERSION_HEADER]: '2023-06-01',
+          [MESSAGES_VERSION_HEADER]: '2026-10-21',
         }
       : {
           'content-type': 'application/json',
