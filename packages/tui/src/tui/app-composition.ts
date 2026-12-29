@@ -35,6 +35,8 @@ import { TuiSurfaceHost } from './shell/surface-host.js';
 import { TuiOverlayRegularFeaturePresenter } from './shell/regular-feature-presenter.js';
 import { TuiTaskPanel } from './shell/task-panel.js';
 import { createTuiWorkspaceStatusLine } from './shell/workspace-status-line.js';
+import { resolveTuiLayoutPolicy } from './shell/layout-policy.js';
+import { renderTuiPaneFooter, renderTuiPaneHeader, TuiChangedFilesRow } from './shell/single-pane.js';
 import { TuiWelcome } from './shell/chrome.js';
 import { composerText } from './features/composer/copy.js';
 import { TuiDraftLifecycle } from './features/composer/draft-lifecycle.js';
@@ -332,8 +334,10 @@ export function createTuiApplicationWidgets(options: {
   readonly tui: TUI;
   readonly terminal: Terminal;
   readonly editor: Editor;
+  readonly mode: () => TuiMode;
   readonly requestRender: () => void;
 }) {
+  const singlePane = createTuiSinglePaneModes(options.terminal, options.mode);
   const changelog = readPackagedTuiChangelog();
   const welcome = new TuiWelcome(
     {
@@ -355,7 +359,15 @@ export function createTuiApplicationWidgets(options: {
         : {}),
     },
   );
-  const status = createTuiWorkspaceStatusLine(options.app, options.requestRender);
+  const status = createTuiWorkspaceStatusLine(options.app, options.requestRender, singlePane);
+  const paneHeader: Component = {
+    render: (width) => [renderTuiPaneHeader(status.getPaneState(), width)],
+    invalidate: () => undefined,
+  };
+  const changedFiles = new TuiChangedFilesRow(
+    () => status.getChangedFiles(),
+    options.requestRender,
+  );
   const activity = new TuiActivityLine(
     { phase: 'idle' },
     {
@@ -382,6 +394,10 @@ export function createTuiApplicationWidgets(options: {
         advisor: resolveTuiProductFeatures(options.app.productFeatures).advisor,
       }),
       keybindings: options.app.keybindings,
+      boxFooter: (width) => {
+        if (!singlePane.active()) return undefined;
+        return status.hasOwnRow() ? '' : renderTuiPaneFooter(status.getPaneState(), width);
+      },
     },
   );
   const interaction = new TuiInlinePanelHost();
@@ -398,6 +414,18 @@ export function createTuiApplicationWidgets(options: {
     goal,
     tasks,
     imagePreview,
+    singlePane: { active: singlePane.active, header: paneHeader, changes: changedFiles },
+  };
+}
+
+/** Terminals of compact density have no room for the header and the boxed composer. */
+export function createTuiSinglePaneModes(terminal: Terminal, mode: () => TuiMode) {
+  const fullscreen = () => mode() === 'fullscreen';
+  return {
+    fullscreen,
+    active: () =>
+      fullscreen() &&
+      resolveTuiLayoutPolicy(terminal.columns, terminal.rows || 24).density !== 'compact',
   };
 }
 
@@ -444,6 +472,7 @@ export function createTuiApplicationSurface(options: {
       tasks,
       composer,
       status,
+      singlePane: options.widgets.singlePane,
     },
     () => (options.mode() === 'fullscreen' ? 'fixed' : 'document'),
   );

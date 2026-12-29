@@ -47,6 +47,11 @@ export interface TuiComposerOptions {
   readonly now?: () => number;
   readonly tips?: readonly TuiTip[];
   readonly keybindings?: TuiKeybindingRegistry;
+  /**
+   * Draws the composer as a box with this row inside its lower edge. An empty
+   * string omits the row; `undefined` keeps the open layout.
+   */
+  readonly boxFooter?: (width: number) => string | undefined;
 }
 
 export class TuiComposer implements Component {
@@ -81,6 +86,8 @@ export class TuiComposer implements Component {
     if (safeWidth <= 2) return [...this.editor.render(safeWidth, placeholder)];
 
     const innerWidth = safeWidth - 2;
+    const boxFooter = this.options.boxFooter?.(Math.max(0, innerWidth - 2));
+    if (boxFooter !== undefined) return this.renderBox(safeWidth, placeholder, boxFooter);
     const body = this.editor.render(
       innerWidth,
       this.state.promptSuggestion && placeholder
@@ -126,24 +133,118 @@ export class TuiComposer implements Component {
       if (!border) renderedPrompt = true;
       return truncateToWidth(`${prefix}${content}`, safeWidth, chalk.hex(colors.dim)('…'));
     });
-    const contextLabel = this.state.contextLabel?.trim();
     return [
       ...(this.options.imagePreview?.render(safeWidth) ?? []),
       ...rendered,
       ...renderedBody,
-      ...(contextLabel
-        ? [
-            truncateToWidth(
-              `${chalk.hex(colors.dim)('  ')}${chalk.bold.hex(colors.signal)(
-                sanitizeTerminalText(contextLabel),
-              )}`,
-              safeWidth,
-              chalk.hex(colors.dim)('…'),
-            ),
-          ]
-        : []),
+      ...this.renderContextLabel(safeWidth),
     ];
   }
+
+  private renderContextLabel(width: number): string[] {
+    const contextLabel = this.state.contextLabel?.trim();
+    if (!contextLabel) return [];
+    return [
+      truncateToWidth(
+        `${chalk.hex(colors.dim)('  ')}${chalk.bold.hex(colors.signal)(
+          sanitizeTerminalText(contextLabel),
+        )}`,
+        width,
+        chalk.hex(colors.dim)('…'),
+      ),
+    ];
+  }
+
+  /** Single-pane layout: borders carry the draft label and scroll position, rows stay put. */
+  private renderBox(width: number, placeholder: string | undefined, footer: string): string[] {
+    const innerWidth = width - 2;
+    const paintBorder = chalk.hex(resolveTuiComposerBorderColor(this.state));
+    const label = isIdleComposer(this.state)
+      ? ''
+      : renderComposerHeader(
+          this.state,
+          innerWidth - 4,
+          this.options.supportsShiftEnter?.() === true,
+          this.options.keybindings,
+        );
+    const rows: string[] = [];
+    let borders = 0;
+    let highlightedToken = false;
+    const editorRows = this.editor.render(
+      innerWidth,
+      this.state.promptSuggestion && placeholder
+        ? fitPlaceholder(placeholder, innerWidth - 2 * (this.editor.getPaddingX?.() ?? 0))
+        : placeholder,
+    );
+    for (const line of editorRows) {
+      // Draft rows start with the editor padding, so a typed rule is not a border.
+      if (borders < 2 && stripAnsi(line).startsWith('─') && isEditorBorder(line)) {
+        borders += 1;
+        const scroll = /[↑↓] \d+ more/u.exec(stripAnsi(line))?.[0];
+        if (borders === 1) {
+          rows.push(renderBoxEdge('╭', '╮', label, scroll, innerWidth, paintBorder));
+          continue;
+        }
+        if (footer) {
+          rows.push(
+            `${paintBorder('│')} ${padToWidth(footer, innerWidth - 2)} ${paintBorder('│')}`,
+          );
+        }
+        rows.push(renderBoxEdge('╰', '╯', '', scroll, innerWidth, paintBorder));
+        continue;
+      }
+      if (borders !== 1) {
+        rows.push(truncateToWidth(` ${line}`, width, chalk.hex(colors.dim)('…')));
+        continue;
+      }
+      let content = line;
+      if (!highlightedToken) {
+        const decorated = highlightComposerInputToken(content, this.state);
+        content = decorated.line;
+        highlightedToken = decorated.highlighted;
+      }
+      rows.push(`${paintBorder('│')}${padToWidth(content, innerWidth)}${paintBorder('│')}`);
+    }
+    return [
+      ...(this.options.imagePreview?.render(width) ?? []),
+      ...rows,
+      ...this.renderContextLabel(width),
+    ];
+  }
+}
+
+/** Nothing typed, attached or announced: the box needs no label. */
+function isIdleComposer(state: TuiComposerState): boolean {
+  if (state.headerHidden) return true;
+  return (
+    state.mode === 'message' &&
+    state.surface === 'conversation' &&
+    !state.hint?.trim() &&
+    !state.promptSuggestion &&
+    !state.attachmentCount &&
+    !state.draftCharacterCount &&
+    (state.inputIntent?.kind ?? 'empty') === 'empty'
+  );
+}
+
+function renderBoxEdge(
+  left: string,
+  right: string,
+  label: string,
+  scroll: string | undefined,
+  width: number,
+  paint: (text: string) => string,
+): string {
+  const start = label ? `${paint('─')} ${label} ` : '';
+  const end = scroll ? ` ${chalk.hex(colors.muted)(scroll)} ${paint('─')}` : '';
+  const shownEnd = visibleWidth(start) + visibleWidth(end) <= width ? end : '';
+  const rule = Math.max(0, width - visibleWidth(start) - visibleWidth(shownEnd));
+  return `${paint(left)}${start}${paint('─'.repeat(rule))}${shownEnd}${paint(right)}`;
+}
+
+function padToWidth(line: string, width: number): string {
+  const fitted = visibleWidth(line) > width ? truncateToWidth(line, width, '…') : line;
+  return `${fitted}${' '.repeat(Math.max(0, width - visibleWidth(fitted)))}`;
 }
 
 function renderComposerHeaderWithTip(

@@ -146,6 +146,7 @@
       "packages/tui/test/unit/runtime-event-normalizer.test.ts",
       "packages/tui/test/unit/tui-background-work-panel.test.ts",
       "packages/tui/test/unit/tui-composer.test.ts",
+      "packages/tui/test/unit/tui-single-pane.test.ts",
       "packages/tui/test/unit/tui-delegation-flow.test.ts",
       "packages/tui/test/unit/tui-keybindings.test.ts",
       "packages/tui/test/unit/tui-runtime-adapter.test.ts",

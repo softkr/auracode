@@ -82,7 +82,10 @@ export function resolveTuiAnsi16Foreground(
 
 export function shouldSuppressTuiAnsi16Background(colors: TuiThemeColors, color: string): boolean {
   const normalized = color.toLocaleLowerCase();
-  return [colors.userMessageBg, colors.diffAddedBg, colors.diffRemovedBg].some(
-    (background) => background.toLocaleLowerCase() === normalized,
-  );
+  return [
+    colors.userMessageBg,
+    colors.surfaceBg,
+    colors.diffAddedBg,
+    colors.diffRemovedBg,
+  ].some((background) => background.toLocaleLowerCase() === normalized);
 }

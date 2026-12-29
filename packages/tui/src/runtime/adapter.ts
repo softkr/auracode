@@ -83,6 +83,7 @@ import type {
   TuiRuntime,
   TuiWorkspaceFileCandidate,
   TuiWorkspaceFileEntry,
+  TuiWorkspaceChangedFile,
   TuiWorkspaceGitMetadata,
   TuiWorkspaceRoot,
   TuiWorkspaceTreeCandidate,
@@ -391,6 +392,11 @@ export class TuiRuntimeAdapter implements TuiRuntime {
     workspaceDir: string,
   ): Promise<TuiWorkspaceGitMetadata> {
     return this.workspaceAccess.getWorkspaceGitMetadata(workspaceDir);
+  }
+  getWorkspaceChanges(
+    workspaceDir: string,
+  ): Promise<TuiWorkspaceChangedFile[]> {
+    return this.workspaceAccess.getWorkspaceChanges(workspaceDir);
   }
   listWorkspaceFileTree(
     workspaceDir: string,

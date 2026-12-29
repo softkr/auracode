@@ -623,8 +623,17 @@ export interface TuiWorkspaceGitMetadata {
   reviewLink?: TuiReviewLink;
 }
 
+export interface TuiWorkspaceChangedFile {
+  path: string;
+  status: 'added' | 'deleted' | 'modified';
+  additions: number;
+  deletions: number;
+}
+
 export interface TuiWorkspaceGitPort {
   getWorkspaceGitMetadata(workspaceDir: string): Promise<TuiWorkspaceGitMetadata>;
+  /** Uncommitted files, one entry per path; `undefined` on Runtimes without the capability. */
+  getWorkspaceChanges?(workspaceDir: string): Promise<TuiWorkspaceChangedFile[] | undefined>;
 }
 
 export interface TuiWorkspaceFilePort {

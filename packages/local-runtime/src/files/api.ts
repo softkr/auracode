@@ -204,6 +204,8 @@ export interface LocalWorkspaceGitFacade {
    * only the status line asks for.
    */
   getReviewLink(workspace: string, branch: string): Promise<Record<string, unknown> | undefined>;
+  /** Uncommitted files with their line counts, read fresh on every call. */
+  getChanges(workspace: string): Promise<Record<string, unknown>>;
 }
 
 /** Read-only process-local Git metadata facade; mutation remains outside this seam. */
@@ -218,6 +220,9 @@ export function createLocalWorkspaceGitFacade(
       // rather than trusting a structural cast across the seam.
       return entry ? { ...entry } : undefined;
     },
+    getChanges: async (workspace) => ({
+      ...(await defaultGitChangesCoordinator.getChanges(workspace, 'full')),
+    }),
   };
 }
 

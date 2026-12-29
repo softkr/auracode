@@ -72,6 +72,9 @@ export const tuiColors: TuiThemeColors = Object.freeze({
   get userMessageBg() {
     return activeColors.userMessageBg;
   },
+  get surfaceBg() {
+    return activeColors.surfaceBg;
+  },
   get diffAddedBg() {
     return activeColors.diffAddedBg;
   },

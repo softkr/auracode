@@ -86,6 +86,20 @@ export class TuiStatusLine implements Component {
   }
 }
 
+/** Fits the chosen default items on one row, for surfaces other than the status line. */
+export function renderTuiStatusItems(
+  items: readonly TuiStatusLineItem[],
+  state: TuiShellState,
+  width: number,
+  separator: string,
+): string {
+  const segments = resolveStatusLineItems({ ...state, statusLineItems: undefined })
+    .filter((item) => item === 'lightweight-mode' || items.includes(item))
+    .map((item) => buildStatusSegment(item, state))
+    .filter((segment): segment is StatusSegment => segment !== undefined);
+  return fitStatusSegments(segments, normalizeWidth(width), separator);
+}
+
 /**
  * Resolves which items to render, in order.
  *
@@ -304,10 +318,17 @@ function createStatusSegment(
   return { variants: visibleVariants, ...priorities };
 }
 
-function fitStatusSegments(segments: readonly StatusSegment[], width: number): string {
+function fitStatusSegments(
+  segments: readonly StatusSegment[],
+  width: number,
+  separator = ' │ ',
+): string {
   const active = segments.map((segment) => ({ segment, variant: 0 }));
   const render = () =>
-    joinStatusGroups(active.map(({ segment, variant }) => segment.variants[variant] ?? ''));
+    joinStatusGroups(
+      active.map(({ segment, variant }) => segment.variants[variant] ?? ''),
+      separator,
+    );
 
   while (visibleWidth(render()) > width) {
     const shrinkable = active
@@ -518,8 +539,8 @@ function reviewStatusColor(status: TuiReviewStatus | undefined): string {
   }
 }
 
-function joinStatusGroups(groups: readonly string[]): string {
-  return groups.filter(Boolean).join(chalk.hex(colors.dim)(' │ '));
+function joinStatusGroups(groups: readonly string[], separator: string): string {
+  return groups.filter(Boolean).join(chalk.hex(colors.dim)(separator));
 }
 
 function statusDot(): string {

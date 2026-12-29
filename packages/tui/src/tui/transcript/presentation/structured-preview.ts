@@ -10,6 +10,8 @@ import { tuiChalk as chalk, tuiColors as colors } from '../../theme/runtime.js';
 export interface RenderTuiStructuredPreviewOptions {
   readonly maxBodyLines?: number;
   readonly prefix?: string;
+  /** Only the lines of one applied change, for rows whose header already names the file. */
+  readonly bare?: boolean;
 }
 
 export function renderTuiStructuredPreview(
@@ -34,7 +36,14 @@ export function renderTuiStructuredPreview(
       );
       break;
     }
-    const rendered = renderBlock(block, preview, normalizedWidth, prefix, remainingBodyLines);
+    const rendered = renderBlock(
+      block,
+      preview,
+      normalizedWidth,
+      prefix,
+      remainingBodyLines,
+      options.bare === true && preview.blocks.length === 1 && preview.state === 'applied',
+    );
     lines.push(...rendered.lines);
     remainingBodyLines -= rendered.bodyLines;
   }
@@ -47,6 +56,7 @@ function renderBlock(
   width: number,
   prefix: string,
   maxBodyLines: number,
+  bare: boolean,
 ): { lines: string[]; bodyLines: number } {
   const path = sanitizeTerminalText(block.path ?? 'file');
   const state = previewStateLabel(preview.state);
@@ -86,7 +96,7 @@ function renderBlock(
   const omittedLines =
     Math.max(0, sourceLines.length - visibleLines.length) + (block.omittedLines ?? 0);
   const numberWidth = block.kind === 'file' ? String(block.lineCount).length : 0;
-  const bodyPrefix = `${prefix}${chalk.hex(colors.dim)('│')} `;
+  const bodyPrefix = bare ? prefix : `${prefix}${chalk.hex(colors.dim)('│')} `;
   const bodyWidth = Math.max(1, width - visibleWidth(bodyPrefix));
   const body = visibleLines.map((line, index) => {
     const content =
@@ -109,7 +119,10 @@ function renderBlock(
         ),
       ]
     : [];
-  return { lines: [header, ...body, ...footer], bodyLines: visibleLines.length };
+  return {
+    lines: [...(bare ? [] : [header]), ...body, ...footer],
+    bodyLines: visibleLines.length,
+  };
 }
 
 function colorDiffLine(line: string, highlightedContent: string, width: number): string {

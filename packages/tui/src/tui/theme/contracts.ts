@@ -20,6 +20,7 @@ export interface TuiThemeColors {
   readonly markdownCode: string;
   readonly markdownLink: string;
   readonly userMessageBg: string;
+  readonly surfaceBg: string;
   readonly diffAddedBg: string;
   readonly diffRemovedBg: string;
   readonly text: string;
@@ -82,6 +83,7 @@ export const TUI_THEME_COLOR_NAMES = [
   'markdownCode',
   'markdownLink',
   'userMessageBg',
+  'surfaceBg',
   'diffAddedBg',
   'diffRemovedBg',
   'text',

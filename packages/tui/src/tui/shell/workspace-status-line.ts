@@ -4,7 +4,11 @@ import {
   type TuiCustomStatusLineConfig,
   type TuiCustomStatusProcessRunner,
 } from '../../host/custom-status-command.js';
-import type { TuiWorkspaceGitMetadata, TuiWorkspaceGitPort } from '../../runtime/port.js';
+import type {
+  TuiWorkspaceChangedFile,
+  TuiWorkspaceGitMetadata,
+  TuiWorkspaceGitPort,
+} from '../../runtime/port.js';
 import { TuiStatusLine, type TuiShellState } from './chrome.js';
 import {
   parseTuiStatusLineItems,
@@ -13,6 +17,8 @@ import {
 } from './status-line-items.js';
 
 const WORKSPACE_GIT_REFRESH_INTERVAL_MS = 10_000;
+/** Periodic reads of changed files use at most this share of the time (1/20). */
+const CHANGED_FILES_REST_FACTOR = 20;
 
 export interface CreateTuiWorkspaceStatusLineOptions {
   runtime: TuiWorkspaceGitPort;
@@ -34,9 +40,18 @@ export interface CreateTuiWorkspaceStatusLineOptions {
   runCustomStatusProcess?: TuiCustomStatusProcessRunner;
 }
 
+/** The single-pane fullscreen layout shows most default items elsewhere on screen. */
+export interface TuiSinglePaneModes {
+  /** Fullscreen chat, whatever its size: load the branch and the changed files. */
+  readonly fullscreen: () => boolean;
+  /** The layout is drawn: the default status row moves into the header and composer. */
+  readonly active: () => boolean;
+}
+
 export function createTuiWorkspaceStatusLine(
   options: CreateTuiWorkspaceStatusLineOptions,
   requestRender: () => void,
+  singlePane?: TuiSinglePaneModes,
 ): TuiWorkspaceStatusLine {
   const statusLineItems = options.statusLineItems
     ? parseTuiStatusLineItems(options.statusLineItems)
@@ -57,6 +72,7 @@ export function createTuiWorkspaceStatusLine(
         ? { runCustomStatusProcess: options.runCustomStatusProcess }
         : {}),
     },
+    singlePane,
   );
 }
 
@@ -69,6 +85,9 @@ export class TuiWorkspaceStatusLine extends TuiStatusLine {
   private shellState: TuiShellState;
   private statusLineItems: TuiShellState['statusLineItems'];
   private workspaceGit: TuiWorkspaceGitMetadata | undefined;
+  private changedFiles: readonly TuiWorkspaceChangedFile[] = [];
+  private readingChanges = false;
+  private changesRestUntilMs = 0;
   private refreshTimer: ReturnType<typeof setInterval> | undefined;
   private refreshSequence = 0;
   private disposed = false;
@@ -80,6 +99,7 @@ export class TuiWorkspaceStatusLine extends TuiStatusLine {
     private readonly runtime: TuiWorkspaceGitPort,
     private readonly requestRender: () => void,
     private readonly customStatus: TuiWorkspaceStatusLineCustomStatusOptions = {},
+    private readonly singlePane?: TuiSinglePaneModes,
   ) {
     super(initialState, customStatus.customStatusLine);
     this.statusLineItems = initialState.statusLineItems;
@@ -119,14 +139,40 @@ export class TuiWorkspaceStatusLine extends TuiStatusLine {
     };
   }
 
-  private syncSources(): void {
+  /** State for the header and composer footer of the single-pane layout. */
+  getPaneState(): TuiShellState {
+    return this.presentationState();
+  }
+
+  getChangedFiles(): readonly TuiWorkspaceChangedFile[] {
+    return this.changedFiles;
+  }
+
+  /** The user chose the items, so they keep their own row in every layout. */
+  hasOwnRow(): boolean {
+    return this.statusLineItems !== undefined || this.singlePane?.active() !== true;
+  }
+
+  override renderViewport(width: number, height: number): string[] {
+    return this.hasOwnRow() ? super.renderViewport(width, height) : [];
+  }
+
+  /** Starts or stops background sources; call again after the terminal mode changes. */
+  syncSources(): void {
+    if (this.disposed) return;
     const items = this.statusLineItems ?? TUI_STATUS_LINE_DEFAULT_ITEMS;
+    const fullscreen = this.singlePane?.fullscreen() === true;
     const needsGit =
       !items.includes('build-mode') &&
-      (items.includes('git-branch') || items.includes('review-link'));
+      (fullscreen || items.includes('git-branch') || items.includes('review-link'));
+    if (!fullscreen) this.changedFiles = [];
+    else if (needsGit && this.refreshTimer) void this.refreshChanges();
     if (needsGit && !this.refreshTimer) {
       void this.refresh();
-      this.refreshTimer = setInterval(() => void this.refresh(), WORKSPACE_GIT_REFRESH_INTERVAL_MS);
+      this.refreshTimer = setInterval(
+        () => void this.refresh(true),
+        WORKSPACE_GIT_REFRESH_INTERVAL_MS,
+      );
       this.refreshTimer.unref?.();
     } else if (!needsGit) {
       clearInterval(this.refreshTimer);
@@ -184,7 +230,10 @@ export class TuiWorkspaceStatusLine extends TuiStatusLine {
     const runCompleted = this.shellState.busy === true && state.busy !== true;
     const workspaceChanged = this.shellState.workspace !== state.workspace;
     const sessionChanged = this.shellState.agentSessionId !== state.agentSessionId;
-    if (workspaceChanged) this.workspaceGit = undefined;
+    if (workspaceChanged) {
+      this.workspaceGit = undefined;
+      this.changedFiles = [];
+    }
     // A different workspace or Session invalidates the cached command output —
     // a stale cost or quota figure is worse than a briefly missing one.
     if (workspaceChanged || sessionChanged) this.customStatusText = undefined;
@@ -219,7 +268,30 @@ export class TuiWorkspaceStatusLine extends TuiStatusLine {
     };
   }
 
-  private async refresh(): Promise<void> {
+  /** Large trees can take longer than one refresh interval, so reads never overlap. */
+  private async refreshChanges(): Promise<void> {
+    if (this.readingChanges || !this.runtime.getWorkspaceChanges) return;
+    if (this.singlePane?.fullscreen() !== true) return;
+    const workspace = this.shellState.workspace;
+    this.readingChanges = true;
+    const startedAtMs = Date.now();
+    try {
+      const files = await this.runtime.getWorkspaceChanges(workspace);
+      if (this.disposed || workspace !== this.shellState.workspace) return;
+      this.changedFiles = (this.singlePane.fullscreen() && files) || [];
+      this.requestRender();
+    } catch {
+      // Same as the branch: optional context, never an error for the user.
+    } finally {
+      this.readingChanges = false;
+      const finishedAtMs = Date.now();
+      this.changesRestUntilMs =
+        finishedAtMs + (finishedAtMs - startedAtMs) * CHANGED_FILES_REST_FACTOR;
+    }
+  }
+
+  private async refresh(periodic = false): Promise<void> {
+    if (!periodic || Date.now() >= this.changesRestUntilMs) void this.refreshChanges();
     const refreshSequence = ++this.refreshSequence;
     try {
       const metadata = await this.runtime.getWorkspaceGitMetadata(this.shellState.workspace);
