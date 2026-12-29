@@ -4,6 +4,7 @@ import { sliceByColumn, stripAnsi, truncateToWidth, visibleWidth } from '../rend
 import { renderTuiActionHint, tuiChalk as chalk, tuiColors as colors } from '../theme/runtime.js';
 import { sanitizeTerminalText } from '../rendering/terminal-text.js';
 import type { TuiComposerInputIntent } from '../commands/input-intent.js';
+import { composerText } from '../features/composer/copy.js';
 import type { TuiSurface } from './chat-layout.js';
 import {
   formatTuiKeybinding,
@@ -87,7 +88,7 @@ export class TuiComposer implements Component {
 
     const innerWidth = safeWidth - 2;
     const boxFooter = this.options.boxFooter?.(Math.max(0, innerWidth - 2));
-    if (boxFooter !== undefined) return this.renderBox(safeWidth, placeholder, boxFooter);
+    if (boxFooter !== undefined) return this.renderBox(safeWidth, boxFooter);
     const body = this.editor.render(
       innerWidth,
       this.state.promptSuggestion && placeholder
@@ -156,27 +157,24 @@ export class TuiComposer implements Component {
   }
 
   /** Single-pane layout: borders carry the draft label and scroll position, rows stay put. */
-  private renderBox(width: number, placeholder: string | undefined, footer: string): string[] {
+  private renderBox(width: number, footer: string): string[] {
     const innerWidth = width - 2;
     const paintBorder = chalk.hex(resolveTuiComposerBorderColor(this.state));
-    const label = isIdleComposer(this.state)
+    const label = this.state.headerHidden
       ? ''
-      : renderComposerHeader(
+      : (renderEmptyDraftHint(this.state, innerWidth - 4, this.options.keybindings) ??
+        renderComposerHeader(
           this.state,
           innerWidth - 4,
           this.options.supportsShiftEnter?.() === true,
           this.options.keybindings,
-        );
+        ));
     const rows: string[] = [];
     let borders = 0;
     let highlightedToken = false;
-    const editorRows = this.editor.render(
-      innerWidth,
-      this.state.promptSuggestion && placeholder
-        ? fitPlaceholder(placeholder, innerWidth - 2 * (this.editor.getPaddingX?.() ?? 0))
-        : placeholder,
-    );
-    for (const line of editorRows) {
+    // The terminal draws unfinished input-method text at the cursor and the app never sees
+    // it, so a placeholder there could not make way. The upper border carries it instead.
+    for (const line of this.editor.render(innerWidth, '')) {
       // Draft rows start with the editor padding, so a typed rule is not a border.
       if (borders < 2 && stripAnsi(line).startsWith('─') && isEditorBorder(line)) {
         borders += 1;
@@ -213,18 +211,27 @@ export class TuiComposer implements Component {
   }
 }
 
-/** Nothing typed, attached or announced: the box needs no label. */
-function isIdleComposer(state: TuiComposerState): boolean {
-  if (state.headerHidden) return true;
-  return (
-    state.mode === 'message' &&
-    state.surface === 'conversation' &&
-    !state.hint?.trim() &&
-    !state.promptSuggestion &&
-    !state.attachmentCount &&
-    !state.draftCharacterCount &&
-    (state.inputIntent?.kind ?? 'empty') === 'empty'
-  );
+/** What to type, while nothing is typed, attached or announced. */
+function renderEmptyDraftHint(
+  state: TuiComposerState,
+  width: number,
+  keybindings: TuiKeybindingRegistry = getDefaultTuiKeybindingRegistry(),
+): string | undefined {
+  if (
+    state.mode !== 'message' ||
+    (state.surface !== 'conversation' && state.placeholder === undefined) ||
+    state.hint?.trim() ||
+    state.attachmentCount ||
+    state.draftCharacterCount ||
+    (state.inputIntent?.kind ?? 'empty') !== 'empty'
+  ) {
+    return undefined;
+  }
+  const text = sanitizeTerminalText(state.placeholder ?? composerText('placeholder'));
+  const accept = state.promptSuggestion
+    ? `${chalk.hex(colors.dim)(' · ')}${renderTuiActionHint(`${formatTuiKeybinding('tui.input.tab', keybindings)} accept`)}`
+    : '';
+  return `${chalk.hex(colors.muted)(fitPlaceholder(text, width - visibleWidth(accept)))}${accept}`;
 }
 
 function renderBoxEdge(

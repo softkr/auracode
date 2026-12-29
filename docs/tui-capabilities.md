@@ -27,6 +27,8 @@ one pane. The regular mode is unchanged.
   Ctrl+O still opens or closes the details of every step.
 - `N files changed` above the composer counts uncommitted files, including ones that
   Aura Code did not touch. Click it for the list.
+- The hint for an empty composer is on its upper border, so it never sits next to text
+  that an input method is still composing.
 - The composer footer shows the approval mode, the model and the context budget. If
   `tui.statusLine` is configured, that line stays below the composer instead.
 

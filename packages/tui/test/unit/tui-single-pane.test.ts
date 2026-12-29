@@ -9,9 +9,11 @@ import {
   renderTuiPaneHeader,
   TuiChangedFilesRow,
 } from '../../src/tui/shell/single-pane.js';
+import { tuiEditorTheme } from '../../src/tui/theme/runtime.js';
 import type { TranscriptCell } from '../../src/tui/transcript/model.js';
 import { TranscriptPresentationController } from '../../src/tui/transcript/presentation/state.js';
 import { TranscriptView } from '../../src/tui/transcript/view.js';
+import { Editor } from '../../src/tui/widgets/editor/editor.js';
 
 const WIDTH = 80;
 const plain = (lines: readonly string[]) => lines.map((line) => stripAnsi(line));
@@ -213,7 +215,7 @@ describe('single-pane chrome', () => {
     });
     const box = plain(composer.render(40));
     expect(box).toEqual([
-      `╭${'─'.repeat(38)}╮`,
+      `╭─ Ask Aura Code to do anything ${'─'.repeat(7)}╮`,
       `│${' hello'.padEnd(38)}│`,
       `│ ${'auto  m1'.padEnd(36)} │`,
       `╰${'─'.repeat(38)}╯`,
@@ -223,6 +225,39 @@ describe('single-pane chrome', () => {
     expect(plain(composer.render(40))[0]).toMatch(/^╭─ Press Ctrl\+C again to exit ─+╮$/u);
     boxed = false;
     expect(plain(composer.render(40)).some((line) => line.includes('╭'))).toBe(false);
+  });
+
+  // An input method shows its unfinished text at the cursor without telling the app,
+  // so a hint on that row would stay next to a half-typed Korean or Japanese character.
+  it.each<[string, Partial<TuiComposerState>, RegExp]>([
+    ['the default hint', {}, /^╭─ Ask Aura Code to do anything ─+╮$/u],
+    ['a side question', { placeholder: 'Ask a side…' }, /^╭─ Ask a side… ─+╮$/u],
+    [
+      'a suggestion',
+      { placeholder: 'Run the tests', promptSuggestion: 'Run the tests' },
+      /^╭─ Run the tests · Tab accept ─+╮$/u,
+    ],
+    [
+      'a long suggestion',
+      { placeholder: 'Run it '.repeat(20), promptSuggestion: 'Run it '.repeat(20) },
+      /^╭─ Run it .*… · Tab accept ─*╮$/u,
+    ],
+    ['the welcome hint', { surface: 'welcome' }, /^╭─ Start · @ file or Plugin/u],
+  ])('keeps the cursor row empty and puts %s on the border', (_name, overrides, edge) => {
+    const editor = new Editor(
+      { terminal: { rows: 24 }, requestRender: () => undefined },
+      tuiEditorTheme,
+      { paddingX: 1, placeholder: 'Ask Aura Code to do anything' },
+    );
+    const composer = new TuiComposer(
+      editor,
+      { mode: 'message', surface: 'conversation', ...overrides },
+      { boxFooter: () => 'auto  m1', showTips: false },
+    );
+    const box = plain(composer.render(60));
+    expect(box[0]).toMatch(edge);
+    expect(box[1]).toBe(`│${' '.repeat(58)}│`);
+    expect(box.every((line) => visibleWidth(line) === 60)).toBe(true);
   });
 });
 
