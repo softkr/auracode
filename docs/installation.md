@@ -33,6 +33,24 @@ NTFS junctions, which FAT32/exFAT volumes and network shares cannot create.
 Workspace and local-build manifests are `private: true` to prevent accidental publishing,
 except the TypeScript SDK (`packages/code-sdk`), which has its own checked release process.
 
+## Install on this Mac without depending on the checkout
+
+On macOS, run this from the checkout instead of `bun link`:
+
+```bash
+bun run deploy:mac
+```
+
+It updates `main`, builds the current commit, checks that the package starts in a temporary
+folder, and installs it as a standalone copy. Later builds or branch switches in the checkout
+do not change the installed `aura` until you run the command again. Uncommitted changes stop
+it. User data is not touched.
+
+The command prints the path of the archive it installed. To install the same build on another
+Mac with Bun, copy the archive to a folder where it can stay and run
+`bun add --global /path/to/aura-code-X.Y.Z.tar.gz`. Runtime dependencies are downloaded from
+public npm. To remove the command, run `bun remove --global @softkr/auracode`.
+
 ## Install a GitHub release archive
 
 When a CLI release is available on [GitHub Releases](https://github.com/softkr/auracode/releases),
