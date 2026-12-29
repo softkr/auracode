@@ -341,7 +341,7 @@ function spaceLines(spaces: readonly Space[], tasks: readonly AssignmentStatus[]
   ];
 }
 
-// Newest conversations scanned for 近期项目: a project idle for 500 conversations is not recent.
+// Newest conversations scanned for 최근 프로젝트: a project idle for 500 conversations is not recent.
 const RECENT_SCAN = 500;
 
 /** The state lines of a block, in the order Bunny reads them (spec 9.2). */

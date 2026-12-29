@@ -1,7 +1,7 @@
 import type { PromptReadScope, PromptSnapshotSource } from '@mavis/agent-core';
-import { getRuntimeRegion } from '@mavis/config';
 
 import type { LocalRuntimeConfig } from '../config/types.js';
+import { resolveLocalRuntimeLocale } from '../runtime/locale.js';
 import { readPromptBundleScopeWithBuiltinFallback } from '../runtime/prompt-read.js';
 import {
   loadBuiltinReviewPromptTemplates,
@@ -43,7 +43,7 @@ export async function prepareReview(
   const prepared = await new ReviewPreparationService({
     preferences: new ReviewPreferencesService(options.configGetter().dataDir),
     configGetter: options.configGetter,
-    regionGetter: getRuntimeRegion,
+    localeGetter: resolveLocalRuntimeLocale,
   }).prepare(input, resolved.templates);
   return {
     prepared,

@@ -34,12 +34,12 @@ import type {
  *   - Zero-option steps print `(Enter your answer as text)`.
  *   - Trailer hint: `Reply with option numbers (separate multiple selections/answers with ASCII or full-width commas, e.g. 1,3 or 1，3); enter text if no option fits.`
  *
- * Copy is hardcoded to zh-Hans because WeChat has no client-language signal
+ * Copy is hardcoded to Korean because WeChat has no client-language signal
  * (parity with the historical implementation).
  */
 export function formatQuestionnaireText(renderable: ChannelRenderableQuestionnaire): string {
   const lines: string[] = [];
-  lines.push(`【请补充信息】${renderable.title ?? ''}`.trimEnd());
+  lines.push(`【추가 정보 요청】${renderable.title ?? ''}`.trimEnd());
 
   let counter = 0;
   renderable.steps.forEach((step, stepIndex) => {
@@ -52,13 +52,13 @@ export function formatQuestionnaireText(renderable: ChannelRenderableQuestionnai
       lines.push(`   ${counter}) ${opt.label}${desc}`);
     }
     if (step.options.length === 0) {
-      lines.push('   （请直接输入文字作答）');
+      lines.push('   (텍스트로 직접 답해 주세요)');
     }
   });
 
   lines.push('');
   lines.push(
-    '请回复编号选择（多选/多题用逗号分隔，中英文逗号均可，如 1,3 或 1，3）；无合适项可直接输入文字作答。',
+    '번호로 답장하세요(여러 개를 고르거나 질문이 여러 개면 쉼표로 구분하며 전각 쉼표도 가능합니다. 예: 1,3 또는 1，3). 맞는 항목이 없으면 직접 입력해 답해도 됩니다.',
   );
   return lines.join('\n');
 }

@@ -10,10 +10,10 @@ description: >-
   documentation. Do not use it for an unrelated coding task merely because the task is performed in
   this workspace.
 descriptions:
-  zh-Hans: >-
-    用于所有关于 Aura Code 产品本身的问题：产品身份与归属、CLI/TUI 与 ACP、安装、卸载、升级、
-    版本与平台支持、Agent、Session、Memory、Skill、Plugin、Hook、MCP、API Key、BYOK、模型与供应商。
-    当操作涉及产品自身的安装、配置、行为或文档时，应先加载本 Skill，再使用通用的编码、Shell 或网页 Skill。
+  ko: >-
+    Aura Code 제품 자체에 관한 모든 질문에 사용합니다. 제품 정체성과 소속, CLI/TUI와 ACP, 설치, 제거, 업그레이드,
+    버전과 플랫폼 지원, Agent, Session, Memory, Skill, Plugin, Hook, MCP, API Key, BYOK, 모델과 공급자를 다룹니다.
+    작업이 제품 자체의 설치, 설정, 동작, 문서와 관련되면 먼저 이 Skill을 로드한 뒤 범용 코딩, Shell, 웹 Skill을 사용하세요.
 ---
 
 # Aura Code product facts

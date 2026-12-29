@@ -187,12 +187,12 @@ function validateCapture(before: MemoryFiles, after: MemoryFiles, batch: Capture
       );
   for (const entry of entries.filter((value) => !oldEntries.some((old) => old.id === value.id)))
     if (
-      entry.basis !== '用户原话' ||
-      entry.status !== '待整理' ||
+      entry.basis !== '사용자 원문' ||
+      entry.status !== '정리 대기' ||
       !entry.sources.every((source) => newSources.has(source))
     )
       throw new BunnyMemoryRuleError(
-        `Recorder may only add explicit user corrections: ${entry.id} needs basis 用户原话, status 待整理 and sources from new user messages`,
+        `Recorder may only add explicit user corrections: ${entry.id} needs basis 사용자 원문, status 정리 대기 and sources from new user messages`,
       );
   validateCaptureDaily(before, after, newSources);
 }
@@ -203,7 +203,7 @@ function validateCaptureDaily(
 ): void {
   for (const [name, text] of Object.entries(before)) {
     if (!name.startsWith('daily/')) continue;
-    const oldBody = normalizeDailyBasis(text.split('\n## 整理记录')[0]!.trimEnd());
+    const oldBody = normalizeDailyBasis(text.split('\n## 정리 기록')[0]!.trimEnd());
     const next = after[name];
     if (next !== text && !(next && normalizeDailyBasis(next).startsWith(oldBody)))
       throw new BunnyMemoryRuleError('Recorder cannot rewrite daily history');
@@ -231,7 +231,7 @@ function validateLint(before: MemoryFiles, after: MemoryFiles, final: boolean): 
     );
     const logged = Object.entries(after).some(
       ([name, text]) =>
-        name.startsWith('daily/') && text.includes('## 整理记录') && text !== before[name],
+        name.startsWith('daily/') && text.includes('## 정리 기록') && text !== before[name],
     );
     if (changed && !logged)
       throw new BunnyMemoryRuleError('Lint changes require a daily change record');
@@ -250,9 +250,9 @@ function dailyBodies(text: string): string[] {
     .slice(1)
     .map((block) =>
       block
-        .split('\n## 整理记录')[0]!
+        .split('\n## 정리 기록')[0]!
         .replace(
-          /^(- \[d-\d{4}-\d+\] (?:画像|倾向|做法|去处) · (?:用户原话|用户确认|AI 推断)) · [^\n]+/u,
+          /^(- \[d-\d{4}-\d+\] (?:프로필|성향|방식|위치) · (?:사용자 원문|사용자 확인|AI 추론)) · [^\n]+/u,
           '$1',
         )
         .trim(),

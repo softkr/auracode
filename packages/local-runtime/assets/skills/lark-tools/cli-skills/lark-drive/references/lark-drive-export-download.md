@@ -1,50 +1,50 @@
 
 # drive +export-download
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-根据导出任务产物的 `file_token` 下载本地文件。通常与 `drive +task_result --scenario export` 配合使用。
+내보내기 작업 산출물의 `file_token`으로 로컬 파일을 다운로드한다. 보통 `drive +task_result --scenario export`와 함께 쓴다.
 
-## 命令
+## 명령
 
 ```bash
-# 使用服务端返回的文件名下载到当前目录
+# 서버가 반환한 파일 이름으로 현재 디렉터리에 다운로드
 lark-cli drive +export-download \
   --file-token "<EXPORTED_FILE_TOKEN>"
 
-# 下载到指定目录
+# 지정 디렉터리에 다운로드
 lark-cli drive +export-download \
   --file-token "<EXPORTED_FILE_TOKEN>" \
   --output-dir ./exports
 
-# 指定本地文件名
+# 로컬 파일 이름 지정
 lark-cli drive +export-download \
   --file-token "<EXPORTED_FILE_TOKEN>" \
   --file-name "weekly-report.pdf" \
   --output-dir ./exports
 
-# 允许覆盖
+# 덮어쓰기 허용
 lark-cli drive +export-download \
   --file-token "<EXPORTED_FILE_TOKEN>" \
   --overwrite
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--file-token` | 是 | 导出完成后的产物 token |
-| `--file-name` | 否 | 覆盖默认文件名 |
-| `--output-dir` | 否 | 本地输出目录，默认当前目录 |
-| `--overwrite` | 否 | 覆盖已存在文件 |
+| `--file-token` | 예 | 내보내기 완료 후의 산출물 token |
+| `--file-name` | 아니요 | 기본 파일 이름을 대체 |
+| `--output-dir` | 아니요 | 로컬 출력 디렉터리. 기본값은 현재 디렉터리 |
+| `--overwrite` | 아니요 | 기존 파일 덮어쓰기 |
 
-## 使用顺序
+## 사용 순서
 
-1. 用 `drive +export` 发起导出
-2. 如果返回 `ticket` / `next_command`，用 `drive +task_result --scenario export --ticket <ticket> --file-token <source_token>` 继续查
-3. 查到 `file_token` 后，用 `drive +export-download` 下载
+1. `drive +export`로 내보내기 시작
+2. `ticket` / `next_command`가 반환되면 `drive +task_result --scenario export --ticket <ticket> --file-token <source_token>`으로 계속 조회
+3. `file_token`을 얻으면 `drive +export-download`로 다운로드
 
-## 参考
+## 참고
 
-- [lark-drive](../SKILL.md) -- 云空间全部命令
-- [lark-shared](../../lark-shared/SKILL.md) -- 认证和全局参数
+- [lark-drive](../SKILL.md) -- Drive 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터

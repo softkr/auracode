@@ -1,9 +1,9 @@
 /**
- * desktop / cloud mavis 共用的 operation 分类器。
+ * desktop / cloud mavis가 공유하는 operation 분류기.
  *
- * 两侧 dispatcher 的命令归一化必须和 observability 的 operation label 完全
- * 一致，否则 Grafana 上会出现「命令能跑通但只落进 unknown 桶」的偏差，所以
- * `normalizeMavisCommand` 由两侧 dispatcher 和分类器共同复用。
+ * 양쪽 dispatcher의 명령 정규화는 observability의 operation label과 완전히
+ * 일치해야 한다. 그러지 않으면 Grafana에서 「명령은 실행되지만 unknown 버킷에만 잡히는」 편차가 생기므로
+ * `normalizeMavisCommand`를 양쪽 dispatcher와 분류기가 함께 재사용한다.
  */
 
 import type { ToolOperationClassifier } from '@mavis/agent-core/tools';

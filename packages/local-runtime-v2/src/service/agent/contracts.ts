@@ -320,7 +320,7 @@ export interface AgentStorePort {
   list(options?: { limit?: number; offset?: number; search?: string }): Promise<AgentStoreMeta[]>;
   update(name: string, fields: AgentStoreUpdate): Promise<boolean>;
   delete(name: string): Promise<boolean>;
-  /** 已冻结旧 Root 的历史入口；无匹配时返回空。 */
+  /** 동결된 이전 Root의 기록 진입점. 일치하는 항목이 없으면 비어 있음을 반환한다. */
   getLegacyHistoryNotice?(name: string): Promise<string | undefined>;
   /** Import rollback fence: delete only the Custom incarnation originally created. */
   deleteIfOwnerInstanceId?(name: string, expectedOwnerInstanceId: string): Promise<boolean>;
@@ -583,7 +583,7 @@ export const FROZEN_SELECTOR_VERSION = 2 as const;
 
 /**
  * Frozen `mcpServers` of a version 2 snapshot whose Agent wrote `mcpServers: []`
- * (no MCP); there an empty list means unrestricted. See README "Desktop Local Agent 定义".
+ * (no MCP); there an empty list means unrestricted. See README "Desktop Local Agent 정의".
  */
 export const FROZEN_MCP_SERVERS_NONE = ':none';
 
@@ -592,7 +592,7 @@ export const FROZEN_MCP_SERVERS_NONE = ':none';
  * `mcp__*` tools but alias rebinding left none (its server published no
  * tools, or a name collides): those tools are unavailable. It names no tool
  * (runtime MCP names never contain `:`); it only keeps the list read as a
- * complete list. See README "Desktop Local Agent 定义".
+ * complete list. See README "Desktop Local Agent 정의".
  */
 export const FROZEN_TOOLS_ALL_SCOPE_MARKER = 'mcp__:none';
 

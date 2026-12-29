@@ -1,8 +1,8 @@
 import type { PiEventWriter, RuntimeEvent } from '@mavis/agent-core/pi-turn-runner';
 
 /**
- * 路由能接的本轮 writer：本地送审的 `LocalOutputSafetyEventWriter`，或网关模式的
- * `GatewayOutputEventWriter`（后者没有网络软停，不带 `networkStopped`）。
+ * 라우터가 연결할 수 있는 이번 턴의 writer: 로컬 심사의 `LocalOutputSafetyEventWriter` 또는 게이트웨이 모드의
+ * `GatewayOutputEventWriter`(후자는 네트워크 소프트 중지가 없어 `networkStopped`가 없음).
  */
 interface TurnSideEventWriter extends PiEventWriter {
   readonly blocked: boolean;

@@ -55,7 +55,7 @@ keywords. Match by user intent first, then by document shape:
 |---|---|
 | Restaurant menu, bilingual omakase | `bilingual-menu-premium` |
 | Brand guide / style guide / 2-page identity | `brand-guide-2page` |
-| Data report / benchmark / 数据可视化 / 评测 | `data-viz-report` |
+| Data report / benchmark / 데이터 시각화 / 평가 | `data-viz-report` |
 | Article digest / blog anthology / newsletter | `multi-article-aggregator` |
 | Multi-country research / regulatory survey | `multilang-research-report` (for AI voice cloning / legal-regulatory surveys, read `docs/ai-voice-cloning-regulatory-report-case.md`) |
 | Plain markdown report (REFORMAT path) | `reformat-default` |
@@ -100,33 +100,33 @@ hand-concatenate strings.
     "paper": "#FBFAF7"
   },
   "kpis": [
-    {"label": "营业收入", "value": "2.94万亿", "delta": "同比 -2.5%", "tone": "neutral"},
-    {"label": "归母净利润", "value": "1,646.84亿", "delta": "同比 +2.0%", "tone": "good"}
+    {"label": "영업수익", "value": "2.94조", "delta": "전년 대비 -2.5%", "tone": "neutral"},
+    {"label": "지배주주 순이익", "value": "1,646.84억", "delta": "전년 대비 +2.0%", "tone": "good"}
   ],
   "sections": [
     {
       "id": "financials",
-      "title": "主要财务指标",
-      "lead": "单位除特别注明外为人民币百万元。",
+      "title": "주요 재무 지표",
+      "lead": "별도 표기가 없으면 단위는 백만 위안입니다.",
       "tables": [
         {
-          "caption": "近五年主要财务指标",
-          "columns": ["项目", "2024", "2023", "2022"],
+          "caption": "최근 5개년 주요 재무 지표",
+          "columns": ["항목", "2024", "2023", "2022"],
           "rows": [
-            ["营业收入", "2,937,981", "3,012,812", "3,240,951"],
-            ["净利润", "183,755", "180,563", "163,493"]
+            ["영업수익", "2,937,981", "3,012,812", "3,240,951"],
+            ["순이익", "183,755", "180,563", "163,493"]
           ],
-          "source": "年报第5页"
+          "source": "연차보고서 5쪽"
         }
       ],
       "charts": [
-        {"id": "trend", "title": "财务趋势", "image": "trend.png", "alt": "五年收入与利润趋势"}
+        {"id": "trend", "title": "재무 추세", "image": "trend.png", "alt": "5개년 수익 및 이익 추세"}
       ],
-      "takeaways": ["收入同比回落，但利润端保持韧性。"]
+      "takeaways": ["수익은 전년 대비 감소했지만 이익은 견조함을 유지했다."]
     }
   ],
   "footnotes": [
-    "本摘要不替代经审计年度报告全文。"
+    "본 요약은 감사받은 연차보고서 전문을 대체하지 않습니다."
   ]
 }
 ```
@@ -258,7 +258,7 @@ Every primitive below ships in `templates/data-viz-report/skeleton.html`
 ### Section header (eyebrow + H2 + accent rule)
 
 ```html
-<span class="section-num">PART 01 · 硬件分析</span>
+<span class="section-num">PART 01 · 하드웨어 분석</span>
 <h2 class="section">Apple M-series Hardware Analysis</h2>
 <div class="section-line"></div>
 ```

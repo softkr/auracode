@@ -8,8 +8,8 @@ import type { AssignmentOptions, AssignmentStatus } from '../contracts.js';
 /**
  * The verdict layer of a task's status:
  *
- * - a review is running and has not reported yet -> `verdictReviewing` (正在检查结果)
- * - a verdict landed and nobody claimed it -> `awaitingConclusion` (等 Bunny 核对)
+ * - a review is running and has not reported yet -> `verdictReviewing` (결과 확인 중)
+ * - a verdict landed and nobody claimed it -> `awaitingConclusion` (Bunny 검증 대기)
  *
  * A task no review was dispatched for gets none of these fields, so its status is byte
  * for byte what it was before verdicts existed.

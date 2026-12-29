@@ -1,23 +1,23 @@
 
 # drive +download
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-从飞书云空间下载文件到本地。
+Lark Drive에서 파일을 로컬로 다운로드한다.
 
-## 命令
+## 명령
 
 ```bash
-# 下载到指定路径
+# 지정 경로로 다운로드
 lark-cli drive +download --file-token boxbc_xxx --output ./report.pdf
 
-# 只提供 token，默认保存为当前目录下同名文件
+# token만 주면 기본으로 현재 디렉터리에 같은 이름의 파일로 저장
 lark-cli drive +download --file-token boxbc_xxx
 ```
 
-## URL 解析
+## URL 해석
 
-从飞书文件 URL 提取 token：
+Lark 파일 URL에서 token 추출:
 
 ```
 https://xxx.feishu.cn/drive/file/boxbc_xxx
@@ -25,7 +25,7 @@ https://xxx.feishu.cn/drive/file/boxbc_xxx
                                   file_token
 ```
 
-## 参考
+## 참고
 
-- [lark-drive](../SKILL.md) -- 云空间全部命令
-- [lark-shared](../../lark-shared/SKILL.md) -- 认证和全局参数
+- [lark-drive](../SKILL.md) -- Drive 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터

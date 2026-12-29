@@ -98,8 +98,8 @@ export function resolveCheckpointReferences(
   return { ledger, media, droppedLedger, droppedMedia };
 }
 
-/** "消息 12", "消息 3–5、9", "message #7": a message word, then numbers, ranges and lists. */
-const SUMMARY_MESSAGE_REFERENCE = /(?:消息|messages?)\s*#?\d+(?:\s*[–—~\-至到、,，]\s*#?\d+)*/giu;
+/** Counts such as "메시지 3개" are not references. "메시지 12", "메시지 3–5, 9", "message #7": a message word, then numbers, ranges and lists. */
+const SUMMARY_MESSAGE_REFERENCE = /(?:메시지|消息|messages?)\s*#?\d+(?!\d|\s*(?:개|건|통))(?:\s*[–—~\-至到、,，]\s*#?\d+(?!\d|\s*(?:개|건|통)))*/giu;
 
 /**
  * Message numbers in free text are valid only for this compaction's index, so

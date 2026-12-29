@@ -2,7 +2,7 @@ import { MEMORY_CONTEXT_CAP_CHARS } from './memory-limits.js';
 
 const TRUNCATION_NOTICE = '[Content truncated; read or search the original memory file for more.]';
 
-/** 同一轮的记忆片段按调用顺序共享预算；完整块与片段均计入包装和分隔符。 */
+/** 같은 턴의 기억 조각은 호출 순서대로 예산을 공유한다. 전체 블록과 조각 모두 래퍼와 구분자를 포함해 계산한다. */
 export function createMemoryContextBudget(maxChars = MEMORY_CONTEXT_CAP_CHARS) {
   let remaining = Math.max(0, Math.min(MEMORY_CONTEXT_CAP_CHARS, maxChars));
   return {
@@ -34,7 +34,7 @@ export function createMemoryContextBudget(maxChars = MEMORY_CONTEXT_CAP_CHARS) {
   };
 }
 
-/** Prompt range 已由组装器标注，宿主据此为动态记忆扣除本轮静态占用。 */
+/** Prompt range는 조립기가 이미 표시했으며, 호스트는 이를 근거로 동적 기억에서 이번 턴의 정적 점유분을 뺀다. */
 export function memoryContextCharsUsed(ranges: unknown): number {
   if (!Array.isArray(ranges)) return 0;
   return ranges.reduce((total, range: unknown) => {

@@ -787,7 +787,7 @@ async function run(name: string, action: () => Promise<unknown>): Promise<ToolRe
         result = {
           url: formatBunnyLink({ kind: 'task', id: sessionId }),
           replyHint:
-            '向用户汇报这个任务时，用任务会话标题作为正式名称，把 url 自然链接在该名称上；阶段和进度写在链接前后，不为同一任务起别名。不要只写引号里的任务名，不要单列前缀。',
+            '이 작업을 사용자에게 보고할 때는 작업 세션 제목을 정식 이름으로 쓰고, 그 이름에 url을 자연스럽게 링크하세요. 단계와 진행 상황은 링크 앞뒤에 쓰고, 같은 작업에 별칭을 붙이지 마세요. 따옴표 안의 작업 이름만 쓰거나 접두어를 따로 나열하지 마세요.',
           ...result,
         };
       }

@@ -166,7 +166,7 @@ export class CDPPageScanner {
       });
     };
 
-    // 尝试连接 CDP，失败则静默返回
+    // CDP 연결을 시도하고 실패하면 조용히 반환한다
     logPhase('start');
     const attached = await this.ensureAttached(signal).catch((error) => {
       rethrowBrowserInterruption(error);
@@ -215,7 +215,7 @@ export class CDPPageScanner {
         viewportInfo,
         snapshotToCssScale,
       ] = await Promise.all([
-        // DOMSnapshot.captureSnapshot - 获取布局信息和计算样式
+        // DOMSnapshot.captureSnapshot - 레이아웃 정보와 계산된 스타일을 가져온다
         this.captureSnapshot(signal).catch((e) => {
           rethrowBrowserInterruption(e);
           console.warn('Failed to capture snapshot:', e);
@@ -249,7 +249,7 @@ export class CDPPageScanner {
           return new Set<number>();
         }),
 
-        // 获取视口信息（包含滚动信息）
+        // 뷰포트 정보를 가져온다(스크롤 정보 포함)
         withTimeout(
           (commandSignal) =>
             this.transport.evaluate<{
@@ -298,7 +298,7 @@ export class CDPPageScanner {
           };
         }),
 
-        // Electron/Chromium 的 DOMSnapshot layout 使用 legacy viewport 数值；换成 CSS viewport。
+        // Electron/Chromium의 DOMSnapshot layout은 legacy viewport 수치를 쓰므로 CSS viewport로 바꾼다.
         this.getSnapshotToCssScale(signal).catch((error) => {
           rethrowBrowserInterruption(error);
           return 1;
@@ -312,7 +312,7 @@ export class CDPPageScanner {
         jsListenerCount: jsListenerBackendIds.size,
       });
 
-      // DOMSnapshot bounds 是各 Document 的文档坐标；统一 legacy 单位、滚动量和 viewport。
+      // DOMSnapshot bounds는 각 Document의 문서 좌표다. legacy 단위, 스크롤 양, viewport를 통일한다.
       const mainFrameId = domTreeResult?.root?.frameId ?? 'main';
       const snapshotLookup = this.buildSnapshotLookup(
         snapshotResult,
@@ -379,7 +379,7 @@ export class CDPPageScanner {
         error: error instanceof Error ? error.message : String(error),
       });
       console.warn('Failed to get interactive elements:', error);
-      // 降级到纯 JS 扫描
+      // 순수 JS 스캔으로 강등한다
       try {
         const viewportInfo = await withTimeout(
           (commandSignal) =>
@@ -446,8 +446,8 @@ export class CDPPageScanner {
   }
 
   /**
-   * DOMSnapshot layout 与 Page.getLayoutMetrics 的 deprecated viewport 使用同一套 legacy
-   * 数值。这里比较 legacy/CSS viewport 得到转换比例；它不是系统 devicePixelRatio。
+   * DOMSnapshot layout과 Page.getLayoutMetrics의 deprecated viewport는 같은 legacy
+   * 수치 체계를 쓴다. 여기서는 legacy/CSS viewport를 비교해 변환 비율을 구한다. 시스템 devicePixelRatio가 아니다.
    */
   private async getSnapshotToCssScale(signal?: AbortSignal): Promise<number> {
     try {
@@ -474,9 +474,9 @@ export class CDPPageScanner {
   }
 
   /**
-   * 构建 snapshot lookup（backendNodeId -> 布局信息）
-   * @param snapshot DOMSnapshot 结果
-   * @param mainFrameId 主 Frame CDP id
+   * snapshot lookup(backendNodeId -> 레이아웃 정보)을 만든다
+   * @param snapshot DOMSnapshot 결과
+   * @param mainFrameId 메인 Frame CDP id
    */
   buildSnapshotLookup(
     snapshot: DOMSnapshotResult | null,
@@ -535,8 +535,8 @@ export class CDPPageScanner {
 
         const layoutIdx = layoutIndexMap.get(i);
         if (layoutIdx !== undefined && layout) {
-          // 主文档先扣除同单位的滚动量，再以 legacy/CSS 比例换成主 Frame viewport CSS
-          // 坐标；子文档仍是 frame-local，稍后通过 DOM.getContentQuads 换算。
+          // 메인 문서는 먼저 같은 단위의 스크롤 양을 뺀 뒤, legacy/CSS 비율로 메인 Frame viewport CSS
+          // 좌표로 바꾼다. 하위 문서는 여전히 frame-local이며 나중에 DOM.getContentQuads로 환산한다.
           if (layout.bounds && layoutIdx < layout.bounds.length) {
             const b = layout.bounds[layoutIdx];
             if (b && b.length >= 4) {
@@ -590,8 +590,8 @@ export class CDPPageScanner {
   }
 
   /**
-   * DOM.getContentQuads 返回相对 viewport 的 CSS quad，可将子 Frame 元素可靠映射到
-   * 主 Frame viewport。多个 fragment 取联合包围盒；协议失败时由调用方 fail closed。
+   * DOM.getContentQuads는 viewport 기준 CSS quad를 반환하므로 하위 Frame 요소를 안정적으로
+   * 메인 Frame viewport에 대응시킬 수 있다. 여러 fragment는 합집합 경계 상자를 쓰며, 프로토콜이 실패하면 호출자가 fail closed 처리한다.
    */
   async getViewportBoundsByBackendNodeId(
     backendNodeId: number,
@@ -625,14 +625,14 @@ export class CDPPageScanner {
   }
 
   /**
-   * 检测 JavaScript 事件监听器
-   * 使用 CDP 的 getEventListeners API（需要 includeCommandLineAPI）
+   * JavaScript 이벤트 리스너를 감지한다
+   * CDP의 getEventListeners API를 사용한다(includeCommandLineAPI 필요)
    */
   private async detectJSEventListeners(signal?: AbortSignal): Promise<Set<number>> {
     const backendIds = new Set<number>();
 
     try {
-      // 使用 Runtime.evaluate 配合 includeCommandLineAPI 来访问 getEventListeners
+      // Runtime.evaluate에 includeCommandLineAPI를 함께 써서 getEventListeners에 접근한다
       const result = (await this.sendCommand(
         'Runtime.evaluate',
         {
@@ -733,7 +733,7 @@ export class CDPPageScanner {
                   }
                 }
               } catch (e) {
-                // 忽略单个元素的错误
+                // 개별 요소의 오류는 무시한다
               }
             }
 
@@ -913,12 +913,12 @@ export class CDPPageScanner {
 
     const tagName = node.nodeName?.toLowerCase() || '';
 
-    // 跳过文本节点和注释节点（nodeType: 1=Element, 3=Text, 8=Comment）
+    // 텍스트 노드와 주석 노드를 건너뛴다(nodeType: 1=Element, 3=Text, 8=Comment)
     if (node.nodeType === 3 || node.nodeType === 8) {
       return;
     }
 
-    // 完全跳过的标签（不处理本身，也不递归子节点）
+    // 완전히 건너뛰는 태그(자신을 처리하지 않고 자식 노드도 재귀하지 않음)
     if (SKIP_TAGS.has(tagName) || SVG_ELEMENTS.has(tagName)) {
       return;
     }
@@ -941,7 +941,7 @@ export class CDPPageScanner {
         hasJSEventListener,
       );
 
-      // 只为最终可交互的子 Frame 节点调用额外的 CDP quad 查询，避免逐 DOM 节点 round-trip。
+      // 최종적으로 상호작용 가능한 하위 Frame 노드에만 추가 CDP quad 조회를 호출해 DOM 노드마다 round-trip하지 않는다.
       if (isInteractive && snapshotNode?.coordinateSpace === 'frame-local') {
         const viewportBounds = await this.getViewportBoundsByBackendNodeId(
           node.backendNodeId,
@@ -1090,11 +1090,11 @@ export class CDPPageScanner {
       if (!isNaN(opacityValue) && opacityValue <= 0) return false;
     }
 
-    // 保留无法换算坐标的子 Frame ref，但后续不会向模型暴露 rect。
+    // 좌표를 환산하지 못한 하위 Frame ref는 남기되 이후 모델에 rect를 노출하지 않는다.
     if (snapshotNode.coordinateSpace === 'unavailable') return true;
 
-    // 检查是否在视口内（允许一定的阈值）
-    const threshold = 1000; // 允许视口外 1000px 的元素
+    // 뷰포트 안에 있는지 확인한다(일정한 여유 허용)
+    const threshold = 1000; // 뷰포트 밖 1000px까지의 요소를 허용한다
     const viewportRight = viewportInfo.width;
     // Keep vertically offscreen controls discoverable so the Core can scroll
     // them into view. Horizontally detached nodes are commonly focus traps or
@@ -1108,7 +1108,7 @@ export class CDPPageScanner {
   }
 
   /**
-   * 搜索相关的关键词（参考 browser-use）
+   * 검색 관련 키워드(browser-use 참고)
    */
   private static readonly SEARCH_INDICATORS = new Set([
     'search',
@@ -1153,7 +1153,7 @@ export class CDPPageScanner {
   }
 
   /**
-   * 检查元素是否是可交互的图标（10-50px 大小的小元素）
+   * 요소가 상호작용 가능한 아이콘(10-50px 크기의 작은 요소)인지 확인한다
    */
   private isInteractiveIcon(node: DOMNode, snapshotNode: SnapshotNode | undefined): boolean {
     if (!snapshotNode?.bounds) return false;
@@ -1202,7 +1202,7 @@ export class CDPPageScanner {
   }
 
   /**
-   * 检查元素是否可交互（参考 browser-use 的 ClickableElementDetector）
+   * 요소가 상호작용 가능한지 확인한다(browser-use의 ClickableElementDetector 참고)
    */
   isElementInteractive(
     node: DOMNode,
@@ -1229,7 +1229,7 @@ export class CDPPageScanner {
 
     if (axNode?.role?.value) {
       const axRole = axNode.role.value.toLowerCase();
-      // generic 和 none 不是真正的可交互 role
+      // generic과 none은 실제 상호작용 role이 아니다
       if (axRole !== 'generic' && axRole !== 'none' && INTERACTIVE_ROLES.has(axRole)) {
         return true;
       }
@@ -1252,12 +1252,12 @@ export class CDPPageScanner {
       if (this.getNodeAttribute(node, attr) !== null) return true;
     }
 
-    // 检查搜索元素（参考 browser-use）
+    // 검색 요소를 확인한다(browser-use 참고)
     if (this.isSearchElement(node)) return true;
 
     if (this.isInteractiveIcon(node, snapshotNode)) return true;
 
-    // 检查点击后才挂载/聚焦真实输入代理的富文本编辑器表面。
+    // 클릭한 뒤에야 실제 입력 프록시를 마운트/포커스하는 리치 텍스트 편집기 표면을 확인한다.
     if (
       this.isTextEntryActivationSurface(node, snapshotNode, axNode) &&
       (snapshotNode?.isClickable === true ||
@@ -1267,21 +1267,21 @@ export class CDPPageScanner {
       return true;
     }
 
-    // 检查 cursor: pointer 样式（但需要有其他交互信号）
+    // cursor: pointer 스타일을 확인한다(단, 다른 상호작용 신호가 필요하다)
     const hasCursorPointer = snapshotNode?.computedStyles?.cursor === 'pointer';
 
-    // 注意：isClickable 可能误报，需要结合其他信号
+    // 주의: isClickable은 오탐할 수 있으므로 다른 신호와 함께 봐야 한다
     const isClickable = snapshotNode?.isClickable === true;
 
     let hasInteractiveAxProp = false;
     if (axNode?.properties) {
       for (const prop of axNode.properties) {
-        // 可编辑、可设置（不包括 focusable，因为很多元素都是 focusable）
+        // 편집 가능, 설정 가능(focusable은 많은 요소가 해당하므로 제외)
         if (['editable', 'settable'].includes(prop.name) && prop.value?.value === true) {
           hasInteractiveAxProp = true;
           break;
         }
-        // 交互状态属性（存在即表示可交互）
+        // 상호작용 상태 속성(있으면 상호작용 가능)
         if (['checked', 'expanded', 'pressed', 'selected'].includes(prop.name)) {
           hasInteractiveAxProp = true;
           break;
@@ -1289,7 +1289,7 @@ export class CDPPageScanner {
       }
     }
 
-    // 对于 div/span 等通用元素，需要多个信号才认为是可交互的
+    // div/span 같은 범용 요소는 여러 신호가 있어야 상호작용 가능으로 본다
     if (tagName === 'div' || tagName === 'span') {
       const signals = [hasCursorPointer, isClickable, hasInteractiveAxProp].filter(Boolean).length;
       if (signals >= 2 || hasInteractiveAxProp) {
@@ -1303,12 +1303,12 @@ export class CDPPageScanner {
     }
 
     if (tagName === 'label') {
-      // 跳过有 for 属性的 label（避免重复）
+      // for 속성이 있는 label은 건너뛴다(중복 방지)
       if (this.getNodeAttribute(node, 'for')) return false;
       if (this.hasFormControlDescendant(node)) return true;
     }
 
-    // 检查 iframe（大于 100x100 的 iframe 可能需要交互）
+    // iframe을 확인한다(100x100보다 큰 iframe은 상호작용이 필요할 수 있음)
     if ((tagName === 'iframe' || tagName === 'frame') && snapshotNode?.bounds) {
       if (snapshotNode.bounds.width > 100 && snapshotNode.bounds.height > 100) {
         return true;
@@ -1387,8 +1387,8 @@ export class CDPPageScanner {
     if (!text && runtimeDiscovered) text = this.getDescendantText(node);
     text = text.slice(0, 100).trim();
 
-    // 过滤空的 generic 元素（没有文本、没有有意义的属性）
-    // 这些通常是容器 div，对 LLM 没有交互价值
+    // 빈 generic 요소를 걸러낸다(텍스트도 의미 있는 속성도 없음)
+    // 대개 컨테이너 div이며 LLM에게 상호작용 가치가 없다
     if (!runtimeDiscovered && (type === 'generic' || type === 'none') && !text) {
       const meaningfulAttrs = [
         'aria-label',
@@ -1403,7 +1403,7 @@ export class CDPPageScanner {
         (attr) => this.getNodeAttribute(node, attr) !== null,
       );
 
-      // 检查是否是小尺寸元素（可能是图标按钮）
+      // 작은 크기의 요소인지 확인한다(아이콘 버튼일 수 있음)
       const isSmallElement = bounds.width <= 60 && bounds.height <= 60;
 
       if (!hasMeaningfulAttr && !isSmallElement) {
@@ -1544,8 +1544,8 @@ export class CDPPageScanner {
   }
 
   /**
-   * 通过 JavaScript 扫描可交互元素（降级方案）
-   * 当 CDP 方法失败时使用
+   * JavaScript로 상호작용 가능한 요소를 스캔한다(강등 방안)
+   * CDP 방식이 실패했을 때 사용한다
    */
   private async scanInteractiveElementsViaJS(
     _viewportInfo: {
@@ -1567,7 +1567,7 @@ export class CDPPageScanner {
           const elements = [];
           const processedElements = new WeakSet();
 
-          // 生成唯一选择器
+          // 고유 선택자를 만든다
           function getUniqueSelector(el) {
             if (el.id && /^[a-zA-Z][a-zA-Z0-9_-]*$/.test(el.id)) {
               const selector = '#' + CSS.escape(el.id);
@@ -1588,7 +1588,7 @@ export class CDPPageScanner {
               const selector = tag + '[name="' + CSS.escape(el.name) + '"]';
               if (document.querySelectorAll(selector).length === 1) return selector;
             }
-            // 构建路径选择器
+            // 경로 선택자를 구성한다
             const path = [];
             let current = el;
             while (current && current !== document.body && path.length < 4) {
@@ -1610,7 +1610,7 @@ export class CDPPageScanner {
             return path.join(' > ');
           }
 
-          // 获取元素文本
+          // 요소 텍스트를 가져온다
           function getElementText(el) {
             const ariaLabel = el.getAttribute('aria-label');
             if (ariaLabel) return ariaLabel.trim().slice(0, 100);
@@ -1624,7 +1624,7 @@ export class CDPPageScanner {
             return '';
           }
 
-          // 检测表单控件嵌套
+          // 폼 컨트롤 중첩을 감지한다
           function hasFormControlDescendant(el, maxDepth = 2) {
             if (maxDepth <= 0) return false;
             for (const child of el.children) {
@@ -1635,12 +1635,12 @@ export class CDPPageScanner {
             return false;
           }
 
-          // 判断元素是否可交互
+          // 요소가 상호작용 가능한지 판단한다
           function isInteractive(el) {
             const tag = el.tagName.toLowerCase();
             if (tag === 'html' || tag === 'body') return { interactive: false };
 
-            // 原生交互式标签
+            // 네이티브 상호작용 태그
             const interactiveTags = new Set([
               'button', 'input', 'select', 'textarea', 'a',
               'details', 'summary', 'option', 'optgroup', 'video', 'audio'
@@ -1663,7 +1663,7 @@ export class CDPPageScanner {
             const tabIndex = el.getAttribute('tabindex');
             if (tabIndex !== null && tabIndex !== '-1') return { interactive: true, type: 'focusable' };
 
-            // onclick 等事件属性
+            // onclick 등 이벤트 속성
             if (el.hasAttribute('onclick') || el.onclick !== null) return { interactive: true, type: 'clickable' };
             const eventAttrs = ['onmousedown', 'onmouseup', 'onkeydown', 'onkeyup', 'ontouchstart'];
             for (const attr of eventAttrs) {
@@ -1674,16 +1674,16 @@ export class CDPPageScanner {
             const style = window.getComputedStyle(el);
             if (style.cursor === 'pointer') return { interactive: true, type: 'clickable' };
 
-            // label 包含表单控件
+            // label이 폼 컨트롤을 포함
             if (tag === 'label') {
               if (el.hasAttribute('for')) return { interactive: false };
               if (hasFormControlDescendant(el, 2)) return { interactive: true, type: 'label' };
             }
 
-            // span 包含表单控件
+            // span이 폼 컨트롤을 포함
             if (tag === 'span' && hasFormControlDescendant(el, 2)) return { interactive: true, type: 'wrapper' };
 
-            // 交互状态属性
+            // 상호작용 상태 속성
             const stateAttrs = ['aria-expanded', 'aria-pressed', 'aria-selected', 'aria-checked'];
             for (const attr of stateAttrs) {
               if (el.hasAttribute(attr)) return { interactive: true, type: 'stateful' };
@@ -1692,7 +1692,7 @@ export class CDPPageScanner {
             return { interactive: false };
           }
 
-          // 添加元素
+          // 요소를 추가한다
           function addElement(el, type, text) {
             if (processedElements.has(el)) return false;
 
@@ -1729,7 +1729,7 @@ export class CDPPageScanner {
             return true;
           }
 
-          // 遍历 DOM
+          // DOM을 순회한다
           const walker = document.createTreeWalker(
             document.body,
             NodeFilter.SHOW_ELEMENT,

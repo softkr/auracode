@@ -1,7 +1,7 @@
 ---
 name: lark-sheets
 version: 1.1.0
-description: "飞书电子表格：创建和操作电子表格。创建表格并写入表头和数据、读取和写入单元格、追加行数据、在已知电子表格中查找单元格内容、导出表格文件。当用户需要创建电子表格、批量读写数据、在已知表格中查找内容、导出或下载表格时使用。若用户是想按名称或关键词搜索云空间里的表格文件，请改用 lark-doc 的 docs +search 先定位资源。"
+description: "Lark 스프레드시트: 스프레드시트를 만들고 다룬다. 시트를 만들어 헤더와 데이터 쓰기, 셀 읽기와 쓰기, 행 데이터 추가, 알고 있는 스프레드시트에서 셀 내용 찾기, 시트 파일 내보내기. 사용자가 스프레드시트 생성, 데이터 일괄 읽기/쓰기, 알고 있는 시트에서 내용 찾기, 시트 내보내기나 다운로드를 원할 때 사용한다. 클라우드 공간의 시트 파일을 이름이나 키워드로 검색하려는 경우에는 대신 lark-doc의 docs +search로 먼저 리소스를 찾는다."
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,178 +10,178 @@ metadata:
 
 # sheets (v3)
 
-**CRITICAL — 开始前 MUST 先用 Read 工具读取 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)，其中包含认证、权限处理**
+**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
 
-## 快速决策
-- 按标题或关键词找云空间里的表格文件，先用 `lark-cli docs +search`。
-- `docs +search` 会直接返回 `SHEET` 结果，不要把它误解成只能搜文档 / Wiki。
-- 已知 spreadsheet URL / token 后，再进入 `sheets +info`、`sheets +read`、`sheets +find` 等对象内部操作。
+## 빠른 판단
+- 제목이나 키워드로 클라우드 공간의 시트 파일을 찾을 때는 먼저 `lark-cli docs +search`를 사용하세요.
+- `docs +search`는 `SHEET` 결과를 직접 반환합니다. 문서 / Wiki만 검색할 수 있다고 오해하지 마세요.
+- spreadsheet URL / token을 알게 된 뒤에 `sheets +info`, `sheets +read`, `sheets +find` 같은 객체 내부 작업으로 들어가세요.
 
-## 核心概念
+## 핵심 개념
 
-### 文档类型与 Token
+### 문서 유형과 Token
 
-飞书开放平台中，不同类型的文档有不同的 URL 格式和 Token 处理方式。在进行文档操作（如添加评论、下载文件等）时，必须先获取正确的 `file_token`。
+Lark 오픈 플랫폼에서는 문서 유형마다 URL 형식과 Token 처리 방식이 다릅니다. 문서 작업(댓글 추가, 파일 다운로드 등)을 할 때는 반드시 먼저 올바른 `file_token`을 가져와야 합니다.
 
-### 文档 URL 格式与 Token 处理
+### 문서 URL 형식과 Token 처리
 
-| URL 格式 | 示例                                                      | Token 类型 | 处理方式 |
+| URL 형식 | 예시                                                      | Token 유형 | 처리 방식 |
 |----------|---------------------------------------------------------|-----------|----------|
-| `/docx/` | `https://example.larksuite.com/docx/doxcnxxxxxxxxx`    | `file_token` | URL 路径中的 token 直接作为 `file_token` 使用 |
-| `/doc/` | `https://example.larksuite.com/doc/doccnxxxxxxxxx`     | `file_token` | URL 路径中的 token 直接作为 `file_token` 使用 |
-| `/wiki/` | `https://example.larksuite.com/wiki/wikcnxxxxxxxxx`    | `wiki_token` | ⚠️ **不能直接使用**，需要先查询获取真实的 `obj_token` |
-| `/sheets/` | `https://example.larksuite.com/sheets/shtcnxxxxxxxxx`  | `file_token` | URL 路径中的 token 直接作为 `file_token` 使用 |
-| `/drive/folder/` | `https://example.larksuite.com/drive/folder/fldcnxxxx` | `folder_token` | URL 路径中的 token 作为文件夹 token 使用 |
+| `/docx/` | `https://example.larksuite.com/docx/doxcnxxxxxxxxx`    | `file_token` | URL 경로의 token을 그대로 `file_token`(으)로 사용 |
+| `/doc/` | `https://example.larksuite.com/doc/doccnxxxxxxxxx`     | `file_token` | URL 경로의 token을 그대로 `file_token`(으)로 사용 |
+| `/wiki/` | `https://example.larksuite.com/wiki/wikcnxxxxxxxxx`    | `wiki_token` | ⚠️ **바로 사용할 수 없음**, 먼저 조회해 실제 `obj_token`을 가져와야 함 |
+| `/sheets/` | `https://example.larksuite.com/sheets/shtcnxxxxxxxxx`  | `file_token` | URL 경로의 token을 그대로 `file_token`(으)로 사용 |
+| `/drive/folder/` | `https://example.larksuite.com/drive/folder/fldcnxxxx` | `folder_token` | URL 경로의 token을 폴더 token으로 사용 |
 
-### Wiki 链接特殊处理（关键！）
+### Wiki 링크 특별 처리 (핵심!)
 
-知识库链接（`/wiki/TOKEN`）背后可能是云文档、电子表格、多维表格等不同类型的文档。**不能直接假设 URL 中的 token 就是 file_token**，必须先查询实际类型和真实 token。
+위키 링크(`/wiki/TOKEN`) 뒤에는 클라우드 문서, 스프레드시트, Base 등 여러 유형의 문서가 있을 수 있습니다. **URL의 token이 곧 file_token이라고 가정해서는 안 되며**, 반드시 먼저 실제 유형과 실제 token을 조회하세요.
 
-#### 处理流程
+#### 처리 절차
 
-1. **使用 `wiki.spaces.get_node` 查询节点信息**
+1. **`wiki.spaces.get_node`(으)로 노드 정보 조회**
    ```bash
    lark-cli wiki spaces get_node --params '{"token":"wiki_token"}'
    ```
 
-2. **从返回结果中提取关键信息**
-   - `node.obj_type`：文档类型（docx/doc/sheet/bitable/slides/file/mindnote）
-   - `node.obj_token`：**真实的文档 token**（用于后续操作）
-   - `node.title`：文档标题
+2. **반환 결과에서 핵심 정보 추출**
+   - `node.obj_type`: 문서 유형(docx/doc/sheet/bitable/slides/file/mindnote)
+   - `node.obj_token`: **실제 문서 token** (이후 작업에 사용)
+   - `node.title`: 문서 제목
 
-3. **根据 `obj_type` 使用对应的 API**
+3. **`obj_type`에 따라 해당 API 사용**
 
-   | obj_type | 说明 | 使用的 API |
+   | obj_type | 설명 | 사용할 API |
    |----------|------|-----------|
-   | `docx` | 新版云文档 | `drive file.comments.*`、`docx.*` |
-   | `doc` | 旧版云文档 | `drive file.comments.*` |
-   | `sheet` | 电子表格 | `sheets.*` |
-   | `bitable` | 多维表格 | `bitable.*` |
-   | `slides` | 幻灯片 | `drive.*` |
-   | `file` | 文件 | `drive.*` |
-   | `mindnote` | 思维导图 | `drive.*` |
+   | `docx` | 신버전 클라우드 문서 | `drive file.comments.*`, `docx.*` |
+   | `doc` | 구버전 클라우드 문서 | `drive file.comments.*` |
+   | `sheet` | 스프레드시트 | `sheets.*` |
+   | `bitable` | Base | `bitable.*` |
+   | `slides` | 슬라이드 | `drive.*` |
+   | `file` | 파일 | `drive.*` |
+   | `mindnote` | 마인드맵 | `drive.*` |
 
-#### 查询示例
+#### 조회 예시
 
 ```bash
-# 查询 wiki 节点
+# wiki 노드 조회
 lark-cli wiki spaces get_node --params '{"token":"wiki_token"}'
 ```
 
-返回结果示例：
+반환 결과 예시:
 ```json
 {
    "node": {
       "obj_type": "docx",
       "obj_token": "xxxx",
-      "title": "标题",
+      "title": "제목",
       "node_type": "origin",
       "space_id": "12345678910"
    }
 }
 ```
 
-### 资源关系
+### 리소스 관계
 
 ```
-Wiki Space (知识空间)
-└── Wiki Node (知识库节点)
-    ├── obj_type: docx (新版文档)
-    │   └── obj_token (真实文档 token)
-    ├── obj_type: doc (旧版文档)
-    │   └── obj_token (真实文档 token)
-    ├── obj_type: sheet (电子表格)
-    │   └── obj_token (真实文档 token)
-    ├── obj_type: bitable (多维表格)
-    │   └── obj_token (真实文档 token)
+Wiki Space (지식 공간)
+└── Wiki Node (위키 노드)
+    ├── obj_type: docx (신버전 문서)
+    │   └── obj_token (실제 문서 token)
+    ├── obj_type: doc (구버전 문서)
+    │   └── obj_token (실제 문서 token)
+    ├── obj_type: sheet (스프레드시트)
+    │   └── obj_token (실제 문서 token)
+    ├── obj_type: bitable (Base)
+    │   └── obj_token (실제 문서 token)
     └── obj_type: file/slides/mindnote
-        └── obj_token (真实文档 token)
+        └── obj_token (실제 문서 token)
 
-Drive Folder (云空间文件夹)
-└── File (文件/文档)
-    └── file_token (直接使用)
+Drive Folder (드라이브 폴더)
+└── File (파일/문서)
+    └── file_token (그대로 사용)
 ```
 
-**操作流程（重要）：**
+**작업 절차(중요):**
 
-1. **create** — 创建筛选
-   - 用于首次创建筛选
-   - ⚠️ range 必须覆盖所有需要筛选的列（如 B1:E200）
-   - 如果已有筛选存在，再用 create 会覆盖整个筛选
+1. **create** — 필터 생성
+   - 필터를 처음 만들 때 사용
+   - ⚠️ range는 필터링할 모든 열을 포함해야 함(예: B1:E200)
+   - 필터가 이미 있는 상태에서 다시 create하면 필터 전체를 덮어씀
 
-2. **update** — 更新筛选
-   - 用于在已有筛选上添加/更新指定列的条件
-   - 只需指定 col 和 condition，不需要 range
+2. **update** — 필터 업데이트
+   - 기존 필터에서 지정한 열의 조건을 추가/갱신할 때 사용
+   - col과 condition만 지정하면 되며 range는 필요 없음
 
-3. **delete** — 删除筛选
+3. **delete** — 필터 삭제
 
-4. **get** — 获取筛选状态
+4. **get** — 필터 상태 조회
 
-**多列筛选示例：**
+**여러 열 필터 예시:**
 
-创建媒体名称(B列)和情感分析(E列)的双重筛选：
+매체 이름(B열)과 감성 분석(E열)의 이중 필터 만들기:
 
 ```bash
-# 1. 删除现有筛选（如有）
+# 1. 기존 필터 삭제(있는 경우)
 lark-cli sheets spreadsheet.sheet.filters delete \
   --params '{"spreadsheet_token":"<spreadsheet_token>","sheet_id":"<sheet_id>"}'
 
-# 2. 创建第一个筛选，range 覆盖所有要筛选的列
+# 2. 첫 번째 필터 생성, range는 필터링할 모든 열을 포함
 lark-cli sheets spreadsheet.sheet.filters create \
   --params '{"spreadsheet_token":"<spreadsheet_token>","sheet_id":"<sheet_id>"}' \
   --data '{"col":"B","condition":{"expected":["xx"],"filter_type":"multiValue"},"range":"<sheet_id>!B1:E200"}'
 
-# 3. 添加第二个筛选条件
+# 3. 두 번째 필터 조건 추가
 lark-cli sheets spreadsheet.sheet.filters update \
   --params '{"spreadsheet_token":"<spreadsheet_token>","sheet_id":"<sheet_id>"}' \
   --data '{"col":"E","condition":{"expected":["xx"],"filter_type":"multiValue"}}'
 ```
 
-**常见错误：**
-- `Wrong Filter Value`：筛选已存在，需要先 delete 再 create
-- `Excess Limit`：update 时重复添加同一列条件
+**자주 발생하는 오류:**
+- `Wrong Filter Value`: 필터가 이미 있음, delete 후 create 필요
+- `Excess Limit`: update 때 같은 열 조건을 중복 추가함
 
-### 单元格数据类型
+### 셀 데이터 타입
 
-接受二维数组的 shortcut（`+write`/`+append` 的 `--values`、`+create` 的 `--data`）中，每个单元格值支持以下类型。**公式、带文本链接、@人、@文档、下拉列表必须使用对象格式**，直接传字符串会被当作纯文本存储。
+2차원 배열을 받는 shortcut(`+write`/`+append`의 `--values`, `+create`의 `--data`)에서 각 셀 값은 다음 타입을 지원한다. **수식, 텍스트가 있는 링크, 사람 @멘션, 문서 @멘션, 드롭다운 목록은 반드시 객체 형식을 사용해야 한다**. 문자열을 그대로 전달하면 일반 텍스트로 저장된다.
 
-| 类型 | 写入格式 | 示例 |
+| 타입 | 쓰기 형식 | 예시 |
 |------|---------|------|
-| 字符串 | `"文本"` | `"hello"` |
-| 数字 | `数字` | `123`、`3.14` |
-| 日期 | `数字`（自 1899-12-30 起的天数，需先设单元格日期格式） | `42101` |
-| 链接（纯 URL） | `"URL 字符串"` | `"https://example.com"` |
-| 链接（带文本） | `{"type":"url","text":"显示文本","link":"URL"}` | `{"type":"url","text":"飞书","link":"https://www.feishu.cn"}` |
-| 邮箱 | `"邮箱字符串"` | `"user@example.com"` |
-| **公式** | `{"type":"formula","text":"=公式"}` | `{"type":"formula","text":"=SUM(A1:A10)"}` |
-| @人 | `{"type":"mention","text":"标识","textType":"email\|openId\|unionId","notify":false}` | `{"type":"mention","text":"user@example.com","textType":"email","notify":false}`（notify 可选，默认 false；仅在用户明确要求通知时设为 true） |
-| @文档 | `{"type":"mention","textType":"fileToken","text":"token","objType":"类型"}` | `{"type":"mention","textType":"fileToken","text":"shtXXX","objType":"sheet"}` |
-| 下拉列表 | `{"type":"multipleValue","values":[值1,值2]}` | `{"type":"multipleValue","values":["选项A","选项B"]}` |
+| 문자열 | `"텍스트"` | `"hello"` |
+| 숫자 | `숫자` | `123`, `3.14` |
+| 날짜 | `숫자`(1899-12-30부터의 일수, 먼저 셀 날짜 형식을 설정해야 함) | `42101` |
+| 링크(URL만) | `"URL 문자열"` | `"https://example.com"` |
+| 링크(텍스트 포함) | `{"type":"url","text":"표시 텍스트","link":"URL"}` | `{"type":"url","text":"Lark","link":"https://www.feishu.cn"}` |
+| 이메일 | `"이메일 문자열"` | `"user@example.com"` |
+| **수식** | `{"type":"formula","text":"=수식"}` | `{"type":"formula","text":"=SUM(A1:A10)"}` |
+| 사람 @멘션 | `{"type":"mention","text":"식별자","textType":"email\|openId\|unionId","notify":false}` | `{"type":"mention","text":"user@example.com","textType":"email","notify":false}`(notify는 선택, 기본값 false. 사용자가 알림을 분명히 요청할 때만 true로 설정) |
+| 문서 @멘션 | `{"type":"mention","textType":"fileToken","text":"token","objType":"타입"}` | `{"type":"mention","textType":"fileToken","text":"shtXXX","objType":"sheet"}` |
+| 드롭다운 목록 | `{"type":"multipleValue","values":[값1,값2]}` | `{"type":"multipleValue","values":["옵션A","옵션B"]}` |
 
-**写入公式示例**：
+**수식 쓰기 예시**:
 
 ```bash
-# ✅ 正确：使用对象格式
+# ✅ 올바름: 객체 형식 사용
 lark-cli sheets +write --url "URL" --sheet-id "sheetId" --range "C6" \
   --values '[[{"type":"formula","text":"=SUM(C2:C5)"}]]'
 
-# ❌ 错误：直接传字符串，会被存为纯文本
+# ❌ 잘못됨: 문자열을 그대로 전달하면 일반 텍스트로 저장됨
 lark-cli sheets +write --url "URL" --sheet-id "sheetId" --range "C6" \
   --values '[["=SUM(C2:C5)"]]'
 ```
 
-> **公式语法参考**：涉及 ARRAYFORMULA、原生数组函数、MAP/LAMBDA、日期差、Excel 公式改写等飞书特有规则时，先阅读 [`references/lark-sheets-formula.md`](references/lark-sheets-formula.md)。
+> **수식 문법 참고**: ARRAYFORMULA, 네이티브 배열 함수, MAP/LAMBDA, 날짜 차이, Excel 수식 변환 등 Lark 고유 규칙이 관련되면 먼저 [`references/lark-sheets-formula.md`](references/lark-sheets-formula.md)를 읽으세요.
 
-**限制**：
-- 公式支持 IMPORTRANGE 跨表引用（最多 5 层嵌套、每个工作表最多 100 个引用）
-- @人仅支持同租户用户，单次最多 50 人
-- 下拉列表需**先配置下拉选项**，否则 `multipleValue` 写入会变成纯文本。配置方法见 [`references/lark-sheets-set-dropdown.md`](references/lark-sheets-set-dropdown.md)。值中的字符串不能包含逗号
+**제한**:
+- 수식은 IMPORTRANGE 시트 간 참조를 지원(최대 5단계 중첩, 워크시트당 최대 100개 참조)
+- 사람 @멘션은 같은 테넌트 사용자만 지원하며 한 번에 최대 50명
+- 드롭다운 목록은 **드롭다운 옵션을 먼저 설정해야** 하며, 그렇지 않으면 `multipleValue` 쓰기가 일반 텍스트가 된다. 설정 방법은 [`references/lark-sheets-set-dropdown.md`](references/lark-sheets-set-dropdown.md) 참고. 값의 문자열에는 쉼표를 넣을 수 없음
 
-## Shortcuts（推荐优先使用）
+## Shortcuts(우선 사용 권장)
 
-Shortcut 是对常用操作的高级封装（`lark-cli sheets +<verb> [flags]`）。有 Shortcut 的操作优先使用。
+Shortcut은 자주 쓰는 작업을 고수준으로 감싼 것이다(`lark-cli sheets +<verb> [flags]`). Shortcut이 있는 작업은 이를 우선 사용한다.
 
-| Shortcut | 说明 |
+| Shortcut | 설명 |
 |----------|------|
 | [`+info`](references/lark-sheets-info.md) | View spreadsheet and sheet information |
 | [`+read`](references/lark-sheets-read.md) | Read spreadsheet cell values |
@@ -212,44 +212,44 @@ Shortcut 是对常用操作的高级封装（`lark-cli sheets +<verb> [flags]`�
 | [`+get-filter-view-condition`](references/lark-sheets-get-filter-view-condition.md) | Get a filter condition by column |
 | [`+delete-filter-view-condition`](references/lark-sheets-delete-filter-view-condition.md) | Delete a filter condition |
 
-### 下拉列表
+### 드롭다운 목록
 
-| Shortcut | 说明 |
+| Shortcut | 설명 |
 |----------|------|
-| [`+set-dropdown`](references/lark-sheets-set-dropdown.md) | 设置下拉列表（`multipleValue` 写入的前置步骤） |
-| [`+update-dropdown`](references/lark-sheets-update-dropdown.md) | 更新下拉列表选项 |
-| [`+get-dropdown`](references/lark-sheets-get-dropdown.md) | 查询下拉列表配置 |
-| [`+delete-dropdown`](references/lark-sheets-delete-dropdown.md) | 删除下拉列表 |
+| [`+set-dropdown`](references/lark-sheets-set-dropdown.md) | 드롭다운 목록 설정(`multipleValue` 쓰기의 선행 단계) |
+| [`+update-dropdown`](references/lark-sheets-update-dropdown.md) | 드롭다운 목록 옵션 업데이트 |
+| [`+get-dropdown`](references/lark-sheets-get-dropdown.md) | 드롭다운 목록 설정 조회 |
+| [`+delete-dropdown`](references/lark-sheets-delete-dropdown.md) | 드롭다운 목록 삭제 |
 
 ## API Resources
 
 ```bash
-lark-cli schema sheets.<resource>.<method>   # 调用 API 前必须先查看参数结构
-lark-cli sheets <resource> <method> [flags] # 调用 API
+lark-cli schema sheets.<resource>.<method>   # API를 호출하기 전에 반드시 파라미터 구조부터 확인
+lark-cli sheets <resource> <method> [flags] # API 호출
 ```
 
-> **重要**：使用原生 API 时，必须先运行 `schema` 查看 `--data` / `--params` 参数结构，不要猜测字段格式。
+> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
 
 ### spreadsheets
 
-  - `create` — 创建电子表格
-  - `get` — 获取电子表格信息
-  - `patch` — 修改电子表格属性
+  - `create` — 스프레드시트 생성
+  - `get` — 스프레드시트 정보 조회
+  - `patch` — 스프레드시트 속성 수정
 
 ### spreadsheet.sheet.filters
 
-  - `create` — 创建筛选
-  - `delete` — 删除筛选
-  - `get` — 获取筛选
-  - `update` — 更新筛选
+  - `create` — 필터 생성
+  - `delete` — 필터 삭제
+  - `get` — 필터 조회
+  - `update` — 필터 업데이트
 
 ### spreadsheet.sheets
 
-  - `find` — 查找单元格
+  - `find` — 셀 찾기
 
-## 权限表
+## 권한 표
 
-| 方法 | 所需 scope |
+| 메서드 | 필요한 scope |
 |------|-----------|
 | `spreadsheets.create` | `sheets:spreadsheet:create` |
 | `spreadsheets.get` | `sheets:spreadsheet.meta:read` |

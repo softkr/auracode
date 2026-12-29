@@ -15,7 +15,7 @@ export function hasSavedBunnyTaskModel(db: BunnyDb): boolean {
   return readBunnySetting(db, BUNNY_TASK_MODEL_KEY) !== undefined;
 }
 
-/** Bunny 的设置项（权限模式、任务模型、初始化时间）只存在 Bunny 独立库的 bunny_settings 表。 */
+/** Bunny의 설정 항목(권한 모드, 작업 모델, 초기화 시간)은 Bunny 독립 DB의 bunny_settings 테이블에만 있다. */
 export function initializeBunny(
   options: Omit<BunnyOptions, 'preferences'> & { readonly bunnyDb: BunnyDb },
 ): BunnyService {

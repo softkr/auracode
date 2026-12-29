@@ -49,7 +49,7 @@ export const WAITING_ASSIGNMENT_STATES: ReadonlySet<AssignmentState> = new Set([
 ]);
 /**
  * States in which a task waits for the user. A stopped round has ended instead: the desktop task
- * list puts it under 已结束 and Bunny's state block counts it as 刚结束, so neither asks the user.
+ * list puts it under 종료됨 and Bunny's state block counts it as 방금 종료됨, so neither asks the user.
  */
 export const ATTENTION_ASSIGNMENT_STATES: ReadonlySet<AssignmentState> = new Set([
   'waiting_approval',
@@ -215,12 +215,12 @@ export interface AssignmentStatus {
   readonly reviewing?: true;
   /**
    * A review task is checking this task's last report and has not reported a verdict
-   * yet: the task reads as reviewing (正在检查结果) while this holds.
+   * yet: the task reads as reviewing (결과 확인 중) while this holds.
    */
   readonly verdictReviewing?: true;
   /**
    * A verdict landed and no coordinator turn has claimed it yet: the task waits for
-   * Bunny's conclusion (等 Bunny 核对).
+   * Bunny's conclusion (Bunny 검증 대기).
    */
   readonly awaitingConclusion?: true;
   /** The newest stored verdict, for readers that show what the review found. */
@@ -483,7 +483,7 @@ export interface AssignmentSnapshotOptions {
   readonly nowMs: () => number;
   /**
    * How a time shows to the model; absent, as it is. A shadow host shifts it to the fork turn
-   * (bunny-shadow shadowShownTime). Applied to 现在 and to both ends of every age shown, never to
+   * (bunny-shadow shadowShownTime). Applied to 현재 and to both ends of every age shown, never to
    * the timestamps the task delta compares.
    */
   readonly shownTime?: (ms: number) => number;

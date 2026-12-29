@@ -52,7 +52,7 @@ function listRuntimePredicate(options: SessionListOptions | SessionCountOptions)
     : undefined;
 }
 
-/** Windows 路径不区分大小写，按小写比较。 */
+/** Windows 경로는 대소문자를 구분하지 않으므로 소문자로 비교한다. */
 const WINDOWS_PATH = /^[A-Za-z]:[\\/]|^\\\\/u;
 
 function workspacePredicate(workspaceDir: string | undefined): SQL | undefined {
@@ -64,19 +64,19 @@ function workspacePredicate(workspaceDir: string | undefined): SQL | undefined {
     : eq(sessions.workspaceDir, normalized);
 }
 
-/** 落在其中任一工作目录；每个目录按 `workspaceDir` 同样的规则比较。空列表不限。 */
+/** 이 중 한 작업 디렉터리에 있음. 디렉터리마다 `workspaceDir`와 같은 규칙으로 비교한다. 빈 목록이면 제한하지 않는다. */
 export function workspaceDirsPredicate(
   workspaceDirs: readonly string[] | undefined,
 ): SQL | undefined {
   return workspaceDirs?.length ? or(...workspaceDirs.map(workspacePredicate)) : undefined;
 }
 
-/** 工作目录是其中某个目录或在它之下；每个目录按 `workspaceDir` 同样的规则比较。空列表不限。 */
+/** 작업 디렉터리가 이 중 한 디렉터리이거나 그 아래임. 디렉터리마다 `workspaceDir`와 같은 규칙으로 비교한다. 빈 목록이면 제한하지 않는다. */
 function workspaceRootsPredicate(roots: readonly string[] | undefined): SQL | undefined {
   return roots?.length ? or(...roots.map(workspaceRootPredicate)) : undefined;
 }
 
-/** 比较前缀而不用 LIKE，路径里的 `%`、`_` 不会被当成通配符；长度由 SQLite 按字符计。 */
+/** LIKE 대신 접두사를 비교해, 경로의 `%`, `_`가 와일드카드로 취급되지 않게 한다. 길이는 SQLite가 문자 단위로 센다. */
 function workspaceRootPredicate(root: string): SQL {
   const normalized = normalizeAbsolutePath(root);
   if (!normalized) return sql`0`;
@@ -89,17 +89,17 @@ function workspaceRootPredicate(root: string): SQL {
 }
 
 /**
- * 属于其中任一项目的 Session。项目 key 和侧栏、项目接口一致：默认项目是 `default`，工作区项目是
- * `workspace:<项目目录>`（worktree 已归到主仓库）。Session 和项目的对应关系是 `project_id`。
+ * 이 중 한 프로젝트에 속하는 Session. 프로젝트 key는 사이드바, 프로젝트 인터페이스와 같다: 기본 프로젝트는 `default`, 작업 공간 프로젝트는
+ * `workspace:<프로젝트 디렉터리>`(worktree는 이미 메인 저장소로 귀속). Session과 프로젝트의 대응 관계는 `project_id`다.
  */
 export function projectKeysPredicate(projectKeys: readonly string[] | undefined): SQL | undefined {
   if (!projectKeys?.length) return undefined;
-  // 一元加号让它不参与选索引：从项目索引反查会话的话，最近更新顺序得临时排序。
+  // 단항 플러스로 인덱스 선택에서 제외한다: 프로젝트 인덱스에서 세션을 역으로 찾으면 최근 갱신 순서를 임시로 정렬해야 한다.
   return sql`+${sessions.projectId} IN (SELECT ${projects.projectId} FROM ${projects}
     WHERE ${projectKeySql()} IN (SELECT value FROM json_each(${JSON.stringify(projectKeys)})))`;
 }
 
-/** 项目行的 key：`default` 或 `workspace:<项目目录>`。 */
+/** 프로젝트 행의 key: `default` 또는 `workspace:<프로젝트 디렉터리>`. */
 export function projectKeySql(): SQL<string> {
   return sql<string>`CASE WHEN ${projects.projectKind} = 'default' THEN 'default'
     ELSE 'workspace:' || ${projects.workspaceDir} END`;

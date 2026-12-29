@@ -159,7 +159,7 @@ export interface AgentEnv {
   /** Root session ID for this agent — used by Branch sessions to report back. */
   rootSessionId?: string | undefined;
   platform: string;
-  /** User/system locale resolved by the host data collector (e.g. "zh-CN"). */
+  /** User/system locale resolved by the host data collector (e.g. "ko-KR"). */
   systemLocale?: string | undefined;
   /** Trusted deployment region used for regional product docs. */
   region?: 'cn' | 'en' | undefined;

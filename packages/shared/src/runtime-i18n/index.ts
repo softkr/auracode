@@ -3,15 +3,15 @@ import {
   type RuntimeTranslationKey,
   type RuntimeTranslations,
 } from './en.js';
-import { ZH_HANS_RUNTIME_TRANSLATIONS } from './zh-Hans.js';
+import { KO_RUNTIME_TRANSLATIONS } from './ko.js';
 
-type RuntimeLocale = 'en' | 'zh-Hans';
+type RuntimeLocale = 'en' | 'ko';
 
 const DEFAULT_RUNTIME_LOCALE: RuntimeLocale = 'en';
 
 const RUNTIME_TRANSLATIONS: Readonly<Record<RuntimeLocale, RuntimeTranslations>> = {
   en: EN_RUNTIME_TRANSLATIONS,
-  'zh-Hans': ZH_HANS_RUNTIME_TRANSLATIONS,
+  ko: KO_RUNTIME_TRANSLATIONS,
 };
 
 /** Extract the canonical language subtag from a BCP 47 locale. */
@@ -27,7 +27,7 @@ export function getRuntimeLocaleLanguage(locale?: string | null): string {
 }
 
 function resolveRuntimeLocale(locale?: string | null): RuntimeLocale {
-  return getRuntimeLocaleLanguage(locale) === 'zh' ? 'zh-Hans' : DEFAULT_RUNTIME_LOCALE;
+  return getRuntimeLocaleLanguage(locale) === 'ko' ? 'ko' : DEFAULT_RUNTIME_LOCALE;
 }
 
 export function translateRuntimeText(

@@ -20,7 +20,7 @@ export interface DailyDigestConfig {
 }
 
 export interface MemoryConfig {
-  /** V1 模式下按 Agent 关闭旧版召回；V2 接管后统一停用。 */
+  /** V1 모드에서 Agent별로 이전 버전 회상을 끈다. V2가 넘겨받은 뒤에는 모두 비활성화된다. */
   legacyRecallDisabledAgents?: Record<string, boolean>;
   /**
    * Master switch for desktop memory behavior.
@@ -30,10 +30,10 @@ export interface MemoryConfig {
    * writes through Aura APIs. Existing files are preserved and read/search
    * remains available for inspection.
    *
-   * 新安装的托管 Desktop / TUI 显式写入 false；已有配置缺字段时回退 true。
+   * 새로 설치한 관리형 Desktop / TUI는 false를 명시적으로 쓰고, 기존 설정에 필드가 없으면 true로 되돌린다.
    */
   enabled: boolean;
-  /** 版本选择；解析入口始终补齐，旧调用方可省略。总开关关闭时保留选择。 */
+  /** 버전 선택. 해석 진입점은 항상 채우며 이전 호출자는 생략할 수 있다. 전체 스위치를 꺼도 선택은 유지한다. */
   v2_enabled?: boolean;
   /**
    * Opt-in hot-path reminder that asks the main agent to evaluate durable memory.
@@ -45,67 +45,67 @@ export interface MemoryConfig {
   v2: MemoryV2Config;
 }
 
-/** 抽取与整理允许的推理强度档位（设计 §2.3）。 */
+/** 추출과 정리에 허용되는 추론 강도 단계(설계 §2.3). */
 export type MemoryReasoningEffort = 'low' | 'medium' | 'high';
 
 export interface MemoryV2Config {
-  /** @deprecated 旧版本选择字段；新写入使用 memory.v2_enabled。 */
+  /** @deprecated 이전 버전 선택 필드. 새로 쓸 때는 memory.v2_enabled를 사용한다. */
   enabled?: boolean;
-  /** 完整本地执行日志，写入 <dataDir>/memories/logs/；默认关闭。 */
+  /** 전체 로컬 실행 로그. <dataDir>/memories/logs/에 기록하며 기본은 꺼짐. */
   detailedLoggingEnabled: boolean;
-  /** 控制 capture 与 consolidation；V2 接管后可独立暂停。 */
+  /** capture와 consolidation을 제어한다. V2가 넘겨받은 뒤 독립적으로 일시 중지할 수 있다. */
   writeEnabled: boolean;
-  /** 控制召回读取，可独立于写入关闭。 */
+  /** 회상 읽기를 제어한다. 쓰기와 별개로 끌 수 있다. */
   recallEnabled: boolean;
-  /** 运行中的旧会话空闲多久后允许抽取，按会话内容最后变化时刻判定。 */
+  /** 실행 중인 기존 세션이 얼마나 유휴 상태여야 추출을 허용하는지. 세션 내용이 마지막으로 바뀐 시각으로 판정한다. */
   eligibleSessionIdleMs: number;
-  /** 单次抽取送模型的 History token 预算，按完整 Turn group 从新到旧裁剪。 */
+  /** 추출 한 번에 모델로 보내는 History token 예산. 완전한 Turn group 단위로 최신부터 과거 순으로 자른다. */
   maxCaptureInputTokens: number;
-  /** 单份会话记忆文档的字节上限；模型返回超出即判输出非法，不截断。 */
+  /** 세션 기억 문서 하나의 바이트 상한. 모델 반환이 넘으면 잘못된 출력으로 판정하며 잘라내지 않는다. */
   maxSessionDocBytes: number;
-  /** 单 scope 参与整理的 Session 数上限。 */
+  /** 단일 scope에서 정리에 참여하는 Session 수 상한. */
   maxSelectedSessions: number;
-  /** 单次整理送模型的 token 上限。 */
+  /** 정리 한 번에 모델로 보내는 token 상한. */
   maxConsolidationInputTokens: number;
-  /** MEMORY.md 输出上限，同时是 search 单次线性扫描的成本上界。 */
+  /** MEMORY.md 출력 상한이자 search 한 번의 선형 스캔 비용 상한. */
   maxMemoryMarkdownBytes: number;
-  /** 生成摘要写入前的 o200k_base token 上限；读取侧完整注入。 */
+  /** 생성된 요약을 쓰기 전의 o200k_base token 상한. 읽기 측은 전체를 주입한다. */
   maxSummaryInjectionTokens: number;
-  /** 每次抽取唤醒最多执行的模型抽取数；unchanged 短路不计数（设计 §2.3）。 */
+  /** 추출을 깨울 때마다 최대로 실행하는 모델 추출 수. unchanged 단락은 세지 않는다(설계 §2.3). */
   maxCaptureSessionsPerWake: number;
-  /** 单批抽取最多同时运行的任务数；实际并发也受领取上限约束。 */
+  /** 한 배치에서 동시에 실행하는 추출 작업의 최대 수. 실제 동시성은 점유 상한의 제약도 받는다. */
   maxCaptureConcurrency: number;
-  /** 候选年龄窗（天）；updatedAtMs 超窗的旧会话退出候选资格。 */
+  /** 후보 연령 범위(일). updatedAtMs가 범위를 벗어난 이전 세션은 후보에서 빠진다. */
   eligibleSessionMaxAgeDays: number;
-  /** 同一 source revision 的模型尝试上限；耗尽转 retry-exhausted 终态，新 revision 重置。 */
+  /** 같은 source revision의 모델 시도 상한. 소진하면 retry-exhausted 최종 상태가 되고, 새 revision에서 초기화된다. */
   maxCaptureAttemptsPerRevision: number;
-  /** 抽取失败后的最早重试间隔；失败记账持久化，重启不清零。 */
+  /** 추출 실패 후 가장 빠른 재시도 간격. 실패 집계는 영속화되며 재시작해도 0이 되지 않는다. */
   captureFailureBackoffMs: number;
-  /** 整理成功冷却：距上次成功不足此值时跳过常规重建；治理收敛与首次发布绕过。 */
+  /** 정리 성공 후 쿨다운: 마지막 성공 이후 이 값보다 짧으면 정기 재구성을 건너뛴다. 거버넌스 수렴과 첫 발행은 예외다. */
   publicationCooldownMs: number;
   /** Optional five-field cron window for starting consolidation, in local time; unset disables it. */
   consolidationCron: string | undefined;
   /**
-   * Stage Two 整理 agent 每次运行的物理模型请求数上限：上下文压缩请求与上游重试都计入。
-   * 耗尽时整轮失败并丢弃工作目录（设计 §5.4）。配置名沿用旧称，已自定义的值不丢失。
+   * Stage Two 정리 agent가 한 번 실행될 때의 물리 모델 요청 수 상한: 컨텍스트 압축 요청과 업스트림 재시도도 포함한다.
+   * 소진하면 전체가 실패하고 작업 디렉터리를 버린다(설계 §5.4). 설정 이름은 예전 이름을 유지해 이미 지정한 값을 잃지 않는다.
    */
   maxConsolidationAgentTurns: number;
-  /** 兼容字段：旧配置的抽取模型，仅在 consolidationModel 缺失时作为记忆模型。不进入合同。 */
+  /** 호환 필드: 이전 설정의 추출 모델. consolidationModel이 없을 때만 기억 모델로 쓴다. 계약에 포함되지 않는다. */
   captureModel: string | undefined;
-  /** 抽取的推理强度。不进入合同。 */
+  /** 추출의 추론 강도. 계약에 포함되지 않는다. */
   captureReasoningEffort: MemoryReasoningEffort;
-  /** 记忆模型：抽取、整理与迁移共用；undefined 时回退 captureModel，再回退运行时默认模型。不进入合同。 */
+  /** 기억 모델: 추출, 정리, 마이그레이션이 공유한다. undefined이면 captureModel로, 그다음 런타임 기본 모델로 되돌린다. 계약에 포함되지 않는다. */
   consolidationModel: string | undefined;
-  /** 整理的推理强度。不进入合同。 */
+  /** 정리의 추론 강도. 계약에 포함되지 않는다. */
   consolidationReasoningEffort: MemoryReasoningEffort;
-  /** 留存窗口（天），按 last_used_at_ms ?? captured_at_ms 判断。 */
+  /** 보존 기간(일). last_used_at_ms ?? captured_at_ms로 판단한다. */
   retentionDays: number;
 }
 
 /**
- * Memory V2 功能参数的基础缺省值，与设计 §2.3 同步。生成与使用在这里是关闭的：领域服务直接装配
- * （`resolveMemoryV2Config`）时沿用显式启用语义。应用解析配置时的缺省值见 config.ts 的 `DEFAULTS.memory`：
- * 所有渠道缺省 V2，生成与使用开启。
+ * Memory V2 기능 파라미터의 기본 생략값. 설계 §2.3과 동기화한다. 생성과 사용은 여기서 꺼져 있다: 도메인 서비스가 직접 조립할 때
+ * (`resolveMemoryV2Config`)는 명시적으로 켜는 의미를 따른다. 앱이 설정을 해석할 때의 생략값은 config.ts의 `DEFAULTS.memory` 참고:
+ * 모든 채널에서 기본은 V2이며 생성과 사용이 켜져 있다.
  */
 export const MEMORY_V2_DEFAULTS: Readonly<MemoryV2Config> = {
   enabled: false,
@@ -137,38 +137,38 @@ export const MEMORY_V2_DEFAULTS: Readonly<MemoryV2Config> = {
 // ── Memory config parsing ──────────────────────────────────────
 
 /**
- * 显式选择 V2、生成与使用都关闭的字段。新安装、升级前已关闭旧版记忆的迁移和最低档账号的关闭都写这一组。
- * 没写版本时缺省也是 V2，这里仍显式写出版本，不依赖缺省值。
+ * V2를 명시적으로 선택하고 생성과 사용을 모두 끈 필드. 새 설치, 업그레이드 전에 이전 버전 기억을 꺼 둔 경우의 마이그레이션, 최저 등급 계정의 비활성화가 모두 이 묶음을 쓴다.
+ * 버전을 쓰지 않아도 기본은 V2지만, 생략값에 의존하지 않도록 여기서는 버전을 명시한다.
  */
 const MEMORY_V2_OFF = {
   v2_enabled: true,
   v2: { writeEnabled: false, recallEnabled: false },
 } as const;
 
-/** 同一组字段写成 `updateConfig` 的点路径补丁，供 Runtime 写配置时使用。 */
+/** 같은 필드 묶음을 `updateConfig`의 점 경로 패치로 쓴 것. Runtime이 설정을 쓸 때 사용한다. */
 export function memoryV2OffConfigUpdates(): Record<string, boolean> {
   const updates: Record<string, boolean> = { 'memory.v2_enabled': MEMORY_V2_OFF.v2_enabled };
   for (const [key, value] of Object.entries(MEMORY_V2_OFF.v2)) updates[`memory.v2.${key}`] = value;
   return updates;
 }
 
-/** 新安装写入的记忆配置：旧版总开关关闭，并写入 `MEMORY_V2_OFF`。 */
+/** 새 설치가 쓰는 기억 설정: 이전 버전의 전체 스위치를 끄고 `MEMORY_V2_OFF`를 쓴다. */
 export function freshInstallMemoryConfig(): Record<string, unknown> {
   return { enabled: false, v2_enabled: MEMORY_V2_OFF.v2_enabled, v2: { ...MEMORY_V2_OFF.v2 } };
 }
 
 /**
- * 升级前关闭了旧版记忆（`memory.enabled: false`），也从未选择过版本（`explicitMemoryVersion` 为
- * undefined）。切到 V2 后这类配置保持关闭；解析与写盘迁移共用这一判断。
+ * 업그레이드 전에 이전 버전 기억을 껐고(`memory.enabled: false`) 버전을 선택한 적도 없는 경우(`explicitMemoryVersion`이
+ * undefined). V2로 전환한 뒤에도 이런 설정은 꺼진 상태를 유지한다. 해석과 디스크 쓰기 마이그레이션이 이 판단을 공유한다.
  */
 function isLegacyOffWithoutVersion(memoryObj: Record<string, unknown>): boolean {
   return memoryObj.enabled === false && explicitMemoryVersion(memoryObj) === undefined;
 }
 
 /**
- * 升级前关闭了旧版记忆、也从未选择过版本的配置，切到 V2 后保持关闭：显式选择 V2，并把生成与使用写成关闭；
- * `v2` 不是对象时是无效值，同样按空对象处理并覆盖。写入后配置带有显式版本，条件不再成立，因此只会生效一次。
- * 返回值表示 `raw` 是否被修改。
+ * 업그레이드 전에 이전 버전 기억을 껐고 버전을 선택한 적도 없는 설정은 V2로 전환한 뒤에도 꺼진 상태를 유지한다: V2를 명시적으로 선택하고 생성과 사용을 끔으로 쓴다.
+ * `v2`가 객체가 아니면 잘못된 값이므로 똑같이 빈 객체로 보고 덮어쓴다. 쓰고 나면 설정에 명시적 버전이 생겨 조건이 더 이상 성립하지 않으므로 한 번만 적용된다.
+ * 반환값은 `raw`가 수정되었는지를 나타낸다.
  */
 export function migrateLegacyMemoryOffToV2(raw: Record<string, unknown>): boolean {
   const memoryObj = plainObject(raw.memory);
@@ -185,7 +185,7 @@ export function parseMemoryConfig(
   const memoryObj = plainObject(raw.memory) ?? {};
   const dailyDigestObj = plainObject(memoryObj.dailyDigest) ?? {};
   const v2Obj = plainObject(memoryObj.v2) ?? {};
-  // 旧版记忆关闭且从未选择过版本：解析时生成与使用同样缺省关闭，写盘迁移失败或外部配置文件也不会被缺省值打开。
+  // 이전 버전 기억이 꺼져 있고 버전을 선택한 적이 없는 경우: 해석 시 생성과 사용도 기본으로 꺼서, 디스크 쓰기 마이그레이션이 실패하거나 외부 설정 파일이어도 생략값 때문에 켜지지 않게 한다.
   const defaults = isLegacyOffWithoutVersion(memoryObj)
     ? { ...memoryDefaults.v2, ...MEMORY_V2_OFF.v2 }
     : memoryDefaults.v2;
@@ -207,7 +207,7 @@ export function parseMemoryConfig(
           ? dailyDigestObj.enabled
           : memoryDefaults.dailyDigest.enabled,
     },
-    // 版本只认配置自己的选择；没有时取缺省版本，所有渠道都是 V2。
+    // 버전은 설정 자체의 선택만 인정한다. 없으면 기본 버전을 쓰며, 모든 채널이 V2다.
     v2_enabled: explicitMemoryVersion(memoryObj) ?? isMemoryV2Enabled(memoryDefaults),
     v2: {
       ...(typeof v2Obj.enabled === 'boolean' ? { enabled: v2Obj.enabled } : {}),
@@ -311,7 +311,7 @@ function reasoningEffortOr(value: unknown, fallback: MemoryReasoningEffort): Mem
   return value === 'low' || value === 'medium' || value === 'high' ? value : fallback;
 }
 
-/** V2 接管后，旧 Agent 记忆退出召回。 */
+/** V2가 넘겨받은 뒤에는 이전 Agent 기억이 회상에서 빠진다. */
 export function isLegacyMemoryRecallEnabled(
   memory:
     | (MemoryVersionConfig & {

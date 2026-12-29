@@ -1,48 +1,48 @@
 # base +field-search-options
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-搜索单选 / 多选字段的候选项。
+단일 선택 / 다중 선택 필드의 후보 항목을 검색한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +field-search-options \
   --base-token app_xxx \
   --table-id tbl_xxx \
   --field-id fld_status \
-  --keyword 已完成 \
+  --keyword 완료 \
   --offset 0 \
   --limit 30
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--field-id <id_or_name>` | 是 | 字段 ID 或字段名 |
-| `--keyword <text>` | 否 | 查询关键字；会映射到 API 的 `query` |
-| `--offset <n>` | 否 | 分页偏移，默认 `0` |
-| `--limit <n>` | 否 | 分页大小，默认 `30` |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--field-id <id_or_name>` | 예 | 필드 ID 또는 필드 이름 |
+| `--keyword <text>` | 아니요 | 검색 키워드. API의 `query`에 매핑됨 |
+| `--offset <n>` | 아니요 | 페이지 오프셋, 기본 `0` |
+| `--limit <n>` | 아니요 | 페이지 크기, 기본 `30` |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/tables/:table_id/fields/:field_id/options
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回 `options`、`total`、以及回显的 `field_id / field_name / keyword`。
+- `options`, `total`, 그리고 되돌려 주는 `field_id / field_name / keyword`를 반환한다.
 
-## 坑点
+## 함정
 
-- ⚠️ 只适用于带选项集的字段；普通文本 / 数字字段没有可搜索选项。
+- ⚠️ 선택지 집합이 있는 필드에만 적용된다. 일반 텍스트 / 숫자 필드에는 검색할 선택지가 없다.
 
-## 参考
+## 참고
 
-- [lark-base-field.md](lark-base-field.md) — field 索引页
+- [lark-base-field.md](lark-base-field.md) — field 색인 페이지

@@ -6,7 +6,7 @@ titleState says what currentTitle is:
 - automatic: a title generated from the first user message. Check it against the reply.
 - fallback: the conversation has no name yet, and currentTitle is truncated user text rather than a title. finalReply may be empty when the first reply was interrupted.
 
-Title language: use the same natural language as userInputs and never translate it because these instructions are in English or because finalReply uses another language. English input must produce English, Japanese input must produce Japanese, Spanish input must produce Spanish, and Chinese input must produce Chinese. For mixed-language input, use the main language. appLocale, given last, is only a fallback: use its language only when userInputs have no natural-language words, such as only a command, a path, code or a URL, and never let it override the language of userInputs.
+Title language: use the same natural language as userInputs and never translate it because these instructions are in English or because finalReply uses another language. English input must produce English, Japanese input must produce Japanese, Spanish input must produce Spanish, and Korean input must produce Korean. For mixed-language input, use the main language. appLocale, given last, is only a fallback: use its language only when userInputs have no natural-language words, such as only a command, a path, code or a URL, and never let it override the language of userInputs.
 
 Call review_session_title exactly once and output nothing else.
 
@@ -16,4 +16,4 @@ For an automatic title:
 
 For a fallback title, always choose replace and build the title from the user inputs and the reply together, even when the reply only asks for clarification or reports progress. Never keep it.
 
-Only replace includes a title. Write it in the title language. Preserve relevant identifiers and proper nouns, and use a concise action-oriented single line (usually 6-20 Chinese characters or 2-6 English words; at most 50 Unicode characters). No surrounding quotes, Markdown, prefix, explanation or ending punctuation. Do not introduce unsupported facts. Reuse an explicitly requested user title unless it is misleading.`;
+Only replace includes a title. Write it in the title language. Preserve relevant identifiers and proper nouns, and use a concise action-oriented single line (usually 6-20 Korean characters or 2-6 English words; at most 50 Unicode characters). No surrounding quotes, Markdown, prefix, explanation or ending punctuation. Do not introduce unsupported facts. Reuse an explicitly requested user title unless it is misleading.`;

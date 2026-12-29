@@ -1,20 +1,20 @@
 # base table shortcuts
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-table 相关命令索引。
+table 관련 명령 색인.
 
-## 命令导航
+## 명령 안내
 
-| 文档 | 命令 | 说明 |
+| 문서 | 명령 | 설명 |
 |------|------|------|
-| [lark-base-table-list.md](lark-base-table-list.md) | `+table-list` | 分页列出数据表 |
-| [lark-base-table-get.md](lark-base-table-get.md) | `+table-get` | 获取单表概要、字段和视图 |
-| [lark-base-table-create.md](lark-base-table-create.md) | `+table-create` | 创建数据表，可附带字段 / 视图 |
-| [lark-base-table-update.md](lark-base-table-update.md) | `+table-update` | 重命名数据表 |
-| [lark-base-table-delete.md](lark-base-table-delete.md) | `+table-delete` | 删除数据表 |
+| [lark-base-table-list.md](lark-base-table-list.md) | `+table-list` | 테이블을 페이지 단위로 나열 |
+| [lark-base-table-get.md](lark-base-table-get.md) | `+table-get` | 단일 테이블의 개요, 필드, 뷰 조회 |
+| [lark-base-table-create.md](lark-base-table-create.md) | `+table-create` | 테이블 생성. 필드 / 뷰 포함 가능 |
+| [lark-base-table-update.md](lark-base-table-update.md) | `+table-update` | 테이블 이름 변경 |
+| [lark-base-table-delete.md](lark-base-table-delete.md) | `+table-delete` | 테이블 삭제 |
 
-## 说明
+## 설명
 
-- 聚合页只保留目录职责；调用任一 table 命令前，务必先阅读对应单命令文档（本页不提供调用细节）。
-- 所有 `+xxx-list` 调用都必须串行执行；若要批量跑多个 list 请求，只能串行执行。
+- 이 모음 페이지는 목차 역할만 한다. 어떤 table 명령이든 호출하기 전에 반드시 해당 명령의 문서를 먼저 읽는다(이 페이지는 호출 세부 사항을 제공하지 않는다).
+- 모든 `+xxx-list` 호출은 직렬로 실행해야 한다. 여러 list 요청을 일괄 실행할 때도 직렬로만 실행한다.

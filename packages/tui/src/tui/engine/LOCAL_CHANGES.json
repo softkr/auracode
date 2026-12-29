@@ -21,8 +21,8 @@
         "L032"
       ],
       "upstreamCommit": "b37ebb7f22ec1a8fbf882366dc20ae6d6010a6e2",
-      "reason": "Contain fd child stdout and stderr stream failures at the autocomplete owner and order nested matches after shallower same-score matches. 提供方通过上下文回调控制自动触发，并通过 applyOnEnter 控制 Enter 是否填入候选。 命令参数候选标记阶段与显式 submitOnEnter 属性，接受命令后续查参数，并隔离参数回调失败。",
-      "behaviorImpact": "A failed background file-autocomplete scan returns no suggestions while the active Aura Code session remains usable, and direct paths remain visible when recursive results are abundant. Shell 补全只由 Tab 打开，菜单内输入继续过滤；Enter 执行当前输入，Tab 填入选中项。其他提供方沿用默认行为。 带参数候选的命令支持连续补全，显式声明 submitOnEnter 的命令在命令阶段 Enter 直接提交，其余命令 Enter 续查参数，参数阶段 Enter 仅填入，Esc 保留草稿；无参数命令保持原行为。"
+      "reason": "Contain fd child stdout and stderr stream failures at the autocomplete owner and order nested matches after shallower same-score matches. 제공자는 컨텍스트 콜백으로 자동 트리거를 제어하고, applyOnEnter로 Enter의 후보 채우기 여부를 제어한다. 명령 인자 후보는 단계와 명시적 submitOnEnter 속성을 표시해 명령 수락 후 인자를 이어 조회하며, 인자 콜백 실패를 격리한다.",
+      "behaviorImpact": "A failed background file-autocomplete scan returns no suggestions while the active Aura Code session remains usable, and direct paths remain visible when recursive results are abundant. Shell 자동완성은 Tab으로만 열리고, 메뉴 안에서 입력하면 계속 필터링한다. Enter는 현재 입력을 실행하고 Tab은 선택 항목을 채운다. 다른 제공자는 기본 동작을 따른다. 인자 후보가 있는 명령은 연속 자동완성을 지원한다. submitOnEnter를 명시한 명령은 명령 단계에서 Enter로 바로 제출하고, 나머지 명령은 Enter로 인자를 이어 조회하며, 인자 단계의 Enter는 채우기만 하고, Esc는 초안을 보존한다. 인자 없는 명령은 기존 동작을 유지한다."
     },
     {
       "path": "components/editor.ts",
@@ -35,8 +35,8 @@
         "L032",
         "L044"
       ],
-      "reason": "Preserve product mention bindings through a generic history text decoder and draft extension state. Keep strict TypeScript fixes and add the smallest generic snapshot, paste, telemetry, programmatic submission, undo-extension and empty-placeholder hooks needed by the Aura Code product wrapper. 提供方通过上下文回调控制自动触发，并通过 applyOnEnter 控制 Enter 是否填入候选。 强制补全上下文失效时立即取消请求并清空菜单。 支持单帧 placeholder 覆盖，由 Editor 统一保留 padding、可见光标和 IME 定位标记。 命令参数候选标记阶段，Tab 续查参数，Enter 仅对显式声明 submitOnEnter 的命令直接提交。",
-      "behaviorImpact": "Aura Code Draft, attachment, product-level submission-intent and empty-input guidance semantics use the canonical Pi Editor cursor, width, padding, history, undo, paste-marker and autocomplete behavior. Shell 补全只由 Tab 打开，菜单内输入继续过滤；Enter 执行当前输入，Tab 填入选中项。其他提供方沿用默认行为。 删除 Shell 标记或命令名前缀后立即关闭候选；已取消请求的延迟结果无法恢复旧菜单。 带参数候选的命令支持连续补全，显式声明 submitOnEnter 的命令在命令阶段 Enter 直接提交，其余命令 Enter 续查参数，参数阶段 Enter 仅填入，Esc 保留草稿；无参数命令保持原行为。"
+      "reason": "Preserve product mention bindings through a generic history text decoder and draft extension state. Keep strict TypeScript fixes and add the smallest generic snapshot, paste, telemetry, programmatic submission, undo-extension and empty-placeholder hooks needed by the Aura Code product wrapper. 제공자는 컨텍스트 콜백으로 자동 트리거를 제어하고, applyOnEnter로 Enter의 후보 채우기 여부를 제어한다. 강제 자동완성 컨텍스트가 무효가 되면 즉시 요청을 취소하고 메뉴를 비운다. 단일 프레임 placeholder 덮어쓰기를 지원하며, padding, 보이는 커서, IME 위치 표식은 Editor가 일괄 유지한다. 명령 인자 후보는 단계를 표시하고, Tab은 인자를 이어 조회하며, Enter는 submitOnEnter를 명시한 명령만 바로 제출한다.",
+      "behaviorImpact": "Aura Code Draft, attachment, product-level submission-intent and empty-input guidance semantics use the canonical Pi Editor cursor, width, padding, history, undo, paste-marker and autocomplete behavior. Shell 자동완성은 Tab으로만 열리고, 메뉴 안에서 입력하면 계속 필터링한다. Enter는 현재 입력을 실행하고 Tab은 선택 항목을 채운다. 다른 제공자는 기본 동작을 따른다. Shell 표식이나 명령 이름 접두사를 지우면 즉시 후보를 닫으며, 취소된 요청의 늦은 결과는 이전 메뉴를 되살릴 수 없다. 인자 후보가 있는 명령은 연속 자동완성을 지원한다. submitOnEnter를 명시한 명령은 명령 단계에서 Enter로 바로 제출하고, 나머지 명령은 Enter로 인자를 이어 조회하며, 인자 단계의 Enter는 채우기만 하고, Esc는 초안을 보존한다. 인자 없는 명령은 기존 동작을 유지한다."
     },
     {
       "path": "components/input.ts",
@@ -67,8 +67,8 @@
         "L026",
         "L045"
       ],
-      "reason": "Keep strict TypeScript fixes and product Markdown hooks, plus Pi's post-baseline wrapped-table style restoration. 链接标签使用独立样式上下文，防止外层正文或标题颜色覆盖链接颜色。 稳定 Markdown 块缓存",
-      "behaviorImpact": "Aura Code keeps its compact code presentation without reimplementing Pi Markdown or leaking wrapped link styles into table borders and adjacent cells. 链接保留嵌套强调与行内代码，并在结束后恢复外层样式。 保留两个尾部块并对引用回退全文。"
+      "reason": "Keep strict TypeScript fixes and product Markdown hooks, plus Pi's post-baseline wrapped-table style restoration. 링크 라벨은 독립 스타일 컨텍스트를 사용해 바깥 본문이나 제목 색이 링크 색을 덮지 않게 한다. 안정 Markdown 블록 캐시",
+      "behaviorImpact": "Aura Code keeps its compact code presentation without reimplementing Pi Markdown or leaking wrapped link styles into table borders and adjacent cells. 링크는 중첩 강조와 인라인 코드를 유지하고, 끝난 뒤 바깥 스타일을 복원한다. 끝의 블록 두 개를 보존하고 참조는 전문으로 되돌아간다."
     },
     {
       "path": "components/scroll-view.ts",
@@ -132,8 +132,8 @@
       "changeIds": [
         "L024"
       ],
-      "reason": "登记 /btw 侧会话快捷键所需的最小兼容改动：传统终端将 Ctrl+/ 编码为与 Ctrl+_ 相同的 0x1F。",
-      "behaviorImpact": "传统终端可匹配 Ctrl+/；kitty 和 modifyOtherKeys 终端继续使用可区分的键序列。"
+      "reason": "/btw 사이드 세션 단축키에 필요한 최소 호환 변경 등록: 전통 터미널은 Ctrl+/를 Ctrl+_와 같은 0x1F로 인코딩한다.",
+      "behaviorImpact": "전통 터미널은 Ctrl+/를 매칭할 수 있고, kitty와 modifyOtherKeys 터미널은 구분 가능한 키 시퀀스를 계속 사용한다."
     },
     {
       "path": "latex.ts",
@@ -211,8 +211,8 @@
         "L028",
         "L044"
       ],
-      "reason": "Use the package-aware native module resolver for Windows virtual-terminal input initialization. 终端焦点报告生命周期 Preserve ordered asynchronous terminal output under POSIX TTY backpressure.",
-      "behaviorImpact": "Packaged Windows builds retain modified-key escape sequences such as Shift+Tab instead of silently falling back to plain keys. 焦点报告转发给 Host，cmux 抑制策略仍归 Host。 Slow terminal output does not block input; pending frames coalesce and terminal handoffs drain ordered output."
+      "reason": "Use the package-aware native module resolver for Windows virtual-terminal input initialization. 터미널 포커스 보고 생명주기 Preserve ordered asynchronous terminal output under POSIX TTY backpressure.",
+      "behaviorImpact": "Packaged Windows builds retain modified-key escape sequences such as Shift+Tab instead of silently falling back to plain keys. 포커스 보고는 Host로 전달하며, cmux 억제 정책은 여전히 Host에 속한다. Slow terminal output does not block input; pending frames coalesce and terminal handoffs drain ordered output."
     },
     {
       "path": "tui-alt-screen.ts",
@@ -227,8 +227,8 @@
         "L035"
       ],
       "upstreamCommit": "4e494929998d6bc4fccf75e0a233f727db4b70ee,1ac6128e66bd44668b58db773c2a76c29163ade5",
-      "reason": "Keep strict TypeScript fixes and layout-first mouse dispatch, join path and kebab-case word segments, and expose configurable fullscreen selection copying helpers. 活动搜索索引与命中复用 独立面板声明键盘分页归属。 Reserve scrollbar hit targets for gutter columns and support track jumps and thumb dragging.",
-      "behaviorImpact": "Fullscreen product interaction clicks and Pi-owned text selection coexist; double-click selects complete path-like tokens, and hosts can disable automatic copy or copy an active selection explicitly. 搜索交互复用索引。 handlesViewportKeys 为 true 时，fullscreen 分页交给焦点面板；默认仍由外层视口处理。 Fullscreen track presses jump and drag without consuming adjacent content; visible overlays cancel active scrollbar drags."
+      "reason": "Keep strict TypeScript fixes and layout-first mouse dispatch, join path and kebab-case word segments, and expose configurable fullscreen selection copying helpers. 활성 검색 색인과 적중 결과 재사용 독립 패널은 키보드 페이지 넘김의 귀속을 선언한다. Reserve scrollbar hit targets for gutter columns and support track jumps and thumb dragging.",
+      "behaviorImpact": "Fullscreen product interaction clicks and Pi-owned text selection coexist; double-click selects complete path-like tokens, and hosts can disable automatic copy or copy an active selection explicitly. 검색 상호작용은 색인을 재사용한다. handlesViewportKeys가 true이면 fullscreen 페이지 넘김을 포커스 패널에 넘기며, 기본은 여전히 바깥 뷰포트가 처리한다. Fullscreen track presses jump and drag without consuming adjacent content; visible overlays cancel active scrollbar drags."
     },
     {
       "path": "tui-main-screen.ts",
@@ -249,7 +249,7 @@
         "L047"
       ],
       "upstreamCommit": "6c4f360264397c59801f6da2bdac13e3b1fcbe91",
-      "reason": "Keep strict TypeScript fixes and stream full and differential renders through Pi's bounded terminal writer. 缩放期间仅重绘可见尾部 常规模式在差分比较前剥离行首 OSC 133 zone 标记。 内容收缩或历史内容变化触发回退重绘时仅更新可见区域。 Preserve ordered asynchronous terminal output under POSIX TTY backpressure. Defer history reconstruction without recent user input until the next key. Truncate an over-wide row at its rightmost column instead of wrapping it when the terminal draws a grapheme cluster wider than visibleWidth() reports (ZWJ emoji in VS Code), so differential redraws no longer drift down a row per frame.",
+      "reason": "Keep strict TypeScript fixes and stream full and differential renders through Pi's bounded terminal writer. 크기 조절 중에는 보이는 끝부분만 다시 그린다. 일반 모드는 차분 비교 전에 줄 앞의 OSC 133 zone 표식을 제거한다. 내용 축소나 과거 내용 변경으로 폴백 다시 그리기가 발생하면 보이는 영역만 갱신한다. Preserve ordered asynchronous terminal output under POSIX TTY backpressure. Defer history reconstruction without recent user input until the next key. Truncate an over-wide row at its rightmost column instead of wrapping it when the terminal draws a grapheme cluster wider than visibleWidth() reports (ZWJ emoji in VS Code), so differential redraws no longer drift down a row per frame.",
       "behaviorImpact": "Regular viewport redraws erase rows in place so hosts that save an erased screen to scrollback do not retain stale transcript or footer rows. Visible text-only shrink with unchanged historical text temporarily pads the active screen to preserve host scrolling and the input position; later output reuses this space. Historical text replacement or removal reconstructs the session to avoid stale or duplicate history; without recent user input the screen is repainted in place first and the reconstruction waits for the next key. Rebuilding clears pre-launch shell scrollback. Genuine resize retains delayed history replay; redundant same-size notifications are ignored. Slow terminal output does not block input; pending frames coalesce and terminal handoffs drain ordered output. A scrolled-up reader stays in place when a transient layout shrinks, historical text changes or the document shrinks without user input; the reconstruction runs after the next key, a resize replay or at stop."
     },
     {
@@ -268,8 +268,8 @@
         "L046",
         "L047"
       ],
-      "reason": "Keep strict TypeScript fixes, expose Pi's existing immediate scheduler as a non-destructive product interaction contract, dispatch the input left over after terminal color sequences are removed, and coalesce synchronous submission renders. 提供 resize hook 及焦点输入过滤 独立面板声明键盘分页归属。 Preserve ordered asynchronous terminal output under POSIX TTY backpressure. Report user-originated input to the renderer.",
-      "behaviorImpact": "Urgent product interactions render immediately without resetting differential state or clearing native scrollback, and a coalesced color answer no longer discards the keystrokes sharing its chunk. A synchronous submission frame dismisses the previous interrupted footer without a second input render. 焦点先交给 viewport listener，不进入编辑器。 handlesViewportKeys 为 true 时，fullscreen 分页交给焦点面板；默认仍由外层视口处理。 Slow terminal output does not block input; pending frames coalesce and terminal handoffs drain ordered output. Key and paste input, parsed apart from terminal reports in the same chunk, lets the regular renderer run deferred history reconstruction."
+      "reason": "Keep strict TypeScript fixes, expose Pi's existing immediate scheduler as a non-destructive product interaction contract, dispatch the input left over after terminal color sequences are removed, and coalesce synchronous submission renders. resize hook과 포커스 입력 필터링 제공 독립 패널은 키보드 페이지 넘김의 귀속을 선언한다. Preserve ordered asynchronous terminal output under POSIX TTY backpressure. Report user-originated input to the renderer.",
+      "behaviorImpact": "Urgent product interactions render immediately without resetting differential state or clearing native scrollback, and a coalesced color answer no longer discards the keystrokes sharing its chunk. A synchronous submission frame dismisses the previous interrupted footer without a second input render. 포커스는 먼저 viewport listener에 넘기며 편집기에 들어가지 않는다. handlesViewportKeys가 true이면 fullscreen 페이지 넘김을 포커스 패널에 넘기며, 기본은 여전히 바깥 뷰포트가 처리한다. Slow terminal output does not block input; pending frames coalesce and terminal handoffs drain ordered output. Key and paste input, parsed apart from terminal reports in the same chunk, lets the regular renderer run deferred history reconstruction."
     },
     {
       "path": "utils.ts",
@@ -298,8 +298,8 @@
         "L025"
       ],
       "currentSha256": "5d4a8f5434bebe91e2fd01700bb331807ee9b9107ad96c33b730f663fae1e063",
-      "reason": "活动搜索索引与命中复用",
-      "behaviorImpact": "内容或宽度变化失效，避免重复 Unicode 映射。"
+      "reason": "활성 검색 색인과 적중 결과 재사용",
+      "behaviorImpact": "내용이나 너비가 바뀌면 무효화해 Unicode 매핑의 반복을 피한다."
     }
   ]
 }

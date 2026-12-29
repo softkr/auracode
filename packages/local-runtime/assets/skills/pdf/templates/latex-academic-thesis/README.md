@@ -1,7 +1,7 @@
 # LaTeX Academic Thesis Template
 
-Compact scaffold for Chinese undergraduate / graduate theses (本科毕业论文,
-硕士论文). All structural components are present with minimal content so the
+Compact scaffold for Korean undergraduate / graduate theses (학부 졸업논문,
+석사 논문). All structural components are present with minimal content so the
 agent can substitute real content without re-engineering the formatting.
 
 ## When to use this template
@@ -18,7 +18,7 @@ User asks to:
 | Component | `main.tex` location | Notes |
 |---|---|---|
 | Page geometry | Preamble (`geometry`) | A4, school-specific margins |
-| Chinese fonts | Preamble (`fontspec`) | Songti SC + Times New Roman |
+| Korean fonts | Preamble (`fontspec`) | AppleMyungjo + Times New Roman |
 | Title hierarchy | `\ctexset{...}` in preamble | section / subsection / subsubsection |
 | Header/footer | Preamble (`fancyhdr`) | Odd/even different; page number outside |
 | Front matter | `\begin{document}` → body | roman page numbers |
@@ -32,13 +32,13 @@ User asks to:
 
 ## How to fill in
 
-1. **Cover page**: replace `<学校>`, `<论文题目>`, `<学生姓名>`, `<学号>`,
-   `<指导教师>`, `<专业>`, `<完成日期>`.
-2. **Abstract**: replace the Chinese abstract paragraph and keywords.
+1. **Cover page**: replace `<학교>`, `<논문 제목>`, `<학생 이름>`, `<학번>`,
+   `<지도교수>`, `<전공>`, `<완성일>`.
+2. **Abstract**: replace the Korean abstract paragraph and keywords.
 3. **Abstract (English)**: replace the English abstract paragraph and keywords.
 4. **Body sections**: keep all `\section`, `\subsection`, `\subsubsection`
    commands; replace body text.
-5. **Figures**: place image files in `../图表/` or `../figures/`; update
+5. **Figures**: place image files in `../도표/` or `../figures/`; update
    `\includegraphics[width=...]{filename}`.
 6. **Tables**: replace tabular content inside `booktabs` environments.
 7. **References**: add `\bibitem{...}` entries or populate `.bib` file.
@@ -58,14 +58,14 @@ xelatex main.tex && bibtex main && xelatex main.tex && xelatex main.tex
 ## Merge cover PDF (if cover is external)
 
 ```bash
-# 封面 PDF（封面1页在前） + 正文 PDF（全部页面在后）
+# 표지 PDF(표지 1쪽이 앞) + 본문 PDF(전체 쪽이 뒤)
 qpdf --empty --pages cover_page.pdf 1-z body.pdf 1-z -- final_output.pdf
 pdfinfo final_output.pdf | grep Pages
 ```
 
 ## Common patterns from this template
 
-### Heading with correct spacing (南理工 spec)
+### Heading with correct spacing (NJUST spec)
 
 ```latex
 \ctexset{
@@ -84,19 +84,19 @@ pdfinfo final_output.pdf | grep Pages
 ```latex
 \begin{table}[H]
   \centering
-  \caption{表格标题}
+  \caption{표 제목}
   \label{tab:example}
   \begin{tabular}{lll}
     \toprule
-    \textbf{列1} & \textbf{列2} & \textbf{列3} \\
+    \textbf{열1} & \textbf{열2} & \textbf{열3} \\
     \midrule
-    数据1 & 数据2 & 数据3 \\
+    데이터1 & 데이터2 & 데이터3 \\
     \bottomrule
   \end{tabular}
 \end{table}
 ```
 
-### Figure with Chinese caption
+### Figure with Korean caption
 
 ```latex
 \usepackage{subcaption}
@@ -106,7 +106,7 @@ pdfinfo final_output.pdf | grep Pages
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.65\textwidth]{fig1.jpg}
-  \caption{图注说明}
+  \caption{그림 설명}
   \label{fig:example}
 \end{figure}
 ```
@@ -116,13 +116,13 @@ pdfinfo final_output.pdf | grep Pages
 ```latex
 \counterwithin{equation}{section}
 \refstepcounter{section}
-\section{绪论}
+\section{서론}
 % ...
 \begin{equation}
     t_{latency} = t_{switch} - t_{wakeup}
     \label{eq:sched-latency}
 \end{equation}
-% Reference: 式\eqref{eq:sched-latency}
+% Reference: 식\eqref{eq:sched-latency}
 ```
 
 ### GB/T 7714-2015 bibliography

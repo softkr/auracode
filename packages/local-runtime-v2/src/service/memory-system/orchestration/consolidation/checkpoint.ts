@@ -1,11 +1,11 @@
 /**
- * 整理草稿：模型服务故障（额度、余额、限流、过载、网络、超时）让一轮整理中断时，保留工作目录与
- * 本轮冻结的输入，下次唤醒接着编辑草稿，不再整轮重来（§5.6 续跑）。
+ * 정리 초안: 모델 서비스 장애(할당량, 잔액, 속도 제한, 과부하, 네트워크, 시간 초과)로 정리 한 회차가 중단되면 작업 디렉터리와
+ * 이번 회차의 고정 입력을 남기고, 다음에 깨어날 때 초안을 이어서 편집해 회차 전체를 다시 하지 않는다(§5.6 이어 실행).
  *
- * 草稿冻结的是这一轮开始时的输入。之后新抽取的会话、新增的 note 或使用顺序变化不影响续跑：续跑
- * 按冻结的输入发布，这些变化由下一轮增量整理补上。以下情况草稿作废、下次从头整理：Reset 与遗忘、
- * 排除、删除、留存清理这类治理变更（发布草稿会把已删除的内容带回来）、整理合同变化（Prompt 或
- * 整理配置）、已发布产物被改过（只多了「## 记忆请求」行除外）、续跑次数或保留期到上限。
+ * 초안은 이번 회차 시작 시점의 입력을 고정한다. 이후에 새로 추출한 세션, 새로 생긴 note, 사용 순서 변화는 이어 실행에 영향을 주지 않는다: 이어 실행은
+ * 고정된 입력으로 발행하고 이 변화들은 다음 증분 정리가 보충한다. 다음의 경우에는 초안이 무효가 되고 다음에 처음부터 정리한다: Reset과 망각,
+ * 제외, 삭제, 보존 정리 같은 거버넌스 변경(초안을 발행하면 삭제한 내용이 되살아난다), 정리 계약 변화(Prompt나
+ * 정리 설정), 발행된 산출물이 수정됨(「## 기억 요청」 줄만 늘어난 경우는 제외), 이어 실행 횟수나 보존 기간이 상한에 도달.
  */
 import type { LLMMetricErrorKind } from '@mavis/shared/llm-error-classifier';
 
@@ -24,16 +24,16 @@ import type { MemoryDiagnosticRecorder } from '../../contracts/diagnostics.js';
 import { addedSummaryRequestLines } from '../artifact-edit.js';
 import type { ConsolidationJob, ContentChanges } from './artifacts.js';
 
-/** 草稿记录的格式版本；字段含义变化时提升，旧版本的草稿直接丢弃。 */
+/** 초안 기록의 형식 버전. 필드 의미가 바뀌면 올리며 이전 버전 초안은 바로 버린다. */
 const CHECKPOINT_VERSION = 1;
-/** 同一份草稿最多续跑的次数。续跑期间草稿没有任何改动的那次不计入（例如额度仍未恢复）。 */
+/** 같은 초안을 이어 실행하는 최대 횟수. 이어 실행 중에 초안이 전혀 바뀌지 않은 경우(예: 할당량 미회복)는 세지 않는다. */
 const MAX_CHECKPOINT_RESUMES = 5;
-/** 草稿最长保留时间，覆盖按周重置的额度。 */
+/** 초안의 최장 보존 시간. 주 단위로 초기화되는 할당량을 포괄한다. */
 const MAX_CHECKPOINT_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 /**
- * 可以留草稿的模型错误类别：模型调用自身的重试用完后仍失败的环境故障。鉴权失败、找不到模型与
- * 取消不在其中，草稿留着也等不到恢复。
+ * 초안을 남길 수 있는 모델 오류 종류: 모델 호출 자체의 재시도를 다 쓰고도 실패한 환경 장애. 인증 실패, 모델 없음,
+ * 취소는 포함하지 않는다. 초안을 남겨도 회복을 기다릴 수 없다.
  */
 const RESUMABLE_ERROR_KINDS: ReadonlySet<LLMMetricErrorKind> = new Set<LLMMetricErrorKind>([
   'usage_limit',
@@ -44,29 +44,29 @@ const RESUMABLE_ERROR_KINDS: ReadonlySet<LLMMetricErrorKind> = new Set<LLMMetric
   'timeout',
 ]);
 
-/** 一轮整理冻结的输入与运行参数。首次运行由 rebuild 构造，续跑从草稿记录读回，发布也以它为准。 */
+/** 정리 한 회차의 고정 입력과 실행 매개변수. 첫 실행은 rebuild가 만들고, 이어 실행은 초안 기록에서 읽어 오며, 발행도 이것을 기준으로 한다. */
 export interface FrozenConsolidationRound {
   readonly job: ConsolidationJob;
   readonly inputDigest: string;
-  /** 本轮开始时的治理版本；续跑与发布前核对，变了即作废。 */
+  /** 이번 회차 시작 시점의 거버넌스 버전. 이어 실행과 발행 전에 검증하며 바뀌면 무효다. */
   readonly governanceRevision: number;
   readonly mode: 'INIT' | 'INCREMENTAL';
   readonly changes: ContentChanges;
   readonly protectedLines: ReadonlySet<string>;
-  /** 本轮之外的来源，见 keptSources。 */
+  /** 이번 회차 밖의 출처. keptSources 참고. */
   readonly kept: readonly SessionStateRow[];
-  /** 工作目录初始的 MEMORY.md；INIT 补回本轮之外来源的条目时从这里取。 */
+  /** 작업 디렉터리의 초기 MEMORY.md. INIT이 이번 회차 밖 출처의 항목을 보충할 때 여기에서 가져온다. */
   readonly initialIndex: string;
-  /** 本轮开始时磁盘上的已发布产物；续跑与发布前核对它们没有被改过。 */
+  /** 이번 회차 시작 시점의 디스크 발행 산출물. 이어 실행과 발행 전에 수정되지 않았는지 검증한다. */
   readonly publishedIndex: string | undefined;
   readonly publishedSummary: string | undefined;
-  /** 首次冻结的时刻，续跑不改，用来判断保留期。 */
+  /** 처음 고정한 시각. 이어 실행해도 바꾸지 않으며 보존 기간 판단에 쓴다. */
   readonly frozenAtMs: number;
-  /** 已计入上限的续跑次数。 */
+  /** 상한에 이미 산입한 이어 실행 횟수. */
   readonly resumeCount: number;
 }
 
-/** 每轮协调都会读的小记录：只放判断草稿是否失效所需的字段。 */
+/** 조정 회차마다 읽는 작은 기록: 초안 무효 판단에 필요한 필드만 담는다. */
 interface CheckpointMeta {
   readonly version: number;
   readonly frozenAtMs: number;
@@ -94,8 +94,8 @@ export type CheckpointDiscardReason =
   | 'write-disabled';
 
 /**
- * 这次失败能否留草稿续跑：限流，或额度、余额、过载、5xx、网络、超时这些环境故障，以及本轮自己的
- * 1 小时时限到期。请求预算耗尽、鉴权失败、取消、合同变化与其余失败都不留。
+ * 이번 실패로 초안을 남겨 이어 실행할 수 있는지 여부: 속도 제한, 또는 할당량, 잔액, 과부하, 5xx, 네트워크, 시간 초과 같은 환경 장애와 이번 회차 자체의
+ * 1시간 시한 만료. 요청 예산 소진, 인증 실패, 취소, 계약 변화, 그 밖의 실패는 남기지 않는다.
  */
 export function isResumableFailure(
   result: MemoryModelResult<ConsolidationEditOutputV1>,
@@ -111,7 +111,7 @@ export function isResumableFailure(
   );
 }
 
-/** 当前磁盘产物与基线，用来核对冻结之后有没有被改过。 */
+/** 현재 디스크 산출물과 기준선. 고정 후에 수정되었는지 검증하는 데 쓴다. */
 export interface PublishedState {
   readonly index: string | undefined;
   readonly summary: string | undefined;
@@ -119,9 +119,9 @@ export interface PublishedState {
 }
 
 /**
- * 冻结之后已发布产物与基线的变化。摘要只多了「## 记忆请求」行（保存 note 时程序直接写入）时返回
- * 这些行，发布时补进草稿；索引、其余基线或摘要别处有任何变化时返回 undefined，草稿作废，
- * 免得覆盖用户手改或治理直编。
+ * 고정 후에 생긴 발행 산출물과 기준선의 변화. 요약에 「## 기억 요청」 줄만 늘었으면(note를 저장할 때 프로그램이 직접 씀)
+ * 그 줄들을 반환해 발행할 때 초안에 보충한다. 색인, 그 밖의 기준선, 요약의 다른 곳에 변화가 있으면 undefined를 반환하고 초안은 무효가 되어,
+ * 사용자의 직접 수정이나 거버넌스 직접 편집을 덮어쓰지 않는다.
  */
 export function publishedDrift(
   round: FrozenConsolidationRound,
@@ -147,7 +147,7 @@ function summaryOf(baseline: readonly BaselineFile[]): string | undefined {
   return baseline.find((file) => file.fileName === MEMORY_SUMMARY_FILE)?.content;
 }
 
-/** 除摘要外的基线内容；摘要单独按请求行比较。 */
+/** 요약을 제외한 기준선 내용. 요약은 요청 줄 기준으로 따로 비교한다. */
 function baselineKey(baseline: readonly BaselineFile[]): string {
   return JSON.stringify(
     baseline
@@ -244,7 +244,7 @@ export interface ConsolidationCheckpointsDeps {
   readonly nowMs: () => number;
 }
 
-/** 草稿的保存、读取、取出与清理；判断规则见本文件开头。 */
+/** 초안의 저장, 읽기, 꺼내기, 정리. 판단 규칙은 이 파일 첫머리 참고. */
 export class ConsolidationCheckpoints {
   constructor(private readonly deps: ConsolidationCheckpointsDeps) {}
 
@@ -253,7 +253,7 @@ export class ConsolidationCheckpoints {
   }
 
   /**
-   * 保存草稿，工作目录随之移走。保存失败返回 false，由调用方照常删除工作目录，下次从头整理。
+   * 초안을 저장하며 작업 디렉터리도 함께 옮긴다. 저장에 실패하면 false를 반환하고, 호출자는 평소대로 작업 디렉터리를 삭제해 다음에 처음부터 정리한다.
    */
   async save(
     round: FrozenConsolidationRound,
@@ -276,7 +276,7 @@ export class ConsolidationCheckpoints {
     return true;
   }
 
-  /** 读出可以续跑的草稿；已经失效或读不出的草稿就地删除并返回 undefined。 */
+  /** 이어 실행할 수 있는 초안을 읽는다. 이미 무효이거나 읽을 수 없는 초안은 그 자리에서 삭제하고 undefined를 반환한다. */
   async load(
     scope: MemoryScopeRow,
     contractId: string,
@@ -298,7 +298,7 @@ export class ConsolidationCheckpoints {
     return round;
   }
 
-  /** 取出草稿的工作目录续跑；草稿记录随即删除。 */
+  /** 초안의 작업 디렉터리를 꺼내 이어 실행한다. 초안 기록은 바로 삭제한다. */
   take(scopeKey: ScopeKey): Promise<string> {
     return this.deps.fileStore.takeConsolidationCheckpoint(scopeKey);
   }
@@ -311,7 +311,7 @@ export class ConsolidationCheckpoints {
     };
   }
 
-  /** 删除已经失效的草稿。只读身份记录，不调用模型；单个 scope 出错不影响其余。 */
+  /** 이미 무효인 초안을 삭제한다. 신원 기록만 읽고 모델은 호출하지 않으며, scope 하나의 오류가 나머지에 영향을 주지 않는다. */
   async dropStale(): Promise<void> {
     for (const scopeKey of await this.deps.fileStore.listConsolidationCheckpoints()) {
       try {
@@ -328,7 +328,7 @@ export class ConsolidationCheckpoints {
     }
   }
 
-  /** 不论是否失效，删除全部草稿；单个 scope 出错不影响其余。 */
+  /** 무효 여부와 관계없이 모든 초안을 삭제한다. scope 하나의 오류가 나머지에 영향을 주지 않는다. */
   async dropAll(reason: CheckpointDiscardReason): Promise<void> {
     for (const scopeKey of await this.deps.fileStore.listConsolidationCheckpoints()) {
       try {
@@ -339,7 +339,7 @@ export class ConsolidationCheckpoints {
     }
   }
 
-  /** 记录一次作废；草稿已经取出时只记事件。 */
+  /** 무효 처리 한 번을 기록한다. 초안을 이미 꺼냈으면 이벤트만 남긴다. */
   discarded(scopeKey: ScopeKey, reason: CheckpointDiscardReason): void {
     this.event('consolidation.checkpoint-discarded', { scopeKey, reason });
   }

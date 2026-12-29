@@ -1,22 +1,22 @@
 /**
- * desktop mavis 的子命令词表 —— 单一来源。
+ * desktop mavis의 하위 명령 어휘표 —— 단일 출처.
  *
- * 拆成独立模块是为了让 `builtin-defs.ts`（工具定义）和 `local-mavis.ts`
- * （dispatcher 实现）都能引用同一份命令清单而不产生 import 环：
- * `local-mavis.ts` 依赖 `builtin-defs.ts` 的 `LocalMavisToolDef`，所以
- * 词表不能反过来住在 dispatcher 里。
+ * 독립 모듈로 분리한 것은 `builtin-defs.ts`(도구 정의)와 `local-mavis.ts`
+ * (dispatcher 구현)가 import 순환 없이 같은 명령 목록을 참조하게 하기 위해서다:
+ * `local-mavis.ts`가 `builtin-defs.ts`의 `LocalMavisToolDef`에 의존하므로
+ * 어휘표를 반대로 dispatcher 안에 둘 수 없다.
  *
- * 新增子命令需要同时更新：
- *   1. 本文件 `LOCAL_MAVIS_COMMANDS`
- *   2. `local-mavis.ts` 的 `LOCAL_MAVIS_COMMAND_SCHEMAS` 和 `HANDLERS`
- *   3. PTC 回合的去向：`PTC_MAVIS_CHILD_TOOLS` 加一项并在 `local-mavis-ptc.ts` 写说明
+ * 하위 명령을 추가할 때 함께 갱신할 곳:
+ *   1. 이 파일의 `LOCAL_MAVIS_COMMANDS`
+ *   2. `local-mavis.ts`의 `LOCAL_MAVIS_COMMAND_SCHEMAS`와 `HANDLERS`
+ *   3. PTC 턴에서의 행선지: `PTC_MAVIS_CHILD_TOOLS`에 항목을 추가하고 `local-mavis-ptc.ts`에 설명을 쓴다
  *
- * `local-mavis.ts` 的类型约束会在 1 和 2 不同步时直接编译失败；3 漏掉时
- * `local-mavis-ptc.ts` 的单测失败。
+ * `local-mavis.ts`의 타입 제약 때문에 1과 2가 어긋나면 바로 컴파일에 실패하고, 3을 빠뜨리면
+ * `local-mavis-ptc.ts`의 단위 테스트가 실패한다.
  *
- * 复合 `mavis` 工具已经不在任何 Agent 的清单里，它只是这些命令的执行器。
- * 协调者（Bunny）自己的空间与任务模型命令不再是 `mavis` 子命令，它们是
- * `local-bunny-space-tools.ts` 里的独立工具，本文件只保留它们的说明词表。
+ * 복합 `mavis` 도구는 이제 어떤 Agent의 목록에도 없으며, 이 명령들의 실행기일 뿐이다.
+ * 코디네이터(Bunny) 자체의 공간·작업 모델 명령은 더 이상 `mavis` 하위 명령이 아니라
+ * `local-bunny-space-tools.ts`의 독립 도구이며, 이 파일에는 설명 어휘표만 남긴다.
  */
 
 import type { ToolExecutionContext } from '@mavis/agent-core/tools';
@@ -106,7 +106,7 @@ export const BUNNY_MAVIS_COMMAND_DOCS: Readonly<
   'space context write': {
     args: ['space_id', 'summary', 'sections', 'revision', 'end_turn'],
     summary:
-      'Replace <summary> in context.md. Update <goal> with bunny_task_space_update. Supply space_id and the full 12-character revision from the latest bunny_task_space_context_read, rather than the abbreviated status version. Supply either the complete summary without tags or sections as [{heading, content}]. Each complete heading line matches a section through the next equal or higher heading. Replace it in full, pass empty content to delete it, or supply a new heading to append it. The two reserved headings “## 最新进展” and “## 推进建议” always appear first in that order. Set end_turn=true to finish after success. SPACE_CONTEXT_CONFLICT means nothing was written. The error returns both revisions and current_sections or current_summary. Incorporate the concurrent changes and retry with the current revision without rereading. A changed summary returns openTasks for this space.',
+      'Replace <summary> in context.md. Update <goal> with bunny_task_space_update. Supply space_id and the full 12-character revision from the latest bunny_task_space_context_read, rather than the abbreviated status version. Supply either the complete summary without tags or sections as [{heading, content}]. Each complete heading line matches a section through the next equal or higher heading. Replace it in full, pass empty content to delete it, or supply a new heading to append it. The two reserved headings “## 최신 진행 상황” and “## 추진 제안” always appear first in that order. Set end_turn=true to finish after success. SPACE_CONTEXT_CONFLICT means nothing was written. The error returns both revisions and current_sections or current_summary. Incorporate the concurrent changes and retry with the current revision without rereading. A changed summary returns openTasks for this space.',
   },
   'task model list': {
     args: [],

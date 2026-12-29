@@ -11,18 +11,18 @@ const missing = { kind: 'missing' as const, message: 'config.yaml was deleted; a
 
 describe('config issue notice copy', () => {
   it('says settings were lost when the deleted file was not replaced', () => {
-    const notice = describeConfigNotice([missing], 'zh', PATH);
-    expect(notice.summary).toBe('config.yaml 中的配置已丢失，Aura Code 已改用默认值启动。');
-    expect(notice.footer).toContain(`可以在 ${PATH} 或设置中重新配置`);
+    const notice = describeConfigNotice([missing], 'ko', PATH);
+    expect(notice.summary).toBe('config.yaml의 설정이 사라져 Aura Code를 기본값으로 시작했습니다.');
+    expect(notice.footer).toContain(`${PATH} 또는 설정에서 다시 구성할 수 있습니다`);
   });
 
   it('does not claim defaults are in use once a replacement file is in use', () => {
     const issues = [{ ...missing, fileInUse: true }];
-    const notice = describeConfigNotice(issues, 'zh', PATH);
+    const notice = describeConfigNotice(issues, 'ko', PATH);
     expect(configIssuesLostFile(issues)).toBe(false);
-    expect(notice.summary).toBe('config.yaml 曾被删除，Aura Code 正在使用之后重新写入的配置。');
-    expect(notice.lines[0]).toContain('当前使用的是之后重新写入的配置');
-    expect(`${notice.summary}${notice.lines.join('')}`).not.toMatch(/已改用默认值|原文件未被修改/);
+    expect(notice.summary).toBe('config.yaml이 삭제된 적이 있어 Aura Code가 그 뒤에 새로 작성된 설정을 사용 중입니다.');
+    expect(notice.lines[0]).toContain('그 뒤에 새로 작성된 설정을 사용 중입니다');
+    expect(`${notice.summary}${notice.lines.join('')}`).not.toMatch(/기본값을 적용|기본값으로 시작|수정하지 않았습니다/);
     expect(configIssuesLostKinds(issues)).toEqual({ missing: true });
   });
 
@@ -39,10 +39,10 @@ describe('config issue notice copy', () => {
   it('says plugins are limited when the whole file fell back', () => {
     const [line] = describeConfigNotice(
       [{ kind: 'invalid_yaml', line: 4, message: 'x', failClosed: true }],
-      'zh',
+      'ko',
       PATH,
     ).lines;
-    expect(line).toBe('文件不是合法的 YAML（第 4 行），全部配置已改用默认值；插件禁用名单读不出来，本次不加载任何插件');
+    expect(line).toBe('파일이 올바른 YAML이 아니어서(4행) 모든 설정에 기본값을 적용했습니다. 플러그인 비활성화 목록을 읽을 수 없어 이번에는 플러그인을 불러오지 않습니다');
   });
 
   it('says what replaced a section that failed closed, and only then', () => {
@@ -54,14 +54,14 @@ describe('config issue notice copy', () => {
         // Not reported as failed closed: the copy must not claim it by name.
         { kind: 'invalid_section', section: 'plugins', message: 'w' },
       ],
-      'zh',
+      'ko',
       PATH,
     );
     expect(notice.lines).toEqual([
-      'plugins 无法读取，本次不加载任何插件：x',
-      'skillEvolve 配置有误，本次已关闭：y',
-      'browser 配置有误，本次已停用：z',
-      'plugins 已改用默认值：w',
+      'plugins를 읽을 수 없어 이번에는 플러그인을 불러오지 않습니다: x',
+      'skillEvolve 설정에 오류가 있어 이번에는 껐습니다: y',
+      'browser에 오류가 있어 이번에는 사용하지 않습니다: z',
+      'plugins에 기본값을 적용했습니다: w',
     ]);
   });
 });

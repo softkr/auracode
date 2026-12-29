@@ -1,10 +1,10 @@
 /**
- * Memory V2 启用引导的完成记录与展示判定（memory-v2-design.md §8 头部）。
+ * Memory V2 활성화 안내의 완료 기록과 표시 판정(memory-v2-design.md §8 머리글).
  *
- * 记录存于 dataDir 内 SQLite 的共享 KV 表，随 profile 隔离；本模块是该 key 的唯一
- * 读写方。是否需要引导由这里判定：已有完成记录，或全局作用域已存在 V2 记忆时跳过，
- * 防止重复引导时「全部不再提取」的 Reset 清掉已积累的记忆。Desktop 只再叠加
- * `writeEnabled` 开关。
+ * 기록은 dataDir 안 SQLite의 공유 KV 테이블에 저장해 profile별로 격리한다. 이 모듈이 해당 key의 유일한
+ * 읽기/쓰기 주체다. 안내가 필요한지는 여기에서 판정한다: 완료 기록이 있거나 전역 범위에 이미 V2 기억이 있으면 건너뛰어,
+ * 안내를 반복할 때 「모두 더는 추출하지 않음」의 Reset이 쌓인 기억을 지우는 일을 막는다. Desktop은
+ * `writeEnabled` 스위치만 덧씌운다.
  */
 import type { AppDb } from '../../infra/db/client.js';
 import { readPreferenceValue, upsertPreferenceValue } from '../../infra/db/preference-values.js';
@@ -51,14 +51,14 @@ export class MemoryOnboardingStore implements MemoryOnboarding {
     const legacyChoice = pick(LEGACY_CHOICES, input.legacyChoice);
     const backfillChoice = pick(BACKFILL_CHOICES, input.backfillChoice);
     if (!legacyChoice || !backfillChoice) return { status: 'invalid-query' };
-    // 客户端超时后重试时，服务端可能已经写过记录；原样返回，不清空已有的迁移进度。
+    // 클라이언트 시간 초과 후 재시도하면 서버가 이미 기록을 썼을 수 있다. 그대로 반환하며 기존 마이그레이션 진행 상황을 지우지 않는다.
     const existing = parseRecord(readPreferenceValue(this.db, ONBOARDING_RECORD_KEY));
     if (existing) return { status: 'completed', record: existing };
     const record: MemoryOnboardingRecord = {
       completedAtMs: this.nowMs(),
       legacyChoice,
       backfillChoice,
-      // 空进度数组标记静默迁移请求，与旧版"接受后才写 migrate"的完成记录区分。
+      // 빈 진행 배열은 조용한 마이그레이션 요청을 표시하며, 이전 버전의 "수락한 뒤에야 migrate를 쓰는" 완료 기록과 구분된다.
       ...(legacyChoice === 'migrate'
         ? {
             migratedLegacySessionIds: [],
@@ -72,7 +72,7 @@ export class MemoryOnboardingStore implements MemoryOnboarding {
     return { status: 'completed', record };
   }
 
-  /** 同步读改写：better-sqlite3 调用不让出事件循环，并行迁移的登记不会互相覆盖。 */
+  /** 동기 읽기-수정-쓰기: better-sqlite3 호출은 이벤트 루프를 양보하지 않으므로 병렬 마이그레이션의 등록이 서로 덮어쓰지 않는다. */
   markLegacySessionMigrated(sessionId: string): void {
     const record = parseRecord(readPreferenceValue(this.db, ONBOARDING_RECORD_KEY));
     const migrated = record?.migratedLegacySessionIds;
@@ -103,7 +103,7 @@ export class MemoryOnboardingStore implements MemoryOnboarding {
     });
   }
 
-  /** 会话状态行、已整理产物或曾执行 Reset，任一成立即说明 V2 已经运行过。 */
+  /** 세션 상태 행, 정리된 산출물, Reset 실행 이력 중 하나라도 있으면 V2가 이미 동작한 것이다. */
   private async hasExistingMemory(): Promise<boolean> {
     const scope = await this.repository.getScope(GLOBAL_SCOPE_KEY);
     if (scope && (scope.resetEpoch > 0 || scope.consolidatedDigest !== undefined)) return true;
@@ -127,7 +127,7 @@ function parseRecord(value: unknown): MemoryOnboardingRecord | undefined {
   return { completedAtMs: raw.completedAtMs, legacyChoice, backfillChoice, ...migrationState(raw) };
 }
 
-/** 静默迁移的进度与收尾状态；缺失的字段不出现在记录里，旧版记录据此与新版区分。 */
+/** 조용한 마이그레이션의 진행과 마무리 상태. 없는 필드는 기록에 넣지 않으며, 이전 버전 기록은 이것으로 새 버전과 구분된다. */
 function migrationState(
   raw: Record<string, unknown>,
 ): Omit<MemoryOnboardingRecord, 'completedAtMs' | 'legacyChoice' | 'backfillChoice'> {

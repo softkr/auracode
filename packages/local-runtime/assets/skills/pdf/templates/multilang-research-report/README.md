@@ -8,7 +8,7 @@
 
 - **EN keywords**: research report, regulation, multi-country, cross-jurisdiction, deep research,
   comparative study, policy analysis
-- **CN keywords**: 监管、调研报告、多国对比、深度研究、跨国法律对比、行业研究、政策分析
+- **CN keywords**: 규제, 조사 보고서, 다국가 비교, 심층 연구, 국가 간 법률 비교, 산업 연구, 정책 분석
 - **Sample user asks**:
   - "Produce a deep regulatory survey on global AI voice cloning, covering CN / EU / US / JP / KR —
     each country needs laws, regulators, enforcement cases, and industry self-regulation."
@@ -138,7 +138,7 @@ read as different publications, not two coats of paint on the same template.
 
 ## 8. Production case
 
-- **AI voice cloning regulatory survey** — five-jurisdiction Chinese regulatory PDF with bilingual
+- **AI voice cloning regulatory survey** — five-jurisdiction Korean regulatory PDF with bilingual
   research prompts, `docs/` + `data/` research artifacts, fact-check report, optimized dark academic
   cover, KPI cards, compact horizontal comparison table, and source ratings. Read
   [`../../docs/ai-voice-cloning-regulatory-report-case.md`](../../docs/ai-voice-cloning-regulatory-report-case.md)

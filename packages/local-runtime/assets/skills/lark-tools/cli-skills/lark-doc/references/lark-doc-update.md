@@ -1,264 +1,264 @@
 
-# docs +update（更新飞书云文档）
+# docs +update (Lark 클라우드 문서 업데이트)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-更新飞书云文档内容，支持 7 种更新模式。优先使用局部更新（replace_range/append/insert_before/insert_after），慎用 overwrite（会清空文档重写，可能丢失图片、评论等）。
+Lark 클라우드 문서 내용을 업데이트하며 7가지 업데이트 모드를 지원한다. 부분 업데이트(replace_range/append/insert_before/insert_after)를 우선 사용하고 overwrite는 신중히 사용하세요(문서를 비우고 다시 쓰므로 이미지, 댓글 등이 사라질 수 있음).
 
-## 重要说明
-> **⚠️ 本文档中提到的 html 标签不需要在 Markdown 中转义！若转义，会导致相关的表格，多维表格，画板等 block 插入失败**
+## 중요 안내
+> **⚠️ 이 문서에서 언급하는 html 태그는 Markdown에서 이스케이프할 필요가 없습니다! 이스케이프하면 관련 표, Base, 화이트보드 등의 block 삽입이 실패합니다**
 
-## 命令
+## 명령
 
 ```bash
-# 追加内容
-lark-cli docs +update --doc "<doc_id_or_url>" --mode append --markdown "## 新章节\n\n追加内容"
+# 내용 추가
+lark-cli docs +update --doc "<doc_id_or_url>" --mode append --markdown "## 새 장\n\n추가 내용"
 
-# 定位替换（内容定位）
-lark-cli docs +update --doc "<doc_id>" --mode replace_range --selection-with-ellipsis "旧标题...旧结尾" --markdown "## 新内容"
+# 위치 지정 교체(내용 기준)
+lark-cli docs +update --doc "<doc_id>" --mode replace_range --selection-with-ellipsis "이전 제목...이전 끝" --markdown "## 새 내용"
 
-# 定位替换（标题定位）
-lark-cli docs +update --doc "<doc_id>" --mode replace_range --selection-by-title "## 功能说明" --markdown "## 功能说明\n\n新内容"
+# 위치 지정 교체(제목 기준)
+lark-cli docs +update --doc "<doc_id>" --mode replace_range --selection-by-title "## 기능 설명" --markdown "## 기능 설명\n\n새 내용"
 
-# 全文替换
-lark-cli docs +update --doc "<doc_id>" --mode replace_all --selection-with-ellipsis "张三" --markdown "李四"
+# 전체 치환
+lark-cli docs +update --doc "<doc_id>" --mode replace_all --selection-with-ellipsis "김민수" --markdown "이영희"
 
-# 前插入
-lark-cli docs +update --doc "<doc_id>" --mode insert_before --selection-with-ellipsis "## 危险操作" --markdown "> 警告：以下需谨慎！"
+# 앞에 삽입
+lark-cli docs +update --doc "<doc_id>" --mode insert_before --selection-with-ellipsis "## 위험한 작업" --markdown "> 경고: 아래 내용은 주의가 필요합니다!"
 
-# 后插入
-lark-cli docs +update --doc "<doc_id>" --mode insert_after --selection-with-ellipsis "代码示例" --markdown "**输出示例**：result = 42"
+# 뒤에 삽입
+lark-cli docs +update --doc "<doc_id>" --mode insert_after --selection-with-ellipsis "코드 예시" --markdown "**출력 예시**: result = 42"
 
-# 删除内容
-lark-cli docs +update --doc "<doc_id>" --mode delete_range --selection-by-title "## 废弃章节"
+# 내용 삭제
+lark-cli docs +update --doc "<doc_id>" --mode delete_range --selection-by-title "## 폐기된 장"
 
-# 覆盖（慎用）
-lark-cli docs +update --doc "<doc_id>" --mode overwrite --markdown "# 全新内容"
+# 덮어쓰기(주의)
+lark-cli docs +update --doc "<doc_id>" --mode overwrite --markdown "# 완전히 새로운 내용"
 
-# 同时更新标题
-lark-cli docs +update --doc "<doc_id>" --mode append --markdown "## 更新日志" --new-title "文档 v2.0"
+# 제목도 함께 업데이트
+lark-cli docs +update --doc "<doc_id>" --mode append --markdown "## 변경 이력" --new-title "문서 v2.0"
 
-# 在指定内容后新增两个空白画板
-lark-cli docs +update --doc "<doc_id>" --mode insert_after --selection-with-ellipsis "有序列表" --markdown $'<whiteboard type="blank"></whiteboard>\n<whiteboard type="blank"></whiteboard>'
+# 지정한 내용 뒤에 빈 화이트보드 두 개 추가
+lark-cli docs +update --doc "<doc_id>" --mode insert_after --selection-with-ellipsis "순서 있는 목록" --markdown $'<whiteboard type="blank"></whiteboard>\n<whiteboard type="blank"></whiteboard>'
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--doc` | 是 | 文档 URL 或 token |
-| `--mode` | 是 | 更新模式（见下方 7 种模式说明） |
-| `--markdown` | 视模式 | 新内容（Lark-flavored Markdown）。delete_range 模式不需要，其他模式必填。若要新增空白画板，直接传 `<whiteboard type="blank"></whiteboard>`；需要多个画板时，在同一个 markdown 里重复多个标签 |
-| `--selection-with-ellipsis` | 视模式 | 内容定位（如 `"开头...结尾"`）。与 `--selection-by-title` 互斥 |
-| `--selection-by-title` | 视模式 | 标题定位（如 `"## 章节名"`）。与 `--selection-with-ellipsis` 互斥 |
-| `--new-title` | 否 | 同时更新文档标题 |
+| `--doc` | 예 | 문서 URL 또는 token |
+| `--mode` | 예 | 업데이트 모드(아래 7가지 모드 설명 참고) |
+| `--markdown` | 모드에 따름 | 새 내용(Lark-flavored Markdown). delete_range 모드에는 필요 없고 다른 모드에서는 필수. 빈 화이트보드를 추가하려면 `<whiteboard type="blank"></whiteboard>`를 그대로 전달. 화이트보드가 여러 개 필요하면 같은 markdown 안에 태그를 여러 번 반복 |
+| `--selection-with-ellipsis` | 모드에 따름 | 내용 기준 위치 지정(예: `"시작...끝"`). `--selection-by-title`과 함께 사용 불가 |
+| `--selection-by-title` | 모드에 따름 | 제목 기준 위치 지정(예: `"## 장 이름"`). `--selection-with-ellipsis`와 함께 사용 불가 |
+| `--new-title` | 아니요 | 문서 제목도 함께 업데이트 |
 
-# 定位方式
+# 위치 지정 방식
 
-定位模式（replace_range/replace_all/insert_before/insert_after/delete_range）支持两种定位方式，二选一：
+위치 지정 모드(replace_range/replace_all/insert_before/insert_after/delete_range)는 두 가지 방식을 지원하며 하나를 선택한다.
 
-## selection-with-ellipsis - 内容定位
+## selection-with-ellipsis - 내용 기준
 
-支持两种格式：
+두 가지 형식 지원:
 
-1. **范围匹配**：`开头内容...结尾内容`
-   - 匹配从开头到结尾的所有内容（包含中间内容）
-   - 建议 10-20 字符确保唯一性
+1. **범위 일치**: `시작 내용...끝 내용`
+   - 시작부터 끝까지의 모든 내용(중간 내용 포함)과 일치
+   - 고유성을 보장하려면 10-20자 권장
 
-2. **精确匹配**：`完整内容`（不含 `...`）
-   - 匹配完整的文本内容
-   - 适合替换短文本、关键词等
+2. **정확 일치**: `전체 내용` (`...` 없음)
+   - 전체 텍스트 내용과 일치
+   - 짧은 텍스트, 키워드 등의 교체에 적합
 
-**转义说明**：如果要匹配的内容本身包含 `...`，使用 `\.\.\.` 表示字面量的三个点。
+**이스케이프 설명**: 일치시킬 내용 자체에 `...`이 있으면 `\.\.\.`로 글자 그대로의 점 세 개를 표현한다.
 
-示例：
-- `你好...世界` → 匹配从"你好"到"世界"之间的任意内容
-- `你好\.\.\.世界` → 匹配字面量 "你好...世界"
+예시:
+- `안녕...세계` → "안녕"부터 "세계"까지 사이의 임의 내용과 일치
+- `안녕\.\.\.세계` → 글자 그대로 "안녕...세계"와 일치
 
-**建议**：如果文档中有多个 `...`，建议使用更长的上下文来精确定位，避免歧义。
+**권장**: 문서에 `...`이 여러 개 있으면 모호함을 피하도록 더 긴 문맥으로 정확히 지정하는 것을 권장.
 
-## selection-by-title - 标题定位
+## selection-by-title - 제목 기준
 
-格式：`## 章节标题`（可带或不带 # 前缀）
+형식: `## 장 제목` (# 접두사는 있어도 되고 없어도 됨)
 
-自动定位整个章节（从该标题到下一个同级或更高级标题之前）。
+장 전체를 자동으로 지정한다(해당 제목부터 다음 같은 수준 또는 상위 수준 제목 전까지).
 
-**示例**：
-- `## 功能说明` → 定位二级标题"功能说明"及其下所有内容
-- `功能说明` → 定位任意级别的"功能说明"标题及其内容
+**예시**:
+- `## 기능 설명` → 2단계 제목 "기능 설명"과 그 아래 모든 내용 지정
+- `기능 설명` → 수준에 관계없이 "기능 설명" 제목과 그 내용 지정
 
-# 可选参数
+# 선택 파라미터
 
 ## new-title
 
-更新文档标题。如果提供此参数，将在更新文档内容后同步更新文档标题。
+문서 제목을 업데이트한다. 이 파라미터를 지정하면 문서 내용을 업데이트한 뒤 문서 제목도 함께 업데이트한다.
 
-**特性**：
-- 仅支持纯文本，不支持富文本格式
-- 长度限制：1-800 字符
-- 可以与任何 mode 配合使用
-- 标题更新在内容更新之后执行
+**특성**:
+- 순수 텍스트만 지원하며 서식 있는 텍스트는 미지원
+- 길이 제한: 1-800자
+- 모든 mode와 함께 사용 가능
+- 제목 업데이트는 내용 업데이트 후에 실행
 
-# 返回值
+# 반환값
 
-## 成功
+## 성공
 
 ```json
 {
   "success": true,
-  "doc_id": "文档ID",
-  "mode": "使用的模式",
-  "board_tokens": ["可选：新建画板 token 列表"],
-  "message": "文档更新成功（xxx模式）",
-  "warnings": ["可选警告列表"],
-  "log_id": "请求日志ID"
+  "doc_id": "문서 ID",
+  "mode": "사용한 모드",
+  "board_tokens": ["선택: 새로 만든 화이트보드 token 목록"],
+  "message": "문서를 업데이트했습니다(xxx 모드)",
+  "warnings": ["선택: 경고 목록"],
+  "log_id": "요청 로그 ID"
 }
 ```
 
-如果本次 `docs +update` 创建了画板，响应会额外返回 `board_tokens`。在 CLI 的成功 JSON 输出里，后续编辑画板应读取 `data.board_tokens`。
+이번 `docs +update`로 화이트보드를 만들었다면 응답에 `board_tokens`가 추가로 반환된다. CLI의 성공 JSON 출력에서는 이후 화이트보드 편집 시 `data.board_tokens`를 읽어야 한다.
 
-## 异步模式（大文档超时）
+## 비동기 모드 (대용량 문서 시간 초과)
 
 ```json
 {
   "task_id": "async_task_xxxx",
-  "message": "文档更新已提交异步处理，请使用 task_id 查询状态",
-  "log_id": "请求日志ID"
+  "message": "문서 업데이트를 비동기 처리로 제출했습니다. task_id로 상태를 조회하세요",
+  "log_id": "요청 로그 ID"
 }
 ```
 
-## 错误
+## 오류
 
 ```json
 {
-  "error": "[错误码] 错误消息\n💡 Suggestion: 修复建议\n📍 Context: 上下文信息",
-  "log_id": "请求日志ID"
+  "error": "[오류 코드] 오류 메시지\n💡 Suggestion: 수정 제안\n📍 Context: 컨텍스트 정보",
+  "log_id": "요청 로그 ID"
 }
 ```
 
 ---
 
-# 使用示例
+# 사용 예시
 
-## append - 追加到末尾
-
-```bash
-lark-cli docs +update --doc "文档ID或URL" --mode append --markdown "## 新章节\n\n追加的内容..."
-```
-
-## replace_range - 定位替换
-
-使用 `--selection-with-ellipsis`：
-```bash
-lark-cli docs +update --doc "文档ID" --mode replace_range --selection-with-ellipsis "## 旧标题...旧结尾。" --markdown "## 新标题\n\n新的内容..."
-```
-
-使用 `--selection-by-title`（替换整个章节）：
-```bash
-lark-cli docs +update --doc "文档ID" --mode replace_range --selection-by-title "## 功能说明" --markdown "## 功能说明\n\n更新后的内容..."
-```
-
-## replace_all - 全文替换
+## append - 끝에 추가
 
 ```bash
-lark-cli docs +update --doc "文档ID" --mode replace_all --selection-with-ellipsis "张三" --markdown "李四"
+lark-cli docs +update --doc "문서 ID 또는 URL" --mode append --markdown "## 새 장\n\n추가한 내용..."
 ```
 
-返回值包含 `replace_count` 字段，表示替换的次数。
+## replace_range - 위치 지정 교체
 
-**注意**：
-- 与 `replace_range` 不同，`replace_all` 允许多个匹配
-- 如果没有找到匹配内容，会返回错误
-- `--markdown` 可以为空字符串，表示删除所有匹配内容
+`--selection-with-ellipsis` 사용:
+```bash
+lark-cli docs +update --doc "문서 ID" --mode replace_range --selection-with-ellipsis "## 이전 제목...이전 끝." --markdown "## 새 제목\n\n새 내용..."
+```
 
-## delete_range - 删除内容
+`--selection-by-title` 사용(장 전체 교체):
+```bash
+lark-cli docs +update --doc "문서 ID" --mode replace_range --selection-by-title "## 기능 설명" --markdown "## 기능 설명\n\n업데이트한 내용..."
+```
+
+## replace_all - 전체 치환
 
 ```bash
-lark-cli docs +update --doc "文档ID" --mode delete_range --selection-by-title "## 废弃章节"
+lark-cli docs +update --doc "문서 ID" --mode replace_all --selection-with-ellipsis "김민수" --markdown "이영희"
 ```
 
-注意：delete_range 模式不需要 `--markdown` 参数。
+반환값에는 치환 횟수를 나타내는 `replace_count` 필드가 포함된다.
 
-## overwrite - 完全覆盖
+**주의**:
+- `replace_range`와 달리 `replace_all`은 여러 개의 일치를 허용
+- 일치하는 내용이 없으면 오류 반환
+- `--markdown`은 빈 문자열일 수 있으며, 일치하는 모든 내용을 삭제한다는 뜻
 
-⚠️ 会清空文档后重写，可能丢失图片、评论等，仅在需要完全重建文档时使用。
+## delete_range - 내용 삭제
 
 ```bash
-lark-cli docs +update --doc "文档ID" --mode overwrite --markdown "# 新文档\n\n全新的内容..."
+lark-cli docs +update --doc "문서 ID" --mode delete_range --selection-by-title "## 폐기된 장"
 ```
 
-## 创建空白画板
+주의: delete_range 모드에는 `--markdown` 파라미터가 필요 없다.
 
-当用户要“新增空白画板”时，不要用 Mermaid 占位图；直接按 whiteboard 标签传 `--markdown`。
+## overwrite - 전체 덮어쓰기
 
-自然语言请求示例：
-- “给我在这个文档末尾新增一个空白画板”
+⚠️ 문서를 비우고 다시 쓰므로 이미지, 댓글 등이 사라질 수 있다. 문서를 완전히 다시 만들어야 할 때만 사용하세요.
 
 ```bash
-# 追加一个空白画板
-lark-cli docs +update --doc "文档ID" --mode append --markdown '<whiteboard type="blank"></whiteboard>'
-
-# 在指定内容后新增两个空白画板
-lark-cli docs +update --doc "文档ID" --mode insert_after --selection-with-ellipsis "有序列表" --markdown $'<whiteboard type="blank"></whiteboard>\n<whiteboard type="blank"></whiteboard>'
+lark-cli docs +update --doc "문서 ID" --mode overwrite --markdown "# 새 문서\n\n완전히 새로운 내용..."
 ```
 
-成功后，响应里的 `data.board_tokens` 就是新建画板的 token 列表；如果后续要继续编辑这些画板，直接使用这些 token。
+## 빈 화이트보드 생성
+
+사용자가 "빈 화이트보드 추가"를 원하면 Mermaid 자리표시 그림을 쓰지 말고 whiteboard 태그를 `--markdown`으로 바로 전달하세요.
+
+자연어 요청 예시:
+- "이 문서 끝에 빈 화이트보드 하나 추가해 줘"
+
+```bash
+# 빈 화이트보드 하나 추가
+lark-cli docs +update --doc "문서 ID" --mode append --markdown '<whiteboard type="blank"></whiteboard>'
+
+# 지정한 내용 뒤에 빈 화이트보드 두 개 추가
+lark-cli docs +update --doc "문서 ID" --mode insert_after --selection-with-ellipsis "순서 있는 목록" --markdown $'<whiteboard type="blank"></whiteboard>\n<whiteboard type="blank"></whiteboard>'
+```
+
+성공하면 응답의 `data.board_tokens`가 새로 만든 화이트보드의 token 목록이다. 이후에 이 화이트보드를 계속 편집하려면 이 token을 그대로 사용한다.
 
 ---
 
-# 最佳实践
+# 모범 사례
 
-## 重要：画板编辑
+## 중요: 화이트보드 편집
 
-> **⚠️ docs +update 不能编辑已有画板内容，但可以创建新的空白画板**
+> **⚠️ docs +update는 기존 화이트보드 내용을 편집할 수 없지만 새 빈 화이트보드는 만들 수 있습니다**
 
-画板编辑：详见 [SKILL.md](../SKILL.md#重要说明画板编辑)
+화이트보드 편집: [SKILL.md](../SKILL.md#중요-안내-화이트보드-편집) 참고
 
-## 小粒度精确替换
+## 작은 단위의 정밀 교체
 
-修改文档内容时，**定位范围越小越安全**。尤其是表格、分栏等嵌套块，应精确定位到需要修改的文本，避免影响其他内容。
+문서 내용을 수정할 때는 **지정 범위가 작을수록 안전합니다**. 특히 표, 다단 같은 중첩 블록은 다른 내용에 영향을 주지 않도록 수정할 텍스트를 정확히 지정하세요.
 
-## 保护不可重建的内容
+## 다시 만들 수 없는 내용 보호
 
-图片、画板、电子表格、多维表格、任务等内容以 token 形式存储，**无法读出后原样写入**。
+이미지, 화이트보드, 스프레드시트, Base, 작업 같은 내용은 token 형태로 저장되므로 **읽어 낸 뒤 그대로 다시 쓸 수 없다**.
 
-**保护策略**：
-- 替换时避开包含这些内容的区域
-- 精确定位到纯文本部分进行修改
+**보호 전략**:
+- 교체할 때 이런 내용이 포함된 영역은 피하기
+- 순수 텍스트 부분을 정확히 지정해 수정
 
-## 分步更新优于整体覆盖
+## 전체 덮어쓰기보다 단계별 업데이트
 
-修改多处内容时：
-- ✅ 多次小范围替换，逐步修改
-- ⚠️ 谨慎使用 `overwrite` 重写整个文档，除非你认为风险完全可控
+여러 곳을 수정할 때:
+- ✅ 작은 범위를 여러 번 교체하며 단계적으로 수정
+- ⚠️ 위험이 완전히 통제된다고 판단하지 않는 한 `overwrite`로 문서 전체를 다시 쓰는 것은 신중히
 
-**原因**：局部更新保留原有媒体、评论、协作历史，更安全可靠。
+**이유**: 부분 업데이트는 기존 미디어, 댓글, 협업 이력을 유지하므로 더 안전하고 믿을 만하다.
 
-## insert 模式扩大定位范围时注意插入位置
+## insert 모드에서 지정 범위를 넓힐 때 삽입 위치 주의
 
-使用 `insert_before` 或 `insert_after` 时，如果目标内容重复出现，需要扩大 `--selection-with-ellipsis` 范围来唯一定位。
+`insert_before` 또는 `insert_after`를 사용할 때 대상 내용이 반복해서 나타나면 `--selection-with-ellipsis` 범위를 넓혀 유일하게 지정해야 한다.
 
-**关键**：插入位置基于匹配范围的**边界**：
-- `insert_after` → 插入在匹配范围的**结尾**之后
-- `insert_before` → 插入在匹配范围的**开头**之前
+**핵심**: 삽입 위치는 일치 범위의 **경계**를 기준으로 한다.
+- `insert_after` → 일치 범위의 **끝** 뒤에 삽입
+- `insert_before` → 일치 범위의 **시작** 앞에 삽입
 
-## 修复画板语法错误
+## 화이트보드 문법 오류 수정
 
-当 `docs +create` 或 `docs +update` 返回画板写入失败的 warning 时：
-1. warning 中包含 whiteboard 标签（如 `<whiteboard token="xxx"/>`）
-2. 分析错误信息，修正 Mermaid/PlantUML 语法
-3. 用 `--mode replace_range` 替换：`--selection-with-ellipsis` 使用 warning 中的 whiteboard 标签，`--markdown` 提供修正后的代码块
-4. 重新提交验证
+`docs +create` 또는 `docs +update`가 화이트보드 쓰기 실패 warning을 반환하면:
+1. warning에 whiteboard 태그가 포함됨(예: `<whiteboard token="xxx"/>`)
+2. 오류 정보를 분석해 Mermaid/PlantUML 문법 수정
+3. `--mode replace_range`로 교체: `--selection-with-ellipsis`에는 warning의 whiteboard 태그를 사용하고, `--markdown`에는 수정한 코드 블록을 제공
+4. 다시 제출해 검증
 
 ---
 
-# 注意事项
+# 주의 사항
 
-- **Markdown 语法**：支持飞书扩展语法，详见 [lark-doc-create](lark-doc-create.md) 工具文档
+- **Markdown 문법**: Lark 확장 문법 지원. 자세한 내용은 [lark-doc-create](lark-doc-create.md) 도구 문서 참고
 
-## 参考
+## 참고
 
-- [lark-doc-fetch](lark-doc-fetch.md) — 获取文档
-- [lark-doc-create](lark-doc-create.md) — 创建文档（含完整 Markdown 格式参考）
-- [lark-doc-media-insert](lark-doc-media-insert.md) — 插入图片/文件到文档
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-doc-fetch](lark-doc-fetch.md) — 문서 가져오기
+- [lark-doc-create](lark-doc-create.md) — 문서 생성(전체 Markdown 형식 참조 포함)
+- [lark-doc-media-insert](lark-doc-media-insert.md) — 문서에 이미지/파일 삽입
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

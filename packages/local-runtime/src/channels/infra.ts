@@ -1719,7 +1719,7 @@ export class LocalChannelBridgeInfra {
       );
       return { handled: true, command: 'compact', reply: 'No active route.', route, lane };
     }
-    const zh = channelPrefersZh(ctx.platform);
+    const ko = channelPrefersKorean(ctx.platform);
     // Defensive: host did not wire the compaction core. Never crash the inbound
     // path — surface the "unsupported" copy so the sender gets feedback.
     if (!this.options.requestCompaction) {
@@ -1736,7 +1736,7 @@ export class LocalChannelBridgeInfra {
       return {
         handled: true,
         command: 'compact',
-        reply: compactionReply('COMPACTION_UNSUPPORTED', zh),
+        reply: compactionReply('COMPACTION_UNSUPPORTED', ko),
         route,
         sessionId: route.sessionId,
         lane,
@@ -1753,7 +1753,7 @@ export class LocalChannelBridgeInfra {
       // returns SESSION_BUSY before this runs, so no "started" line is sent.
       onStarted: extras.onProgress
         ? async () => {
-            await extras.onProgress?.(compactionStartReply(zh));
+            await extras.onProgress?.(compactionStartReply(ko));
           }
         : undefined,
     });
@@ -1786,7 +1786,7 @@ export class LocalChannelBridgeInfra {
     return {
       handled: true,
       command: 'compact',
-      reply: compactionReply(outcome.code, zh),
+      reply: compactionReply(outcome.code, ko),
       route,
       sessionId: route.sessionId,
       lane,
@@ -2241,17 +2241,17 @@ function mapAccessDenial(
 
 /**
  * Channel language convention (matches the archon-side `channelLanguage`
- * contract): Telegram replies in English, every other IM platform in Chinese.
+ * contract): Telegram replies in English, every other IM platform in Korean.
  * Kept local to the infra so the `/compact` two-stage receipts don't pull in a
  * heavier i18n dependency for two strings.
  */
-function channelPrefersZh(platform: ChannelPlatform): boolean {
+function channelPrefersKorean(platform: ChannelPlatform): boolean {
   return platform !== 'telegram';
 }
 
 /** Two-stage `/compact` "started" line — sent only when a compaction genuinely begins. */
-function compactionStartReply(zh: boolean): string {
-  return zh ? '🔄 正在压缩上下文…' : '🔄 Compacting context…';
+function compactionStartReply(ko: boolean): string {
+  return ko ? '🔄 컨텍스트 압축 중…' : '🔄 Compacting context…';
 }
 
 /**
@@ -2260,19 +2260,19 @@ function compactionStartReply(zh: boolean): string {
  * failure codes fall back to the generic "unsupported" copy so the sender is
  * never left without feedback.
  */
-function compactionReply(code: string, zh: boolean): string {
+function compactionReply(code: string, ko: boolean): string {
   switch (code) {
     case 'OK':
-      return zh ? '✨ 上下文已压缩' : '✨ Context compacted.';
+      return ko ? '✨ 컨텍스트를 압축했습니다' : '✨ Context compacted.';
     case 'NOTHING_TO_COMPACT':
-      return zh ? '📭 暂无可压缩的上下文' : '📭 Nothing to compact.';
+      return ko ? '📭 압축할 컨텍스트가 없습니다' : '📭 Nothing to compact.';
     case 'SESSION_BUSY':
-      return zh
-        ? '⏳ 会话正在处理中，请稍后再试（可先 /stop）'
+      return ko
+        ? '⏳ 세션을 처리하는 중입니다. 잠시 후 다시 시도하세요(먼저 /stop으로 멈출 수 있습니다)'
         : '⏳ Session is busy, try again later (or /stop).';
     case 'COMPACTION_UNSUPPORTED':
     default:
-      return zh ? '⚠️ 当前会话不支持压缩' : '⚠️ This session does not support compaction.';
+      return ko ? '⚠️ 현재 세션은 압축을 지원하지 않습니다' : '⚠️ This session does not support compaction.';
   }
 }
 

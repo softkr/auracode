@@ -81,8 +81,8 @@ export function contentReviewOptions<TAgent extends AgentExecutionSnapshot>(
     };
   }
   if (options.cliProductPolicy === true) return { contentReviewRequired: reviewed };
-  // Desktop：BYOK（含自定义 Provider、Codex OAuth）不送内容审核，输出直接流式下发；
-  // 托管模型保持原有审核归属。
+  // Desktop: BYOK(사용자 정의 Provider, Codex OAuth 포함)는 콘텐츠 심사에 보내지 않고 출력을 바로 스트리밍한다.
+  // 호스팅 모델은 기존 심사 귀속을 유지한다.
   return reviewed ? {} : { contentReviewRequired: false, streamUnreviewedOutput: true };
 }
 
@@ -221,8 +221,8 @@ function slowNetworkReadField(signal: { readonly slowNetworkRead?: true }): {
 }
 
 /**
- * 本轮的触发输入全部由用户在本机给出时告诉 runner；网关模式下输出被打回、撤完什么都不剩时，
- * 只有这样的轮次才整轮撤回。
+ * 이번 턴의 트리거 입력이 모두 사용자가 이 기기에서 준 것일 때 runner에 알린다. 게이트웨이 모드에서 출력이 반려되어 거두고 나면 아무것도 남지 않을 때,
+ * 이런 턴만 턴 전체를 철회한다.
  */
 export function userTypedTurnField(input: Pick<LocalTurnExecutionInput, 'request'>): {
   readonly userTypedTurn?: true;

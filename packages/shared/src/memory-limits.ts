@@ -26,10 +26,10 @@ export const MEMORY_CLEANUP_TRIGGER_BYTES = 18 * 1024; // 18KB
  */
 export const MEMORY_INJECTION_CAP_CHARS = MEMORY_HARD_LIMIT_BYTES;
 
-/** 每轮自动注入的全部 V1 记忆块共用的字符预算，包含正文、包装和分隔符。 */
+/** 매 턴 자동 주입되는 모든 V1 기억 블록이 공유하는 문자 예산. 본문, 래퍼, 구분자를 포함한다. */
 export const MEMORY_CONTEXT_CAP_CHARS = 16 * 1024;
 
-/** 原生 memory 工具单次返回的字节预算。 */
+/** 네이티브 memory 도구가 한 번에 반환하는 바이트 예산. */
 export const MEMORY_TOOL_OUTPUT_MAX_BYTES = 16 * 1024;
 
 /**

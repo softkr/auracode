@@ -109,7 +109,7 @@ export function workingStateDeliveryKey(entry: WorkingStateEntry): string {
 
 /**
  * The delta block's ledger lines (9.2): changes Bunny did not make itself — the user's
- * additions, edits and closures in "近期约定", expiries, and entries the compactor wrote
+ * additions, edits and closures in "최근 합의", expiries, and entries the compactor wrote
  * that have not reached Bunny in a handoff header. Bunny's own writes are already in
  * history: they advance the baseline silently. Without a baseline every injected entry is
  * listed as the current state (9.4), cut like the handoff header to

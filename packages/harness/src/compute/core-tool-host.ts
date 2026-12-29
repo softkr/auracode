@@ -1,15 +1,15 @@
 /**
- * ComputeEnvironment → CoreToolHost：桌面 core 工具（@mavis/agent-tools/core-tools）的 IO 端口
- * 落到 compute 上，工具逻辑与桌面共用一份。
+ * ComputeEnvironment → CoreToolHost: 데스크톱 core 도구(@mavis/agent-tools/core-tools)의 IO 포트를
+ * compute에 연결하며, 도구 로직은 데스크톱과 하나를 함께 쓴다.
  *
- * - fs：每个方法入口先过 reserved 守卫（EACCES）。FileStat 表达不了 FIFO / socket / 块设备，
- *   这三项判定恒为 false；symlink 先 realpath 再校验 reserved 守卫并跟随链接。在单次工具调用期内复用
- *   invocation-fs-cache 折叠重复 stat / realpath / read，并在底层支持 readFileChunk 时一次往返
- *   同时拿回 stat + 内容前缀。
- * - rg：argv 经 process.exec 在 compute 内执行，选项语义对齐桌面 runRg（stdoutLineRegex /
- *   maxStdoutLines / maxStdoutBytes）；非流式 compute 上对带行正则的搜索在沙箱内流式截断提前停 rg；
- *   compute 截断输出时丢掉被切断的末行；落在 reserved 目录里的结果行被滤掉。
- * - homedir = workspace.home；没有 home 时 core 拒绝 `~` 路径。
+ * - fs: 모든 메서드 진입점에서 먼저 reserved 가드(EACCES)를 거친다. FileStat은 FIFO / socket / 블록 장치를 표현할 수 없어
+ *   이 세 판정은 항상 false다. symlink는 먼저 realpath한 뒤 reserved 가드를 검증하고 링크를 따라간다. 도구 호출 한 번 동안
+ *   invocation-fs-cache를 재사용해 중복 stat / realpath / read를 합치며, 하위가 readFileChunk를 지원하면 왕복 한 번에
+ *   stat + 내용 접두 부분을 함께 가져온다.
+ * - rg: argv는 process.exec를 거쳐 compute 안에서 실행하며 옵션 의미는 데스크톱 runRg(stdoutLineRegex /
+ *   maxStdoutLines / maxStdoutBytes)에 맞춘다. 비스트리밍 compute에서 줄 정규식이 있는 검색은 샌드박스 안에서 스트리밍으로 잘라 rg를 일찍 멈춘다.
+ *   compute가 출력을 자르면 잘린 마지막 줄은 버린다. reserved 디렉터리에 있는 결과 줄은 걸러낸다.
+ * - homedir = workspace.home. home이 없으면 core가 `~` 경로를 거부한다.
  */
 import { Buffer } from 'node:buffer';
 import { posix } from 'node:path';
@@ -34,7 +34,7 @@ import {
   type RgStreamFilterConfig,
 } from './rg-command.js';
 
-/** 与桌面 runRg 的 stdout 安全上限一致。 */
+/** 데스크톱 runRg의 stdout 안전 상한과 같다. */
 const MAX_RG_STDOUT_BYTES = 8 * 1024 * 1024;
 
 interface RgHostTarget {
@@ -126,7 +126,7 @@ function prepareRgInvocation(
   };
 }
 
-/** 取消统一报 `Operation aborted`，与桌面 runRg 一致。 */
+/** 취소는 일괄 `Operation aborted`로 알리며 데스크톱 runRg와 같다. */
 async function execRg(
   target: RgHostTarget,
   args: readonly string[],
@@ -158,8 +158,8 @@ function rgOptionFlags(args: readonly string[]): readonly string[] {
 }
 
 /**
- * 结果行里的路径：`--null` 为 NUL 之前（content 模式），`--count-matches` 为最后一个 `:`
- * 之前，其余整行即路径。只看 `--` 之前的选项，pattern 本身可能长得像选项。
+ * 결과 줄의 경로: `--null`은 NUL 앞(content 모드), `--count-matches`는 마지막 `:`
+ * 앞, 그 밖에는 줄 전체가 경로다. `--` 앞의 옵션만 보며, pattern 자체가 옵션처럼 생겼을 수 있다.
  */
 function rgLinePath(args: readonly string[]): (line: string) => string {
   const flags = rgOptionFlags(args);
@@ -170,7 +170,7 @@ function rgLinePath(args: readonly string[]): (line: string) => string {
   return (line) => line;
 }
 
-/** compute 截断时末行可能被切断，丢到最后一个换行为止。 */
+/** compute가 자를 때 마지막 줄이 끊길 수 있으므로 마지막 줄바꿈까지 버린다. */
 function completeLines(result: ExecResult): string[] {
   const stdout = result.outputTruncated
     ? result.stdout.slice(0, result.stdout.lastIndexOf('\n') + 1)
@@ -180,7 +180,7 @@ function completeLines(result: ExecResult): string[] {
   return lines;
 }
 
-/** 桌面 runRg 的行筛选与上限：regex 作用于去掉 `\r`、`\` 换成 `/` 的行；行数上限只在有 regex 时生效。 */
+/** 데스크톱 runRg의 줄 선별과 상한: regex는 `\r`을 없애고 `\`를 `/`로 바꾼 줄에 적용한다. 줄 수 상한은 regex가 있을 때만 적용한다. */
 function collectRgStdout(
   lines: readonly string[],
   opts: CoreRgOptions,

@@ -3,35 +3,35 @@ import { getRuntimeLocaleLanguage } from '@mavis/shared/runtime-i18n';
 
 declare const __IS_NPM_BUILD__: boolean | undefined;
 
-export type TuiChangelogLanguage = 'en' | 'zh-CN';
+export type TuiChangelogLanguage = 'en' | 'ko';
 
 const TUI_CHANGELOG_PATHS: Readonly<Record<TuiChangelogLanguage, string>> =
   typeof __IS_NPM_BUILD__ !== 'undefined' && __IS_NPM_BUILD__
     ? {
         en: './CHANGELOG.md',
-        'zh-CN': './CHANGELOG.zh-CN.md',
+        ko: './CHANGELOG.ko.md',
       }
     : {
         en: '../../../../CHANGELOG.md',
-        'zh-CN': '../../../../CHANGELOG.zh-CN.md',
+        ko: '../../../../CHANGELOG.ko.md',
       };
 
 export const TUI_CHANGELOG_URLS: Readonly<Record<TuiChangelogLanguage, URL>> = {
   en: new URL(TUI_CHANGELOG_PATHS.en, import.meta.url),
-  'zh-CN': new URL(TUI_CHANGELOG_PATHS['zh-CN'], import.meta.url),
+  ko: new URL(TUI_CHANGELOG_PATHS.ko, import.meta.url),
 };
 
 export function resolveTuiChangelogLanguage(
   locale: string = resolveSystemLocale(),
 ): TuiChangelogLanguage {
-  return getRuntimeLocaleLanguage(locale) === 'zh' ? 'zh-CN' : 'en';
+  return getRuntimeLocaleLanguage(locale) === 'ko' ? 'ko' : 'en';
 }
 
 export function readPackagedTuiChangelog(locale?: string): string | undefined {
   const language = resolveTuiChangelogLanguage(locale);
   const candidates =
-    language === 'zh-CN'
-      ? [TUI_CHANGELOG_URLS['zh-CN'], TUI_CHANGELOG_URLS.en]
+    language === 'ko'
+      ? [TUI_CHANGELOG_URLS.ko, TUI_CHANGELOG_URLS.en]
       : [TUI_CHANGELOG_URLS.en];
   for (const url of candidates) {
     try {

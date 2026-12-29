@@ -17,8 +17,8 @@ import {
  *
  * - `<goal>` mirrors the space's goal in the database (D2). The database is the source; the
  *   block is rewritten whenever the goal changes and is never read back.
- * - `<summary>` is Bunny's: where the space stands now and what the user could say next (最新进展
- *   and 推进建议, the two sections the panel shows), then conventions, settled decisions, Bunny's
+ * - `<summary>` is Bunny's: where the space stands now and what the user could say next (최신 진행 상황
+ *   and 추진 제안, the two sections the panel shows), then conventions, settled decisions, Bunny's
  *   progress log, open questions and next steps. Only Bunny writes it (task sessions read it); the
  *   user may edit the file directly, so a write carries the revision it was based on and a stale
  *   revision is a conflict.
@@ -40,7 +40,7 @@ export const SPACE_CONTEXT_SUMMARY_SOFT_LIMIT = 12000;
  * The sections a tidy may never change: what the user sees on the panel, standing rules and
  * questions still awaiting an answer.
  */
-export const SPACE_CONTEXT_LOCKED_SECTIONS = ['最新进展', '推进建议', '约定', '待定问题'] as const;
+export const SPACE_CONTEXT_LOCKED_SECTIONS = ['최신 진행 상황', '추진 제안', '합의 사항', '미결 질문'] as const;
 /**
  * How much of the current text a conflict carries back.
  *
@@ -54,14 +54,32 @@ export const SPACE_CONTEXT_LOCKED_SECTIONS = ['最新进展', '推进建议', '�
 const SPACE_CONTEXT_CONFLICT_SUMMARY_LIMIT = SPACE_CONTEXT_SUMMARY_LIMIT;
 /** The recommended `<summary>` sections, in order. Not enforced. */
 export const SPACE_CONTEXT_SECTIONS = [
-  '最新进展',
-  '推进建议',
-  '约定',
-  '已定事项',
-  '进展',
-  '待定问题',
-  '下一步',
+  '최신 진행 상황',
+  '추진 제안',
+  '합의 사항',
+  '결정 사항',
+  '진행 상황',
+  '미결 질문',
+  '다음 단계',
 ] as const;
+
+/** Section headings of summaries written before they moved from Chinese to Korean. */
+const LEGACY_SECTION_HEADINGS: Readonly<Record<string, string>> = {
+  '## 最新进展': '## 최신 진행 상황',
+  '## 推进建议': '## 추진 제안',
+  '## 约定': '## 합의 사항',
+  '## 已定事项': '## 결정 사항',
+  '## 进展': '## 진행 상황',
+  '## 待定问题': '## 미결 질문',
+  '## 下一步': '## 다음 단계',
+};
+
+function upgradeLegacyHeadings(summary: string): string {
+  return summary
+    .split('\n')
+    .map((line) => LEGACY_SECTION_HEADINGS[line.trim()] ?? line)
+    .join('\n');
+}
 
 export type SpaceContextSource = 'context' | 'empty';
 export interface SpaceContextContent {
@@ -167,10 +185,10 @@ function conflictContent(
 /** What the caller should do with what came back. */
 function conflictNextStep(headings: readonly string[] | undefined, truncated: boolean): string {
   const merge = headings
-    ? '把 current_sections 里这几节的改动并进你要写的 sections'
-    : '把 current_summary 里的改动并进你要写的 summary';
-  const step = `${merge}，用 current_revision 再写一次；这次没有写入，不要原样重发。`;
-  return truncated ? `回传的内容到上限被截断，先 bunny_task_space_context_read 读完整内容；${step}` : step;
+    ? 'current_sections의 해당 절 변경 사항을 작성하려는 sections에 합치고'
+    : 'current_summary의 변경 사항을 작성하려는 summary에 합치고';
+  const step = `${merge}, current_revision으로 다시 쓰세요. 이번에는 아무것도 쓰이지 않았으니 그대로 다시 보내지 마세요.`;
+  return truncated ? `반환된 내용이 상한에 걸려 잘렸습니다. 먼저 bunny_task_space_context_read로 전체 내용을 읽으세요. ${step}` : step;
 }
 
 export function spaceContextRevision(summary: string): string {
@@ -201,7 +219,7 @@ function trimBlock(text: string): string {
 /** @internal Exported only for focused tests. */
 export function renderSpaceContext(goal: string, summary: string): string {
   return [
-    '<!-- 目标由系统从事项设置同步写出，不要手改；现状（summary）由 Bunny 维护。 -->',
+    '<!-- 목표는 시스템이 업무 설정에서 동기화해 기록하므로 직접 수정하지 마세요. 현황(summary)은 Bunny가 관리합니다. -->',
     '<goal>',
     ...(goal.trim() ? [goal.trim()] : []),
     '</goal>',
@@ -224,7 +242,7 @@ export function spaceContextSkeleton(): string {
 export function readSpaceContext(directory: string): SpaceContextContent {
   const file = path.join(directory, SPACE_CONTEXT_FILE);
   if (existsSync(file)) {
-    const summary = parseSpaceContext(readFileSync(file, 'utf8'));
+    const summary = upgradeLegacyHeadings(parseSpaceContext(readFileSync(file, 'utf8')));
     return { summary, revision: spaceContextRevision(summary), source: 'context' };
   }
   return { summary: '', revision: spaceContextRevision(''), source: 'empty' };
@@ -362,7 +380,7 @@ async function appendSpaceContextArchive(
   const file = path.join(directory, SPACE_CONTEXT_ARCHIVE_FILE);
   const previous = existsSync(file) ? readFileSync(file, 'utf8').trimEnd() : '';
   const time = new Date(nowMs).toISOString();
-  const block = `## ${time}（${summary.length} 字符）\n\n${summary}`;
+  const block = `## ${time}(${summary.length}자)\n\n${summary}`;
   await replaceFileAtomically(file, previous ? `${previous}\n\n${block}\n` : `${block}\n`);
 }
 
@@ -376,7 +394,7 @@ function headingLevel(line: string): number | undefined {
  * Replaces each named section of a summary. A section runs from its heading line (matched as
  * the whole line, trimmed) to the next heading of the same or a higher level, so its
  * sub-sections go with it. Empty content removes the section; a heading not found is added
- * at the end. The two sections the panel shows (`## 最新进展`, `## 推进建议`) are the exception:
+ * at the end. The two sections the panel shows (`## 최신 진행 상황`, `## 추진 제안`) are the exception:
  * written, they always go to the top, in that order, before the first `## ` heading, so a
  * summary that predates them gets them at its start. Heading-like lines inside fenced or
  * indented code are not headings. Text outside the named sections stays as it is, except blank

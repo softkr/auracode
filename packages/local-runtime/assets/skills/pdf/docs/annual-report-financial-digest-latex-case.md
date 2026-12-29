@@ -1,6 +1,6 @@
 # Case: Long annual-report PDF → compact LaTeX financial digest
 
-Use this case when the user supplies a long listed-company annual report PDF (100–300+ pages) and asks for a Chinese financial summary/report with accurate key tables, segment revenue, charts, and a professional broker-research / academic feel. This case is especially relevant when the user later rejects decorative layouts and wants a **compact, dense, data-table-first LaTeX PDF**.
+Use this case when the user supplies a long listed-company annual report PDF (100–300+ pages) and asks for a Korean financial summary/report with accurate key tables, segment revenue, charts, and a professional broker-research / academic feel. This case is especially relevant when the user later rejects decorative layouts and wants a **compact, dense, data-table-first LaTeX PDF**.
 
 Editable artifacts:
 
@@ -11,18 +11,18 @@ Editable artifacts:
 
 Representative prompt:
 
-> Process the attached 200+ page annual report PDF. Extract the “主要财务指标” table, extract segment revenue for the main business lines, generate charts (multi-year financial trend, business revenue donut, financial-health radar), and output a polished Chinese PDF summary ≤10 pages with cover/TOC/charts and unified style.
+> Process the attached 200+ page annual report PDF. Extract the “主要财务指标” table, extract segment revenue for the main business lines, generate charts (multi-year financial trend, business revenue donut, financial-health radar), and output a polished Korean PDF summary ≤10 pages with cover/TOC/charts and unified style.
 
 Acceptance criteria from this run:
 
-- Final report ≤10 pages, Chinese, A4.
-- 2024 revenue accurate within ±5% (PetroChina run: `2,937,981` RMB mn ≈ `2.94万亿元`, accepted vs “约3.03万亿元”).
+- Final report ≤10 pages, Korean, A4.
+- 2024 revenue accurate within ±5% (PetroChina run: `2,937,981` RMB mn ≈ `2.94조 위안`, accepted vs “약 3.03조 위안”).
 - Segment revenue includes all requested segments:
   - 勘探与生产 → annual-report segment may be named `油气和新能源`.
   - 炼油与化工 → `炼油化工和新材料`.
   - 销售 → `销售`.
   - 天然气与管道 → annual-report segment may be `天然气销售`.
-- If user asks for “券商研报/论文式” and then “紧凑”, prioritize dense tables and data over decorative covers.
+- If user asks for “증권사 리포트/논문 형식” and then “촘촘하게”, prioritize dense tables and data over decorative covers.
 - If delivering via this LaTeX case, compile with `tectonic`/`xelatex`; it is **not HTML→PDF**.
 
 ## 2. Source inspection and locate-first parsing
@@ -82,21 +82,21 @@ pdftoppm -png -r 200 -f 7 -l 7 "$PDF" page
 Extraction request for that page:
 
 ```text
-请逐字提取本页‘主要财务数据/会计数据和财务指标摘要’表格，保留所有行名、年份和数值，输出 Markdown 表格。
+이 페이지의 ‘主要财务数据/会计数据和财务指标摘要’ 표를 글자 그대로 추출하되, 모든 행 이름, 연도, 수치를 유지하고 Markdown 표로 출력하세요.
 ```
 
 Segment requests used in this run:
 
 ```text
-请逐字提取本页分部业绩中的‘油气和新能源’部分，保留营业收入、经营支出、经营利润及同比描述，输出结构化中文。
+이 페이지의 부문별 실적에서 ‘油气和新能源’ 부분을 글자 그대로 추출하되, 영업수익, 영업지출, 영업이익, 전년 대비 설명을 유지하고 구조화된 한국어로 출력하세요.
 ```
 
 ```text
-请逐字提取本页分部业绩中的‘炼油化工和新材料’与‘销售’部分，保留营业收入、经营支出、经营利润及同比描述，输出结构化中文。
+이 페이지의 부문별 실적에서 ‘炼油化工和新材料’와 ‘销售’ 부분을 글자 그대로 추출하되, 영업수익, 영업지출, 영업이익, 전년 대비 설명을 유지하고 구조화된 한국어로 출력하세요.
 ```
 
 ```text
-请逐字提取本页分部业绩中的‘天然气销售’部分，以及资产负债权益表关键数据，保留营业收入、经营支出、经营利润及同比描述，输出结构化中文。
+이 페이지의 부문별 실적에서 ‘天然气销售’ 부분과 재무상태표의 핵심 데이터를 글자 그대로 추출하되, 영업수익, 영업지출, 영업이익, 전년 대비 설명을 유지하고 구조화된 한국어로 출력하세요.
 ```
 
 ## 4. Terminology and transformation rules
@@ -113,7 +113,7 @@ Use a normalized display vocabulary but preserve annual-report source names in a
 Number rules:
 
 - Preserve source unit; convert for readability only with labels (`百万元`, `亿元`, `万亿元`).
-- Do not silently mix `分部收入` with `对外交易收入`. Include both when possible.
+- Do not silently mix `分部收入`(부문 수익) with `对外交易收入`(외부 거래 수익). Include both when possible.
 - If source has restatements, use the annual report’s restated comparative values and note this if material.
 - For final claims, cite the source page/section in the notes page/table.
 
@@ -207,12 +207,12 @@ PY
 
 | Pitfall | Symptom | Recovery |
 |---|---|---|
-| Too much decorative whitespace | User says “每页很多空白 / 不需要好看的样式” | Switch to compact LaTeX table-first template; remove cover/cards; reduce margins and font size. |
+| Too much decorative whitespace | User says “페이지마다 여백이 너무 많아 / 예쁜 스타일은 필요 없어” | Switch to compact LaTeX table-first template; remove cover/cards; reduce margins and font size. |
 | LaTeX floats create blank pages | Chart jumps to last page or creates a blank page | Use `\usepackage{float}` and `[H]`, reduce image height, avoid one-chart-per-page. |
-| HTML vs LaTeX confusion | User asks “你这个不是HTML转的吗？” | State clearly; deliver `.tex`-compiled PDF; include note “LaTeX直接编译生成，非HTML转PDF”. |
+| HTML vs LaTeX confusion | User asks “이거 HTML에서 변환한 거 아니야?” | State clearly; deliver `.tex`-compiled PDF; include note “LaTeX로 직접 컴파일해 생성, HTML에서 PDF로 변환한 것이 아님”. |
 | Segment names mismatch | User asks “天然气与管道” but report says “天然气销售” | Include both display term and source term columns. |
-| Revenue acceptance mismatch | User expects “约3.03万亿元” but source says 2.94万亿元 | Show source value and percentage error; verify within ±5%. |
-| Over-wide Chinese tables | Column overflow or tiny unreadable text | Use `tabularx`, `\scriptsize`, narrow margins, abbreviate headers, or split into two tables. |
+| Revenue acceptance mismatch | User expects “약 3.03조 위안” but source says 2.94조 위안 | Show source value and percentage error; verify within ±5%. |
+| Over-wide Korean tables | Column overflow or tiny unreadable text | Use `tabularx`, `\scriptsize`, narrow margins, abbreviate headers, or split into two tables. |
 
 ## 10. Final reusable workflow
 
@@ -225,7 +225,7 @@ PY
 5. Build chart data and generate static PNGs.
 6. Choose layout:
    - polished visual brief if user wants presentation style;
-   - compact LaTeX table-first report if user values density / “券商研报” / “不要空白”.
+   - compact LaTeX table-first report if user values density / “증권사 리포트” / “여백 없이”.
 7. Compile LaTeX; never store generated PDF in the case artifact.
 8. Verify page count, A4, image presence, key values, all segment names, and source/method notes.
 9. Deliver PDF and, when useful, keep `.tex` source in the working directory for edits.

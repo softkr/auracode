@@ -1,159 +1,159 @@
 
 # vc +search
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-搜索已结束的历史会议记录，支持关键词、时间范围、组织者、参与者以及会议室等多条件过滤。只读操作，不修改任何会议数据。
+끝난 과거 회의 기록을 검색하며 키워드, 기간, 주최자, 참석자, 회의실 등 여러 조건으로 필터링할 수 있다. 읽기 전용 작업으로 회의 데이터를 수정하지 않는다.
 
-本 skill 对应 shortcut：`lark-cli vc +search`（调用 `POST /open-apis/vc/v1/meetings/search`）。
+이 skill에 대응하는 shortcut: `lark-cli vc +search`(`POST /open-apis/vc/v1/meetings/search` 호출).
 
-## 典型触发表达
+## 대표적인 트리거 표현
 
-以下说法通常应优先使用 `vc +search`：
+다음과 같은 말에는 보통 `vc +search`를 우선 사용하세요:
 
-- 今天开过的会
-- 今天开了哪些会
-- 最近参加过哪些会
-- 我这周开过的会
-- 已结束的会议
-- 历史会议记录
+- 오늘 열렸던 회의
+- 오늘 어떤 회의를 했지
+- 최근에 어떤 회의에 참석했지
+- 이번 주에 내가 한 회의
+- 끝난 회의
+- 과거 회의 기록
 
-## 命令
+## 명령
 
 ```bash
-# 关键词搜索
-lark-cli vc +search --query "周会"
+# 키워드 검색
+lark-cli vc +search --query "주간 회의"
 
-# 查询某一天开过的会（单日查询时，start 和 end 必须填写同一天）
+# 특정 하루에 열린 회의 조회(하루만 조회할 때는 start와 end를 반드시 같은 날로 지정)
 lark-cli vc +search --start 2026-03-10 --end 2026-03-10
 
-# 按时间范围搜索
+# 기간으로 검색
 lark-cli vc +search --start "2026-03-10T00:00+08:00" --end "2026-03-17T00:00+08:00"
 lark-cli vc +search --start 2026-03-10 --end 2026-03-17
 
-# 关键词 + 时间范围
-lark-cli vc +search --query "周会" --start "2026-03-10T00:00+08:00" --end "2026-03-17T00:00+08:00"
-lark-cli vc +search --query "周会" --start "2026-03-10T00:00+08:00"
-lark-cli vc +search --query "周会" --end "2026-03-17T00:00+08:00"
+# 키워드 + 기간
+lark-cli vc +search --query "주간 회의" --start "2026-03-10T00:00+08:00" --end "2026-03-17T00:00+08:00"
+lark-cli vc +search --query "주간 회의" --start "2026-03-10T00:00+08:00"
+lark-cli vc +search --query "주간 회의" --end "2026-03-17T00:00+08:00"
 
-# 按组织者过滤（open_id，逗号分隔）
+# 주최자로 필터링(open_id, 쉼표로 구분)
 lark-cli vc +search --organizer-ids "ou_a,ou_b"
 
-# 按参与者过滤（open_id，逗号分隔）
+# 참석자로 필터링(open_id, 쉼표로 구분)
 lark-cli vc +search --participant-ids "ou_x,ou_y"
 
-# 按会议室过滤
+# 회의실로 필터링
 lark-cli vc +search --room-ids "123,456"
 
-# 多条件组合查询
+# 여러 조건을 조합한 조회
 lark-cli vc +search --organizer-ids "ou_a" --room-ids "123" --start "2026-03-10T00:00+08:00"
 
-# 分页查询
-lark-cli vc +search --query "周会" --page-size 15
-lark-cli vc +search --query "周会" --page-token "next_page_token"
+# 페이지네이션 조회
+lark-cli vc +search --query "주간 회의" --page-size 15
+lark-cli vc +search --query "주간 회의" --page-token "next_page_token"
 
-# 输出为表格/可读格式
-lark-cli vc +search --query "周会" --format json
+# 표/읽기 쉬운 형식으로 출력
+lark-cli vc +search --query "주간 회의" --format json
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--query <text>` | 否 | 搜索关键词 |
-| `--start <time>` | 否 | 开始时间（ISO 8601 或仅日期） |
-| `--end <time>` | 否 | 结束时间（ISO 8601 或仅日期） |
-| `--organizer-ids <ids>` | 否 | 组织者 open_id 列表，逗号分隔 |
-| `--participant-ids <ids>` | 否 | 参与者 open_id 列表，逗号分隔 |
-| `--room-ids <ids>` | 否 | 会议室 ID 列表，逗号分隔 |
-| `--page-size <n>` | 否 | 每页数量，默认 `15`，最大 `30` |
-| `--page-token <token>` | 否 | 翻页标记，用于获取下一页 |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--query <text>` | 아니요 | 검색 키워드 |
+| `--start <time>` | 아니요 | 시작 시각(ISO 8601 또는 날짜만) |
+| `--end <time>` | 아니요 | 종료 시각(ISO 8601 또는 날짜만) |
+| `--organizer-ids <ids>` | 아니요 | 주최자 open_id 목록, 쉼표로 구분 |
+| `--participant-ids <ids>` | 아니요 | 참석자 open_id 목록, 쉼표로 구분 |
+| `--room-ids <ids>` | 아니요 | 회의실 ID 목록, 쉼표로 구분 |
+| `--page-size <n>` | 아니요 | 페이지당 개수, 기본값 `15`, 최대 `30` |
+| `--page-token <token>` | 아니요 | 다음 페이지를 가져올 때 쓰는 페이지 표시 |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 核心约束
+## 핵심 제약
 
-### 1. 至少提供一个过滤条件
+### 1. 필터 조건을 하나 이상 지정
 
-所有参数均可选，但必须至少提供一个过滤条件：`--query`、`--start`、`--end`、`--organizer-ids`、`--participant-ids` 或 `--room-ids`。
+모든 파라미터는 선택 사항이지만 `--query`, `--start`, `--end`, `--organizer-ids`, `--participant-ids`, `--room-ids` 중 하나 이상의 필터 조건은 반드시 지정해야 한다.
 
-### 2. 仅搜索历史会议
+### 2. 과거 회의만 검색
 
-`vc +search` 只能搜索已结束的历史会议记录，不用于查询未来日程。查询未来会议安排请使用 [lark-calendar](../../lark-calendar/SKILL.md)。
+`vc +search`는 끝난 과거 회의 기록만 검색할 수 있으며 앞으로의 일정 조회용이 아니다. 앞으로의 회의 일정은 [lark-calendar](../../lark-calendar/SKILL.md)로 조회한다.
 
-### 3. 仅支持 user 身份
+### 3. user 신원만 지원
 
-该接口仅支持 `user` 身份，使用前需完成 `lark-cli auth login` 并具备 `vc:meeting.search:read` 权限。
+이 API는 `user` 신원만 지원한다. 사용 전에 `lark-cli auth login`을 완료하고 `vc:meeting.search:read` 권한이 있어야 한다.
 
-### 4. 支持分页
+### 4. 페이지네이션 지원
 
-当返回 `has_more=true` 时，使用响应中的 `page_token` 配合 `--page-token` 获取下一页结果。
+`has_more=true`가 반환되면 응답의 `page_token`을 `--page-token`에 넣어 다음 페이지 결과를 가져온다.
 
-### 5. 日期型 `--end` 包含当天整天
+### 5. 날짜 형식 `--end`는 해당일 전체를 포함
 
-当 `--end` 传入的是仅日期格式（如 `2026-03-10`）时，CLI 会将它解释为当天 `23:59:59`，而不是当天 `00:00:00`。
+`--end`에 날짜만 있는 형식(예: `2026-03-10`)을 주면 CLI는 그날 `00:00:00`이 아니라 `23:59:59`로 해석한다.
 
-这意味着：
+즉:
 
-- `--start 2026-03-10 --end 2026-03-10` 表示只查 `2026-03-10` 当天
-- `--start 2026-03-10 --end 2026-03-11` 表示查询 `2026-03-10` 和 `2026-03-11` 两天
+- `--start 2026-03-10 --end 2026-03-10`은 `2026-03-10` 당일만 조회
+- `--start 2026-03-10 --end 2026-03-11`은 `2026-03-10`과 `2026-03-11` 이틀을 조회
 
-如果用户说“昨天开过的会”“今天开过的会”“某一天开过的会”，应把 `--start` 和 `--end` 都设置为同一天，而不是把 `--end` 设成下一天。
+사용자가 "어제 열렸던 회의", "오늘 열렸던 회의", "특정 날짜에 열렸던 회의"라고 하면 `--end`를 다음 날로 두지 말고 `--start`와 `--end`를 모두 같은 날로 설정하세요.
 
-## 时间格式
+## 시간 형식
 
-`--start` 和 `--end` 支持以下时间格式：
+`--start`와 `--end`는 다음 시간 형식을 지원한다:
 
-| 格式 | 示例 | 说明 |
+| 형식 | 예시 | 설명 |
 |------|------|------|
-| ISO 8601（带时区） | `2026-03-10T14:00:00+08:00` | 推荐 |
-| ISO 8601（不带时区） | `2026-03-10T14:00:00` | 按本地时区解析 |
-| 仅日期 | `2026-03-10` | 按天粒度解析；若用于 `--end`，表示当天 `23:59:59` |
+| ISO 8601(시간대 포함) | `2026-03-10T14:00:00+08:00` | 권장 |
+| ISO 8601(시간대 없음) | `2026-03-10T14:00:00` | 로컬 시간대로 해석 |
+| 날짜만 | `2026-03-10` | 일 단위로 해석. `--end`에 쓰면 그날 `23:59:59`를 뜻함 |
 
-## 输出结果
+## 출력 결과
 
-- 默认输出 JSON，包含 `items`、`total`、`has_more` 和 `page_token`。
+- 기본 출력은 JSON이며 `items`, `total`, `has_more`, `page_token`을 포함한다.
 
 ## Pagination (`has_more` / `page_token`)
 
-- 当结果中返回 `has_more=true` 时，说明还有更多页可继续获取。
-- 继续翻页时，使用响应中的 `page_token` 搭配 `--page-token` 发起下一次查询。
-- 不要假设调大 `--page-size` 就能拿全结果；分页遍历时应以 `has_more` 和 `page_token` 为准。
-- `total` 数量小于 50 时，自动分页获取所有结果；`total` 数量大于 50 时，向用户确认是否获取全部结果。
+- 결과에 `has_more=true`가 있으면 가져올 페이지가 더 있다는 뜻이다.
+- 다음 페이지로 넘길 때는 응답의 `page_token`을 `--page-token`에 넣어 다음 조회를 시작한다.
+- `--page-size`를 키우면 전체 결과를 받을 수 있다고 가정하지 마세요. 페이지를 순회할 때는 `has_more`와 `page_token`을 기준으로 하세요.
+- `total`이 50 미만이면 자동으로 페이지를 넘겨 모든 결과를 가져오고, `total`이 50보다 크면 전체 결과를 가져올지 사용자에게 확인하세요.
 
 ```bash
 # First page
-lark-cli vc +search --query "周会" --page-size 15
+lark-cli vc +search --query "주간 회의" --page-size 15
 
 # Next page
-lark-cli vc +search --query "周会" --page-size 15 --page-token "<PAGE_TOKEN>"
+lark-cli vc +search --query "주간 회의" --page-size 15 --page-token "<PAGE_TOKEN>"
 ```
 
-## 搜索结果中的下一步
+## 검색 결과의 다음 단계
 
-搜索结果中的 `meeting_id` 可直接用于继续查询会议纪要：
+검색 결과의 `meeting_id`는 회의록을 이어서 조회할 때 바로 사용할 수 있다:
 
 ```bash
-# 根据 meeting_id 获取会议纪要
+# meeting_id로 회의록 가져오기
 lark-cli vc +notes --meeting-ids <MEETING_ID>
 ```
 
-## 常见错误与排查
+## 자주 발생하는 오류와 해결
 
-| 错误现象 | 根本原因 | 解决方案 |
+| 오류 현상 | 근본 원인 | 해결 방법 |
 |---------|---------|---------|
-| 命令直接报错，要求提供过滤条件 | 没有传入 `--query`、时间范围或任何过滤 ID | 至少补充一个过滤条件后重试 |
-| 时间参数校验失败 | `--start` 或 `--end` 格式不合法 | 改用 ISO 8601 或 `YYYY-MM-DD` |
-| 搜不到未来会议 | `vc +search` 只查历史会议 | 改用 [lark-calendar](../../lark-calendar/SKILL.md) 查询未来日程 |
-| 权限不足 | 未授权 `vc:meeting.search:read` | 使用 `auth login` 完成授权 |
+| 명령이 바로 오류를 내며 필터 조건을 요구 | `--query`, 기간, 필터 ID 중 아무것도 전달하지 않음 | 필터 조건을 하나 이상 추가해 재시도 |
+| 시간 파라미터 검증 실패 | `--start` 또는 `--end` 형식이 올바르지 않음 | ISO 8601 또는 `YYYY-MM-DD` 사용 |
+| 미래 회의가 검색되지 않음 | `vc +search`는 과거 회의만 조회 | [lark-calendar](../../lark-calendar/SKILL.md)로 앞으로의 일정 조회 |
+| 권한 부족 | `vc:meeting.search:read` 미승인 | `auth login`으로 승인 완료 |
 
-## 提示
-- 必须使用 `--format json` 输出，你更佳擅长解析 JSON 数据。
-- 排查参数与请求结构时优先使用 `--dry-run`。
-- 搜索的时间范围最大为 1 个月，如果需要搜索更长时间范围的会议，需要拆分为多次时间范围为一个月查询。
-- 不要使用 `yesterday`、`today` 这类相对时间字面量；请先转换成明确日期，例如 `2026-03-10`。
+## 안내
+- 반드시 `--format json`으로 출력하세요. 당신은 JSON 데이터 파싱에 더 능숙합니다.
+- 파라미터와 요청 구조를 점검할 때는 `--dry-run`을 우선 사용하세요.
+- 검색 기간은 최대 1개월입니다. 더 긴 기간의 회의를 검색하려면 1개월 단위로 나누어 여러 번 조회하세요.
+- `yesterday`, `today` 같은 상대 시간 리터럴을 쓰지 말고, `2026-03-10`처럼 명확한 날짜로 먼저 변환하세요.
 
-## 参考
+## 참고
 
-- [lark-vc](../SKILL.md) -- 视频会议全部命令
-- [lark-vc-notes](lark-vc-notes.md) -- 获取会议纪要
-- [lark-shared](../../lark-shared/SKILL.md) -- 认证和全局参数
+- [lark-vc](../SKILL.md) -- 화상 회의 전체 명령
+- [lark-vc-notes](lark-vc-notes.md) -- 회의록 가져오기
+- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터

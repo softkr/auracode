@@ -1,10 +1,10 @@
 # base +table-list
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-分页列出一个 Base 下的数据表。
+Base 하나의 테이블을 페이지 단위로 나열한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +table-list \
@@ -13,31 +13,31 @@ lark-cli base +table-list \
   --limit 50
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--offset <n>` | 否 | 分页偏移，默认 `0` |
-| `--limit <n>` | 否 | 分页大小，默认 `50`，范围 `1-100` |
+| `--base-token <token>` | 예 | Base Token |
+| `--offset <n>` | 아니요 | 페이지 오프셋, 기본 `0` |
+| `--limit <n>` | 아니요 | 페이지 크기. 기본값 `50`, 범위 `1-100` |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/tables
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回 `items / offset / limit / count / total`。
-- `items` 会被简化为 `table_id` 和 `table_name`。
+- `items / offset / limit / count / total`을 반환한다.
+- `items`은 `table_id`와 `table_name`으로 간소화된다.
 
-## 坑点
+## 함정
 
-- ⚠️ `+table-list` 禁止并发调用；批量列多个 Base 时必须串行。
+- ⚠️ `+table-list`은(는) 동시 호출 금지. 여러 Base를 일괄 나열할 때는 반드시 순차 실행한다.
 
-## 参考
+## 참고
 
-- [lark-base-table.md](lark-base-table.md) — table 索引页
+- [lark-base-table.md](lark-base-table.md) — table 색인 페이지

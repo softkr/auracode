@@ -117,7 +117,7 @@ function createOwnedAssignmentDecisions(
 /**
  * A deny that stays fail-closed: the hosted project resolver could not name a
  * project. That is a system failure, not a decision about dispatching, so it is
- * kept (Bunny, 11-10: 解析失败不是用户意志). A deny it built from a rule the user
+ * kept (Bunny, 11-10: 파싱 실패는 사용자의 의지가 아니다). A deny it built from a rule the user
  * configured — the project rule, a tool rule — is overridden.
  *
  * ⚠️ `assignmentProjectError` can also return a thrown `error.message`, which is
@@ -137,7 +137,7 @@ const UNRESOLVED_PROJECT_DENIES: ReadonlySet<string> = new Set([
  * `bypassPermissions` / `off`, so every dispatch re-prompted even though the work
  * stays on the user's own machine, in their own project — and the approval card
  * rendered the whole task brief into the conversation. Sean's decision (11-10
- * 16:50): assignment 完全不卡, including a deny the user configured for a project.
+ * 16:50): assignment는 절대 막지 않는다, including a deny the user configured for a project.
  * Users can therefore no longer stop Bunny from dispatching at the permission
  * layer.
  *

@@ -512,9 +512,9 @@ export type ContentSafetyGate<TAgent extends AgentExecutionSnapshot = AgentExecu
     };
 
 /**
- * 网关模式 Host 的审核端口：不给 `reviewContent`（本地整轮送审），runner 走 `agent-host/runner/gateway/`
- * 统一按单次模型调用处理打回结果。桌面端由模型网关返回 `content_error`；请求不经模型网关审核的 Host
- * （云端）可提供 `reviewOutput`，由 agent-core 在主对话回复收尾时审核并产出同一打回结果；工具阶段仍走 `check`。
+ * 게이트웨이 모드 Host의 심사 포트: `reviewContent`(로컬 턴 전체 심사)를 주지 않으면 runner는 `agent-host/runner/gateway/`를 거쳐
+ * 모델 호출 한 번 단위로 반려 결과를 일괄 처리한다. 데스크톱은 모델 게이트웨이가 `content_error`를 반환한다. 요청이 모델 게이트웨이 심사를 거치지 않는 Host
+ * (클라우드)는 `reviewOutput`을 제공할 수 있으며, agent-core가 메인 대화 답변 마무리에서 심사해 같은 반려 결과를 만든다. 도구 단계는 여전히 `check`를 쓴다.
  */
 type GatewaySafetyGate<TAgent extends AgentExecutionSnapshot = AgentExecutionSnapshot> = Pick<
   ExecutorOptions<TAgent>,
@@ -634,8 +634,8 @@ export interface HistoryReadInput {
   readonly sessionId: string;
   readonly history: ContinuationHistoryReader;
   /**
-   * 上一个 Turn 以运行失败结束时的持久 id。历史尾部由这个 Turn 写下时，它留下的等用户标记不再拦住续跑；
-   * 没有 Turn 终态事实的 Host 不传。
+   * 이전 Turn이 실행 실패로 끝났을 때의 영속 id. 기록 끝부분을 이 Turn이 썼으면, 그것이 남긴 사용자 대기 표시는 더는 이어 실행을 막지 않는다.
+   * Turn 종료 상태 사실이 없는 Host는 전달하지 않는다.
    */
   readonly failedTurnId?: string;
 }
@@ -645,7 +645,7 @@ export interface ContinuationHistoryReader {
   inspect(sessionId: string): Promise<{
     readonly revision: string;
     readonly messages: readonly unknown[];
-    /** 每条消息的持久 `turn_id`，用来判断历史尾部是否由失败的 Turn 写下。 */
+    /** 메시지마다의 영속 `turn_id`. 기록 끝부분을 실패한 Turn이 썼는지 판단하는 데 쓴다. */
     readonly turnIdVector?: readonly string[];
   }>;
 }
@@ -654,9 +654,9 @@ export interface ContinuationInspection {
   readonly state: 'available' | 'waiting-for-user' | 'unavailable';
   /** Revision of the history the state was derived from. */
   readonly historyRevision: string;
-  /** 尾部 tool result 的等用户标记，供 Host 记录诊断日志；尾部不是 tool result 时缺省。 */
+  /** 끝부분 tool result의 사용자 대기 표시. Host의 진단 로그용이며, 끝이 tool result가 아니면 생략한다. */
   readonly tailWait?: ContinuationTailWait;
-  /** 尾部消息的持久 `turn_id`；reader 提供 `turnIdVector` 时才有。 */
+  /** 끝부분 메시지의 영속 `turn_id`. reader가 `turnIdVector`를 제공할 때만 있다. */
   readonly tailTurnId?: string;
 }
 

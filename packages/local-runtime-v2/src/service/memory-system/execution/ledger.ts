@@ -19,7 +19,7 @@ interface ExecutionContext {
   readonly task: TaskContext;
   readonly sourceRef: string;
 }
-/** 元数据写失败必须显式传出，领域层的模型错误分类不能掩盖账本故障。 */
+/** 메타데이터 쓰기 실패는 반드시 명시적으로 전달해야 하며, 도메인 계층의 모델 오류 분류가 장부 장애를 가려서는 안 된다. */
 class MemoryExecutionWriteError extends Error {
   constructor() {
     super('memory-execution-write-failed');

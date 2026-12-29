@@ -1,8 +1,8 @@
 /**
- * MEMORY.md / memory_summary.md 的程序级解析与直编工具（§5.6、§5.8）。
+ * MEMORY.md / memory_summary.md의 프로그램 수준 해석과 직접 편집 도구(§5.6, §5.8).
  *
- * 产物条目的合同形状（§6.2）：`- ` 起头的列表项 + 缩进续行，其中必须有一行
- * 以 `来源: ` 起头列出来源 Session。程序依赖该前缀做确定性退出与直编。
+ * 산출물 항목의 계약 형태(§6.2): `- `로 시작하는 목록 항목 + 들여쓴 이어지는 줄이며, 그중 한 줄은 반드시
+ * `출처: `로 시작해 출처 Session을 나열한다. 프로그램은 이 접두사에 의존해 결정적으로 제외하고 직접 편집한다.
  */
 
 import { formatProductTime } from '@mavis/shared/product-time';
@@ -12,15 +12,15 @@ import { REDACTION_MARK, redactMemorySecrets } from '../secret-redactor.js';
 import { noteFilePath, type SummaryEdit } from './memory-files.js';
 
 interface ArtifactEntry {
-  /** 条目全部行（含 bullet 行与缩进续行）。 */
+  /** 항목의 모든 줄(bullet 줄과 들여쓴 이어지는 줄 포함). */
   readonly lines: readonly string[];
-  /** "来源:" 标注行解析出的来源 Session；无标注时为空数组。 */
+  /** "출처:" 표기 줄에서 해석한 출처 Session. 표기가 없으면 빈 배열. */
   readonly sourceSessionIds: readonly string[];
 }
 
-const SOURCE_LINE_RE = /^\s*来源:\s*(.+)$/u;
+const SOURCE_LINE_RE = /^\s*(?:출처|来源):\s*(.+)$/u;
 
-/** 把产物按行切成「条目块 / 其它行」序列，供删除、重组与准入核对。 */
+/** 산출물을 줄 단위로 「항목 블록 / 그 밖의 줄」 순서열로 자른다. 삭제, 재구성, 채택 검증에 쓴다. */
 function splitEntries(markdown: string): (ArtifactEntry | string)[] {
   const lines = markdown.split('\n');
   const parts: (ArtifactEntry | string)[] = [];
@@ -48,7 +48,7 @@ function parseSourceIds(block: readonly string[]): readonly string[] {
     const match = SOURCE_LINE_RE.exec(line);
     if (!match) continue;
     const meta = match[1]!;
-    // "来源: <id>[, <id>…] · <project?> · <date> · keywords: …" —— 第一个 `·` 前是 id 列表。
+    // "출처: <id>[, <id>…] · <project?> · <date> · keywords: …" —— 첫 번째 `·` 앞이 id 목록이다.
     const idsPart = meta.split('·')[0] ?? '';
     return idsPart
       .split(',')
@@ -58,7 +58,7 @@ function parseSourceIds(block: readonly string[]): readonly string[] {
   return [];
 }
 
-/** 产物中出现过的全部来源 Session（§5.6 changes 合成的 removed 依据）。 */
+/** 산출물에 나타난 모든 출처 Session(§5.6 changes 합성의 removed 근거). */
 export function listArtifactSourceIds(markdown: string): ReadonlySet<string> {
   const ids = new Set<string>();
   for (const part of splitEntries(markdown)) {
@@ -68,7 +68,7 @@ export function listArtifactSourceIds(markdown: string): ReadonlySet<string> {
   return ids;
 }
 
-/** 来源时间取采集记录，模型保留的毫秒字段与旧日期在发布前统一渲染。 */
+/** 출처 시간은 수집 기록을 따르며, 모델이 남긴 밀리초 필드와 이전 날짜는 발행 전에 일괄 렌더링한다. */
 export function formatArtifactSourceDates(
   markdown: string,
   capturedAtBySession: ReadonlyMap<string, number>,
@@ -83,7 +83,7 @@ export function formatArtifactSourceDates(
       if (timestamps.length === 0) return part.lines;
       const date = formatProductTime(Math.max(...timestamps), {
         preset: 'audit-date',
-        locale: 'zh-CN',
+        locale: 'ko-KR',
         timeZone,
       });
       if (!date) return part.lines;
@@ -102,7 +102,7 @@ export function formatArtifactSourceDates(
     .join('\n');
 }
 
-/** 删除来源标注命中给定集合的条目块（退出清理与整会话遗忘共用，§5.8）。 */
+/** 출처 표기가 주어진 집합에 걸리는 항목 블록을 삭제한다(제외 정리와 세션 전체 망각이 함께 쓴다, §5.8). */
 export function removeEntriesBySource(
   markdown: string,
   sessionIds: ReadonlySet<string>,
@@ -124,7 +124,7 @@ export function removeEntriesBySource(
   return { markdown: collapseBlankRuns(out).join('\n'), removed };
 }
 
-/** 行级逐字匹配删除（部分内容遗忘的直编，§5.8）；命中行随其缩进续行一并删除。 */
+/** 줄 단위 글자 그대로 일치 삭제(일부 내용 망각의 직접 편집, §5.8). 일치한 줄은 들여쓴 이어지는 줄과 함께 삭제한다. */
 export function removeLinesMatching(
   markdown: string,
   targetText: string,
@@ -151,7 +151,7 @@ export function removeLinesMatching(
   return { markdown: collapseBlankRuns(out).join('\n'), removed };
 }
 
-/** 简单行级 diff（公共前后缀裁剪），供 changes.md 展示；相同输入产生相同输出。 */
+/** 간단한 줄 단위 diff(공통 접두/접미 잘라내기). changes.md 표시용이며 같은 입력은 같은 출력을 만든다. */
 export function simpleLineDiff(oldText: string, newText: string): string {
   const oldLines = oldText.split('\n');
   const newLines = newText.split('\n');
@@ -176,33 +176,38 @@ export function simpleLineDiff(oldText: string, newText: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// 摘要「用户偏好」区的确定性来源核对（§5.6）
+// 요약 「사용자 선호」 구역의 결정적 출처 검증(§5.6)
 //
-// 偏好是否成立、适用范围是什么由模型判断：抽取按用户原话标注准入强度与 `适用:`，
-// 整理汇总这些标注，并可按跨会话证据调整范围。本门只核对来源：摘要里的每条全局偏好
-// 都要对应 MEMORY.md 中一条 `适用: 全局` 的当前条目，且该条目引号里的原话能在来源会话
-// 文档的「用户偏好」条目（不论标注范围）或来源 note 正文里逐字找到，核对不通过即删行。
-// V1 迁移文档（legacy-*）的偏好没有可核对的用户原话，不作为依据；用户手改行原样保留。
+// 선호가 성립하는지와 적용 범위가 무엇인지는 모델이 판단한다: 추출은 사용자 원문에 따라 채택 강도와 `적용:`을 표기하고,
+// 정리는 이 표기를 모으며 세션 간 증거에 따라 범위를 조정할 수 있다. 이 관문은 출처만 검증한다: 요약의 모든 전역 선호는
+// MEMORY.md의 `적용: 전역`인 현재 항목 하나에 대응해야 하고, 그 항목의 따옴표 속 원문이 출처 세션
+// 문서의 「사용자 선호」 항목(표기 범위와 무관)이나 출처 note 본문에서 글자 그대로 발견되어야 한다. 검증에 실패하면 줄을 삭제한다.
+// V1 마이그레이션 문서(legacy-*)의 선호는 검증할 사용자 원문이 없어 근거로 삼지 않는다. 사용자가 직접 고친 줄은 그대로 둔다.
 // ---------------------------------------------------------------------------
 
 export interface SummaryPreferenceGateInput {
   readonly summaryMarkdown: string;
   readonly indexMarkdown: string;
-  /** 选集会话文档全文，按 sessionId 索引。 */
+  /** 선택 집합 세션 문서 전문. sessionId로 색인한다. */
   readonly sessionDocs: ReadonlyMap<string, string>;
-  /** note 文档全文，按 note 的 sessionId 索引；note 记录用户明确提出的记住请求。 */
+  /** note 문서 전문. note의 sessionId로 색인한다. note는 사용자가 명시적으로 낸 기억 요청을 기록한다. */
   readonly noteDocs: ReadonlyMap<string, string>;
-  /** 用户手改或治理直编写入摘要的行，逐字保留（§5.6 规则 8）。 */
+  /** 사용자가 직접 고쳤거나 거버넌스 직접 편집으로 요약에 쓴 줄. 글자 그대로 보존한다(§5.6 규칙 8). */
   readonly protectedLines: ReadonlySet<string>;
 }
 
-const PREFERENCE_HEADING = '## 用户偏好';
-const SEARCH_KEY_RE = /\[搜:([^\]]+)\]/gu;
-const GLOBAL_SCOPE_RE = /适用[:：]\s*全局/u;
+const PREFERENCE_HEADING = '## 사용자 선호';
+/** Headings of artifacts and session documents written before the move from Chinese to Korean. */
+const LEGACY_HEADINGS: Readonly<Record<string, string>> = {
+  '## 사용자 선호': '## 用户偏好',
+  '## 기억 요청': '## 记忆请求',
+};
+const SEARCH_KEY_RE = /\[(?:검색|搜):([^\]]+)\]/gu;
+const GLOBAL_SCOPE_RE = /적용[:：]\s*전역|适用[:：]\s*全局/u;
 const QUOTE_RE = /["“「]([^"”」\n]{4,})["”」]/gu;
 const SUPERSEDED_RE = /^-\s*~~/u;
 const SECTION_BOUNDARY_RE = /^#{1,2} /u;
-/** V1 记忆迁移生成的会话文档 ID 前缀（legacy-migration-service `deriveLegacySessionId`）。 */
+/** V1 기억 마이그레이션이 만든 세션 문서 ID 접두사(legacy-migration-service `deriveLegacySessionId`). */
 const LEGACY_SOURCE_PREFIX = 'legacy-';
 
 export function pruneUnverifiedSummaryPreferences(input: SummaryPreferenceGateInput): {
@@ -237,7 +242,7 @@ export function pruneUnverifiedSummaryPreferences(input: SummaryPreferenceGateIn
   return { markdown, removed };
 }
 
-/** 摘要「用户偏好」区的正文行（不含标题），换行先统一为 LF。 */
+/** 요약 「사용자 선호」 구역의 본문 줄(제목 제외). 줄바꿈은 먼저 LF로 통일한다. */
 export function summaryPreferenceLines(summaryMarkdown: string): readonly string[] {
   const lines = summaryMarkdown.replace(/\r\n?/gu, '\n').split('\n');
   const section = findSection(lines, PREFERENCE_HEADING);
@@ -246,7 +251,7 @@ export function summaryPreferenceLines(summaryMarkdown: string): readonly string
 
 type PreferenceEvidence = Pick<SummaryPreferenceGateInput, 'sessionDocs' | 'noteDocs'>;
 
-/** 每个搜索键都必须唯一命中一条当前有效条目，且该条目是有原话来源的全局偏好。 */
+/** 검색 키마다 현재 유효한 항목 하나에만 일치해야 하며, 그 항목은 원문 출처가 있는 전역 선호여야 한다. */
 function isVerified(
   line: string,
   entries: readonly ArtifactEntry[],
@@ -270,7 +275,7 @@ function isSourcedGlobalPreference(entry: ArtifactEntry, evidence: PreferenceEvi
   });
 }
 
-/** 来源中可作为原话依据的正文：会话文档取「用户偏好」条目，note 取去掉引用符号的全文。 */
+/** 출처에서 원문 근거로 삼을 수 있는 본문: 세션 문서는 「사용자 선호」 항목을, note는 인용 기호를 뗀 전문을 쓴다. */
 function evidencePassages(sourceId: string, evidence: PreferenceEvidence): readonly string[] {
   if (sourceId.startsWith(LEGACY_SOURCE_PREFIX)) return [];
   const note = evidence.noteDocs.get(sourceId);
@@ -279,7 +284,7 @@ function evidencePassages(sourceId: string, evidence: PreferenceEvidence): reado
   return doc === undefined ? [] : preferenceItems(doc);
 }
 
-/** 当前有效条目：带来源标注且未被标为已替代。 */
+/** 현재 유효한 항목: 출처 표기가 있고 대체됨으로 표시되지 않았다. */
 function currentIndexEntries(indexMarkdown: string): readonly ArtifactEntry[] {
   return splitEntries(indexMarkdown).filter(
     (part): part is ArtifactEntry =>
@@ -289,7 +294,7 @@ function currentIndexEntries(indexMarkdown: string): readonly ArtifactEntry[] {
   );
 }
 
-/** 会话文档「用户偏好」小节的全部条目（范围由模型判断，不在这里过滤），已归一化。 */
+/** 세션 문서 「사용자 선호」 소절의 모든 항목(범위는 모델이 판단하므로 여기서 거르지 않음). 정규화했다. */
 function preferenceItems(doc: string): readonly string[] {
   const lines = doc.split('\n');
   const section = findSection(lines, PREFERENCE_HEADING);
@@ -299,18 +304,20 @@ function preferenceItems(doc: string): readonly string[] {
     .map((part) => normalize(part.lines.join('\n')));
 }
 
-/** 标题行下标与小节结束下标（下一个一、二级标题或文末）；标题不存在时返回 undefined。 */
+/** 제목 줄 첨자와 소절 끝 첨자(다음 1, 2단계 제목 또는 문서 끝). 제목이 없으면 undefined를 반환한다. */
 function findSection(
   lines: readonly string[],
   heading: string,
 ): { readonly start: number; readonly end: number } | undefined {
-  const start = lines.findIndex((line) => line.trim() === heading);
+  const start = lines.findIndex(
+    (line) => line.trim() === heading || line.trim() === LEGACY_HEADINGS[heading],
+  );
   if (start < 0) return undefined;
   const next = lines.findIndex((line, index) => index > start && SECTION_BOUNDARY_RE.test(line));
   return { start, end: next < 0 ? lines.length : next };
 }
 
-/** 小节内最后一个非空行之后的位置；小节只有标题时紧跟标题。start 为 -1 时表示整份文件。 */
+/** 소절의 마지막 비어 있지 않은 줄 다음 위치. 소절에 제목만 있으면 제목 바로 뒤다. start가 -1이면 파일 전체를 뜻한다. */
 function sectionInsertAt(
   lines: readonly string[],
   section: { readonly start: number; readonly end: number },
@@ -321,11 +328,11 @@ function sectionInsertAt(
 }
 
 /**
- * 把旧索引中来源包含缺失会话的条目块原样放回新索引（§5.6 INIT 补回）。条目块按旧索引顺序放进
- * 新索引里同名分节的末尾（分节范围与 findSection 相同），新索引没有该分节时在文件末尾补上分节标题；
- * 一个条目块有多个缺失来源时整块放回一次。块里的全部来源都在 restorable 里才放回：含有带遗忘规则
- * 或已退出准入集合的来源时跳过，免得把已遗忘、已删除或已排除会话的内容带回来。
- * restored / skipped 记录每个缺失会话放回与跳过的条目块数。
+ * 이전 색인에서 출처에 누락 세션이 포함된 항목 블록을 새 색인에 그대로 되돌린다(§5.6 INIT 보충). 항목 블록은 이전 색인 순서대로
+ * 새 색인의 같은 이름 분절 끝에 넣는다(분절 범위는 findSection과 같음). 새 색인에 그 분절이 없으면 파일 끝에 분절 제목을 보충한다.
+ * 한 항목 블록에 누락 출처가 여러 개면 블록 전체를 한 번만 되돌린다. 블록의 모든 출처가 restorable에 있을 때만 되돌린다: 망각 규칙이 있거나
+ * 이미 채택 집합에서 빠진 출처를 포함하면 건너뛰어, 잊었거나 삭제했거나 제외한 세션의 내용을 되살리지 않는다.
+ * restored / skipped는 누락 세션마다 되돌린 항목 블록 수와 건너뛴 블록 수를 기록한다.
  */
 export function restoreEntriesBySource(
   previousMarkdown: string,
@@ -342,7 +349,7 @@ export function restoreEntriesBySource(
   return { markdown: lines.join('\n'), restored, skipped };
 }
 
-/** 按旧索引顺序收集可放回的条目块，按所在分节标题分组；分节外的条目归入 undefined。 */
+/** 되돌릴 수 있는 항목 블록을 이전 색인 순서대로 모으고 소속 분절 제목별로 묶는다. 분절 밖 항목은 undefined에 넣는다. */
 function collectRestoreBlocks(
   previousMarkdown: string,
   sources: { readonly missing: ReadonlySet<string>; readonly restorable: ReadonlySet<string> },
@@ -366,7 +373,7 @@ function collectRestoreBlocks(
   return { sections, restored, skipped };
 }
 
-/** 放到同名分节最后一个非空行之后；没有同名分节或条目原本不在任何分节下时追加到文件末尾。 */
+/** 같은 이름 분절의 마지막 비어 있지 않은 줄 뒤에 넣는다. 같은 이름 분절이 없거나 항목이 원래 어느 분절에도 없었으면 파일 끝에 덧붙인다. */
 function insertIntoSection(
   lines: readonly string[],
   heading: string | undefined,
@@ -391,56 +398,56 @@ function normalize(text: string): string {
 }
 
 // ---------------------------------------------------------------------------
-// 摘要「## 记忆请求」节（§5.18）
+// 요약 「## 기억 요청」 절(§5.18)
 //
-// 用户显式要求记住的内容由程序在保存 note 时直接写进已发布摘要，新开的会话读摘要即可看到。
-// 这一节不属于「## 用户偏好」：既不受准入门核对，也不受手改保护；整理把对应 note 归置进
-// 正式记忆后删除该行。
+// 사용자가 명시적으로 기억해 달라고 한 내용은 note를 저장할 때 프로그램이 발행된 요약에 바로 써서, 새로 연 세션이 요약만 읽어도 볼 수 있다.
+// 이 절은 「## 사용자 선호」에 속하지 않는다: 채택 관문의 검증도 직접 수정 보호도 받지 않는다. 정리가 해당 note를
+// 정식 기억에 배치한 뒤 이 줄을 삭제한다.
 // ---------------------------------------------------------------------------
 
-const REQUEST_HEADING = '## 记忆请求';
+const REQUEST_HEADING = '## 기억 요청';
 
 /**
- * 已发布摘要的最低合同（§5.6）：首行是精确的 `v2`。
- * 整理发布与程序直编共用这一个判断，避免两处口径漂移。
+ * 발행된 요약의 최소 계약(§5.6): 첫 줄이 정확히 `v2`여야 한다.
+ * 정리 발행과 프로그램 직접 편집이 이 판단 하나를 함께 써서 두 곳의 기준이 어긋나지 않게 한다.
  */
 export function isPublishedSummary(markdown: string): boolean {
   return markdown.replace(/\r\n?/gu, '\n').split('\n')[0]?.trim() === 'v2';
 }
 
-/** 摘要注入预算的同一计数口径（§2.3 `maxSummaryInjectionTokens`）。 */
+/** 요약 주입 예산과 같은 계수 기준(§2.3 `maxSummaryInjectionTokens`). */
 export function exceedsSummaryBudget(markdown: string, maxSummaryTokens: number): boolean {
   return countO200kBaseTokens(markdown, { disallowedSpecial: new Set() }) > maxSummaryTokens;
 }
 
 /**
- * 单行请求正文的字符上限。摘要整体预算默认只有 2,500 token，一条请求最多占其中一小段；
- * 超长部分截断，模型按行尾的 note 路径用 `memories_read` 读全文。
+ * 한 줄 요청 본문의 문자 상한. 요약 전체 예산은 기본 2,500 token뿐이며 요청 하나는 그중 작은 부분만 차지한다.
+ * 긴 부분은 자르고, 모델은 줄 끝의 note 경로로 `memories_read`를 써서 전문을 읽는다.
  */
 const MAX_REQUEST_BODY_CHARS = 200;
 
 export type SummaryRequestInsertion =
   | { readonly status: 'inserted'; readonly markdown: string; readonly line: string }
-  /** 同一 note 已在摘要里，不再重复插入。 */
+  /** 같은 note가 이미 요약에 있어 다시 삽입하지 않는다. */
   | { readonly status: 'already-present' }
   | {
       readonly status: 'rejected';
-      /** `summary-not-v2` 表示磁盘摘要不是已发布视图；`summary-budget-exceeded` 表示插入后超预算。 */
+      /** `summary-not-v2`는 디스크의 요약이 발행된 뷰가 아님을, `summary-budget-exceeded`는 삽입하면 예산을 넘음을 뜻한다. */
       readonly reason: 'summary-not-v2' | 'summary-budget-exceeded';
     };
 
 /**
- * 把一条记忆请求插进摘要的「## 记忆请求」节：正文压成一行、脱敏后截断、行尾附 note 路径。
- * 项目范围标注取自 note frontmatter 或 workspace 路径，不是用户口述内容，不参与脱敏。
- * 节不存在时紧跟首行 `v2` 新建，天然位于第一个二级标题之前；已存在时追加到节末尾。
- * 按 note 路径查重，同一次保存重放不会写出第二行。
+ * 기억 요청 하나를 요약의 「## 기억 요청」 절에 삽입한다: 본문을 한 줄로 눌러 민감정보를 제거한 뒤 자르고, 줄 끝에 note 경로를 붙인다.
+ * 프로젝트 범위 표기는 note frontmatter나 workspace 경로에서 가져오며, 사용자가 말한 내용이 아니므로 민감정보 제거 대상이 아니다.
+ * 절이 없으면 첫 줄 `v2` 바로 뒤에 새로 만들어 자연히 첫 2단계 제목 앞에 온다. 이미 있으면 절 끝에 덧붙인다.
+ * note 경로로 중복을 확인하므로 같은 저장을 재생해도 두 번째 줄을 쓰지 않는다.
  */
 export function insertSummaryRequestLine(input: {
   readonly summaryMarkdown: string;
   readonly note: string;
-  /** note 的逻辑路径，作为幂等键与模型读全文的入口。 */
+  /** note의 논리 경로. 멱등 키이자 모델이 전문을 읽는 진입점이다. */
   readonly notePath: string;
-  /** 请求所属项目；缺省时不写范围标注。 */
+  /** 요청이 속한 프로젝트. 없으면 범위 표기를 쓰지 않는다. */
   readonly projectLabel?: string;
   readonly maxSummaryTokens: number;
 }): SummaryRequestInsertion {
@@ -456,7 +463,7 @@ export function insertSummaryRequestLine(input: {
   return { status: 'inserted', markdown, line };
 }
 
-/** 把一行请求放到「## 记忆请求」节末尾；节不存在时紧跟首行 `v2` 新建。 */
+/** 요청 한 줄을 「## 기억 요청」 절 끝에 둔다. 절이 없으면 첫 줄 `v2` 바로 뒤에 새로 만든다. */
 function appendRequestLine(lines: readonly string[], line: string): string {
   const out = [...lines];
   const section = findSection(lines, REQUEST_HEADING);
@@ -468,10 +475,10 @@ function appendRequestLine(lines: readonly string[], line: string): string {
   return collapseBlankRuns(out).join('\n');
 }
 
-/** 请求行行尾的 note 路径。 */
+/** 요청 줄 끝의 note 경로. */
 const REQUEST_LINE_NOTE_RE = /（note: ([^）]+)）$/u;
 
-/** 摘要「## 记忆请求」节中带 note 路径的请求行。 */
+/** 요약 「## 기억 요청」 절에서 note 경로가 있는 요청 줄. */
 function listSummaryRequestLines(markdown: string): string[] {
   const lines = markdown.replace(/\r\n?/gu, '\n').split('\n');
   const section = findSection(lines, REQUEST_HEADING);
@@ -482,9 +489,9 @@ function listSummaryRequestLines(markdown: string): string[] {
 }
 
 /**
- * 摘要从 before 变成 after 时，如果唯一的差异是「## 记忆请求」节新增的请求行（保存 note 时程序直接
- * 写入），返回这些新增行；没有差异返回空数组；有任何其他差异（例如用户手改）返回 undefined。
- * 整理续跑据此决定把请求行补进草稿，还是放弃草稿，免得覆盖别处的修改。
+ * 요약이 before에서 after로 바뀔 때 유일한 차이가 「## 기억 요청」 절에 새로 생긴 요청 줄(note를 저장할 때 프로그램이 직접
+ * 씀)이면 그 새 줄들을 반환한다. 차이가 없으면 빈 배열을, 다른 차이(예: 사용자의 직접 수정)가 있으면 undefined를 반환한다.
+ * 정리 이어 실행은 이에 따라 요청 줄을 초안에 보충할지, 다른 곳의 수정을 덮어쓰지 않도록 초안을 버릴지 결정한다.
  */
 export function addedSummaryRequestLines(
   before: string,
@@ -494,7 +501,7 @@ export function addedSummaryRequestLines(
   const existing = new Set(listSummaryRequestLines(before));
   const added = listSummaryRequestLines(after).filter((line) => !existing.has(line));
   if (added.length === 0) return undefined;
-  // 逐行比较其余内容：插入请求行只会多出这些行，以及原来没有这一节时的节标题与空行。
+  // 나머지 내용을 줄 단위로 비교한다: 요청 줄을 삽입하면 그 줄들과, 원래 이 절이 없었을 때의 절 제목과 빈 줄만 늘어난다.
   const removed = new Set(added.map((line) => line.trimEnd()));
   const beforeLines = contentLines(before);
   const hadSection = beforeLines.some((line) => line.trim() === REQUEST_HEADING);
@@ -504,7 +511,7 @@ export function addedSummaryRequestLines(
   return JSON.stringify(rest) === JSON.stringify(beforeLines) ? added : undefined;
 }
 
-/** 非空行，去掉行尾空白；空行不承载内容，不参与比较。 */
+/** 줄 끝 공백을 제거한 비어 있지 않은 줄. 빈 줄은 내용이 없어 비교에 참여하지 않는다. */
 function contentLines(markdown: string): string[] {
   return markdown
     .replace(/\r\n?/gu, '\n')
@@ -514,8 +521,8 @@ function contentLines(markdown: string): string[] {
 }
 
 /**
- * 把请求行原样补进摘要的「## 记忆请求」节。同一 note 已有请求行时跳过；补进后超出摘要预算的行
- * 不补（dropped），与保存 note 时超预算不写摘要一致，note 本身已保存，由下一轮整理归置。
+ * 요청 줄을 그대로 요약의 「## 기억 요청」 절에 보충한다. 같은 note의 요청 줄이 이미 있으면 건너뛰고, 보충하면 요약 예산을 넘는 줄은
+ * 보충하지 않는다(dropped). note를 저장할 때 예산을 넘으면 요약에 쓰지 않는 것과 같으며, note 자체는 이미 저장되어 다음 정리 회차가 배치한다.
  */
 export function carrySummaryRequestLines(
   summaryMarkdown: string,
@@ -540,22 +547,22 @@ export function carrySummaryRequestLines(
   return { markdown, carried, dropped };
 }
 
-/** 单行请求：项目范围标注 + 正文一行化、脱敏后截断，行尾附 note 路径供模型读全文。 */
+/** 한 줄 요청: 프로젝트 범위 표기 + 본문을 한 줄로 만들어 민감정보 제거 후 자르고, 모델이 전문을 읽도록 줄 끝에 note 경로를 붙인다. */
 function renderSummaryRequestLine(
   note: string,
   notePath: string,
   projectLabel: string | undefined,
 ): string {
   const oneLine = note.replace(/\s+/gu, ' ').trim();
-  // 先脱敏再截断：反过来会把密钥切成不匹配规则的碎片，反而留下残缺密钥。
+  // 민감정보를 먼저 제거하고 자른다. 반대로 하면 비밀값이 규칙에 맞지 않는 조각으로 잘려 불완전한 비밀값이 남는다.
   const body = truncateRequestBody(redactMemorySecrets(oneLine).content);
-  const scope = projectLabel ? `[项目: ${projectLabel}] ` : '';
+  const scope = projectLabel ? `[프로젝트: ${projectLabel}] ` : '';
   return `- ${scope}${body}（note: ${notePath}）`;
 }
 
 /**
- * 从摘要的「## 记忆请求」节删掉指向给定 note 的行；节里删空后连标题一起去掉。
- * 遗忘、排除与会话删除都走这里，请求行不会在 note 消失后继续留在摘要里(§5.18)。
+ * 요약의 「## 기억 요청」 절에서 지정한 note를 가리키는 줄을 삭제한다. 삭제 후 절이 비면 제목도 함께 없앤다.
+ * 망각, 제외, 세션 삭제가 모두 여기를 거치므로, note가 사라진 뒤 요청 줄이 요약에 남지 않는다(§5.18).
  */
 function removeSummaryRequestLines(
   markdown: string,
@@ -588,7 +595,7 @@ function removeSummaryRequestLines(
   };
 }
 
-/** 删掉指向某个 note 的请求行，作为 editSummaryAndBaseline 的编辑回调。 */
+/** 특정 note를 가리키는 요청 줄을 삭제한다. editSummaryAndBaseline의 편집 콜백이다. */
 export function dropRequestLineEdit(markdown: string, noteSessionId: string): SummaryEdit {
   const edited = removeSummaryRequestLines(markdown, new Set([noteFilePath(noteSessionId)]));
   return edited.removed > 0
@@ -596,7 +603,7 @@ export function dropRequestLineEdit(markdown: string, noteSessionId: string): Su
     : { status: 'unchanged' };
 }
 
-/** 按码点截断；截断落在脱敏标记中间时整体丢弃该标记，不留半个 `[REDACTED`。 */
+/** 코드 포인트 단위로 자른다. 자르는 위치가 민감정보 제거 마커 중간이면 마커를 통째로 버려 반쪽 `[REDACTED`가 남지 않게 한다. */
 function truncateRequestBody(body: string): string {
   const chars = Array.from(body);
   if (chars.length <= MAX_REQUEST_BODY_CHARS) return body;
@@ -608,7 +615,7 @@ function truncateRequestBody(body: string): string {
   return `${cut}…`;
 }
 
-/** 连续空行折叠为一行，避免直编后留下空洞。 */
+/** 연속된 빈 줄을 한 줄로 접어, 직접 편집 후 빈 구멍이 남지 않게 한다. */
 function collapseBlankRuns(lines: readonly string[]): string[] {
   const out: string[] = [];
   for (const line of lines) {

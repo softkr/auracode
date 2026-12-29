@@ -1,84 +1,84 @@
-# 飞书多维表格使用场景完整示例（base）
+# Lark Base 사용 시나리오 전체 예시(base)
 
-本文档提供基于 `lark-cli base ...` 的完整示例，覆盖 unified Shortcut 与当前 `base/v3` 原生 API 的常见组合方式。
+이 문서는 `lark-cli base ...` 기반의 전체 예시를 제공하며, unified Shortcut과 현재 `base/v3` 네이티브 API의 흔한 조합 방식을 다룬다.
 
-> **返回**: [SKILL.md](../SKILL.md) | **参考**: [shortcut 字段 JSON 规范](lark-base-shortcut-field-properties.md) · [shortcut 记录值规范](lark-base-shortcut-record-value.md)
+> **돌아가기**: [SKILL.md](../SKILL.md) | **참고**: [shortcut 필드 JSON 규격](lark-base-shortcut-field-properties.md) · [shortcut 레코드 값 규격](lark-base-shortcut-record-value.md)
 
 ---
 
-## 场景 1：用 unified Shortcut 快速建表
+## 시나리오 1: unified Shortcut으로 빠르게 테이블 생성
 
-适合已经明确字段结构、希望一次性完成建表的场景。
+필드 구조가 이미 명확하고 한 번에 테이블 생성을 끝내려는 상황에 적합하다.
 
 ```bash
 lark-cli base +table-create \
   --base-token bascnXXXXXXXX \
-  --name "客户管理表" \
+  --name "고객 관리 테이블" \
   --fields '[
-    {"name":"客户名称","type":"text"},
-    {"name":"负责人","type":"user","property":{"multiple":false}},
-    {"name":"签约日期","type":"datetime"},
-    {"name":"状态","type":"single_select","property":{"options":["进行中","已完成"]}}
+    {"name":"고객 이름","type":"text"},
+    {"name":"담당자","type":"user","property":{"multiple":false}},
+    {"name":"계약일","type":"datetime"},
+    {"name":"상태","type":"single_select","property":{"options":["진행 중","완료"]}}
   ]'
 ```
 
 ---
 
-## 场景 2：使用原生 API 创建数据表并查看字段
+## 시나리오 2: 네이티브 API로 테이블 생성 후 필드 확인
 
-适合需要精确观察 `base/v3` 请求参数和响应结构的场景。原生 API 直接使用 `base` service。
+`base/v3` 요청 파라미터와 응답 구조를 정확히 관찰해야 하는 상황에 적합하다. 네이티브 API는 `base` service를 바로 사용한다.
 
-### 步骤 1：在已有 Base 中创建数据表
+### 단계 1: 기존 Base에 테이블 생성
 
 ```bash
 lark-cli base tables create \
   --params '{"base_token":"bascnXXXXXXXX"}' \
-  --data '{"name":"客户管理表"}'
+  --data '{"name":"고객 관리 테이블"}'
 ```
 
-### 步骤 2：列出字段
+### 단계 2: 필드 목록 조회
 
 ```bash
 lark-cli base table.fields list \
   --params '{"base_token":"bascnXXXXXXXX","table_id":"tblXXXXXXXX","limit":100}'
 ```
 
-> 提示：当前 `base/v3` 不再使用旧的 `app_token` / `app.table.*` 路径，统一改为 `base_token` + `tables` / `table.fields` / `table.records`。
+> 안내: 현재 `base/v3`는 옛 `app_token` / `app.table.*` 경로를 더 이상 사용하지 않고 `base_token` + `tables` / `table.fields` / `table.records`로 통일되었다.
 
 ---
 
-## 场景 3：创建、读取、更新单条记录
+## 시나리오 3: 단일 레코드 생성, 읽기, 업데이트
 
-### 新增记录
+### 레코드 추가
 
 ```bash
 lark-cli base table.records create \
   --params '{"base_token":"bascnXXXXXXXX","table_id":"tblXXXXXXXX"}' \
   --data '{
-    "客户名称":"字节跳动",
-    "负责人":[{"id":"ou_xxx"}],
-    "状态":"进行中"
+    "고객 이름":"바이트댄스",
+    "담당자":[{"id":"ou_xxx"}],
+    "상태":"진행 중"
   }'
 ```
 
-### 列出记录
+### 레코드 목록 조회
 
 ```bash
 lark-cli base table.records list \
   --params '{"base_token":"bascnXXXXXXXX","table_id":"tblXXXXXXXX","limit":100}'
 ```
 
-### 更新记录
+### 레코드 업데이트
 
 ```bash
 lark-cli base table.records patch \
   --params '{"base_token":"bascnXXXXXXXX","table_id":"tblXXXXXXXX","record_id":"recXXXXXXXX"}' \
   --data '{
-    "状态":"已完成"
+    "상태":"완료"
   }'
 ```
 
-### 删除记录
+### 레코드 삭제
 
 ```bash
 lark-cli base table.records delete \
@@ -87,11 +87,11 @@ lark-cli base table.records delete \
 
 ---
 
-## 场景 4：配置视图筛选后按视图读取记录
+## 시나리오 4: 뷰 필터를 설정한 뒤 뷰 기준으로 레코드 읽기
 
-当前 `base/v3` 原生 spec 没有独立 `search` 方法。需要筛选查询时，推荐先写视图筛选，再通过 `view_id` 读取记录。
+현재 `base/v3` 네이티브 spec에는 별도의 `search` 메서드가 없다. 필터 조회가 필요하면 뷰 필터를 먼저 쓰고 `view_id`로 레코드를 읽는 방식을 권장한다.
 
-### 更新视图筛选条件
+### 뷰 필터 조건 업데이트
 
 ```bash
 lark-cli base view.filter update \
@@ -100,15 +100,15 @@ lark-cli base view.filter update \
     "logic":"and",
     "conditions":[
       {
-        "field_name":"状态",
+        "field_name":"상태",
         "operator":"is",
-        "value":["进行中"]
+        "value":["진행 중"]
       }
     ]
   }'
 ```
 
-### 按视图读取记录
+### 뷰 기준으로 레코드 읽기
 
 ```bash
 lark-cli base table.records list \
@@ -117,14 +117,14 @@ lark-cli base table.records list \
 
 ---
 
-## 场景 5：什么时候优先用 Shortcut
+## 시나리오 5: Shortcut을 우선 사용하는 경우
 
-- 需要一次性建表并附带字段、视图时，优先 `lark-cli base +table-create`
-- 需要按业务字段名做 upsert 时，优先 `lark-cli base +record-upsert`
-- 需要配置筛选视图时，优先 `lark-cli base +view-set-filter`
-- 需要记录历史时，优先 `lark-cli base +record-history-list`
+- 필드와 뷰를 포함해 한 번에 테이블을 만들어야 하면 `lark-cli base +table-create` 우선
+- 업무 필드 이름 기준으로 upsert해야 하면 `lark-cli base +record-upsert` 우선
+- 필터 뷰를 설정해야 하면 `lark-cli base +view-set-filter` 우선
+- 레코드 이력이 필요하면 `lark-cli base +record-history-list` 우선
 
-原生 API 更适合两类场景：
+네이티브 API는 다음 두 가지 상황에 더 적합하다:
 
-- 需要逐步核对 `schema base.<resource>.<method>` 的请求参数
-- 需要精确控制单次表 / 字段 / 记录 / 视图操作
+- `schema base.<resource>.<method>`의 요청 파라미터를 단계별로 대조해야 할 때
+- 단일 테이블 / 필드 / 레코드 / 뷰 작업을 정밀하게 제어해야 할 때

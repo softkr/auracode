@@ -1,10 +1,10 @@
 # base +record-batch-update (batch update)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-批量更新记录（将同一份 `patch` 批量应用到一批 `record_id_list`）。
+레코드를 일괄 업데이트한다(같은 `patch`를 `record_id_list` 전체에 일괄 적용).
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +record-batch-update \
@@ -20,52 +20,52 @@ lark-cli base +record-batch-update \
   --json @batch-update.json
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--json <body>` | 是 | 批量更新请求体，必须是 JSON 对象。支持直接传 JSON 字符串，或 `@<file_path>` 从文件读取 |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--json <body>` | 예 | 일괄 업데이트 요청 본문, 반드시 JSON 객체. JSON 문자열을 바로 전달하거나 `@<file_path>`로 파일에서 읽기 지원 |
 
-## 生成 `patch` 前必看
+## `patch` 생성 전 필독
 
-- 先阅读 [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md)，按字段类型构造 `patch` 的 value，避免类型不匹配。
+- 먼저 [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md)를 읽고 필드 유형에 맞게 `patch`의 value를 구성해 유형 불일치를 피한다.
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```http
 POST /open-apis/base/v3/bases/:base_token/tables/:table_id/records/batch_update
 ```
 
-## `--json` 结构
+## `--json` 구조
 
-对象形态：`{"record_id_list":[...],"patch":{...}}`。
+객체 형태: `{"record_id_list":[...],"patch":{...}}`.
 
-| 字段 | 类型 | 必填 | 说明 |
+| 필드 | 유형 | 필수 | 설명 |
 |------|------|------|------|
-| `record_id_list` | `string[]` | 是 | 要更新的记录 ID 列表（单次最多 200 条） |
-| `patch` | `object` | 是 | 同一份字段更新对象，会应用到 `record_id_list` 内所有记录 |
+| `record_id_list` | `string[]` | 예 | 업데이트할 레코드 ID 목록(한 번에 최대 200건) |
+| `patch` | `object` | 예 | 동일한 필드 업데이트 객체로, `record_id_list`의 모든 레코드에 적용됨 |
 
-## 返回重点
+## 반환 핵심
 
-返回结构如下（其中 `update` 可与 `+record-list` 的单行字段对象结构对齐）：
+반환 구조는 다음과 같다(`update`는 `+record-list`의 단일 행 필드 객체 구조와 맞출 수 있음):
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `record_id_list` | `string[]` | 本次更新到的记录 ID 列表 |
-| `update` | `object` | 本次应用的字段更新结果；可能为空对象 |
-| `ignored_fields` | `{id,name,reason}[]` | 可选，被忽略字段信息 |
+| `record_id_list` | `string[]` | 이번에 업데이트된 레코드 ID 목록 |
+| `update` | `object` | 이번에 적용된 필드 업데이트 결과. 빈 객체일 수 있음 |
+| `ignored_fields` | `{id,name,reason}[]` | 선택, 무시된 필드 정보 |
 
-## 坑点
+## 함정
 
-- ⚠️ `--json` 必须是对象。
-- ⚠️ 该接口是“同值批量更新”：同一请求内所有 `record_id_list` 都会应用同一份 `patch`。
-- ⚠️ `record_id_list` 最大 200 条，超过会被接口校验拒绝。
-- ⚠️ 命令不会自动做字段/行映射转换，传什么就发什么。
+- ⚠️ `--json`은 반드시 객체여야 한다.
+- ⚠️ 이 인터페이스는 “동일 값 일괄 업데이트”이다: 같은 요청 안의 모든 `record_id_list`에 동일한 `patch`가 적용된다.
+- ⚠️ `record_id_list`는 최대 200건이며, 초과하면 인터페이스 검사에서 거부된다.
+- ⚠️ 명령은 필드/행 매핑 변환을 자동으로 하지 않으며, 전달한 그대로 보낸다.
 
-## 参考
+## 참고
 
-- [lark-base-record.md](lark-base-record.md) — record 索引页
+- [lark-base-record.md](lark-base-record.md) — record 색인 페이지

@@ -671,7 +671,7 @@ export function pathInWritableAllowedPaths(
  * silently produce files in the user's Downloads.
  *
  * Names match the conventional Unix-style names. Localized variants
- * (e.g. `下载/`, `Téléchargements`) are NOT covered intentionally —
+ * (e.g. `다운로드/`, `Téléchargements`) are NOT covered intentionally —
  * agents querying localized paths should fall through to the standard
  * working-directory check and get a confirmation prompt.
  */

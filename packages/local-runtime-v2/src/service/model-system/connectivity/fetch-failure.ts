@@ -1,16 +1,16 @@
-// 供应商请求在拿到 HTTP 响应前失败时（DNS、连接被拒、TLS、地址非法等），对外仍统一返回
-// `network`；这里只提取可以安全写进日志的诊断信息，帮助从用户上报日志区分具体原因。
-// 只保留 origin 和固定格式的错误码，不记录完整 URL、query、header 或错误原文：
-// 非法地址的错误原文会带上用户输入的整段 URL。
+// 공급자 요청이 HTTP 응답을 받기 전에 실패하면(DNS, 연결 거부, TLS, 잘못된 주소 등) 외부에는 여전히 모두
+// `network`를 반환한다. 여기서는 로그에 안전하게 쓸 수 있는 진단 정보만 추출해 사용자가 보낸 로그에서 구체적 원인을 구분하게 돕는다.
+// origin과 고정 형식 오류 코드만 남기고 전체 URL, query, header, 오류 원문은 기록하지 않는다:
+// 잘못된 주소의 오류 원문에는 사용자가 입력한 URL 전체가 들어간다.
 
 export interface FetchFailureSummary {
-  /** 请求地址的 origin；地址无法解析时为 `invalid-url`。 */
+  /** 요청 주소의 origin. 주소를 해석할 수 없으면 `invalid-url`. */
   origin: string;
-  /** 异常类型名，例如 `TypeError`。 */
+  /** 예외 타입 이름. 예: `TypeError`. */
   kind: string;
   /**
-   * 底层错误码，例如 `ECONNREFUSED`、`ERR_INVALID_URL`、`net::ERR_NAME_NOT_RESOLVED`、
-   * `unknown_scheme`；取不到时为 `unknown`。
+   * 저수준 오류 코드. 예: `ECONNREFUSED`, `ERR_INVALID_URL`, `net::ERR_NAME_NOT_RESOLVED`,
+   * `unknown_scheme`. 얻을 수 없으면 `unknown`.
    */
   code: string;
 }
@@ -39,7 +39,7 @@ function errorKind(error: unknown): string {
 }
 
 function errorCode(error: unknown): string {
-  // Node fetch（undici）把系统错误放在 cause.code；Electron net.fetch 只在 message 里带 net::ERR_*。
+  // Node fetch(undici)는 시스템 오류를 cause.code에 넣고, Electron net.fetch는 message에만 net::ERR_*를 담는다.
   for (const candidate of [
     readField(readField(error, 'cause'), 'code'),
     readField(error, 'code'),
@@ -54,8 +54,8 @@ function errorCode(error: unknown): string {
     const match = CHROMIUM_NET_ERROR.exec(message);
     if (match) return match[0];
   }
-  // undici 对地址层面的拒绝只给固定短语（如 `unknown scheme`、`bad port`），没有错误码。
-  // 只接受纯小写字母和空格，保证不会带出主机名、路径或密钥。
+  // undici는 주소 수준의 거부에 고정 구문(예: `unknown scheme`, `bad port`)만 주고 오류 코드는 주지 않는다.
+  // 순수 소문자와 공백만 받아들여 호스트 이름, 경로, 키가 새어 나가지 않게 한다.
   const causeMessage = readField(readField(error, 'cause'), 'message');
   if (typeof causeMessage === 'string' && FIXED_PHRASE.test(causeMessage)) {
     return causeMessage.replaceAll(' ', '_');

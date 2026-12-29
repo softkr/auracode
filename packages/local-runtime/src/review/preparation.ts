@@ -5,6 +5,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
+import { isKoreanLocale } from '../utils/locale.js';
 import type { ReviewPreferencesService } from './preferences.js';
 import type { ReviewChangedFile, ReviewChangedRange, ReviewMode, ReviewTrigger } from './types.js';
 
@@ -13,7 +14,7 @@ const execFileAsync = promisify(execFile);
 export interface PreparedReviewContext {
   reviewRunId: string;
   workspace: string;
-  responseLanguage: 'zh-CN' | 'en';
+  responseLanguage: 'ko' | 'en';
   revisionStatus: 'available' | 'partial' | 'unavailable';
   changedFiles?: Map<string, ReviewChangedFile>;
   warnings?: Array<{ code: 'git_state_failed' | 'revision_failed'; path?: string }>;
@@ -22,7 +23,7 @@ export interface PreparedReviewContext {
 export interface PreparedReview {
   mode: ReviewMode;
   trigger: ReviewTrigger;
-  responseLanguage: 'zh-CN' | 'en';
+  responseLanguage: 'ko' | 'en';
   reviewPrompt: string;
   displayPrompt: string;
   request: string;
@@ -44,7 +45,7 @@ export class ReviewPreparationService {
     private readonly deps: {
       preferences: ReviewPreferencesService;
       configGetter: () => { review?: { mode?: unknown } };
-      regionGetter: () => 'cn' | 'en';
+      localeGetter: () => string;
     },
   ) {}
 
@@ -57,7 +58,7 @@ export class ReviewPreparationService {
     },
     promptTemplates: ReviewPromptTemplates,
   ): Promise<PreparedReview> {
-    const responseLanguage = this.deps.regionGetter() === 'cn' ? 'zh-CN' : 'en';
+    const responseLanguage = isKoreanLocale(this.deps.localeGetter()) ? 'ko' : 'en';
     const mode = input.requestedMode ?? resolveConfiguredMode(this.deps.configGetter());
     const [templates, userRules, gitContext] = await Promise.all([
       Promise.resolve(promptTemplates),
@@ -117,9 +118,9 @@ function resolveConfiguredMode(config: { review?: { mode?: unknown } }): ReviewM
   return config.review?.mode === 'inline' ? 'inline' : 'subagent';
 }
 
-function buildResponseLanguageInstruction(language: 'zh-CN' | 'en'): string {
-  return language === 'zh-CN'
-    ? '本次所有面向用户的审查文本必须使用简体中文。该要求适用于 summary、每个 finding 的 title 和 content，以及没有可报告问题时的普通文本结论；代码标识符、文件路径和原始错误文本可以保留原文。'
+function buildResponseLanguageInstruction(language: 'ko' | 'en'): string {
+  return language === 'ko'
+    ? '이번 리뷰에서 사용자에게 보이는 모든 텍스트는 반드시 한국어로 작성해야 합니다. 이 요구는 summary, 각 finding의 title과 content, 보고할 문제가 없을 때의 일반 텍스트 결론에 적용됩니다. 코드 식별자, 파일 경로, 원본 오류 텍스트는 원문을 유지할 수 있습니다.'
     : 'All user-facing review text for this run must be written in English. This applies to the summary, every finding title and content, and the ordinary-text conclusion when there are no reportable issues; code identifiers, file paths, and original error text may remain unchanged.';
 }
 

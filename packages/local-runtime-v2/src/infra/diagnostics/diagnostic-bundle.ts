@@ -54,7 +54,7 @@ export interface DiagnosticArtifactSource {
 
 export interface DiagnosticArtifactCollectInput {
   sinceMs: number;
-  /** 可选截止时间：按文件 mtime 判断，晚于它（含余量）的文件不收；不传则不限。 */
+  /** 선택적 마감 시각: 파일 mtime으로 판단하며, 이보다 늦은(여유 포함) 파일은 수집하지 않는다. 전달하지 않으면 제한이 없다. */
   untilMs?: number;
   nowMs: number;
   limits: DiagnosticBundleLimits;
@@ -110,7 +110,7 @@ export interface FileDiagnosticArtifactSourceOptions {
   /** Overrides the bundle's time window for this source; files older than this are skipped. */
   sinceMs?: number;
   /**
-   * 覆盖整包的截止时间；`Number.POSITIVE_INFINITY` 表示这个来源不按截止时间筛（如按会话选文件的来源）。
+   * 번들 전체의 마감 시각을 덮어쓴다. `Number.POSITIVE_INFINITY`는 이 출처를 마감 시각으로 거르지 않는다는 뜻이다(예: 세션별로 파일을 고르는 출처).
    */
   untilMs?: number;
 }
@@ -126,8 +126,8 @@ export interface ErrorContextConfig {
 const DEFAULT_ERROR_LEVEL_REGEX = /^(?:ERROR|WARN|FATAL)(?:\s|$)/;
 
 /**
- * 截止时间按文件 mtime 判断时留的余量。日级文件（如 main-YYYY-MM-DD.log）的 mtime 是当天最后
- * 一次写入，截止时间落在当天中间时，这份文件仍有截止前的内容，所以多放宽一天。
+ * 마감 시각을 파일 mtime으로 판단할 때 두는 여유. 일 단위 파일(예: main-YYYY-MM-DD.log)의 mtime은 그날 마지막
+ * 쓰기 시각이라, 마감 시각이 그날 중간이면 이 파일에도 마감 전 내용이 있으므로 하루를 더 허용한다.
  */
 const UNTIL_MTIME_GRACE_MS = 24 * 60 * 60 * 1000;
 
@@ -212,8 +212,8 @@ export class FileDiagnosticArtifactSource implements DiagnosticArtifactSource {
   }
 
   /**
-   * 只留时间窗口内的普通文件，按 mtime 从新到旧排：总量装不下时，被丢掉的是最旧的文件。
-   * 截止时间多放宽 UNTIL_MTIME_GRACE_MS。
+   * 시간 창 안의 일반 파일만 남기고 mtime 기준 최신순으로 정렬한다: 총량을 넘으면 가장 오래된 파일부터 버려진다.
+   * 마감 시각은 UNTIL_MTIME_GRACE_MS만큼 더 허용한다.
    */
   private newestFirst(
     entries: Array<{ relativeName: string; absolutePath: string }>,
@@ -350,7 +350,7 @@ function resolveBundleLimits(limits?: Partial<DiagnosticBundleLimits>): Diagnost
   };
 }
 
-/** 截止时间只在传了的时候出现在采集参数和清单里。 */
+/** 마감 시각은 전달했을 때만 수집 파라미터와 목록에 나타난다. */
 function untilWindow(untilMs: number | undefined): { untilMs?: number } {
   return untilMs === undefined ? {} : { untilMs };
 }
@@ -370,7 +370,7 @@ async function collectSource(
 export async function collectDiagnosticBundle(input: {
   sources: DiagnosticArtifactSource[];
   sinceMs: number;
-  /** 可选截止时间，原样传给各来源；不传时行为不变。 */
+  /** 선택적 마감 시각. 각 출처에 그대로 전달하며, 전달하지 않으면 동작이 바뀌지 않는다. */
   untilMs?: number;
   nowMs?: number;
   limits?: Partial<DiagnosticBundleLimits>;

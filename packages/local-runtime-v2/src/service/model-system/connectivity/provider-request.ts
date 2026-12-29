@@ -86,10 +86,10 @@ function geminiModelPath(modelId: string): string {
 }
 
 /**
- * 模型列表候选地址，按尝试顺序排列，首项是该协议的原生端点。Anthropic Messages
- * 兼容网关常常只实现 `/v1/messages`：DeepSeek 把 Messages 兼容面挂在
- * `https://api.deepseek.com` 的子路径下，模型列表在站点根 `/models`，所以原生端点
- * 缺失时还要给出同 base 与去前缀两个 OpenAI 风格候选。
+ * 모델 목록 후보 주소를 시도 순서로 나열한 것이며, 첫 항목은 해당 프로토콜의 네이티브 엔드포인트다. Anthropic Messages
+ * 호환 게이트웨이는 `/v1/messages`만 구현하는 경우가 많다: DeepSeek는 Messages 호환 인터페이스를
+ * `https://api.deepseek.com`의 하위 경로에 두고 모델 목록은 사이트 루트 `/models`에 둔다. 그래서 네이티브 엔드포인트가
+ * 없을 때는 같은 base와 접두사를 뗀 것, 두 가지 OpenAI 스타일 후보도 함께 제공해야 한다.
  */
 export function providerModelsUrls(api: ModelProviderApi, baseUrl: string): [string, ...string[]] {
   const base = normalizeProviderBaseUrl(api, baseUrl);

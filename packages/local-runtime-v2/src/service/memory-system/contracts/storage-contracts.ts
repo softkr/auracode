@@ -1,24 +1,24 @@
 export type ScopeKey = string & { readonly __brand: 'MemoryScopeKey' };
 
-/** 基线快照与磁盘共用的摘要文件名；保存 note 写摘要与基线同步都按它定位（§5.18）。 */
+/** 기준선 스냅샷과 디스크가 함께 쓰는 요약 파일 이름. note 저장 시 요약 쓰기와 기준선 동기화 모두 이것으로 위치를 찾는다(§5.18). */
 export const MEMORY_SUMMARY_FILE = 'memory_summary.md';
 
-/** local_runtime_v2_memory_scopes 的一行。全局单作用域（§2.2），保留行形态为将来再分区留位。 */
+/** local_runtime_v2_memory_scopes의 한 행. 전역 단일 범위이며(§2.2), 나중에 다시 분할할 자리를 위해 행 형태를 유지한다. */
 export interface MemoryScopeRow {
   readonly scopeKey: ScopeKey;
   readonly resetEpoch: number;
   readonly resetAtMs: number;
-  /** 治理提交版本；整理成功时记录已消费水位。 */
+  /** 거버넌스 제출 버전. 정리에 성공하면 소비한 수위를 기록한다. */
   readonly governanceRevision: number;
   readonly consolidatedGovernanceRevision: number;
-  /** 为 undefined 表示当前无可读记忆，也是 Reset 后的读取门禁。 */
+  /** undefined면 현재 읽을 수 있는 기억이 없다는 뜻이며, Reset 후의 읽기 관문이기도 하다. */
   readonly consolidatedDigest: string | undefined;
   readonly lastConsolidatedAtMs: number | undefined;
   readonly createdAtMs: number;
   readonly updatedAtMs: number;
 }
 
-/** local_runtime_v2_memory_session_states 的一行。 */
+/** local_runtime_v2_memory_session_states의 한 행. */
 export interface SessionStateRow {
   readonly scopeKey: ScopeKey;
   readonly sessionId: string;
@@ -26,13 +26,13 @@ export interface SessionStateRow {
   readonly sourceRevision: string;
   readonly sourceDigest: string;
   readonly captureContractId: string;
-  /** 会话记忆文档按 §6.2 物化后的镜像内容指纹。 */
+  /** 세션 기억 문서를 §6.2에 따라 구체화한 미러 내용 지문. */
   readonly outputDigest: string;
-  /** 会话记忆文档正文；undefined 表示合法空结果或已排除，不进入选集。 */
+  /** 세션 기억 문서 본문. undefined는 정상적인 빈 결과이거나 제외된 것이며 선택 집합에 들어가지 않는다. */
   readonly content: string | undefined;
-  /** 遗忘规则全文；undefined 表示无规则。只由 Reset 或会话删除清除（§5.8）。 */
+  /** 망각 규칙 전문. undefined는 규칙이 없음을 뜻한다. Reset이나 세션 삭제로만 지워진다(§5.8). */
   readonly forgetRules: string | undefined;
-  /** 标注元数据（§2.2）：进入镜像 frontmatter，供补物化逐字节还原；undefined 表示未标注。 */
+  /** 표기 메타데이터(§2.2): 미러 frontmatter에 들어가 보충 구체화 때 바이트 단위로 복원한다. undefined는 미표기다. */
   readonly agentName: string | undefined;
   readonly projectName: string | undefined;
   readonly workspaceDir: string | undefined;
@@ -43,112 +43,112 @@ export interface SessionStateRow {
   readonly updatedAtMs: number;
 }
 
-/** local_runtime_v2_memory_capture_attempts 的一行（§6.1 失败记账）。 */
+/** local_runtime_v2_memory_capture_attempts의 한 행(§6.1 실패 장부). */
 export interface CaptureAttemptRow {
   readonly scopeKey: ScopeKey;
   readonly sessionId: string;
-  /** 记账绑定的来源修订；revision 变化即重置计数。 */
+  /** 장부에 묶인 출처 리비전. revision이 바뀌면 횟수를 초기화한다. */
   readonly sourceRevision: string;
   readonly attempts: number;
   readonly lastReason: string | undefined;
-  /** 最早可重试时刻；到期本身不产生唤醒（§2.3）。 */
+  /** 가장 이른 재시도 가능 시각. 시각이 지났다는 것만으로는 깨우기가 생기지 않는다(§2.3). */
   readonly retryAtMs: number;
   readonly updatedAtMs: number;
 }
 
-/** recordCaptureFailure 的载荷；同 sourceRevision 记账累加，revision 变化时重置为 1（§6.1）。 */
+/** recordCaptureFailure의 페이로드. 같은 sourceRevision이면 누적하고, revision이 바뀌면 1로 초기화한다(§6.1). */
 export interface RecordCaptureFailureInput {
   readonly scopeKey: ScopeKey;
   readonly sessionId: string;
   readonly sourceRevision: string;
-  /** 本次失败的稳定失败码，写入 last_reason 供指标与排障。 */
+  /** 이번 실패의 안정적인 실패 코드. last_reason에 기록해 지표와 문제 해결에 쓴다. */
   readonly reason: string;
-  /** 最早可重试时刻，now + captureFailureBackoffMs。 */
+  /** 가장 이른 재시도 가능 시각, now + captureFailureBackoffMs. */
   readonly retryAtMs: number;
   readonly nowMs: number;
 }
 
-/** commitCapture 的条件与载荷。文档正文与状态行在同一事务写入（§5.12）。 */
+/** commitCapture의 조건과 페이로드. 문서 본문과 상태 행을 같은 트랜잭션으로 쓴다(§5.12). */
 export interface CaptureCommitInput {
   readonly scopeKey: ScopeKey;
   readonly sessionId: string;
-  /** 读取 History 时的 scope 纪元；与当前值不符时返回 stale-input。 */
+  /** History를 읽을 때의 scope 시대. 현재 값과 다르면 stale-input을 반환한다. */
   readonly expectedResetEpoch: number;
-  /** 条件提交依据；状态行不存在时为 undefined，表示按插入处理。 */
+  /** 조건부 제출의 근거. 상태 행이 없으면 undefined이며 삽입으로 처리한다. */
   readonly expectedSourceRevision: string | undefined;
   readonly sessionCreatedAtMs: number;
   readonly sourceRevision: string;
   readonly sourceDigest: string;
   readonly captureContractId: string;
-  /** 按 §6.2 物化的镜像内容指纹；content 为 undefined 时按空正文计算。 */
+  /** §6.2에 따라 구체화한 미러 내용 지문. content가 undefined면 빈 본문으로 계산한다. */
   readonly outputDigest: string;
-  /** 会话记忆文档正文；undefined 表示合法空结果。 */
+  /** 세션 기억 문서 본문. undefined는 정상적인 빈 결과를 뜻한다. */
   readonly content: string | undefined;
-  /** 标注元数据（§2.2）；undefined 表示未标注。 */
+  /** 표기 메타데이터(§2.2). undefined는 미표기다. */
   readonly agentName: string | undefined;
   readonly projectName: string | undefined;
   readonly workspaceDir: string | undefined;
   readonly capturedAtMs: number;
 }
 
-/** applyContentEdit 的条件与载荷；文档编辑与规则追加同一事务（§5.8 遗忘直编）。 */
+/** applyContentEdit의 조건과 페이로드. 문서 편집과 규칙 추가는 같은 트랜잭션이다(§5.8 망각 직접 편집). */
 export interface ApplyContentEditInput {
   readonly scopeKey: ScopeKey;
   readonly sessionId: string;
   readonly expectedResetEpoch: number;
-  /** 编辑前的状态 digest；与当前行不符时返回 stale-input。 */
+  /** 편집 전 상태 digest. 현재 행과 다르면 stale-input을 반환한다. */
   readonly expectedOutputDigest: string;
-  /** 编辑后的文档正文；undefined 表示清空（整会话遗忘）。 */
+  /** 편집 후 문서 본문. undefined는 비움(세션 전체 망각)을 뜻한다. */
   readonly newContent: string | undefined;
   readonly newOutputDigest: string;
-  /** 要追加的遗忘规则文本；undefined 表示只编辑内容。 */
+  /** 추가할 망각 규칙 텍스트. undefined는 내용만 편집한다는 뜻이다. */
   readonly appendForgetRule: string | undefined;
-  /** 同时写入的排除原因（整会话遗忘用）；undefined 表示保持现状。 */
+  /** 함께 기록할 제외 원인(세션 전체 망각용). undefined는 현재 상태 유지다. */
   readonly exclusionReason: string | undefined;
   readonly updatedAtMs: number;
 }
 
-/** selectCurrentSessions 的输入，对应 §5.6 选集规则第 2-5 步。 */
+/** selectCurrentSessions의 입력. §5.6 선택 집합 규칙 2-5단계에 해당한다. */
 export interface SelectionInput {
   readonly scopeKey: ScopeKey;
-  /** 只取创建于该时刻之后的 Session。 */
+  /** 이 시각 이후에 생성된 Session만 가져온다. */
   readonly createdAfterMs: number;
   readonly maxSessions: number;
 }
 
-/** 基线快照的一行载荷（§6.1 baseline_files）。 */
+/** 기준선 스냅샷의 한 행 페이로드(§6.1 baseline_files). */
 export interface BaselineFile {
-  /** 'MEMORY.md'、'memory_summary.md' 或 'sessions/<sessionId>.md'。 */
+  /** 'MEMORY.md', 'memory_summary.md' 또는 'sessions/<sessionId>.md'. */
   readonly fileName: string;
   readonly content: string;
 }
 
 export interface ConsolidationCommitInput {
   readonly scopeKey: ScopeKey;
-  /** 开始与结束时重读的纪元，两者必须一致且等于当前值。 */
+  /** 시작과 끝에서 다시 읽은 시대. 둘이 같고 현재 값과도 같아야 한다. */
   readonly expectedResetEpoch: number;
-  /** 本轮选集的 (sessionId, outputDigest)，与当前状态不符时返回 stale-input。 */
+  /** 이번 회차 선택 집합의 (sessionId, outputDigest). 현재 상태와 다르면 stale-input을 반환한다. */
   readonly expectedSelection: readonly {
     readonly sessionId: string;
     readonly outputDigest: string;
   }[];
   readonly inputDigest: string;
-  /** 基线快照载荷：本轮写入磁盘的两份产物 + 选集各会话文档，同事务整体替换基线行（§5.6）。 */
+  /** 기준선 스냅샷 페이로드: 이번 회차에 디스크에 쓴 산출물 두 개 + 선택 집합의 각 세션 문서. 같은 트랜잭션으로 기준선 행을 통째로 교체한다(§5.6). */
   readonly baselineFiles: readonly BaselineFile[];
   readonly consolidatedAtMs: number;
   /**
-   * 续跑发布：输入冻结在保存草稿的那一刻，不再核对 expectedSelection 与 note 的当前状态，
-   * 只要求纪元和这里的治理版本都没变；保存之后的新变化留给下一轮增量整理。
+   * 이어 실행 발행: 입력이 초안을 저장한 순간에 고정되므로 expectedSelection과 note의 현재 상태는 다시 검증하지 않고,
+   * 시대와 여기의 거버넌스 버전이 바뀌지 않았기만을 요구한다. 저장 이후의 새 변화는 다음 증분 정리에 남긴다.
    */
   readonly frozenGovernanceRevision?: number;
 }
 
-/** updateBaselineSummary 的条件与载荷（§5.18）：只改基线中的摘要这一行。 */
+/** updateBaselineSummary의 조건과 페이로드(§5.18): 기준선에서 요약의 이 한 줄만 고친다. */
 export interface UpdateBaselineSummaryInput {
   readonly scopeKey: ScopeKey;
-  /** 基线中该行的当前内容；不符时返回 stale-input，不覆盖并发写入。 */
+  /** 기준선에 있는 해당 줄의 현재 내용. 다르면 stale-input을 반환하며 동시 쓰기를 덮어쓰지 않는다. */
   readonly expectedContent: string;
-  /** 插入请求行后的整份摘要；由调用方对基线内容做同样的插入得到。 */
+  /** 요청 줄을 삽입한 뒤의 요약 전체. 호출자가 기준선 내용에 같은 삽입을 해서 얻는다. */
   readonly content: string;
   readonly updatedAtMs: number;
 }
@@ -158,18 +158,18 @@ export interface ResetScopeInput {
   readonly requestedAtMs: number;
 }
 
-/** resetScope 的提交结果。文件删除在事务外执行，不在此反映。 */
+/** resetScope의 제출 결과. 파일 삭제는 트랜잭션 밖에서 실행하며 여기에 반영되지 않는다. */
 export interface ResetScopeRow {
   readonly scopeKey: ScopeKey;
   readonly resetEpoch: number;
   readonly resetAtMs: number;
 }
 
-/** 排除会话：保留状态行、清空文档并记录原因（§5.8）。 */
+/** 세션 제외: 상태 행은 남기고 문서를 비우고 원인을 기록한다(§5.8). */
 export interface ExcludeSessionInput {
   readonly scopeKey: ScopeKey;
   readonly sessionId: string;
-  /** 条件提交依据，与状态行当前值不符时返回 stale-input。 */
+  /** 조건부 제출의 근거. 상태 행의 현재 값과 다르면 stale-input을 반환한다. */
   readonly expectedSourceRevision: string | undefined;
   readonly reason: string;
   readonly updatedAtMs: number;
@@ -180,18 +180,18 @@ export interface DeleteSessionInput {
   readonly sessionId: string;
 }
 
-/** recordUsage 的载荷；存在且同 scope 的行推进，其余忽略并计数（§5.7 引用协议）。 */
+/** recordUsage의 페이로드. 존재하고 scope가 같은 행은 전진시키고, 나머지는 무시하고 개수를 센다(§5.7 인용 프로토콜). */
 export interface RecordUsageInput {
   readonly scopeKey: ScopeKey;
-  /** 回答末尾引用标记自报的来源 Session。 */
+  /** 답변 끝의 인용 마커가 스스로 알린 출처 Session. */
   readonly sourceSessionIds: readonly string[];
   readonly usedAtMs: number;
 }
 
 export interface RecordUsageRow {
-  /** 实际推进 last_used_at_ms 的行数。 */
+  /** 실제로 last_used_at_ms를 전진시킨 행 수. */
   readonly updated: number;
-  /** 不存在或跨 scope 而被忽略的引用数，供指标上报。 */
+  /** 없거나 scope를 넘어 무시한 인용 수. 지표 보고에 쓴다. */
   readonly ignored: number;
 }
 
@@ -201,36 +201,36 @@ export interface ListExpiredSessionCandidatesInput {
   readonly limit: number;
 }
 
-/** 留存清理的只读候选。 */
+/** 보존 정리의 읽기 전용 후보. */
 export interface ExpiredSessionCandidate {
   readonly scopeKey: ScopeKey;
   readonly sessionId: string;
 }
 
-/** 单 scope 留存事务的条件输入。 */
+/** 단일 scope 보존 트랜잭션의 조건 입력. */
 export interface PruneExpiredInput {
   readonly scopeKey: ScopeKey;
   readonly sessionIds: readonly string[];
-  /** `last_used_at_ms ?? captured_at_ms` 小于该时刻才允许删除。 */
+  /** `last_used_at_ms ?? captured_at_ms`가 이 시각보다 작아야 삭제를 허용한다. */
   readonly cutoffAtMs: number;
 }
 
-/** pruneExpired 的结果，调用方据此汇总领域结果。 */
+/** pruneExpired의 결과. 호출자가 이에 따라 도메인 결과를 집계한다. */
 export interface PruneExpiredRow {
   readonly prunedSessionIds: readonly string[];
 }
 
 /**
- * Reconciler 一次取回的状态侧待办，全部由 AppDb 各表推导，不含任何文件存在性判断。
- * 文件缺失导致的待办由 Reconciler 用 §5.13 的目录列举与本结果求并集后得到。
+ * Reconciler가 한 번에 가져오는 상태 쪽 할 일. 모두 AppDb 테이블에서 도출하며 파일 존재 판단은 전혀 포함하지 않는다.
+ * 파일 누락으로 생긴 할 일은 Reconciler가 §5.13의 디렉터리 나열과 이 결과의 합집합으로 얻는다.
  */
 export interface ReconciliationWork {
-  /** 尚未整理的治理版本，允许绕过成功冷却。 */
+  /** 아직 정리하지 않은 거버넌스 버전. 성공 냉각 우회를 허용한다. */
   readonly scopesNeedingGovernance: readonly ScopeKey[];
-  /** consolidated_digest 与当前选集算出的 inputDigest 不一致的 scope，待整理。 */
+  /** consolidated_digest가 현재 선택 집합으로 계산한 inputDigest와 다른 scope. 정리 대기 상태다. */
   readonly scopesNeedingConsolidation: readonly ScopeKey[];
-  /** 全部活跃 scope，供 Reconciler 逐个做文件侧最低校验（§5.6）。 */
+  /** 모든 활성 scope. Reconciler가 하나씩 파일 쪽 최소 검증을 한다(§5.6). */
   readonly activeScopes: readonly ScopeKey[];
-  /** Reset 已提交但 consolidated_digest 为空、需重试文件清理的 scope。 */
+  /** Reset은 제출되었지만 consolidated_digest가 비어 있어 파일 정리를 재시도해야 하는 scope. */
   readonly scopesNeedingFileCleanup: readonly ScopeKey[];
 }

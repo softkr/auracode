@@ -1,18 +1,18 @@
 # base / workspace shortcuts
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-base / workspace 相关命令索引。
+base / workspace 관련 명령 색인.
 
-## 命令导航
+## 명령 안내
 
-| 文档 | 命令 | 说明 |
+| 문서 | 명령 | 설명 |
 |------|------|------|
-| [lark-base-base-create.md](lark-base-base-create.md) | `+base-create` | 创建 Base |
-| [lark-base-base-get.md](lark-base-base-get.md) | `+base-get` | 获取 Base 详情 |
-| [lark-base-base-copy.md](lark-base-base-copy.md) | `+base-copy` | 复制 Base |
+| [lark-base-base-create.md](lark-base-base-create.md) | `+base-create` | Base 생성 |
+| [lark-base-base-get.md](lark-base-base-get.md) | `+base-get` | Base 상세 조회 |
+| [lark-base-base-copy.md](lark-base-base-copy.md) | `+base-copy` | Base 복사 |
 
-## 说明
+## 설명
 
-- 聚合页只保留目录职责；每个命令的详细说明请进入对应单命令文档。
-- `+base-*` 负责 Base 生命周期动作。
+- 모음 페이지는 목차 역할만 한다. 각 명령의 상세 설명은 해당 명령 문서를 본다.
+- `+base-*`는 Base 수명 주기 작업을 담당한다.

@@ -1,89 +1,89 @@
 # drive reactions
 
-> **前置条件：** 先阅读 [`../SKILL.md`](../SKILL.md) 了解 Drive 评论卡片模型、评论数/回复数统计口径、`file_token` / `file_type` 规则；再阅读 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../SKILL.md`](../SKILL.md)를 읽어 Drive 댓글 카드 모델, 댓글 수/답글 수 집계 기준, `file_token` / `file_type` 규칙을 파악하고, 이어서 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽어 인증, 전역 파라미터, 안전 규칙을 파악하세요.
 
-处理文档评论 / 回复上的 reaction（点赞、表情、各表情数量、谁点了什么、添加/删除表情）。这个场景不常见，但规则比较集中：查询时只有在用户明确需要 reaction 信息时才带 `need_reaction=true`；写入时统一使用 `drive file.comment.reply.reactions update_reaction`，操作对象始终是 `reply_id`。
+문서 댓글 / 답글의 reaction(좋아요, 이모지, 이모지별 개수, 누가 무엇을 눌렀는지, 이모지 추가/삭제)을 처리한다. 흔한 상황은 아니지만 규칙이 비교적 모여 있다: 조회할 때는 사용자가 reaction 정보를 명확히 필요로 할 때만 `need_reaction=true`를 붙이고, 쓰기는 `drive file.comment.reply.reactions update_reaction`으로 통일하며, 작업 대상은 항상 `reply_id`다.
 
 > [!IMPORTANT]
-> **`reaction_type` 只能使用本文下方“完整 `reaction_type` 列表”中定义的枚举值。**
-> 不要自由填写、不要根据自然语言临时编造、也不要把列表里的 mixed-case 值改写成别的大小写形式。需要写入时，只能从下方枚举中原样选择并传参。
+> **`reaction_type`은 이 문서 아래 "전체 `reaction_type` 목록"에 정의된 열거 값만 사용할 수 있다.**
+> 자유롭게 채우지 말고, 자연어를 바탕으로 즉석에서 지어내지 말고, 목록의 mixed-case 값을 다른 대소문자 형태로 고쳐 쓰지도 마세요. 쓰기가 필요하면 아래 열거에서 원본 그대로 골라 전달해야 합니다.
 
-## 何时使用
+## 사용 시점
 
-- 用户明确要求查看评论 / 回复上的 reaction（表情）。
-- 用户要统计某条评论卡片有哪些表情、各表情数量，或要看谁点了什么。
-- 用户要给评论或回复添加 / 删除 reaction。
+- 사용자가 댓글 / 답글의 reaction(이모지) 확인을 명확히 요청한 경우.
+- 사용자가 어떤 댓글 카드에 어떤 이모지가 있는지, 이모지별 개수를 집계하거나, 누가 무엇을 눌렀는지 보려는 경우.
+- 사용자가 댓글이나 답글에 reaction을 추가 / 삭제하려는 경우.
 
-## 查询规则
+## 조회 규칙
 
-- `drive file.comments list`、`drive file.comments batch_query`、`drive file.comment.replys list` 都支持通过指定`need_reaction`查询reaction信息。
-- `need_reaction` 只在用户明确需要 reaction 信息时再带；如果用户只关心评论正文、回复正文、评论数 / 回复数，默认不要加。
-- 遍历评论卡片并顺带拿 reaction：使用 `drive file.comments list`。
-- 已知评论 ID，批量查看 reaction：使用 `drive file.comments batch_query`，并在请求体里带 `need_reaction=true`。
-- 某张评论卡片下继续翻页拉 reply reaction：使用 `drive file.comment.replys list`。
-- 如果 `drive file.comments list` 返回的某个 `item.has_more=true`，且用户要完整的 reply reaction 数据，后续每一页 `drive file.comment.replys list` 都要持续带 `need_reaction=true`。
+- `drive file.comments list`, `drive file.comments batch_query`, `drive file.comment.replys list`는 모두 `need_reaction`을 지정해 reaction 정보를 조회할 수 있다.
+- `need_reaction`은 사용자가 reaction 정보를 명확히 필요로 할 때만 붙인다. 사용자가 댓글 본문, 답글 본문, 댓글 수 / 답글 수에만 관심이 있으면 기본적으로 붙이지 않는다.
+- 댓글 카드를 순회하면서 reaction도 함께 가져오기: `drive file.comments list` 사용.
+- 댓글 ID를 알고 reaction을 일괄 확인하기: `drive file.comments batch_query`를 사용하고 요청 본문에 `need_reaction=true`를 넣는다.
+- 어떤 댓글 카드의 reply reaction을 페이지를 넘겨 계속 가져오기: `drive file.comment.replys list` 사용.
+- `drive file.comments list`가 반환한 어떤 `item.has_more=true`이고 사용자가 전체 reply reaction 데이터를 원하면, 이후 `drive file.comment.replys list`의 모든 페이지에 `need_reaction=true`를 계속 붙여야 한다.
 
-## 查询示例
+## 조회 예시
 
 ```bash
-# 遍历评论卡片，并把 reaction 一起拿回来
+# 댓글 카드를 순회하며 reaction도 함께 가져오기
 lark-cli drive file.comments list \
   --params '{"file_token":"<DOC_TOKEN>","file_type":"docx","need_reaction":true}'
 
-# 已知 comment_id，批量查询评论卡片 reaction
+# comment_id를 알 때 댓글 카드 reaction 일괄 조회
 lark-cli drive file.comments batch_query \
   --params '{"file_token":"<DOC_TOKEN>","file_type":"docx"}' \
   --data '{"comment_ids":["<COMMENT_ID>"],"need_reaction":true}'
 
-# 继续翻某张评论卡片下的 replies，并把 reaction 一起拿回来
+# 어떤 댓글 카드의 replies를 계속 넘기며 reaction도 함께 가져오기
 lark-cli drive file.comment.replys list \
   --params '{"file_token":"<DOC_TOKEN>","comment_id":"<COMMENT_ID>","file_type":"docx","need_reaction":true}'
 ```
 
-## 写入规则
+## 쓰기 규칙
 
-- 添加 / 删除 reaction 时，使用 `drive file.comment.reply.reactions update_reaction`。
-- 请求里必须带正确的 `file_type`，并在 body 中传 `action=add|delete`、`reply_id`、`reaction_type`。
-- `update_reaction` 的操作对象是 `reply_id`，不是 `comment_id`。
-- 如果用户说要给“这条评论”加 / 删 reaction，通常需要定位到该评论卡片首条 reply 的 `reply_id` 再操作。
+- reaction을 추가 / 삭제할 때는 `drive file.comment.reply.reactions update_reaction`을 사용한다.
+- 요청에는 반드시 올바른 `file_type`을 넣고, body에 `action=add|delete`, `reply_id`, `reaction_type`을 전달한다.
+- `update_reaction`의 작업 대상은 `comment_id`가 아니라 `reply_id`다.
+- 사용자가 "이 댓글"에 reaction을 달거나 지워 달라고 하면, 보통 해당 댓글 카드의 첫 reply의 `reply_id`를 찾아 작업해야 한다.
 
-## 写入示例
+## 쓰기 예시
 
 ```bash
-# 给某条 reply 添加一个点赞 reaction
+# 어떤 reply에 좋아요 reaction 추가
 lark-cli drive file.comment.reply.reactions update_reaction \
   --params '{"file_token":"<DOC_TOKEN>","file_type":"docx"}' \
   --data '{"action":"add","reply_id":"<REPLY_ID>","reaction_type":"THUMBSUP"}'
 
-# 删除某条 reply 上已有的 DONE reaction
+# 어떤 reply의 기존 DONE reaction 삭제
 lark-cli drive file.comment.reply.reactions update_reaction \
   --params '{"file_token":"<DOC_TOKEN>","file_type":"docx"}' \
   --data '{"action":"delete","reply_id":"<REPLY_ID>","reaction_type":"DONE"}'
 ```
 
 > [!CAUTION]
-> `update_reaction` 是写入操作。执行前必须确认用户意图，不要默认替用户点表情。
+> `update_reaction`은 쓰기 작업이다. 실행 전에 반드시 사용자의 의도를 확인하고, 기본으로 사용자 대신 이모지를 누르지 않는다.
 
-## `reaction_type` 使用规则
+## `reaction_type` 사용 규칙
 
-- `reaction_type` 必须传平台定义的枚举字符串，大小写敏感。
-- 不要擅自把 mixed-case 值改成全大写，例如 `Yes`、`No`、`Get`、`EatingFood`、`CheckMark`、`CrossMark` 都要按原值传。
-- **不要编造列表外的 `reaction_type`，也不要把自然语言描述臆造成平台未定义的新枚举**。
-- 如果用户给的是自然语言语义（如“点赞”“在处理中”“确认一下”），可以在下方枚举列表内选择语义最接近的现有值；如果是近似映射，应在执行时明确告知用户。
+- `reaction_type`은 반드시 플랫폼이 정의한 열거 문자열을 전달해야 하며 대소문자를 구분한다.
+- mixed-case 값을 임의로 전부 대문자로 바꾸지 않는다. 예를 들어 `Yes`, `No`, `Get`, `EatingFood`, `CheckMark`, `CrossMark`는 모두 원래 값 그대로 전달해야 한다.
+- **목록에 없는 `reaction_type`을 지어내지 말고, 자연어 설명을 바탕으로 플랫폼에 정의되지 않은 새 열거를 만들어 내지도 않는다**.
+- 사용자가 자연어 의미(예: "좋아요", "처리 중", "확인")를 주면 아래 열거 목록에서 의미가 가장 가까운 기존 값을 고를 수 있다. 근사 매핑이면 실행할 때 사용자에게 명확히 알려야 한다.
 
-## 常见语义联想
+## 흔한 의미 연상
 
-- `Yes`：确认 / 同意 / 批准。
-- `No`：拒绝 / 不同意 / 否定。
-- `DONE`：已完成 / 已处理。
-- `Typing`：正在输入 / 正在处理中 / 正在跟进（近似语义）。
-- `OK`：好的 / 收到 / 确认一下。
-- `THUMBSUP`：点赞 / 认可。
-- `LGTM`：看起来没问题 / 可以继续。
+- `Yes`: 확인 / 동의 / 승인.
+- `No`: 거절 / 반대 / 부정.
+- `DONE`: 완료함 / 처리함.
+- `Typing`: 입력 중 / 처리 중 / 후속 조치 중(근사 의미).
+- `OK`: 알겠음 / 접수 / 확인.
+- `THUMBSUP`: 좋아요 / 인정.
+- `LGTM`: 문제없어 보임 / 계속 진행해도 됨.
 
-## 完整 `reaction_type` 列表
+## 전체 `reaction_type` 목록
 
-以下枚举按当前 Drive 评论 reaction 指引维护，使用时请保持原样：
+다음 열거는 현재 Drive 댓글 reaction 지침에 따라 관리하며, 사용할 때는 원본 그대로 유지한다:
 
 ```text
 ANGRY, APPLAUSE, ATTENTION, AWESOME, BEAR, BEER, BETRAYED, BIGKISS
@@ -107,7 +107,7 @@ OKR, Drumstick, BubbleTea, Loudspeaker, Pin, Coffee, Alarm, Trophy
 Music, Typing, Pepper, CheckMark, CrossMark
 ```
 
-## 参考
+## 참고
 
-- [lark-drive](../SKILL.md) -- 云空间全部命令
-- [lark-shared](../../lark-shared/SKILL.md) -- 认证和全局参数
+- [lark-drive](../SKILL.md) -- Drive 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터

@@ -132,22 +132,22 @@ export function resolveChannelAccessControlStore(
 
 const ACCESS_CONTROL_GUIDE_URL =
   "https://vrfi1sk8a0.feishu.cn/docx/Hpx4dmOawomEI9xWqFkcm1kynae";
-const ACCESS_CONTROL_DENY_REPLY_ZH = [
-  "无权限，无法与该 Agent 对话。请联系 owner 开通权限。",
-  `配置指南：${ACCESS_CONTROL_GUIDE_URL}`,
+const ACCESS_CONTROL_DENY_REPLY_KO = [
+  "이 Agent와 대화할 권한이 없습니다. owner에게 권한을 요청하세요.",
+  `설정 가이드: ${ACCESS_CONTROL_GUIDE_URL}`,
 ].join("\n");
 const ACCESS_CONTROL_DENY_REPLY_EN = [
   "You don't have permission to chat with this Agent. Please contact the owner to grant access.",
   `Configuration guide: ${ACCESS_CONTROL_GUIDE_URL}`,
 ].join("\n");
 
-function resolveAccessControlDenyLocale(): "zh" | "en" {
+function resolveAccessControlDenyLocale(): "ko" | "en" {
   const locale = (
     process.env.NEXT_PUBLIC_LOCALE ?? process.env.MAVIS_ELECTRON_LOCALE
   )
     ?.trim()
     .toLowerCase();
-  return /^en(?:[-_]|$)/u.test(locale ?? "") ? "en" : "zh";
+  return /^en(?:[-_]|$)/u.test(locale ?? "") ? "en" : "ko";
 }
 
 /**
@@ -164,7 +164,7 @@ export function formatAccessControlDenyReply(
   const base =
     resolveAccessControlDenyLocale() === "en"
       ? ACCESS_CONTROL_DENY_REPLY_EN
-      : ACCESS_CONTROL_DENY_REPLY_ZH;
+      : ACCESS_CONTROL_DENY_REPLY_KO;
   // Reason is logged for ops but never inlined into the user-facing
   // text — keeping the surface generic means the operator can rename
   // a reason later without migrating user-visible copy.

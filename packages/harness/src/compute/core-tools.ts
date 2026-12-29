@@ -1,25 +1,25 @@
 /**
- * 从 ComputeEnvironment 派生 core 工具（read / write / edit / bash / grep / glob）。工具 def、
- * 结果格式与处理逻辑直接复用桌面实现（@mavis/agent-tools/core-tools），IO 经
- * createComputeToolHost 落到 compute 的 fs / process 上。
+ * ComputeEnvironment에서 core 도구(read / write / edit / bash / grep / glob)를 파생한다. 도구 def,
+ * 결과 형식, 처리 로직은 데스크톱 구현(@mavis/agent-tools/core-tools)을 그대로 재사용하며, IO는
+ * createComputeToolHost를 거쳐 compute의 fs / process에 연결한다.
  *
- * - kind = 'none' 或没有 fs：不提供任何工具；没有 process：只提供 read / write / edit。
- * - 桌面专属能力按 capabilities 关闭：后台 bash 仅在 backgroundProcess 为真且 compute 提供
- *   spawnBackground 时开放，否则 schema 去掉 run_in_background；host trash、子进程环境清洗、
- *   权限执行计划、srt 沙箱都不接入；bash 输出不在 harness 主机落盘。
- * - 后台命令的时长与完成方式、单条前台命令的上限由宿主经 options 给出（云端为 AS 的 1800s 与下一轮
- *   提醒、ExecuteShell 同步上限 270s），schema 与工具结果写实际值；缺省为桌面约定。后台命令带上发起
- *   它的 turn 与 tool call。
- * - 宿主给出 backgroundBash.autoBackground 时前台命令走托管前台（managed-bash.ts）：60s 内结束按前台
- *   结果返回，否则转为后台任务，不重启进程；run_code 内的 bash 子调用不转后台。不给时前台命令走 exec。
- * - `~` 按 workspace.home 展开：pi 的文件工具按 harness 进程的 home 展开，所以 read / write /
- *   edit 的路径在交给 core 前预展开；没有 home 时报错。
- * - reservedPaths 对 read / write / edit / grep / glob 生效；bash 不拦截（已知限制）。
- * - grep 的 files_with_matches 固定按文件名排序；桌面生产按 mtime 排序，compute 上逐个 stat 代价高。
- * - 每次工具执行结束（成功或抛错）都调用一次 `onInvocationEnd()`；它抛错时本次工具调用失败。
- * - read 读视频按工具上下文的 parentAgentConfig.model.capabilities 门控（support_video、
- *   max_video_bytes_inline、max_request_body_bytes），与 v1 CloudReadTool 共用同一 helper；
- *   harness 把准备好的 agentConfig 作为 parentAgentConfig，Host 准备时须保留 model.capabilities。
+ * - kind = 'none'이거나 fs가 없으면 어떤 도구도 제공하지 않고, process가 없으면 read / write / edit만 제공한다.
+ * - 데스크톱 전용 능력은 capabilities에 따라 끈다: 백그라운드 bash는 backgroundProcess가 참이고 compute가
+ *   spawnBackground를 제공할 때만 열고, 아니면 schema에서 run_in_background를 뺀다. host trash, 하위 프로세스 환경 정화,
+ *   권한 실행 계획, srt 샌드박스는 연결하지 않는다. bash 출력은 harness 호스트에 저장하지 않는다.
+ * - 백그라운드 명령의 시간과 완료 방식, 전면 명령 하나의 상한은 호스트가 options로 준다(클라우드는 AS의 1800s와 다음 턴
+ *   알림, ExecuteShell 동기 상한 270s). schema와 도구 결과에는 실제 값을 쓰며, 생략하면 데스크톱 관례를 따른다. 백그라운드 명령에는 이를
+ *   시작한 turn과 tool call을 붙인다.
+ * - 호스트가 backgroundBash.autoBackground를 주면 전면 명령은 관리형 전면 실행(managed-bash.ts)을 거친다: 60s 안에 끝나면 전면
+ *   결과로 반환하고, 아니면 프로세스를 다시 시작하지 않고 백그라운드 작업으로 바꾼다. run_code 안의 bash 하위 호출은 백그라운드로 바꾸지 않는다. 주지 않으면 전면 명령은 exec를 쓴다.
+ * - `~`는 workspace.home 기준으로 펼친다: pi의 파일 도구는 harness 프로세스의 home으로 펼치므로, read / write /
+ *   edit의 경로는 core에 넘기기 전에 미리 펼친다. home이 없으면 오류다.
+ * - reservedPaths는 read / write / edit / grep / glob에 적용한다. bash는 막지 않는다(알려진 제한).
+ * - grep의 files_with_matches는 파일 이름순으로 고정 정렬한다. 데스크톱 프로덕션은 mtime으로 정렬하지만 compute에서는 하나씩 stat하는 비용이 크다.
+ * - 도구 실행이 끝날 때마다(성공이든 예외든) `onInvocationEnd()`를 한 번 호출한다. 이것이 예외를 던지면 이번 도구 호출은 실패한다.
+ * - read의 비디오 읽기는 도구 컨텍스트의 parentAgentConfig.model.capabilities로 게이팅하며(support_video,
+ *   max_video_bytes_inline, max_request_body_bytes), v1 CloudReadTool과 같은 helper를 함께 쓴다.
+ *   harness는 준비한 agentConfig를 parentAgentConfig로 쓰므로 Host는 준비할 때 model.capabilities를 유지해야 한다.
  */
 import {
   defineRuntimeTool,
@@ -60,20 +60,20 @@ import { createBashOperations } from './pi-operations.js';
 
 export interface ComputeToolOptions {
   /**
-   * 相对 workspace.root 的 harness 保留目录（云端 = compute_binding.reserved_dirs）：
-   * 文件类操作拒绝访问并从搜索结果中滤掉。bash 不拦截（已知限制）。
+   * workspace.root 기준 harness 보존 디렉터리(클라우드 = compute_binding.reserved_dirs):
+   * 파일 계열 작업은 접근을 거부하고 검색 결과에서 걸러낸다. bash는 막지 않는다(알려진 제한).
    */
   readonly reservedPaths?: readonly string[];
-  /** 后台 bash 的宿主约定；缺省时不给 timeout_ms 以 1 小时为上限、给了最多 24 小时，完成后自动续跑。 */
+  /** 백그라운드 bash의 호스트 관례. 생략하면 timeout_ms를 주지 않을 때 1시간이 상한, 주면 최대 24시간이며 완료 후 자동으로 이어 실행한다. */
   readonly backgroundBash?: ComputeBackgroundBash;
   /**
-   * 单条前台命令（走 exec）的时长上限（秒）。普通前台取它与 300s 的较小值，run_code 内的 bash 子调用
-   * 取它本身；超出时降到实际上限并在结果里说明。缺省时普通前台为 300s，子调用只按程序截止时间。
+   * 전면 명령 하나(exec 경로)의 시간 상한(초). 일반 전면 실행은 이것과 300s 중 작은 값을 쓰고, run_code 안의 bash 하위 호출은
+   * 이 값 자체를 쓴다. 넘으면 실제 상한으로 낮추고 결과에 설명한다. 생략하면 일반 전면 실행은 300s, 하위 호출은 프로그램 마감 시각만 따른다.
    */
   readonly maxForegroundTimeoutSeconds?: number;
   /**
-   * PTC 子调用 bash 全文出口的计数出口（`ptc_child_bash_full_output_total{outcome}`）；
-   * 缺省不打点。只记次数与枚举，不记内容、参数或路径。
+   * PTC 하위 호출 bash 전문 출구의 계수 출구(`ptc_child_bash_full_output_total{outcome}`).
+   * 생략하면 계측하지 않는다. 횟수와 열거값만 기록하며 내용, 매개변수, 경로는 기록하지 않는다.
    */
   readonly metrics?: {
     counter(name: string, value: number, labels?: Record<string, string>): void;
@@ -81,28 +81,28 @@ export interface ComputeToolOptions {
 }
 
 interface ComputeBackgroundBash {
-  /** 显式后台命令的默认时长，也是上限（秒）。 */
+  /** 명시적 백그라운드 명령의 기본 시간이자 상한(초). */
   readonly timeoutSeconds: number;
-  /** 命令结束后模型如何得知：下一轮的后台提醒，或自行用 task_output 查看。 */
+  /** 명령이 끝난 뒤 모델이 알게 되는 방식: 다음 턴의 백그라운드 알림, 또는 task_output으로 직접 확인. */
   readonly completion: CoreBashBackgroundCompletion;
-  /** 前台命令 60s 未结束时转为后台任务；缺省时前台命令只走 exec。 */
+  /** 전면 명령이 60s 안에 끝나지 않으면 백그라운드 작업으로 바꾼다. 생략하면 전면 명령은 exec만 쓴다. */
   readonly autoBackground?: ComputeAutoBackground;
 }
 
 interface ComputeAutoBackground {
-  /** 托管前台命令的默认时长，也是上限（秒），前台与后台合计。 */
+  /** 관리형 전면 명령의 기본 시간이자 상한(초). 전면과 백그라운드를 합한다. */
   readonly timeoutSeconds: number;
-  /** 60s 内结束（或被取消）的命令已在前台交给模型：不再进后台完成提醒。不应抛错。 */
+  /** 60s 안에 끝났거나 취소된 명령은 이미 전면에서 모델에 넘겼으므로 백그라운드 완료 알림에 넣지 않는다. 예외를 던지면 안 된다. */
   markDelivered(taskId: string): Promise<void>;
-  /** 后台进程启动失败、改走 exec 时调用。 */
+  /** 백그라운드 프로세스 시작에 실패해 exec로 바꿀 때 호출한다. */
   onFallback?(error: unknown): void;
-  /** 后台进程启动失败后能否改走 exec；缺省能。命令可能已在运行时应返回 false。 */
+  /** 백그라운드 프로세스 시작에 실패한 뒤 exec로 바꿀 수 있는지 여부. 기본은 가능. 명령이 이미 실행 중일 수 있으면 false를 반환해야 한다. */
   canFallback?(error: unknown): boolean;
 }
 
 /**
- * 宿主 `prepareBashTools` 用：本 Turn 不能消费后台输出（没有 native task_output）时 harness 不让 bash 显式或自动转后台，
- * builtin 的 bash 换成不带后台的 schema，写明宿主的单条前台命令上限；其他来源的同名工具不改。
+ * 호스트 `prepareBashTools`용: 이번 Turn이 백그라운드 출력을 소비할 수 없으면(native task_output 없음) harness는 bash의 명시적 또는 자동 백그라운드 전환을 허용하지 않고,
+ * builtin bash를 백그라운드가 없는 schema로 바꾸며 호스트의 전면 명령 상한을 적는다. 다른 출처의 같은 이름 도구는 고치지 않는다.
  */
 export function prepareComputeBashTools(
   tools: readonly RuntimeTool[],
@@ -130,7 +130,7 @@ export function prepareComputeBashTools(
   );
 }
 
-/** LocalBashToolDef 的约定：显式后台命令不给 timeout 时以 1 小时为运行上限。 */
+/** LocalBashToolDef의 관례: 명시적 백그라운드 명령에 timeout을 주지 않으면 실행 상한은 1시간이다. */
 const BACKGROUND_DEFAULT_TIMEOUT_SECONDS = 3_600;
 
 type ManagedToolHost = CoreToolHost & { readonly fsCache: InvocationFsController };
@@ -184,7 +184,7 @@ function createFileTools(env: ComputeEnvironment, host: ManagedToolHost): Runtim
   ];
 }
 
-/** bash 命令可能改写任意工作区文件：执行期间旁路文件缓存并在进出边界清空所有活跃作用域。 */
+/** bash 명령은 작업 공간의 어떤 파일이든 고칠 수 있다: 실행 중에는 파일 캐시를 우회하고, 들어갈 때와 나올 때 모든 활성 범위를 비운다. */
 function invalidatingProcess(
   computeProcess: ComputeProcess,
   fsCache: InvocationFsController,
@@ -217,14 +217,14 @@ function createBashTool(
     : undefined;
   const invalidatingEnv: ComputeEnvironment = { ...env, process: computeProcess };
   const tool = new CoreBashTool<CoreBashContext>(env.workspace.root, {
-    // 只为 PTC 子调用攒全文：顶层 bash 与桌面一样只拿到预览。
+    // PTC 하위 호출에만 전문을 모은다. 최상위 bash는 데스크톱처럼 미리보기만 받는다.
     createOperations: (ctx) =>
       createBashOperations(
         invalidatingEnv,
         isPtcChildContext(ctx) ? bashFullOutputCapture(ctx) : undefined,
       ),
     persistOutput: false,
-    // compute 上没有 pi 落在本机的完整输出文件，把攒到的全文交给 bash 工具拼回。
+    // compute에는 pi가 로컬에 남기는 전체 출력 파일이 없으므로, 모은 전문을 bash 도구에 넘겨 다시 이어 붙인다.
     readFullOutput: async (ctx) => readBashFullOutput(ctx),
     onChildFullOutput: (outcome) => {
       try {
@@ -240,7 +240,7 @@ function createBashTool(
       ? {}
       : { maxManagedTimeoutSeconds: managedTimeoutSeconds }),
   });
-  // 没有托管前台时只提供显式后台，schema 不描述自动转后台。
+  // 관리형 전면 실행이 없으면 명시적 백그라운드만 제공하며, schema에 자동 백그라운드 전환을 설명하지 않는다.
   const def = {
     ...LocalBashToolDef,
     schema: createBashToolSchema(
@@ -254,7 +254,7 @@ function createBashTool(
   if (!background) {
     return bashBuiltin(env, def, (ctx, input, signal) => tool.execute(ctx, input, signal), fsCache);
   }
-  // 后台输出由 compute 的后台任务读取；host 显式声明不可消费时仍以 ctx 为准。
+  // 백그라운드 출력은 compute의 백그라운드 작업이 읽는다. host가 소비할 수 없다고 명시적으로 선언해도 ctx가 기준이다.
   return bashBuiltin(
     env,
     def,
@@ -269,8 +269,8 @@ function createBashTool(
 }
 
 /**
- * 显式后台的时长取宿主给出的后台时长（默认值兼上限），结果里写实际生效的值；宿主给出 autoBackground 时
- * 另提供托管前台。
+ * 명시적 백그라운드의 시간은 호스트가 준 백그라운드 시간(기본값이자 상한)을 쓰고 결과에는 실제 적용 값을 적는다. 호스트가 autoBackground를 주면
+ * 관리형 전면 실행도 제공한다.
  */
 function createBackgroundAdapter(
   env: ComputeEnvironment,
@@ -331,7 +331,7 @@ function backgroundTimeoutSeconds(
   return Math.min(requested ?? limitSeconds, limitSeconds);
 }
 
-/** 文件/搜索工具：每次调用构造独立的 CoreToolFs 缓存作用域，结束后立即销毁并调用 `onInvocationEnd()`。 */
+/** 파일/검색 도구: 호출마다 독립 CoreToolFs 캐시 범위를 만들고, 끝나면 바로 없애며 `onInvocationEnd()`를 호출한다. */
 function scopedTool<S extends TSchema, TCtx extends ToolExecutionContext>(
   env: ComputeEnvironment,
   baseHost: ManagedToolHost,
@@ -356,7 +356,7 @@ function scopedTool<S extends TSchema, TCtx extends ToolExecutionContext>(
   }) as RuntimeTool;
 }
 
-/** bash 工具：全运行周期（含托管前台等待）禁用并失效并发文件缓存，防止运行中写盘导致并发读拿到旧数据。 */
+/** bash 도구: 실행 전 주기(관리형 전면 대기 포함) 동안 동시 파일 캐시를 끄고 무효화해, 실행 중 디스크 쓰기로 동시 읽기가 낡은 데이터를 받지 않게 한다. */
 function bashBuiltin<S extends TSchema, TCtx extends ToolExecutionContext>(
   env: ComputeEnvironment,
   def: ToolDefinition<S>,

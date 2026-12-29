@@ -29,7 +29,7 @@ export interface SearchTokenizer {
 }
 
 /** Bump when tokenizing or the indexed document text changes: the index is rebuilt. */
-const TOKENIZER_FORMAT = 'v2';
+const TOKENIZER_FORMAT = 'v3';
 const PROBE_TEXT = '我在南京市工作';
 const TOKEN_RUN = /[\p{L}\p{N}\p{M}]+/gu;
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;

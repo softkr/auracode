@@ -1,111 +1,111 @@
 # mail +thread
 
-> **前置条件：** 先阅读 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽어 인증, 전역 파라미터, 안전 규칙을 파악하세요.
 
-读取指定会话中的所有邮件，按发送时间升序排列。每条邮件结构与 `+message` 相同。
+지정한 대화의 모든 메일을 발송 시각 오름차순으로 읽는다. 각 메일의 구조는 `+message`와 같다.
 
-在实现上，每个 `messages[]` 项与 `mail +message` 的构建方式一致：安全元数据字段直接透传，正文/附件辅助字段由 shortcut 派生。每条邮件使用统一的 `attachments[]` 列表，涵盖普通附件和内嵌图片。
+구현상 각 `messages[]` 항목은 `mail +message`와 같은 방식으로 구성된다: 보안 메타데이터 필드는 그대로 전달하고, 본문/첨부 보조 필드는 shortcut이 파생한다. 각 메일은 일반 첨부와 인라인 이미지를 모두 담는 통합 `attachments[]` 목록을 사용한다.
 
-本 skill 对应 shortcut `lark-cli mail +thread`，内部调用：
-- `GET /open-apis/mail/v1/user_mailboxes/{mailbox}/threads/{thread_id}` — 获取会话中所有邮件的完整内容
+이 skill에 대응하는 shortcut `lark-cli mail +thread`는 내부적으로 다음을 호출한다:
+- `GET /open-apis/mail/v1/user_mailboxes/{mailbox}/threads/{thread_id}` — 대화의 모든 메일 전체 내용 조회
 
-## 命令
+## 명령
 
 ```bash
-# 读取完整会话
+# 전체 대화 읽기
 lark-cli mail +thread --thread-id <thread-id>
 
-# 仅纯文本正文（更小的负载，适合 AI 处理）
+# 일반 텍스트 본문만(더 작은 페이로드, AI 처리에 적합)
 lark-cli mail +thread --thread-id <thread-id> --html=false
 
-# 指定邮箱
+# 메일함 지정
 lark-cli mail +thread --mailbox user@example.com --thread-id <thread-id>
 
-# JSON 输出
+# JSON 출력
 lark-cli mail +thread --thread-id <thread-id> --format json
 
 # Dry Run
 lark-cli mail +thread --thread-id <thread-id> --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 默认值 | 说明 |
+| 파라미터 | 필수 | 기본값 | 설명 |
 |------|------|--------|------|
-| `--thread-id <id>` | 是 | — | 会话 ID（`thread_id`） |
-| `--mailbox <email>` | 否 | 当前用户 | 邮箱地址（`user_mailbox_id`） |
-| `--html` | 否 | true | 是否返回 HTML 正文（`false` 仅返回纯文本，减少带宽） |
-| `--format <mode>` | 否 | json | 输出格式：`json`（默认）/ `pretty` / `table` / `ndjson` / `csv` |
-| `--dry-run` | 否 | — | 仅打印请求，不执行 |
+| `--thread-id <id>` | 예 | — | 대화 ID(`thread_id`) |
+| `--mailbox <email>` | 아니요 | 현재 사용자 | 이메일 주소(`user_mailbox_id`) |
+| `--html` | 아니요 | true | HTML 본문 반환 여부(`false`는 일반 텍스트만 반환해 대역폭 절감) |
+| `--format <mode>` | 아니요 | json | 출력 형식: `json`(기본값) / `pretty` / `table` / `ndjson` / `csv` |
+| `--dry-run` | 아니요 | — | 요청만 출력하고 실행하지 않음 |
 
-## 返回值
+## 반환값
 
-成功时返回 `{"ok": true, "data": ...}` 结构，`data` 字段包含：
+성공하면 `{"ok": true, "data": ...}` 구조를 반환하며, `data` 필드에는 다음이 들어 있다:
 
 ```json
 {
-  "thread_id":     "会话 ID",
+  "thread_id":     "대화 ID",
   "message_count": 2,
   "messages": [
-    { "...与 +message 输出结构相同（最早的在前）..." },
+    { "...+message 출력 구조와 동일(가장 오래된 것부터)..." },
     { "......" }
   ]
 }
 ```
 
-顶层字段：
+최상위 필드:
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `thread_id` | `--thread-id` 请求的会话 ID |
-| `message_count` | 成功获取的邮件数量 |
-| `messages` | 按 `internal_date` 升序排列的邮件列表（最早的在前） |
+| `thread_id` | `--thread-id`로 요청한 대화 ID |
+| `message_count` | 성공적으로 가져온 메일 수 |
+| `messages` | `internal_date` 오름차순 메일 목록(가장 오래된 것부터) |
 
-每个 `messages[]` 项使用与 [`mail +message`](./lark-mail-message.md#返回值) 相同的结构。完整字段列表参见 [`+message` 字段说明](./lark-mail-message.md#字段说明) 和 [`+message` security_level](./lark-mail-message.md#security_level)。
+각 `messages[]` 항목은 [`mail +message`](./lark-mail-message.md#반환값)와 같은 구조를 사용한다. 전체 필드 목록은 [`+message` 필드 설명](./lark-mail-message.md#필드-설명)과 [`+message` security_level](./lark-mail-message.md#security_level)을 참고한다.
 
-> 注意：使用 `--format json` 获取结构化输出。所有 JSON 输出统一包裹在 `{"ok": true, "data": ...}` 结构中。
+> 주의: 구조화된 출력을 얻으려면 `--format json`을 사용한다. 모든 JSON 출력은 `{"ok": true, "data": ...}` 구조로 통일해 감싼다.
 
-## 注意事项
+## 유의 사항
 
-- **JSON 输出可直接使用**，可直接读取，无需额外编码转换。
-- JSON 输出中 `messages[].body_html` 里的 `<` / `>` 可能显示为 `\u003c` / `\u003e`（JSON 安全转义，内容不变，`jq -r` 可还原）。
-- `mail +thread` 不再在读取会话时获取附件/图片下载 URL。如后续步骤需要 URL，请针对特定的 `message_id` 和 `attachment_ids` 调用原生附件 URL API。
-- 与 `+message` 一样，普通附件和内嵌图片都出现在 `messages[].attachments[]` 中，使用同一个 `user_mailbox.message.attachments download_url` API。
-- 查看某条邮件的原始 HTML：
+- **JSON 출력은 바로 사용할 수 있으며**, 추가 인코딩 변환 없이 바로 읽을 수 있다.
+- JSON 출력의 `messages[].body_html`에 있는 `<` / `>`는 `\u003c` / `\u003e`로 표시될 수 있다(JSON 안전 이스케이프이며 내용은 동일. `jq -r`로 복원 가능).
+- `mail +thread`는 더 이상 대화를 읽을 때 첨부/이미지 다운로드 URL을 가져오지 않는다. 이후 단계에서 URL이 필요하면 해당 `message_id`와 `attachment_ids`로 네이티브 첨부 URL API를 호출한다.
+- `+message`와 마찬가지로 일반 첨부와 삽입 이미지는 모두 `messages[].attachments[]`에 있으며, 같은 `user_mailbox.message.attachments download_url` API를 사용한다.
+- 특정 메일의 원본 HTML 보기:
 
 ```bash
 lark-cli mail +thread --thread-id <thread_id> --format json | jq -r '.data.messages[0].body_html'
 ```
 
-## 典型场景
+## 대표 시나리오
 
-### 查看会话时间线 → 生成摘要
+### 대화 타임라인 보기 → 요약 생성
 
 ```bash
-# 1. 从某封邮件获取 thread_id
+# 1. 특정 메일에서 thread_id 가져오기
 lark-cli mail +message --message-id <id> --html=false --format json | jq '.data.thread_id'
 
-# 2. 读取完整会话（仅纯文本）
+# 2. 전체 대화 읽기(일반 텍스트만)
 lark-cli mail +thread --thread-id <thread_id> --html=false --format json
 
-# 3. 让 LLM 分析 messages[].body_plain_text 并生成会话摘要
+# 3. LLM이 messages[].body_plain_text를 분석해 대화 요약 생성
 ```
 
-### 回复会话中最新一封邮件
+### 대화의 최신 메일에 답장
 
 ```bash
-# 获取最新一封邮件的 message_id
+# 최신 메일의 message_id 가져오기
 lark-cli mail +thread --thread-id <thread_id> --html=false --format json | \
   jq '.data.messages[-1].message_id'
 
-# 回复
+# 답장
 lark-cli mail +reply --message-id <last_message_id> --body "..."
 ```
 
-## 相关命令
+## 관련 명령
 
-- `lark-cli mail +message` — 读取单封邮件
-- `lark-cli mail +reply` — 回复邮件
-- `lark-cli mail +forward` — 转发邮件
-- `lark-cli mail user_mailbox.message.attachments download_url` — 按需获取邮件附件/图片下载 URL
-- `lark-cli mail user_mailbox.messages list` — 列出收件箱邮件（获取 `thread_id`）
+- `lark-cli mail +message` — 메일 한 통 읽기
+- `lark-cli mail +reply` — 메일 답장
+- `lark-cli mail +forward` — 메일 전달
+- `lark-cli mail user_mailbox.message.attachments download_url` — 필요할 때 메일 첨부/이미지 다운로드 URL 가져오기
+- `lark-cli mail user_mailbox.messages list` — 받은편지함 메일 나열(`thread_id` 확인)

@@ -80,12 +80,12 @@ export function buildThinkingCard(botName: string = DEFAULT_BOT_NAME): Record<st
     header: makeHeader({
       title: botName,
       template: 'grey',
-      tagText: '处理中',
+      tagText: '처리 중',
       tagColor: 'grey',
     }),
     body: {
       direction: 'vertical',
-      elements: [{ tag: 'markdown', content: '🤔 思考中…' }],
+      elements: [{ tag: 'markdown', content: '🤔 생각 중…' }],
     },
   };
 }
@@ -116,7 +116,7 @@ export function buildReplyCard(
       title: options.title ?? botName,
       template: options.template ?? 'green',
       icon: 'chat_outlined',
-      tagText: options.tagText ?? '回复',
+      tagText: options.tagText ?? '답변',
       tagColor: options.tagColor ?? 'green',
     }),
     body: {

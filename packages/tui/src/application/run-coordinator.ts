@@ -364,7 +364,7 @@ export class TuiRunCoordinator {
           } else if (isAssistantTextDelta(event)) {
             assistantDraft += event.content;
           } else if (isSingleReplyRewind(event)) {
-            // 被撤回的这一条已经流出的文字不能当成答案；本轮接着跑，后面的回复照常计。
+            // 회수된 이 답변에서 이미 흘러나온 텍스트는 답변으로 볼 수 없다. 이번 턴은 계속 실행되며 뒤의 답변은 평소처럼 센다.
             assistantDraft = '';
           }
           const eventFailure = failureFromEvent(event);
@@ -678,8 +678,8 @@ function questionnaireContinuationError(): TuiTurnRunError {
 }
 
 /**
- * Runtime 只撤回被打回的一条回复、本轮接着跑（帧的 data 里带 `messagesOnly: true`）。
- * 帧经通用投影后保留线上信封：`{ data: { messageIds, messagesOnly } }`。
+ * Runtime은 반려된 답변 하나만 회수하고 이번 턴은 계속 실행한다(프레임의 data에 `messagesOnly: true`가 담김).
+ * 프레임은 범용 투영을 거친 뒤에도 전송 봉투를 유지한다: `{ data: { messageIds, messagesOnly } }`.
  */
 function isSingleReplyRewind(event: TuiStreamEvent): boolean {
   if (event.type !== 'generic' || event.eventType !== 'messages-rewound') return false;
@@ -697,7 +697,7 @@ function failureFromEvent(event: TuiStreamEvent):
       readonly error?: TuiTurnRunError;
     }
   | undefined {
-  // 只有整轮撤回才算被挡下；单条撤回后本轮会重发或软停，结果看后面的帧。
+  // 턴 전체가 회수되어야 차단된 것으로 본다. 하나만 회수되면 이번 턴이 재전송되거나 부드럽게 멈추며, 결과는 뒤의 프레임으로 판단한다.
   if (
     event.type === 'generic' &&
     event.eventType === 'messages-rewound' &&

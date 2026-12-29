@@ -326,22 +326,22 @@ export type SessionConversationFact =
       readonly variant: 'content' | 'network' | 'auth';
       readonly lastUserMsgId?: string;
       /**
-       * 这条用户消息的展示文字，在 rewind 删掉它之前读出。只给本机输入和目标第一轮带
-       * （见 `describeRetractedInput`）。
+       * 이 사용자 메시지의 표시 텍스트. rewind가 삭제하기 전에 읽는다. 로컬 입력과 목표의 첫 턴에만 담긴다
+       * (`describeRetractedInput` 참고).
        */
       readonly lastUserContent?: string;
-      /** 仅随 `variant: 'network'` 出现：导致失败的那次送审等了 15 秒以上。 */
+      /** `variant: 'network'`에만 나타남: 실패를 일으킨 그 심사가 15초 넘게 걸렸다. */
       readonly slowNetworkRead?: true;
-      /** 被撤回的用户输入是哪份普通问卷的回答。 */
+      /** 회수된 사용자 입력이 어느 일반 설문의 답변인지. */
       readonly questionnaireRequestId?: string;
-      /** 被撤回的用户输入是哪个目标的第一轮。 */
+      /** 회수된 사용자 입력이 어느 목표의 첫 턴인지. */
       readonly goalKickoff?: RetractedGoalKickoff;
     }
   | {
       readonly kind: 'network-stopped';
       readonly sessionId: string;
       readonly turnId: string;
-      /** 让输出停下的那次送审等了 15 秒以上。 */
+      /** 출력을 멈추게 한 그 심사가 15초 넘게 걸렸다. */
       readonly slowNetworkRead?: true;
     }
   | {
@@ -351,7 +351,7 @@ export type SessionConversationFact =
       readonly attempt: number;
     }
   | {
-      /** 输出被拦，只删了被拦的那一条回复；用户消息和本轮之前的步骤都保留。 */
+      /** 출력이 차단되어 차단된 그 답변만 삭제했다. 사용자 메시지와 이번 턴의 이전 스텝은 모두 유지한다. */
       readonly kind: 'reply-withdrawn';
       readonly sessionId: string;
       readonly turnId: string;
@@ -466,8 +466,8 @@ export interface SessionAssistantAttemptRecallInput {
   readonly attempt: number;
   readonly messageIds: readonly string[];
   /**
-   * true：只撤回 `messageIds` 里的 assistant 消息（网关打回单条回复，本轮前面已完成的消息保留）；
-   * 缺省时连同本轮所有已落库的 assistant 行一起撤回。
+   * true: `messageIds`의 assistant 메시지만 회수한다(게이트웨이가 답변 하나를 반려한 경우이며, 이번 턴에서 먼저 완료된 메시지는 유지).
+   * 생략하면 이번 턴에 DB에 저장된 assistant 행까지 모두 함께 회수한다.
    */
   readonly messagesOnly?: boolean;
 }
@@ -507,7 +507,7 @@ async function recallAssistantAttempt(
     sessionId: input.sessionId,
     turnId: input.turnId,
     kind: 'messages-rewound',
-    // 只撤单条时带 messagesOnly：本轮还会接着跑，客户端不能把它当成整轮被撤回。
+    // 하나만 회수할 때는 messagesOnly를 담는다: 이번 턴은 계속 실행되므로 클라이언트가 턴 전체가 회수된 것으로 보면 안 된다.
     data: { messageIds, ...(input.messagesOnly ? { messagesOnly: true } : {}) },
   });
   await options.conversationFacts.handle({
@@ -527,7 +527,7 @@ async function projectCommittedConversation(
     return;
   }
   if (input.change.operation.kind === 'reply-reconcile') {
-    // 被拦那条已经在运行中单条撤回，其余展示行不动，只通知界面提示。
+    // 차단된 그 메시지는 실행 중에 이미 개별 회수했다. 나머지 표시 행은 그대로 두고 화면에 안내만 알린다.
     await options.conversationFacts.handle({
       kind: 'reply-withdrawn',
       sessionId: input.context.sessionId,
@@ -582,8 +582,8 @@ async function projectCommittedConversation(
     turnId: input.context.turnId,
     variant,
     ...(lastUserMsgId ? { lastUserMsgId } : {}),
-    // 界面收到撤回时这些消息行已经删了；还没加载这一轮的界面（比如从首页发起的目标）
-    // 只能用 `lastUserContent` 回填输入框。
+    // 화면이 회수를 받을 때 이 메시지 행들은 이미 삭제된 상태다. 이 턴을 아직 불러오지 않은 화면(예: 홈에서 시작한 목표)은
+    // `lastUserContent`로만 입력창을 다시 채울 수 있다.
     ...retractedInput,
     ...slowNetworkRead,
   });

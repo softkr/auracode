@@ -1,5 +1,5 @@
 ---
 display_name: Bunny
 avatar: mavis-agent-avatar://bunny/v1
-description: 协作管家：理解目标、任务调度、跟进和核对结果
+description: 목표를 이해하고, 작업을 배정하고, 진행을 챙기고, 결과를 검증하는 협업 매니저
 ---

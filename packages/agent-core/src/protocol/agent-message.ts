@@ -78,25 +78,25 @@ export interface ToolCall {
 }
 
 /**
- * 标记来自非用户驱动流程的 display message。UI 据此渲染不进入模型上下文
- * 的生命周期状态，例如上下文压缩与父会话 Review activity。
+ * 사용자가 주도하지 않은 흐름에서 온 display message를 표시한다. UI는 이를 근거로 모델 컨텍스트에 들어가지 않는
+ * 생명주기 상태를 렌더링한다. 예: 컨텍스트 압축, 부모 세션의 Review activity.
  *
- * 压缩生命周期三态由 local-runtime-v2 的 agent projection 持久化：
- * - `compaction_start`：压缩已开始（摘要 LLM 调用进行中）。运行态帧，UI 渲染"压缩中"。
- * - `compaction`：压缩成功完成的终态帧。
- * - `compaction_failed`：压缩失败的终态帧。除实时失败外，进程崩溃遗留的
- *   孤儿 `compaction_start` 也会在重载时被降级成此态。
+ * 압축 생명주기의 세 상태는 local-runtime-v2의 agent projection이 영속화한다:
+ * - `compaction_start`: 압축 시작됨(요약 LLM 호출 진행 중). 실행 상태 프레임이며 UI는 "압축 중"을 렌더링한다.
+ * - `compaction`: 압축이 성공적으로 완료된 종료 프레임.
+ * - `compaction_failed`: 압축 실패의 종료 프레임. 실시간 실패 외에, 프로세스 비정상 종료로 남은
+ *   고아 `compaction_start`도 다시 로드할 때 이 상태로 격하된다.
  *
- * 压缩帧的运行/终止状态完全由 kind 表达，不应携带 `finish_reason` ——
- * finish_reason 是助手回答消息的完成语义，压缩帧复用它会与回答消息的
- * 终态判定混淆。
+ * 압축 프레임의 실행/종료 상태는 전적으로 kind로 표현하며 `finish_reason`을 담으면 안 된다 ——
+ * finish_reason은 어시스턴트 답변 메시지의 완료 의미라서 압축 프레임이 재사용하면 답변 메시지의
+ * 종료 상태 판정과 섞인다.
  *
- * 三帧共用同一个 `msg_id`（即 compactionId），持久化按 msg_id upsert，
- * 后一帧原地覆盖前一帧 —— 会话里最终只留一条压缩消息，其 kind 就是最新状态。
+ * 세 프레임은 같은 `msg_id`(즉 compactionId)를 공유하고 msg_id 기준 upsert로 영속화되어
+ * 뒤 프레임이 앞 프레임을 제자리에서 덮어쓴다 —— 세션에는 압축 메시지 하나만 남고 그 kind가 최신 상태다.
  *
- * `advisor_review`：主动顾问模式下 Runtime 发起的一次顾问审阅。它和工具调用一样，先以
- * chunk 推送进行中的 `advisor_review` 调用，结束时以同一 `msg_id` 的完整消息落库；这个
- * 调用只用于展示，不是主模型发起的，也不对应任何 canonical 消息。
+ * `advisor_review`: 능동 어드바이저 모드에서 Runtime이 시작한 어드바이저 검토 한 번. 도구 호출처럼 먼저
+ * chunk로 진행 중인 `advisor_review` 호출을 보내고, 끝나면 같은 `msg_id`의 완성된 메시지로 DB에 저장한다. 이
+ * 호출은 표시용일 뿐 메인 모델이 시작한 것이 아니며, 어떤 canonical 메시지에도 대응하지 않는다.
  */
 export type MessageKind =
   | 'compaction_start'

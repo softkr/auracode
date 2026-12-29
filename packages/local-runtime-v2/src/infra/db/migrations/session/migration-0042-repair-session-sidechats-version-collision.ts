@@ -1,8 +1,8 @@
 import type { MigrationEntry } from '../../migrate.js';
 import { migration as sessionClioMigration } from './migration-0041-create-session-clio.js';
 
-// version 37 在 SideChat 与 Memory 分支分别发布过；保留历史 marker，
-// 在新的全局版本补建 SideChat。Memory 38 已支持从缺少旧 Memory 表的数据库升级。
+// version 37은 SideChat 브랜치와 Memory 브랜치에서 각각 발행된 적이 있다. 과거 marker는 유지하고
+// 새 전역 버전에서 SideChat을 보충 생성한다. Memory 38은 이전 Memory 테이블이 없는 데이터베이스에서의 업그레이드를 이미 지원한다.
 const TABLE_SQL = `CREATE TABLE local_runtime_session_sidechats (
   side_session_id TEXT PRIMARY KEY REFERENCES local_runtime_sessions(session_id) ON DELETE CASCADE,
   main_session_id TEXT NOT NULL REFERENCES local_runtime_sessions(session_id) ON DELETE RESTRICT,

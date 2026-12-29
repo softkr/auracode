@@ -359,11 +359,11 @@ export interface AssignmentTaskEventQuery {
  * repository contract itself, so the cleanup path and the writer agree on it.
  */
 export interface AssignmentCleanupPort {
-  /** 删掉某个会话的 task（events 由同库外键级联删除），返回删除的行数；幂等 */
+  /** 특정 세션의 task를 삭제하고(events는 같은 DB의 외래 키로 연쇄 삭제) 삭제한 행 수를 반환한다. 멱등 */
   deleteForSession(sessionId: string): Promise<number>;
-  /** 新库里所有 task 的 sessionId */
+  /** 새 DB에 있는 모든 task의 sessionId */
   listSessionIds(): Promise<string[]>;
-  /** 批量删除这些会话的 task，返回删除的行数；幂等 */
+  /** 이 세션들의 task를 일괄 삭제하고 삭제한 행 수를 반환한다. 멱등 */
   deleteForSessions(sessionIds: readonly string[]): Promise<number>;
 }
 

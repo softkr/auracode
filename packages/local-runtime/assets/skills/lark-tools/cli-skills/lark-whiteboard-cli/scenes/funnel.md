@@ -1,66 +1,66 @@
-# 漏斗图 (Funnel)
+# 퍼널 차트 (Funnel)
 
-## Content 约束
+## Content 제약
 
-- 阶段 3-6 个
-- 每阶段一行标签 + 数值（如 "{{STAGE_NAME}} ({{PERCENTAGE}})"）
-- 文案尽量简短；长文案外置到漏斗旁边，图形内仅保留核心短文案
+- 단계 3-6개
+- 단계마다 라벨 + 값 한 줄(예: "{{STAGE_NAME}} ({{PERCENTAGE}})")
+- 문구는 가급적 짧게. 긴 문구는 퍼널 옆으로 빼고 도형 안에는 핵심 짧은 문구만 둔다
 
-## Layout 选型
+## Layout 선택
 
-绝对定位。用 `trapezoid` / `triangle` 节点从宽到窄排列，height 用 `fit-content`。
+절대 위치. `trapezoid` / `triangle` 노드를 넓은 것부터 좁은 순으로 배열하고, height는 `fit-content`를 사용.
 
-## Layout 规则
+## Layout 규칙
 
-- 外层 frame 使用 `layout: "vertical"` + `alignItems: "center"` 居中对齐
-- 所有层必须使用脚本计算宽度，以保证**绝对完美的等斜率（直线边缘）**。切勿手写拍脑袋的宽度！
-- 每层间 gap 0-8px（紧密堆叠视觉效果好），从上到下宽度递减。注意 children 数组第一个元素是最顶层（最宽）
-- 所有图形节点必须设置 `"vFlip": false`（引擎默认朝上翻转，漏斗需要朝下）
-- 注意：因为 `vFlip: false` 且是倒金字塔结构，所以 `topWidth` 实际控制的是漏斗各层的**底部较窄边缘**。底层可用 `triangle`（`topWidth: 0`）收窄为尖角，或继续用 `trapezoid` 保持平底。
+- 바깥 frame은 `layout: "vertical"` + `alignItems: "center"`로 가운데 정렬
+- 모든 층의 너비는 스크립트로 계산해 **완벽하게 동일한 기울기(직선 가장자리)**를 보장해야 한다. 눈대중 너비를 손으로 쓰지 말 것!
+- 층 간 gap 0-8px(빽빽하게 쌓아야 보기 좋음), 위에서 아래로 너비 감소. children 배열의 첫 번째 요소가 가장 위층(가장 넓음)임에 주의
+- 모든 도형 노드에 `"vFlip": false`를 반드시 설정(엔진은 기본적으로 위로 뒤집는데 퍼널은 아래를 향해야 함)
+- 주의: `vFlip: false`이고 역피라미드 구조이므로 `topWidth`가 실제로 제어하는 것은 퍼널 각 층의 **아래쪽 좁은 변**이다. 맨 아래층은 `triangle`(`topWidth: 0`)로 뾰족하게 좁히거나, `trapezoid`를 계속 써서 평평한 바닥을 유지할 수 있다.
 
-> **严格的斜率算法（必须在脚本中实现）**：
-> 要让漏斗的侧边形成一条完美的直线，**宽度的递减必须与高度和 gap 严格挂钩**。
-> 1. 设定整体宽度收缩系数 `angleK`（建议值 1.5 到 2.5，表示高度每增加1px，总宽度减少的像素数）。
-> 2. 因为从上往下变窄，所以公式是减法：`bottomWidth(即 topWidth 属性) = currentWidth - (height * angleK)`
-> 3. 下一层的顶宽公式（必须考虑 gap 带来的额外内收）：`nextLayerWidth = bottomWidth - (gap * angleK)`
+> **엄격한 기울기 알고리즘(반드시 스크립트에서 구현)**:
+> 퍼널의 옆변이 완벽한 직선이 되려면 **너비 감소가 높이 및 gap과 엄격히 연동되어야 한다**.
+> 1. 전체 너비 수축 계수 `angleK` 설정(권장값 1.5~2.5, 높이가 1px 늘 때마다 총 너비가 줄어드는 픽셀 수).
+> 2. 위에서 아래로 좁아지므로 공식은 뺄셈: `bottomWidth(즉 topWidth 속성) = currentWidth - (height * angleK)`
+> 3. 다음 층의 윗너비 공식(gap으로 인한 추가 수축을 고려해야 함): `nextLayerWidth = bottomWidth - (gap * angleK)`
 
-## 脚本构建模板
+## 스크립트 구성 템플릿
 
-必须使用 `node` 运行脚本生成 JSON。
+반드시 `node`로 스크립트를 실행해 JSON을 생성해야 한다.
 
 ```javascript
 import fs from 'fs';
 
-// 1. 配置基础参数
+// 1. 기본 매개변수 설정
 const GAP = 4;
-const ANGLE_K = 2; // 斜率系数：高度每下降1px，宽度减少2px
+const ANGLE_K = 2; // 기울기 계수: 높이가 1px 내려갈 때마다 너비 2px 감소
 const LAYER_HEIGHT = 80;
 
 const data = [
-  { text: "展现 (100%)", fillColor: "#F0F4FC", textColor: "#1F2329" },
-  { text: "点击 (50%)", fillColor: "#EAE2FE", textColor: "#1F2329" },
-  { text: "加购 (20%)", fillColor: "#DFF5E5", textColor: "#1F2329" },
-  { text: "成交 (5%)", fillColor: "#1F2329", textColor: "#FFFFFF" }
+  { text: "노출 (100%)", fillColor: "#F0F4FC", textColor: "#1F2329" },
+  { text: "클릭 (50%)", fillColor: "#EAE2FE", textColor: "#1F2329" },
+  { text: "장바구니 (20%)", fillColor: "#DFF5E5", textColor: "#1F2329" },
+  { text: "구매 (5%)", fillColor: "#1F2329", textColor: "#FFFFFF" }
 ];
 
-// 计算第一层的初始宽度 (保证最底层缩到0或平底)
-// 倒推公式：startWidth = 最后一层底宽 + 所有高度消耗 + 所有gap消耗
+// 첫 번째 층의 초기 너비 계산(맨 아래층이 0 또는 평평한 바닥까지 줄도록 보장)
+// 역산 공식: startWidth = 마지막 층 밑너비 + 모든 높이 소모분 + 모든 gap 소모분
 const totalHeightLoss = data.length * LAYER_HEIGHT * ANGLE_K;
 const totalGapLoss = (data.length - 1) * GAP * ANGLE_K;
-// 设定最底层为一个尖角 (底宽为0)
+// 맨 아래층을 뾰족하게 설정(밑너비 0)
 let currentWidth = 0 + totalHeightLoss + totalGapLoss;
 
 const children = data.map((layer, index) => {
-  // 2. 根据公式计算当前层的底宽 (对应节点的 topWidth 属性)
+  // 2. 공식으로 현재 층의 밑너비 계산(노드의 topWidth 속성에 해당)
   const currentBottomWidth = currentWidth - (LAYER_HEIGHT * ANGLE_K);
   
   const node = {
     type: currentBottomWidth <= 0 ? "triangle" : "trapezoid",
     width: currentWidth,
-    // 注意：漏斗中 topWidth 表示的是下方的窄边！如果 <=0 就用 triangle
+    // 주의: 퍼널에서 topWidth는 아래쪽 좁은 변을 뜻함! <=0이면 triangle 사용
     topWidth: Math.max(0, currentBottomWidth), 
     height: LAYER_HEIGHT,
-    vFlip: false, // 必须为 false
+    vFlip: false, // 반드시 false
     text: layer.text,
     textAlign: "center",
     fillColor: layer.fillColor,
@@ -70,7 +70,7 @@ const children = data.map((layer, index) => {
     textColor: layer.textColor
   };
 
-  // 3. 关键：计算下一层的顶宽。必须减去 gap 的向内收缩量！
+  // 3. 핵심: 다음 층의 윗너비 계산. gap의 안쪽 수축량을 반드시 빼야 함!
   currentWidth = currentBottomWidth - (GAP * ANGLE_K);
   
   return node;
@@ -93,9 +93,9 @@ const output = {
 fs.writeFileSync('diagram.json', JSON.stringify(output, null, 2));
 ```
 
-## 陷阱
+## 함정
 
-- **不要手写随意递减的宽度**：这会导致漏斗侧边变成折线，不直。必须严格使用上述 `angleK` 公式计算。
-- **忘记计算 gap 带来的收缩**：如果下一层的 `width` 只是简单等于上一层的 `topWidth`，在有 gap 的情况下，衔接处会产生锯齿折角。必须减去 `gap * angleK`。
-- **vFlip 未设置**：忘记 `"vFlip": false` 会导致梯形朝上翻转，漏斗形状错误
-- **文字溢出底层**：底层越窄空间越小，短文案用 `\n` 换行，长文案外置到漏斗旁边（外层套 `layout: "horizontal"` 的 frame，漏斗一侧，说明文字另一侧）
+- **임의로 줄어드는 너비를 손으로 쓰지 말 것**: 퍼널 옆변이 꺾은선이 되어 곧지 않게 된다. 반드시 위 `angleK` 공식으로 계산한다.
+- **gap으로 인한 수축 계산 누락**: 다음 층의 `width`가 위층의 `topWidth`와 단순히 같으면, gap이 있을 때 이음새에 톱니 모양 꺾임이 생긴다. `gap * angleK`를 빼야 한다.
+- **vFlip 미설정**: `"vFlip": false`를 빠뜨리면 사다리꼴이 위로 뒤집혀 퍼널 모양이 잘못됨
+- **맨 아래층의 글자 넘침**: 아래층일수록 좁아 공간이 작다. 짧은 문구는 `\n`으로 줄 바꿈하고, 긴 문구는 퍼널 옆으로 뺀다(바깥을 `layout: "horizontal"` frame으로 감싸 한쪽에 퍼널, 다른 쪽에 설명 글)

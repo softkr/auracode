@@ -121,17 +121,17 @@ const PARTIAL_STREAM_FINISH_REASON = 'length';
 const DEFAULT_CONTEXT_WINDOW = 200_000;
 
 /**
- * UI typed session error 文案集合在 runtime 侧的镜像
+ * UI typed session error 문구 집합의 runtime 측 미러.
  * (`packages/ui/src/i18n/locales/*::errors.codes`).
  *
- * 保持本地副本是为了避免 `@mavis/agent-core` 依赖 UI package。两边集合必须同步：
- * 当 UI 新增一个需要在 streaming 期间渲染成本地化 session error 的 daemon code 时，
- * 这里也要同步添加，让 terminal assistant `agent_message` 携带 `code:message`
- * 文本，而不是裸 `[Error] ...`。UI 会把 assistant + finish_reason=error 消费为
- * session status，local-runtime 会把它从 display history 中过滤掉。
+ * 로컬 사본을 유지하는 이유는 `@mavis/agent-core`가 UI package에 의존하지 않게 하기 위해서다. 양쪽 집합은 반드시 동기화해야 한다:
+ * UI에 streaming 중 현지화된 session error로 렌더링해야 하는 daemon code가 새로 추가되면
+ * 여기에도 함께 추가해 terminal assistant `agent_message`가 `code:message`
+ * 텍스트를 담게 한다. 날것의 `[Error] ...`를 담으면 안 된다. UI는 assistant + finish_reason=error를
+ * session status로 소비하고, local-runtime은 이를 display history에서 걸러낸다.
  *
- * 不在此集合中的 code（auth / generic upstream / unclassified）保留原始
- * `[Error] ...` 内容，作为唯一用户可见信号。
+ * 이 집합에 없는 code(auth / generic upstream / unclassified)는 원본
+ * `[Error] ...` 내용을 유지해 사용자에게 보이는 유일한 신호로 삼는다.
  */
 const TYPED_TERMINAL_ERROR_CODES = new Set<number>([
   LLM_ERROR_CODES.USAGE_LIMIT_EXCEEDED, // 42212
@@ -139,7 +139,7 @@ const TYPED_TERMINAL_ERROR_CODES = new Set<number>([
   LLM_ERROR_CODES.LLM_RATE_LIMITED, // 50111
   LLM_ERROR_CODES.LLM_TPM_RATE_LIMITED, // 50150
   LLM_ERROR_CODES.LLM_CLUSTER_OVERLOADED, // 50151
-  419, // 旧 daemon code，保留用于跨版本兼容
+  419, // 이전 daemon code, 버전 간 호환을 위해 유지
 ]);
 
 /**
@@ -827,9 +827,9 @@ export class EventBridge {
     usage: TokenUsage;
   } {
     const errorMessage = extractAssistantErrorMessage(message);
-    // 当 LLM error 被分类为 UI 已支持的 typed daemon code 时，输出紧凑的
-    // `code:message` terminal error。UI 会将 assistant + finish_reason=error
-    // 消费为 session status，local-runtime 会过滤掉这类 terminal assistant 气泡。
+    // LLM error가 UI에서 이미 지원하는 typed daemon code로 분류되면 간결한
+    // `code:message` terminal error를 출력한다. UI는 assistant + finish_reason=error를
+    // session status로 소비하고, local-runtime은 이런 terminal assistant 말풍선을 걸러낸다.
     const classified = errorMessage ? classifyLLMErrorToCode(errorMessage) : null;
     const typedErrorText =
       classified !== null && TYPED_TERMINAL_ERROR_CODES.has(classified.status_code)
@@ -1421,9 +1421,9 @@ export class EventBridge {
    * captured an `errorMessage` from a pi assistant message should pass
    * that text in.
    *
-   * 当 host 已经分类 failure（例如 LLM 401 -> LLM_AUTH_ERROR）时，传入 `error`，
-   * 让 typed runtime status code 透传到 `session.status` wire payload。调用方省略
-   * `error` 时，默认使用 `{ code: INTERNAL_ERROR, message }`。
+   * host가 이미 failure를 분류했다면(예: LLM 401 -> LLM_AUTH_ERROR) `error`를 전달해
+   * typed runtime status code가 `session.status` wire payload까지 그대로 전달되게 한다. 호출자가
+   * `error`를 생략하면 기본값으로 `{ code: INTERNAL_ERROR, message }`를 사용한다.
    */
   async emitFailed(message: string, error?: RuntimeProtocolError): Promise<BridgedEvents> {
     const text = message || this.lastAssistantErrorMessage || 'Coding agent loop failed.';

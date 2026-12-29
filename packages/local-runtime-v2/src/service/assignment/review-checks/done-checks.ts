@@ -179,11 +179,11 @@ function uncheckedDetail(
   path: string | undefined,
   result: UnreadableDeliverable | undefined,
 ): string {
-  if (path === undefined) return `交付文件里没有 ${file}，无法机器检查`;
-  if (!result) return `交付文件 ${path} 已不在磁盘上，无法机器检查`;
+  if (path === undefined) return `전달된 파일에 ${file}이(가) 없어 기계 검사를 할 수 없음`;
+  if (!result) return `전달된 파일 ${path}이(가) 이미 디스크에 없어 기계 검사를 할 수 없음`;
   if (result.unreadable === 'too_large')
-    return `交付文件 ${path} 有 ${megabytes(result.bytes ?? 0)}，超过机器检查上限 ${megabytes(MAX_CHECK_BYTES)}，未做机器检查`;
-  return `读取交付文件 ${path} 失败（${result.error ?? '未知错误'}），无法机器检查`;
+    return `전달된 파일 ${path}의 크기가 ${megabytes(result.bytes ?? 0)}로 기계 검사 상한 ${megabytes(MAX_CHECK_BYTES)}을(를) 넘어 기계 검사를 하지 않음`;
+  return `전달된 파일 ${path}을(를) 읽지 못해(${result.error ?? '알 수 없는 오류'}) 기계 검사를 할 수 없음`;
 }
 
 function headings(text: string): string[] {
@@ -199,16 +199,16 @@ function outcome(check: DoneCheck, content: string): string {
       return '';
     case 'contains': {
       const missing = check.all.filter((needle) => !content.includes(needle));
-      return missing.length ? `缺少：${missing.join('、')}` : '';
+      return missing.length ? `누락: ${missing.join(', ')}` : '';
     }
     case 'not_contains': {
       const found = check.any.filter((needle) => content.includes(needle));
-      return found.length ? `不应出现：${found.join('、')}` : '';
+      return found.length ? `나오면 안 됨: ${found.join(', ')}` : '';
     }
     case 'heading': {
       const titles = headings(content);
       const missing = check.all.filter((needle) => !titles.some((title) => title.includes(needle)));
-      return missing.length ? `缺少标题：${missing.join('、')}` : '';
+      return missing.length ? `누락된 제목: ${missing.join(', ')}` : '';
     }
   }
 }

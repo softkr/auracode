@@ -1,53 +1,53 @@
 
-# sheets +batch-set-style（批量设置单元格样式）
+# sheets +batch-set-style(셀 스타일 일괄 설정)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-本 skill 对应 shortcut：`lark-cli sheets +batch-set-style`。
+이 skill에 대응하는 shortcut: `lark-cli sheets +batch-set-style`.
 
-对多个范围批量设置不同的单元格样式，一次请求可包含多组范围和样式。
+여러 범위에 서로 다른 셀 스타일을 일괄 설정한다. 한 번의 요청에 범위와 스타일 묶음을 여러 개 담을 수 있다.
 
 > [!CAUTION]
-> 这是**写入操作** —— 执行前必须确认用户意图。可以先用 `--dry-run` 预览。
+> 이것은 **쓰기 작업**입니다. 실행 전에 반드시 사용자 의도를 확인하세요. `--dry-run`으로 먼저 미리 볼 수 있습니다.
 
-## 命令
+## 명령
 
 ```bash
-# 对两组范围分别设置样式
+# 두 묶음의 범위에 각각 스타일 설정
 lark-cli sheets +batch-set-style --spreadsheet-token "shtxxxxxxxx" \
   --data '[{"ranges":["<sheetId>!A1:C3"],"style":{"font":{"bold":true},"backColor":"#21d11f"}},{"ranges":["<sheetId>!D1:F3"],"style":{"foreColor":"#ff0000"}}]'
 
-# 同一样式应用到多个范围
+# 같은 스타일을 여러 범위에 적용
 lark-cli sheets +batch-set-style --spreadsheet-token "shtxxxxxxxx" \
   --data '[{"ranges":["<sheetId>!A1:B2","<sheetId>!D4:E5"],"style":{"hAlign":1,"font":{"bold":true}}}]'
 
-# 仅预览
+# 미리보기만
 lark-cli sheets +batch-set-style --spreadsheet-token "shtxxxxxxxx" \
   --data '[{"ranges":["<sheetId>!A1:B2"],"style":{"backColor":"#0000ff"}}]' --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--url <url>` | 否 | 电子表格 URL（与 `--spreadsheet-token` 二选一） |
-| `--spreadsheet-token <token>` | 否 | 表格 token（与 `--url` 二选一） |
-| `--data <json>` | 是 | JSON 数组，每项包含 `ranges`（字符串数组）和 `style`（样式对象） |
-| `--dry-run` | 否 | 仅打印参数，不执行请求 |
+| `--url <url>` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나) |
+| `--spreadsheet-token <token>` | 아니요 | 시트 token(`--url`과 둘 중 하나) |
+| `--data <json>` | 예 | JSON 배열, 각 항목은 `ranges`(문자열 배열)와 `style`(스타일 객체)을 포함 |
+| `--dry-run` | 아니요 | 파라미터만 출력하고 요청은 실행하지 않음 |
 
-### style 对象字段
+### style 객체 필드
 
-与 `+set-style` 相同，参见 [lark-sheets-set-style](lark-sheets-set-style.md)。
+`+set-style`과 같으며 [lark-sheets-set-style](lark-sheets-set-style.md)를 참고한다.
 
-## 输出
+## 출력
 
-JSON，包含：
+JSON, 포함 항목:
 
-- `totalUpdatedRows/totalUpdatedColumns/totalUpdatedCells`：汇总更新量
-- `revision`：工作表版本号
-- `responses[]`：每个范围的更新详情
+- `totalUpdatedRows/totalUpdatedColumns/totalUpdatedCells`: 갱신량 합계
+- `revision`: 워크시트 버전 번호
+- `responses[]`: 범위별 갱신 상세
 
-## 参考
+## 참고
 
-- [lark-sheets-set-style](lark-sheets-set-style.md) — 单范围设置样式
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-sheets-set-style](lark-sheets-set-style.md) — 단일 범위 스타일 설정
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

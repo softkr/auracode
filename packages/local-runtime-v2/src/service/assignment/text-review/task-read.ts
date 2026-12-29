@@ -401,8 +401,8 @@ function withheldCall(call: Record<string, unknown>): Record<string, unknown> {
 /** @internal Exported for focused tests. */
 export function withheldMessage(taskId: string): string {
   return (
-    '这条任务消息没有转交：写入前内容审核未通过，正文、思考和工具参数与结果都已略去。' +
-    `原文仍在任务会话里，需要时打开任务查看：${formatBunnyLink({ kind: 'task', id: taskId })}（会话 ${taskId}）。` +
-    '请据此判断是否需要用户本人查看，不要猜测原文内容，也不要换别的方式重读。'
+    '이 작업 메시지는 전달되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못해 본문, 사고 과정, 도구 매개변수와 결과를 모두 생략했습니다. ' +
+    `원문은 여전히 작업 세션에 있으니 필요하면 작업을 열어 보세요: ${formatBunnyLink({ kind: 'task', id: taskId })}(세션 ${taskId}). ` +
+    '이를 근거로 사용자 본인이 봐야 하는지 판단하고, 원문 내용을 추측하지 말고, 다른 방법으로 다시 읽으려 하지도 마세요.'
   );
 }

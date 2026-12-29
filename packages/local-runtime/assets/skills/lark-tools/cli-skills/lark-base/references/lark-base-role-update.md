@@ -1,67 +1,67 @@
 # base +role-update
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 >
-> **前置条件：** 需要base开启了高级权限，如果调用这个接口返回没有开启高级权限，可以参考 [`lark-base-advperm-enable.md`](lark-base-advperm-enable.md) 了解高级权限启用规则。
+> **전제 조건:** base에 고급 권한이 켜져 있어야 한다. 이 API를 호출했을 때 고급 권한이 켜져 있지 않다는 응답이 오면 [`lark-base-advperm-enable.md`](lark-base-advperm-enable.md)에서 고급 권한 활성화 규칙을 확인한다.
 
-更新指定角色的权限配置。
+지정한 역할의 권한 구성을 업데이트한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
-# 仅修改角色名称
+# 역할 이름만 수정
 lark-cli base +role-update \
   --base-token VwGhb**************fMnod \
   --role-id rolxxxxxx4 \
-  --json '{"role_name":"高级审核员","role_type":"custom_role"}'
+  --json '{"role_name":"수석 심사자","role_type":"custom_role"}'
 
-# 修改某个表的权限（其他表不受影响）
+# 특정 테이블의 권한 수정(다른 테이블에는 영향 없음)
 lark-cli base +role-update \
   --base-token VwGhb**************fMnod \
   --role-id rolxxxxxx4 \
-  --json '{"role_name":"财务审核员","role_type":"custom_role","table_rule_map":{"订单表":{"perm":"read_only"}}}'
+  --json '{"role_name":"재무 심사자","role_type":"custom_role","table_rule_map":{"주문 테이블":{"perm":"read_only"}}}'
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token，27 位字母数字字符串 |
-| `--role-id <id>` | 是 | 角色 ID，格式 `rol` + 8 位字母数字 |
-| `--json <body>` | 是 | 增量 AdvPermBaseRoleConfig JSON，仅含需变更的字段 |
+| `--base-token <token>` | 예 | Base Token, 27자 영숫자 문자열 |
+| `--role-id <id>` | 예 | 역할 ID. 형식은 `rol` + 영문·숫자 8자리 |
+| `--json <body>` | 예 | 증분 AdvPermBaseRoleConfig JSON. 변경할 필드만 담는다 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 PUT /open-apis/base/v3/bases/:base_token/roles/:role_id
 ```
 
-**Path 参数：**
+**Path 파라미터:**
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `base_token` | 是 | Base 的唯一标识 |
-| `role_id` | 是 | 角色 ID |
+| `base_token` | 예 | Base의 고유 식별자 |
+| `role_id` | 예 | 역할 ID |
 
-**Request Body（JSON — 增量 AdvPermBaseRoleConfig）：**
+**Request Body(JSON — 증분 AdvPermBaseRoleConfig):**
 
-> 完整的权限配置结构详见 [role-config.md](role-config.md)，**更新时需要在原始配置上修改，传入的role配置信息尽量完整**。
+> 전체 권한 구성 구조는 [role-config.md](role-config.md) 참고. **업데이트할 때는 원래 구성을 바탕으로 수정하고, 전달하는 role 구성 정보는 가능한 한 완전해야 한다**.
 
-## API 出参详情
+## API 출력 파라미터 상세
 
 **Response：**
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `code` | int32 | 错误码，0 表示成功 |
-| `message` | string | 错误信息 |
-| `data` | string | 更新成功时为空 |
+| `code` | int32 | 오류 코드, 0은 성공 |
+| `message` | string | 오류 메시지 |
+| `data` | string | 업데이트에 성공하면 비어 있음 |
 
-## 返回值
+## 반환값
 
-命令成功后输出 JSON：
+명령이 성공하면 JSON을 출력한다:
 
 ```json
 {
@@ -72,23 +72,23 @@ PUT /open-apis/base/v3/bases/:base_token/roles/:role_id
 }
 ```
 
-## 工作流
+## 워크플로
 
 > [!CAUTION]
-> 这是**高危写入操作** — 执行前必须向用户确认，需要 `--yes` 标志。
+> 이는 **고위험 쓰기 작업**이다. 실행 전에 반드시 사용자에게 확인받아야 하며 `--yes` 플래그가 필요하다.
 
-1. 建议先用 `+role-get` 获取当前配置，确认变更范围
-2. 向用户确认 `--base-token`、`--role-id` 和变更 JSON，对于变化的部分可以高亮提示用户
-3. 执行命令
-4. 确认返回 `code: 0`
+1. 먼저 `+role-get`(으)로 현재 구성을 가져와 변경 범위를 확인하는 것을 권장한다
+2. 사용자에게 `--base-token`, `--role-id`, 변경 JSON을 확인받는다. 바뀌는 부분은 강조해서 알려도 된다
+3. 명령 실행
+4. `code: 0` 반환을 확인한다
 
-## 坑点
+## 함정
 
-- ⚠️ **Delta Merge 语义**：仅传入需变更的字段即可，未传入的保持不变。例如只传 `table_rule_map` 中某个表的 perm，其他表不受影响
-- ⚠️ **role_name 和 role_type 必填**：即使不修改也必须传入当前值
-- ⚠️ **body 不能为 nil**：PUT 请求必须传 body，否则服务端返回错误
+- ⚠️ **Delta Merge 의미**: 변경할 필드만 전달하면 되며 전달하지 않은 것은 그대로 유지된다. 예를 들어 `table_rule_map`에서 특정 테이블의 perm만 전달하면 다른 테이블에는 영향이 없다
+- ⚠️ **role_name과 role_type 필수**: 수정하지 않더라도 현재 값을 반드시 전달해야 한다
+- ⚠️ **body는 nil 불가**: PUT 요청에는 반드시 body를 전달해야 하며, 없으면 서버가 오류를 반환한다
 
-## 参考
+## 참고
 
-- [lark-base](../SKILL.md) — 多维表格全部命令
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-base](../SKILL.md) — Base 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

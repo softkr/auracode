@@ -6,8 +6,8 @@
     "key_format": "page-prefixed identifiers; inspect each actual form",
     "synthetic": true,
     "comments": [
-      "所有人物、证件、雇主和联系信息均为合成示例，不可用于提交真实申请。",
-      "实际字段名及 checkbox 值必须通过 fill inspect 获取。"
+      "모든 인물, 증명서, 고용주, 연락처 정보는 합성 예시이며 실제 신청 제출에 사용할 수 없다.",
+      "실제 필드 이름과 checkbox 값은 반드시 fill inspect로 확인해야 한다."
     ]
   },
   "writes": [
@@ -17,7 +17,7 @@
       "page_no": 1,
       "type": "text",
       "set_to": "EXAMPLE",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "Chinese family name -> uppercase pinyin",
       "validation": "required_if_name_present"
     },
@@ -27,7 +27,7 @@
       "page_no": 1,
       "type": "text",
       "set_to": "PERSON",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "Chinese given name -> uppercase pinyin",
       "validation": "required_if_name_present"
     },
@@ -37,7 +37,7 @@
       "page_no": 1,
       "type": "text",
       "set_to": "01-01-1990",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "YYYY/MM/DD -> DD-MM-YYYY",
       "validation": "DD-MM-YYYY"
     },
@@ -47,7 +47,7 @@
       "page_no": 1,
       "type": "text",
       "set_to": "EXAMPLE CITY",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "place name -> uppercase pinyin/English",
       "validation": "latin_only"
     },
@@ -57,7 +57,7 @@
       "page_no": 1,
       "type": "text",
       "set_to": "TEST00000",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "preserve verbatim",
       "validation": "passport_number"
     },
@@ -67,7 +67,7 @@
       "page_no": 1,
       "type": "text",
       "set_to": "SOFTWARE ENGINEER",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "standard English occupation, uppercase",
       "validation": "latin_only"
     },
@@ -77,7 +77,7 @@
       "page_no": 1,
       "type": "text",
       "set_to": "EXAMPLE COMPANY\n+00 0000 0000\nExample Street",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "conservative company-name translation + phone",
       "validation": "latin_only_multiline"
     },
@@ -87,7 +87,7 @@
       "page_no": 1,
       "type": "checkbox",
       "set_to": "/1",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "checkbox on_value from inspect",
       "validation": "must_equal_inspect_on_value"
     },
@@ -97,7 +97,7 @@
       "page_no": 2,
       "type": "text",
       "set_to": "ITALY",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "country name uppercase English",
       "validation": "latin_only"
     },
@@ -107,7 +107,7 @@
       "page_no": 2,
       "type": "text",
       "set_to": "ITALY - ROME",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "country + first-entry city uppercase English",
       "validation": "latin_only"
     },
@@ -117,8 +117,8 @@
       "page_no": 2,
       "type": "text",
       "set_to": "11",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
-      "transform": "remove 天, digits only",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
+      "transform": "remove 일, digits only",
       "validation": "integer_days"
     },
     {
@@ -127,7 +127,7 @@
       "page_no": 2,
       "type": "text",
       "set_to": "15-04-2025",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "YYYY-MM-DD -> DD-MM-YYYY",
       "validation": "DD-MM-YYYY"
     },
@@ -137,7 +137,7 @@
       "page_no": 2,
       "type": "text",
       "set_to": "25-04-2025",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "YYYY-MM-DD -> DD-MM-YYYY",
       "validation": "DD-MM-YYYY"
     },
@@ -147,7 +147,7 @@
       "page_no": 2,
       "type": "text",
       "set_to": "EXAMPLE HOTEL",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "hotel name uppercase",
       "validation": "latin_only"
     },
@@ -157,7 +157,7 @@
       "page_no": 2,
       "type": "text",
       "set_to": "Example Street, Rome",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "hotel address uppercase, omit booking confirmation",
       "validation": "latin_only"
     },
@@ -167,7 +167,7 @@
       "page_no": 2,
       "type": "text",
       "set_to": "APPLICANT HIMSELF/HERSELF",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "official-form wording",
       "validation": "latin_only"
     },
@@ -177,7 +177,7 @@
       "page_no": 2,
       "type": "checkbox",
       "set_to": "/1",
-      "source": "合成示例；实际填写必须使用用户提供的材料。",
+      "source": "합성 예시. 실제 작성에는 반드시 사용자가 제공한 자료를 사용해야 한다.",
       "transform": "checkbox on_value from inspect",
       "validation": "must_equal_inspect_on_value"
     }
@@ -228,6 +228,6 @@
   ],
   "validation_summary": {
     "synthetic": true,
-    "note": "仅展示字段映射结构，不声明已生成或验收真实签证申请。"
+    "note": "필드 매핑 구조만 보여 주며, 실제 비자 신청서를 생성하거나 검수했다고 주장하지 않는다."
   }
 }

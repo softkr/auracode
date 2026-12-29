@@ -1,21 +1,21 @@
 # base +record-batch-create
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-批量创建记录。
+레코드를 일괄 생성한다.
 
-## 适用场景（重点）
+## 적용 시나리오(중점)
 
-- 适合大量创建写入场景，例如导入 CSV / Excel、外部系统一次性写入新数据。
-- 当输入是长表格或长文本数据时，先按 [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md) 做字段映射和类型规范化，再组装 `fields + rows` 调用本命令写入。
+- CSV / Excel 가져오기, 외부 시스템의 새 데이터 일괄 쓰기 등 대량 생성 쓰기 상황에 적합하다.
+- 입력이 긴 표나 긴 텍스트 데이터이면 먼저 [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md)에 따라 필드 매핑과 유형 정규화를 하고, `fields + rows`를 조립해 이 명령으로 쓴다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +record-batch-create \
   --base-token XXXXXX \
   --table-id tblXXX \
-  --json '{"fields":["标题","状态"],"rows":[["任务 A","Open"],["任务 B","Done"]]}'
+  --json '{"fields":["제목","상태"],"rows":[["작업 A","Open"],["작업 B","Done"]]}'
 ```
 
 ```bash
@@ -25,52 +25,52 @@ lark-cli base +record-batch-create \
   --json @batch-create.json
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--json <body>` | 是 | 批量创建请求体，必须是 JSON 对象。支持直接传 JSON 字符串，或 `@<file_path>` 从文件读取 |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--json <body>` | 예 | 일괄 생성 요청 본문, 반드시 JSON 객체. JSON 문자열을 바로 전달하거나 `@<file_path>`로 파일에서 읽기 지원 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```http
 POST /open-apis/base/v3/bases/:base_token/tables/:table_id/records/batch_create
 ```
 
-## `--json` 结构
+## `--json` 구조
 
-对象形态：`{"fields":[...],"rows":[...]}`。
+객체 형태: `{"fields":[...],"rows":[...]}`.
 
-| 字段 | 类型 | 必填 | 说明 |
+| 필드 | 유형 | 필수 | 설명 |
 |------|------|------|------|
-| `fields` | `string[]` | 是 | 字段 ID 或字段名数组 |
-| `rows` | `any[][]` | 是 | 二维数组，每一行按 `fields` 同序给值；单次最多 200 行 |
+| `fields` | `string[]` | 예 | 필드 ID 또는 필드 이름 배열 |
+| `rows` | `any[][]` | 예 | 2차원 배열, 각 행은 `fields`와 같은 순서로 값을 지정. 한 번에 최대 200행 |
 
-## 返回重点
+## 반환 핵심
 
-`data` 为多行二维数组，与 `+record-list` 返回的多行数据结构一致（按 `fields` 列顺序对齐）。
+`data`는 여러 행의 2차원 배열로, `+record-list`가 반환하는 여러 행 데이터 구조와 같다(`fields` 열 순서에 맞춰 정렬).
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `fields` | `string[]` | 返回的字段名数组 |
-| `field_id_list` | `string[]` | 返回的字段 ID 数组 |
-| `record_id_list` | `string[]` | 新创建记录 ID 列表 |
-| `data` | `any[][]` | 与 `fields` 对齐的多行数据 |
-| `ignored_fields` | `array` | 可选，表示被忽略的字段信息 |
+| `fields` | `string[]` | 반환된 필드 이름 배열 |
+| `field_id_list` | `string[]` | 반환된 필드 ID 배열 |
+| `record_id_list` | `string[]` | 새로 생성된 레코드 ID 목록 |
+| `data` | `any[][]` | `fields`에 맞춰 정렬된 여러 행 데이터 |
+| `ignored_fields` | `array` | 선택, 무시된 필드 정보 |
 
-## 坑点
+## 함정
 
-- ⚠️ `--json` 必须是对象。
-- ⚠️ 写 `rows` 前必须先阅读 [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md)，按字段类型填值，禁止按自然语言猜测 value 结构。
-- ⚠️ `fields` 与 `rows` 列顺序必须一一对应。
-- ⚠️ 空单元格可以显式用 `null` 填充。
-- ⚠️ 单次最多 200 行，超出需分批写入。
+- ⚠️ `--json`은 반드시 객체여야 한다.
+- ⚠️ `rows`를 쓰기 전에 반드시 [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md)를 먼저 읽고 필드 유형에 맞게 값을 채우며, 자연어만 보고 value 구조를 추측하지 않는다.
+- ⚠️ `fields`와 `rows`의 열 순서는 반드시 일대일로 대응해야 한다.
+- ⚠️ 빈 셀은 `null`로 명시해 채울 수 있다.
+- ⚠️ 한 번에 최대 200행이며, 초과하면 나눠서 써야 한다.
 
-## 参考
+## 참고
 
-- [lark-base-record.md](lark-base-record.md) — record 索引页
-- [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md) — 记录值格式规范
+- [lark-base-record.md](lark-base-record.md) — record 색인 페이지
+- [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md) — 레코드 값 형식 규격

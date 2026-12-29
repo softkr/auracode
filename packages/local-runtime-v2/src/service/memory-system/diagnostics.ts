@@ -6,7 +6,7 @@ import { lstat, mkdir, open } from 'node:fs/promises';
 import { join } from 'node:path';
 
 const MEMORIES_DIR = 'memories';
-/** 详细日志目录（相对 dataDir，正斜杠便于报告链接复用）；V2 只写 memories/，Reset 与留存清理只作用于 scopes/、tmp/ 与用户资料迁移副本 legacy/user.md。 */
+/** 상세 로그 디렉터리(dataDir 기준 상대 경로, 보고서 링크에서 재사용하기 쉽도록 슬래시 사용). V2는 memories/만 쓰며, Reset과 보존 정리는 scopes/, tmp/, 사용자 프로필 마이그레이션 사본 legacy/user.md에만 적용된다. */
 export const MEMORY_DIAGNOSTICS_DIR = `${MEMORIES_DIR}/logs`;
 
 interface RunContext {
@@ -21,7 +21,7 @@ interface StepContext {
   readonly spanId?: string;
 }
 
-/** 完整本地调试记录；业务调用只观察结果，日志失败独立降级。 */
+/** 완전한 로컬 디버그 기록. 업무 호출은 결과만 관찰하며 로그 실패는 따로 강등 처리한다. */
 export class MemoryDiagnostics implements MemoryDiagnosticRecorder {
   private readonly context = new AsyncLocalStorage<StepContext>();
   private pending: Promise<void> = Promise.resolve();
@@ -87,7 +87,7 @@ export class MemoryDiagnostics implements MemoryDiagnosticRecorder {
         event,
         payload,
       };
-      // 调用时固定消息快照，后续模型循环追加 messages 不改变已记录的请求。
+      // 호출 시점의 메시지 스냅샷을 고정하므로, 이후 모델 루프가 messages를 덧붙여도 기록된 요청은 바뀌지 않는다.
       const line = `${JSON.stringify(record, diagnosticJson)}\n`;
       this.pending = this.append(this.pending, run.fileName, line);
       return eventId;
@@ -170,7 +170,7 @@ function diagnosticJson(_key: string, value: unknown): unknown {
   return value;
 }
 
-/** 仅用于 Promise 型 port；代理保持原接收对象和原始返回值，逐方法记录输入与输出。 */
+/** Promise 형 port에만 쓴다. 프록시는 원래 수신 객체와 원래 반환값을 유지하며 메서드별로 입력과 출력을 기록한다. */
 export function traceMemoryPort<T extends object>(
   trace: MemoryDiagnosticRecorder,
   name: string,

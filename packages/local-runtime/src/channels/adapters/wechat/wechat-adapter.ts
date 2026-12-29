@@ -452,7 +452,7 @@ export class LocalWeChatChannelAdapter implements LocalChannelPlatformAdapter {
           const name = media.name ?? extractFileName(media.path) ?? media.kind;
           const msg = err instanceof Error ? err.message : String(err);
           logger.error({ err, kind: media.kind, name }, 'WeChat outbound media failed');
-          mediaErrors.push(`[媒体发送失败: ${name} — ${msg}]`);
+          mediaErrors.push(`[미디어 전송 실패: ${name} — ${msg}]`);
         }
       }
       if (mediaErrors.length > 0) {

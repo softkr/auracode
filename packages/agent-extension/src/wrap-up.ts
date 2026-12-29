@@ -41,8 +41,8 @@ Writing, in the conversation's language:
 - ask: at most ${NEXT_STEP_ASK_TARGET} characters, one decision.
 - actions: 0-4; with none, the user answers in the composer. A reply label is sent verbatim as the user's message, so it states the full answer to this question in the user's voice, at most 24 characters, and nothing beyond it. Put a recommended option first with recommended=true only when your answer argues for it, never for facts about the user.
 - app_action opens a built-in operation and never runs it by itself: commit opens the commit dialog, review_changes opens this turn's diff, new_session creates a session, archive_session archives this one. Use at most 2 buttons when one of them is an app_action. One that is unavailable right now is left off the card.
-Example: two drafted documents still lack a table of contents. Ask 两份文档都加目录吗？ with the replies 都加目录 (recommended) and 暂不加.
-Example: whether to keep a Cursor subscription depends on the user's habits. Ask 你平时还打开 Cursor 写代码吗？ with the replies 基本不用 and 还在用, none recommended.
+Example: two drafted documents still lack a table of contents. Ask 두 문서에 모두 목차를 넣을까요? with the replies 모두 목차 추가 (recommended) and 지금은 넣지 않기.
+Example: whether to keep a Cursor subscription depends on the user's habits. Ask 평소에 아직 Cursor로 코드를 작성하시나요? with the replies 거의 안 써요 and 아직 써요, none recommended.
 Set blocked=true only if work cannot proceed without the answer. A new user message replaces an unanswered card; treat the card as context, not approval.
 </next-step-box>`;
 

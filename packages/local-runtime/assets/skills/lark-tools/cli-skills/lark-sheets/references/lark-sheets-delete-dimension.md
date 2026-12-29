@@ -1,53 +1,53 @@
 
-# sheets +delete-dimension（删除行列）
+# sheets +delete-dimension(행/열 삭제)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-本 skill 对应 shortcut：`lark-cli sheets +delete-dimension`。
+이 skill에 대응하는 shortcut: `lark-cli sheets +delete-dimension`.
 
-删除指定范围的行或列，已有数据向上或向左移动。
+지정한 범위의 행이나 열을 삭제하며, 기존 데이터는 위나 왼쪽으로 이동한다.
 
 > [!CAUTION]
-> 这是**破坏性写入操作** —— 删除后数据不可恢复。执行前必须确认用户意图，建议先用 `--dry-run` 预览。
+> 이것은 **파괴적인 쓰기 작업**입니다. 삭제한 데이터는 복구할 수 없습니다. 실행 전에 반드시 사용자 의도를 확인하고, `--dry-run`으로 먼저 미리 보는 것을 권장합니다.
 
-## 命令
+## 명령
 
 ```bash
-# 删除第 3-7 行（1-indexed，闭区间）
+# 3-7행 삭제(1-indexed, 양 끝 포함)
 lark-cli sheets +delete-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension ROWS --start-index 3 --end-index 7
 
-# 删除第 5-8 列
+# 5-8열 삭제
 lark-cli sheets +delete-dimension --url "https://example.larksuite.com/sheets/shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension COLUMNS --start-index 5 --end-index 8
 
-# 仅预览参数
+# 파라미터만 미리보기
 lark-cli sheets +delete-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension ROWS --start-index 3 --end-index 7 --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--url <url>` | 否 | 电子表格 URL（与 `--spreadsheet-token` 二选一） |
-| `--spreadsheet-token <token>` | 否 | 表格 token（与 `--url` 二选一） |
-| `--sheet-id <id>` | 是 | 工作表 ID |
-| `--dimension <ROWS\|COLUMNS>` | 是 | 操作维度：`ROWS` 或 `COLUMNS` |
-| `--start-index <n>` | 是 | 起始位置（**1-indexed**，含） |
-| `--end-index <n>` | 是 | 结束位置（**1-indexed**，含） |
-| `--dry-run` | 否 | 仅打印参数，不执行请求 |
+| `--url <url>` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나) |
+| `--spreadsheet-token <token>` | 아니요 | 시트 token(`--url`과 둘 중 하나) |
+| `--sheet-id <id>` | 예 | 워크시트 ID |
+| `--dimension <ROWS\|COLUMNS>` | 예 | 작업 방향: `ROWS` 또는 `COLUMNS` |
+| `--start-index <n>` | 예 | 시작 위치(**1-indexed**, 포함) |
+| `--end-index <n>` | 예 | 끝 위치(**1-indexed**, 포함) |
+| `--dry-run` | 아니요 | 파라미터만 출력하고 요청은 실행하지 않음 |
 
-## 输出
+## 출력
 
-JSON，包含：
+JSON, 포함 항목:
 
-- `delCount`：实际删除的行/列数
-- `majorDimension`：`ROWS` 或 `COLUMNS`
+- `delCount`: 실제로 삭제된 행/열 수
+- `majorDimension`: `ROWS` 또는 `COLUMNS`
 
-## 参考
+## 참고
 
-- [lark-sheets-add-dimension](lark-sheets-add-dimension.md) — 增加行列
-- [lark-sheets-insert-dimension](lark-sheets-insert-dimension.md) — 插入行列
-- [lark-sheets-info](lark-sheets-info.md) — 查看当前行列数
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-sheets-add-dimension](lark-sheets-add-dimension.md) — 행/열 추가
+- [lark-sheets-insert-dimension](lark-sheets-insert-dimension.md) — 행/열 삽입
+- [lark-sheets-info](lark-sheets-info.md) — 현재 행/열 수 확인
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

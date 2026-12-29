@@ -732,11 +732,11 @@ function unwrap(
 
 /**
  * The error of tools.<name> for a tool this Turn offers only as a direct call.
- * The Chinese sentence is the product wording the model and the user read; the
+ * The Korean sentence is the product wording the model and the user read; the
  * English one says what to do instead.
  */
 function ptcDirectOnlyToolError(name: string): string {
-  return `${name} 只能直接调用，不能在 run_code 里调用。Call ${name} as a top-level tool call outside run_code.`;
+  return `${name}은(는) 직접 호출만 가능하며 run_code 안에서는 호출할 수 없습니다. Call ${name} as a top-level tool call outside run_code.`;
 }
 
 function createToolsSetup(

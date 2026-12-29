@@ -361,12 +361,12 @@ export function buildMemorySkillReminder(
 
   statusLines.push(
     '  Apply the three-question test. Write to the FIRST matching layer, not the default (agent memory).',
-    `    1. 换用户结论会变？→ User Memory (${dataDirDisplay}/memory/user.md)`,
-    '       Examples: "MR 不可自动 merge", "飞书通知群", "序号指代习惯", "沟通风格"',
-    `    2. 换项目结论仍成立？→ Agent Memory (${dataDirDisplay}/agents/<name>/memory/MEMORY.md)`,
-    '       Examples: "CI failed 先看日志", "vitest CI timeout 配置", "非交互 shell 用 .zshenv"',
-    '    3. 只在当前项目成立？→ Project Memory (AGENTS.md or referenced topic file)',
-    '       Examples: "MR target branch 是 dev", "飞书群 chat_id", "项目级 hook 约定"',
+    `    1. 사용자가 바뀌면 결론도 달라지는가? → User Memory (${dataDirDisplay}/memory/user.md)`,
+    '       Examples: "MR 자동 merge 금지", "Lark 알림 그룹", "번호로 지칭하는 습관", "소통 스타일"',
+    `    2. 프로젝트가 바뀌어도 결론이 유효한가? → Agent Memory (${dataDirDisplay}/agents/<name>/memory/MEMORY.md)`,
+    '       Examples: "CI failed면 로그부터 확인", "vitest CI timeout 설정", "비대화형 shell은 .zshenv 사용"',
+    '    3. 현재 프로젝트에서만 유효한가? → Project Memory (AGENTS.md or referenced topic file)',
+    '       Examples: "MR target branch는 dev", "Lark 그룹 chat_id", "프로젝트 수준 hook 규칙"',
   );
 
   if (lines > 200 || status.sizeBytes > 5120) {

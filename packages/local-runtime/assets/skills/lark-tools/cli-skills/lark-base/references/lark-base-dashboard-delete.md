@@ -1,10 +1,10 @@
 # base +dashboard-delete
 
-> **前置条件：** 先阅读 [lark-base-dashboard.md](lark-base-dashboard.md) 了解整体工作流。
+> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요.
 
-删除仪表盘（会同时删除其下所有组件，不可恢复）。
+대시보드를 삭제한다(하위의 모든 컴포넌트도 함께 삭제되며 복구할 수 없다).
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +dashboard-delete \
@@ -12,15 +12,15 @@ lark-cli base +dashboard-delete \
   --dashboard-id blkxxxxxxx
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--dashboard-id <id>` | 是 | 仪表盘 ID |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base Token |
+| `--dashboard-id <id>` | 예 | 대시보드 ID |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 返回示例
+## 반환 예시
 
 ```json
 {
@@ -29,16 +29,16 @@ lark-cli base +dashboard-delete \
 }
 ```
 
-## 返回重点
+## 반환 핵심
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `dashboard_id` | 被删除的仪表盘 ID |
-| `deleted` | 是否删除成功 |
+| `dashboard_id` | 삭제된 대시보드 ID |
+| `deleted` | 삭제 성공 여부 |
 
 > [!CAUTION]
-> 这是**写入操作**且**不可逆** — 执行前必须向用户确认。删除仪表盘会同时删除其下所有组件，不可恢复。
+> 이는 **쓰기 작업**이며 **되돌릴 수 없다** — 실행 전에 반드시 사용자에게 확인해야 한다. 대시보드를 삭제하면 하위의 모든 컴포넌트도 함께 삭제되며 복구할 수 없다.
 
-## 参考
+## 참고
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 模块指引
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내

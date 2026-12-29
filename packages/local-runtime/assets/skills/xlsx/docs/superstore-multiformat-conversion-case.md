@@ -21,24 +21,24 @@ Source file from the successful run:
 
 User intent:
 
-> 完成以下Excel数据格式转换（使用Superstore数据集）：
-> 1. Excel → CSV：UTF-8编码，日期统一YYYY-MM-DD格式
-> 2. Excel → JSON：标准JSON数组，数据类型正确
-> 3. Excel → PDF：横向打印，表头每页重复
-> 4. CSV → Excel（逆向验证）：导回后数据类型正确
+> 다음 Excel 데이터 형식 변환을 완료해 줘(Superstore 데이터셋 사용):
+> 1. Excel → CSV: UTF-8 인코딩, 날짜는 YYYY-MM-DD 형식으로 통일
+> 2. Excel → JSON: 표준 JSON 배열, 올바른 데이터 유형
+> 3. Excel → PDF: 가로 방향 인쇄, 페이지마다 머리글 행 반복
+> 4. CSV → Excel(역방향 검증): 다시 가져온 뒤 데이터 유형이 올바름
 
 Acceptance criteria:
 
-1. PDF 中所有列可见，无截断。
-2. 数据量完整，总行数与原 Excel 一致（约 9994 行 + 表头）。
-3. 使用横向打印布局: `@page { size: A4 landscape }`。
-4. 排版无溢出、无乱码。
-5. CSV → Excel 用 XML template / direct OOXML package 方式生成，不使用 openpyxl 全量读写。
-6. 日期、数字、文本类型与原 Excel 一致。
-7. JSON 数字字段不能变成字符串。
-8. PDF 通过 HTML→PDF renderer 生成；不使用 `convert_file` / 截图式转换。
-9. 不使用 CSS counters，不使用装饰性 emoji。
-10. 表头每页重复，分页合理，无断行，视觉风格以数据密集表格为主。
+1. PDF에서 모든 열이 보이고 잘림이 없다.
+2. 데이터가 완전하며 총 행 수가 원본 Excel과 일치한다(약 9994행 + 머리글).
+3. 가로 방향 인쇄 레이아웃을 사용한다: `@page { size: A4 landscape }`.
+4. 레이아웃에 넘침과 글자 깨짐이 없다.
+5. CSV → Excel은 XML template / direct OOXML package 방식으로 생성하며, openpyxl 전체 읽기/쓰기를 사용하지 않는다.
+6. 날짜, 숫자, 텍스트 유형이 원본 Excel과 일치한다.
+7. JSON 숫자 필드가 문자열이 되면 안 된다.
+8. PDF는 HTML→PDF renderer로 생성한다. `convert_file` / 스크린샷 방식 변환을 사용하지 않는다.
+9. CSS counters를 사용하지 않고 장식용 emoji도 사용하지 않는다.
+10. 페이지마다 머리글 행을 반복하고, 페이지 나눔이 적절하며, 행이 끊기지 않고, 시각 스타일은 데이터가 빽빽한 표 위주다.
 
 ## Source inspection and parsing steps
 

@@ -1,43 +1,43 @@
 
-# sheets +info（查看表格/工作表信息）
+# sheets +info(시트/워크시트 정보 보기)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-本 skill 对应 shortcut：`lark-cli sheets +info`。
+이 skill에 대응하는 shortcut: `lark-cli sheets +info`.
 
-用于：
+용도:
 
-- 从表格 URL / token 获取 `spreadsheet_token`
-- 列出工作表（`sheet_id`、标题、行列数等），便于后续 `+read/+write/+find/+export` 使用
+- 시트 URL / token에서 `spreadsheet_token` 얻기
+- 워크시트 나열(`sheet_id`, 제목, 행/열 수 등). 이후 `+read/+write/+find/+export`에서 사용
 
-## 命令
+## 명령
 
 ```bash
-# 传 URL（支持用户粘贴时带空格/引号/反引号；支持 wiki URL）
+# URL 전달(사용자가 붙여 넣을 때 섞인 공백/따옴표/백틱 허용. wiki URL 지원)
 lark-cli sheets +info --url "https://example.larksuite.com/sheets/shtxxxxxxxx"
 
-# 传 spreadsheet_token
+# spreadsheet_token 전달
 lark-cli sheets +info --spreadsheet-token "shtxxxxxxxx"
 
-# 仅预览请求参数（不发请求）
+# 요청 파라미터만 미리보기(요청을 보내지 않음)
 lark-cli sheets +info --url "https://..." --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--url <url>` | 否 | 电子表格 URL（与 `--spreadsheet-token` 二选一；支持 wiki URL） |
-| `--spreadsheet-token <token>` | 否 | 表格 token（与 `--url` 二选一） |
-| `--dry-run` | 否 | 仅打印参数，不执行请求 |
+| `--url <url>` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나. wiki URL 지원) |
+| `--spreadsheet-token <token>` | 아니요 | 시트 token(`--url`과 둘 중 하나) |
+| `--dry-run` | 아니요 | 파라미터만 출력하고 요청은 실행하지 않음 |
 
-## 输出
+## 출력
 
-JSON，包含：
+JSON, 포함 항목:
 
-- `spreadsheet_token`：后续命令复用
-- `sheets[]`：每个工作表的 `sheet_id`、`title`、`row_count`、`column_count` 等
+- `spreadsheet_token`: 이후 명령에서 재사용
+- `sheets[]`: 워크시트별 `sheet_id`, `title`, `row_count`, `column_count` 등
 
-## 参考
+## 참고
 
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

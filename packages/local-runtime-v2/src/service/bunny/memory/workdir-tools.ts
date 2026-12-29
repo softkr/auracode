@@ -12,7 +12,7 @@ import type { BunnyMemorySessionSource } from './session-source.js';
 
 /**
  * The memory model's file tools over its work directory. A write is saved as written (a daily
- * `AI推断` as `AI 推断`) and then checked: what `check` reports comes back as the write's result,
+ * `AI추론` as `AI 추론`) and then checked: what `check` reports comes back as the write's result,
  * so the model can fix it within the run (spec 3.7).
  */
 export function createBunnyMemoryWorkdirTools(

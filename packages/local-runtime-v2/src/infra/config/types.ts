@@ -136,7 +136,7 @@ export interface LocalRuntimeConfig {
     legacyRecallDisabledAgents?: Record<string, boolean>;
     enabled?: boolean;
     proactive?: boolean;
-    /** V2 接管后，旧记忆退出运行期；个人资料由用户手动维护。 */
+    /** V2가 넘겨받은 뒤 이전 기억은 실행 중 사용에서 빠진다. 프로필은 사용자가 직접 관리한다. */
     v2?: { enabled?: boolean; writeEnabled?: boolean; recallEnabled?: boolean };
   };
   hooks?: {

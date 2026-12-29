@@ -1,10 +1,10 @@
 # base +view-delete
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-删除一个视图。
+뷰 하나를 삭제한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +view-delete \
@@ -13,36 +13,36 @@ lark-cli base +view-delete \
   --view-id viw_xxx
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--view-id <id_or_name>` | 是 | 视图 ID 或视图名 |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--view-id <id_or_name>` | 예 | 뷰 ID 또는 뷰 이름 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 DELETE /open-apis/base/v3/bases/:base_token/tables/:table_id/views/:view_id
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回删除成功状态和目标视图标识。
+- 삭제 성공 상태와 대상 뷰 식별자를 반환한다.
 
-## 工作流
+## 워크플로
 
 
-1. 建议先用 `+view-get` 确认目标视图。
-2. 删除前必须让用户确认。
+1. 먼저 `+view-get`(으)로 대상 뷰를 확인하는 것을 권장한다.
+2. 삭제 전에 반드시 사용자에게 확인받는다.
 
-## 坑点
+## 함정
 
-- ⚠️ 高风险写操作，删除后不可恢复。
+- ⚠️ 위험도가 높은 쓰기 작업이며 삭제 후 복구할 수 없다.
 
-## 参考
+## 참고
 
-- [lark-base-view.md](lark-base-view.md) — view 索引页
+- [lark-base-view.md](lark-base-view.md) — view 색인 페이지

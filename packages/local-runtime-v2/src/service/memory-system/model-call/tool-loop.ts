@@ -11,13 +11,13 @@ type MemoryLoopTool = MemoryToolLoopRequest['tools'][number];
 type Resolution = Awaited<ReturnType<LocalModelResolverLike['resolveModel']>>;
 
 /**
- * Memory V2 Stage Two 的多轮工具循环（§5.6）：驱动模型在调用方给定的工具边界
- * 内自主编辑，直到模型不再发出工具调用（完成）或触达轮次上限。模型错误
- * 以异常抛出，由 ModelGateway 统一分类；编辑效果以工作目录内容为准。
+ * Memory V2 Stage Two의 다중 턴 도구 루프(§5.6): 모델이 호출자가 준 도구 경계
+ * 안에서 스스로 편집하게 하고, 모델이 더는 도구를 호출하지 않거나(완료) 턴 상한에 닿을 때까지 진행한다. 모델 오류는
+ * 예외로 던져 ModelGateway가 일괄 분류하며, 편집 효과는 작업 디렉터리 내용이 기준이다.
  */
 export async function runMemoryToolLoop(input: {
   readonly request: MemoryTurnLoopRequest;
-  /** 每步重新解析模型与凭证。 */
+  /** 단계마다 모델과 자격 증명을 다시 해석한다. */
   readonly resolve: () => Promise<{
     readonly resolved: Resolution;
     readonly stream: NonNullable<Resolution['streamFn']>;
@@ -37,7 +37,7 @@ export async function runMemoryToolLoop(input: {
   ];
 
   for (let turn = 0; turn < request.maxTurns; turn += 1) {
-    // 整轮可持续数十分钟，登录凭证会在期间轮换；每步重新解析，避免沿用过期 token 收到 401。
+    // 회차 전체가 수십 분 이어질 수 있고 그동안 로그인 자격 증명이 교체된다. 단계마다 다시 해석해, 만료된 token을 계속 써서 401을 받지 않게 한다.
     const { resolved, stream } = await input.resolve();
     const startedAtMs = input.nowMs();
     input.diagnosticEvent?.('llm.request', {
@@ -69,15 +69,15 @@ export async function runMemoryToolLoop(input: {
 
     const toolCalls = result.content.filter((part) => part.type === 'toolCall');
     if (toolCalls.length === 0) {
-      // 完成协议：模型主动停止调用工具才算完成，最终文本不参与结果。撞上输出上限的回复
-      // 只是没写完——回填提示后继续下一步，前几步已完成的编辑不作废，也不会把空转当成
-      // 完成去发布未改动的产物。用满轮次上限才按 agent-limit-exceeded 失败。
+      // 완료 프로토콜: 모델이 스스로 도구 호출을 멈춰야 완료이며 최종 텍스트는 결과에 참여하지 않는다. 출력 상한에 걸린 응답은
+      // 다 쓰지 못한 것뿐이다. 안내를 되채운 뒤 다음 단계를 계속하면 앞 단계에서 끝낸 편집이 무효가 되지 않고, 헛돈 것을
+      // 완료로 여겨 바뀌지 않은 산출물을 발행하지도 않는다. 턴 상한을 다 써야 agent-limit-exceeded로 실패한다.
       if (result.stopReason !== 'length') return { status: 'completed' };
       messages.push(truncationNudge(input.nowMs));
       continue;
     }
     messages.push(
-      // 输出撞上长度上限时，工具调用参数已被截断，执行它只会写入残缺内容。
+      // 출력이 길이 상한에 걸리면 도구 호출 인자가 이미 잘렸으므로, 실행하면 불완전한 내용만 쓰게 된다.
       ...(result.stopReason === 'length'
         ? rejectTruncatedToolCalls(toolCalls, input.nowMs)
         : await executeMemoryLoopToolCalls(
@@ -91,7 +91,7 @@ export async function runMemoryToolLoop(input: {
   return { status: 'agent-limit-exceeded' };
 }
 
-/** 单步模型调用：终态为 error/aborted 时抛出，交由 ModelGateway 统一分类。 */
+/** 단일 단계 모델 호출: 종료 상태가 error/aborted면 던져서 ModelGateway가 일괄 분류하게 한다. */
 async function runMemoryLoopStep(step: {
   readonly stream: NonNullable<
     Awaited<ReturnType<LocalModelResolverLike['resolveModel']>>['streamFn']
@@ -134,7 +134,7 @@ export const TRUNCATED_TURN_MESSAGE =
   'The previous reply reached the output token limit before any tool call, so nothing was applied. ' +
   'Continue directly with tool calls and split large content across several calls.';
 
-/** 整步没有任何工具调用就被截断时的回填提示；模型据此在下一步继续编辑。 */
+/** 단계 전체에 도구 호출이 하나도 없이 잘렸을 때 되채우는 안내. 모델은 이를 보고 다음 단계에서 편집을 계속한다. */
 function truncationNudge(nowMs: () => number): Message {
   return {
     role: 'user',
@@ -143,7 +143,7 @@ function truncationNudge(nowMs: () => number): Message {
   };
 }
 
-/** 响应被长度截断时不执行任何调用，统一回填可重试的错误，引导模型拆分输出。 */
+/** 응답이 길이 때문에 잘리면 어떤 호출도 실행하지 않고, 재시도 가능한 오류를 일괄로 되채워 모델이 출력을 나누도록 유도한다. */
 function rejectTruncatedToolCalls(
   toolCalls: readonly { readonly id: string; readonly name: string }[],
   nowMs: () => number,
@@ -158,7 +158,7 @@ function rejectTruncatedToolCalls(
   }));
 }
 
-/** 逐个执行工具调用并构造 toolResult 消息；未知工具与执行异常都以错误结果回填。 */
+/** 도구 호출을 하나씩 실행해 toolResult 메시지를 만든다. 알 수 없는 도구와 실행 예외는 모두 오류 결과로 되채운다. */
 async function executeMemoryLoopToolCalls(
   tools: readonly MemoryLoopTool[],
   toolCalls: readonly {

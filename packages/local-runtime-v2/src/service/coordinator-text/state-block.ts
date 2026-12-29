@@ -14,31 +14,31 @@
 // The block's sections and its own lines.
 
 export const STATE_SECTIONS = {
-  tasks: '任务：',
-  ledger: '近期约定：',
-  contexts: '事项简报 context.md：',
-  spaces: '事项：',
-  projects: '近期项目：',
+  tasks: '작업：',
+  ledger: '최근 합의：',
+  contexts: '업무 브리프 context.md：',
+  spaces: '업무：',
+  projects: '최근 프로젝트：',
 } as const;
 
 /** An empty list. */
-export const STATE_NONE = '无';
+export const STATE_NONE = '없음';
 
 /** The line a block carries when the view read took longer than its cap. */
-export const STALE_STATE_LINE = '状态可能滞后';
+export const STALE_STATE_LINE = '상태가 늦게 반영되었을 수 있음';
 
 /** The line a part of the block that could not be read writes in its place. */
 const STATE_UNREADABLE_LINE = {
-  task_view: '任务：这一轮读不出，读得出后补上',
-  previous_turn_start: '上一轮开始时间：这一轮读不出',
-  space_list: '事项列表：这一轮读不出，读得出后补上',
-  ledger: '近期约定：账本暂时读不出，读得出后补上；需要时用 working_state list 读现行条目',
-  overview: '事项和近期项目：这一轮读不出，读得出后补上',
-  ui_view: '界面：这一轮读不出',
-  recall_precheck: '可能相关的早前对话：这一轮读不出，需要时用 conversation_search 查',
-  space_context: '事项简报 context.md：这一轮读不出，读得出后补上',
-  reminders: '提醒：这一轮读不出，读得出后补上',
-  memory: '记忆：这一轮读不出，读得出后补上',
+  task_view: '작업：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
+  previous_turn_start: '지난 턴 시작 시간：이번 턴에는 읽을 수 없음',
+  space_list: '업무 목록：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
+  ledger: '최근 합의：장부를 지금 읽을 수 없음, 읽을 수 있게 되면 보충함. 필요하면 working_state list로 현행 항목을 읽으세요',
+  overview: '업무와 최근 프로젝트：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
+  ui_view: '화면：이번 턴에는 읽을 수 없음',
+  recall_precheck: '관련 있을 수 있는 이전 대화：이번 턴에는 읽을 수 없음, 필요하면 conversation_search로 찾으세요',
+  space_context: '업무 브리프 context.md：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
+  reminders: '알림：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
+  memory: '기억：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
 } as const;
 
 /** That line, naming the entries of the part that could not be read when `detail` is given. */
@@ -52,8 +52,8 @@ export function stateUnreadableLine(
 
 export function stateTimeLine(nowMs: number, previousStartMs: number | undefined): string {
   const since =
-    previousStartMs === undefined ? '' : `，距上一轮 ${stateAge(nowMs - previousStartMs)}`;
-  return `现在：${stateLocalTime(nowMs)}${since}`;
+    previousStartMs === undefined ? '' : `, 지난 턴 이후 ${stateAge(nowMs - previousStartMs)} 경과`;
+  return `현재：${stateLocalTime(nowMs)}${since}`;
 }
 
 /** What the Bunny panel shows; the space name comes escaped. */
@@ -64,11 +64,11 @@ export interface PanelViewText {
 }
 
 export function panelViewLine(view: PanelViewText | undefined, nowMs: number): string {
-  if (!view) return '界面：未知';
-  const prefix = `界面（${stateAge(nowMs - view.reportedAtMs)}前上报）：`;
-  if (!view.panelOpen) return `${prefix}Bunny 面板未打开`;
-  const space = view.spaceName === undefined ? '全部' : ` ${view.spaceName}`;
-  return `${prefix}Bunny 面板已打开，打开的事项是${space}`;
+  if (!view) return '화면：알 수 없음';
+  const prefix = `화면(${stateAge(nowMs - view.reportedAtMs)} 전 보고)：`;
+  if (!view.panelOpen) return `${prefix}Bunny 패널이 열려 있지 않음`;
+  const space = view.spaceName === undefined ? ' 전체' : ` ${view.spaceName}`;
+  return `${prefix}Bunny 패널이 열려 있음, 열려 있는 업무:${space}`;
 }
 
 /** One space of the full block's overview; every text comes escaped. */
@@ -83,31 +83,31 @@ export interface SpaceOverviewText {
 }
 
 export function spaceOverviewLine(space: SpaceOverviewText): string {
-  const open = space.openTasks === undefined ? '' : `未结束的任务 ${String(space.openTasks)} 个`;
+  const open = space.openTasks === undefined ? '' : ` 종료되지 않은 작업 ${String(space.openTasks)}개`;
   return `- ${space.name}（${space.id}）：${spaceDetail(space)}${open}`;
 }
 
 function spaceDetail(space: SpaceOverviewText): string {
-  const goal = space.goal ? `目标是${space.goal}。` : '没有目标。';
+  const goal = space.goal ? `목표: ${space.goal}.` : '목표 없음.';
   const projects = space.projects.length ? space.projects.join('、') : STATE_NONE;
-  return `${goal}关联项目：${projects}。`;
+  return `${goal} 관련 프로젝트: ${projects}.`;
 }
 
 export function recentProjectLine(name: string, dir: string, idleMs: number): string {
-  return `- ${name}  ${dir}  ${stateAge(idleMs)}前`;
+  return `- ${name}  ${dir}  ${stateAge(idleMs)} 전`;
 }
 
 function stateAge(ms: number): string {
   const minutes = Math.max(0, Math.floor(ms / 60_000));
-  if (minutes < 60) return `${String(minutes)} 分钟`;
-  if (minutes < 1440) return `${String(Math.floor(minutes / 60))} 小时`;
-  return `${String(Math.floor(minutes / 1440))} 天`;
+  if (minutes < 60) return `${String(minutes)}분`;
+  if (minutes < 1440) return `${String(Math.floor(minutes / 60))}시간`;
+  return `${String(Math.floor(minutes / 1440))}일`;
 }
 
 function stateLocalTime(ms: number): string {
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} 周${'日一二三四五六'[d.getDay()]!} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${'일월화수목금토'[d.getDay()]!}요일 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 // Task rows (assignment/state/task-delta.ts, assignment/orchestration/snapshot.service.ts).
@@ -117,57 +117,57 @@ export function taskRow(label: string, parts: readonly string[]): string {
   return `- [${label}] ${parts.join(' · ')}`;
 }
 
-export const TASK_STOPPED_DETAIL = '已停止';
+export const TASK_STOPPED_DETAIL = '중지됨';
 /** A task whose last round the user stopped; going on is theirs to ask for. */
-export const TASK_STOPPED_BY_USER_DETAIL = '已停止（用户手动停止，等用户说继续再派）';
+export const TASK_STOPPED_BY_USER_DETAIL = '중지됨(사용자가 직접 중지함, 사용자가 계속하라고 하면 다시 배정)';
 
 export function taskTakenOverDetail(successorSessionId: string): string {
-  return `由任务 ${successorSessionId} 接手`;
+  return `작업 ${successorSessionId}이(가) 인수함`;
 }
 
 /** How a row names each way a task closes. */
 export const TASK_CLOSURE_LABEL = {
-  review_passed: '已关闭（核对后结案）',
+  review_passed: '닫힘(검증 후 종결)',
   /** Bunny reached this one by re-checking the work itself, after the dispatched review gave up. */
-  reReviewed: '已关闭（Bunny 重新核对后结案）',
-  user_marked: '已关闭（用户标记完成）',
-  user_round: '已关闭（用户完成）',
-  cancelled: '已取消',
-  taken_over: '已关闭（被接手）',
+  reReviewed: '닫힘(Bunny 재검증 후 종결)',
+  user_marked: '닫힘(사용자가 완료로 표시)',
+  user_round: '닫힘(사용자 완료)',
+  cancelled: '취소됨',
+  taken_over: '닫힘(인수됨)',
   /** The runtime closed a round that made no progress; the user decides how it ends. */
-  stalled: '执行中断（长时间无进展，等用户重试、标记完成或取消）',
+  stalled: '실행 중단(오랫동안 진행 없음, 사용자의 재시도, 완료 표시 또는 취소를 기다림)',
 } as const;
 
-export const TASK_CLOSED_LABEL = '已关闭';
+export const TASK_CLOSED_LABEL = '닫힘';
 
 export const TASK_CATEGORY_LABEL = {
-  attention: '等你处理',
-  error: '出错',
-  ended: '刚结束',
-  running: '进行中',
+  attention: '사용자 처리 대기',
+  error: '오류',
+  ended: '방금 종료됨',
+  running: '진행 중',
 } as const;
 
 /** A row for a task leaving a state, and the label of each state a task can be in. */
 export const TASK_STATE_LABEL = {
-  recovered: '已处理，恢复进行中',
-  unstalled: '有新进展，不再停滞',
-  waitingApproval: '等你批准',
-  failed: '出错',
-  reviewFailed: '核对出错',
-  attention: '等你处理',
-  queued: '排队中',
-  running: '进行中',
-  stalled: '进行中 · 停滞',
-  reviewing: '核对中',
+  recovered: '처리됨, 다시 진행 중',
+  unstalled: '새 진행 있음, 더 이상 정체 아님',
+  waitingApproval: '사용자 승인 대기',
+  failed: '오류',
+  reviewFailed: '검증 오류',
+  attention: '사용자 처리 대기',
+  queued: '대기 중',
+  running: '진행 중',
+  stalled: '진행 중 · 정체',
+  reviewing: '검증 중',
   /**
-   * A round that was stopped and is still open; the row's detail says who stopped it. Not 已结束,
+   * A round that was stopped and is still open; the row's detail says who stopped it. Not 종료됨,
    * which a task report uses for a round that ran to its end (TASK_REPORT_DONE_STATUS).
    */
-  stopped: '已中止',
+  stopped: '중단됨',
 } as const;
 
 export function taskRemovedRow(sessionId: string): string {
-  return `- [${TASK_CLOSED_LABEL}] ${sessionId}（任务已归档或删除）`;
+  return `- [${TASK_CLOSED_LABEL}] ${sessionId}(작업이 보관되었거나 삭제됨)`;
 }
 
 /** The changed tasks a block only counts, by category label. */
@@ -175,26 +175,26 @@ export function taskCountLine(
   total: number,
   categories: readonly { readonly label: string; readonly count: number }[],
 ): string {
-  const parts = categories.map(({ label, count }) => `${label} ${String(count)} 个`);
-  return `另有 ${String(total)} 个任务变化未列出（${parts.join('，')}），之后几轮补上`;
+  const parts = categories.map(({ label, count }) => `${label} ${String(count)}개`);
+  return `그 밖에 나열하지 않은 작업 변화 ${String(total)}개(${parts.join(', ')}), 이후 몇 턴에 걸쳐 보충함`;
 }
 
 /** Why a running task counts as stalled (assignment/orchestration/activity.service.ts). */
 export function stallRepeatedError(firstLine: string): string {
-  return `同样的错误连续出现 3 次：${firstLine}`;
+  return `같은 오류가 3회 연속 발생함: ${firstLine}`;
 }
 
-export const STALL_NO_PROGRESS = '10 分钟没有进展';
+export const STALL_NO_PROGRESS = '10분 동안 진행 없음';
 
 /** The round's own work never came back and the task was closed for it. */
 export function stallHungWork(minutes: number): string {
-  return `工具调用或后台任务超过 ${minutes} 分钟没有返回，任务已收口并保留已产出内容`;
+  return `도구 호출이나 백그라운드 작업이 ${minutes}분 넘게 반환되지 않아, 작업을 마무리하고 이미 나온 내용을 유지함`;
 }
 
 // The user's context.md edits (assignment/state/context-delta.ts); every text comes escaped.
 
 /** The heading a change before the first `## ` section is named by. */
-export const CONTEXT_PREAMBLE_HEADING = '开头';
+export const CONTEXT_PREAMBLE_HEADING = '시작 부분';
 
 export interface ContextSpaceText {
   readonly name: string;
@@ -209,13 +209,13 @@ export function contextRevisionLine(
   // Only a prefix, and said to be one: a caller that splices it onto a remembered suffix
   // writes a revision that never matches. A write needs the full one, which a read returns.
   const head =
-    `- 事项 ${contextSpaceName(space)}的 context.md 被改过` +
-    `（新版本前缀 ${revision.slice(0, 8)}，不是可写的 revision；写前先 bunny_task_space_context_read）`;
-  return changedSections.length ? `${head}，改了：${changedSections.join('、')}` : head;
+    `- 업무 ${contextSpaceName(space)}의 context.md가 수정됨` +
+    `(새 버전 접두사 ${revision.slice(0, 8)}, 쓰기에 사용할 수 있는 revision이 아님. 쓰기 전에 먼저 bunny_task_space_context_read)`;
+  return changedSections.length ? `${head}, 바뀐 부분: ${changedSections.join(', ')}` : head;
 }
 
 export function contextGoalLine(space: ContextSpaceText, goal: string): string {
-  return `- 事项 ${contextSpaceName(space)}的目标改为：${goal || STATE_NONE}`;
+  return `- 업무 ${contextSpaceName(space)}의 목표 변경: ${goal || STATE_NONE}`;
 }
 
 function contextSpaceName(space: ContextSpaceText): string {
@@ -246,35 +246,35 @@ export interface LedgerEntryText {
 }
 
 const KIND_LABEL: Record<LedgerKind, string> = {
-  correction: '纠正',
-  constraint: '约束',
-  open_question: '待答问题',
-  context_gap: '待写进 context.md 的决定',
+  correction: '정정',
+  constraint: '제약',
+  open_question: '답변 대기 질문',
+  context_gap: 'context.md에 적을 결정',
 };
 const CLOSE_LABEL: Record<LedgerCloseReason, string> = {
-  done: '已完成',
-  answered: '已回答',
-  withdrawn: '已撤回',
-  expired: '已到期',
+  done: '완료됨',
+  answered: '답변됨',
+  withdrawn: '철회됨',
+  expired: '만료됨',
 };
 /** Header sections in injection order. */
 const SECTIONS: readonly { title: string; kinds: readonly LedgerKind[] }[] = [
-  { title: '纠正与约束', kinds: ['correction', 'constraint'] },
-  { title: '待答问题', kinds: ['open_question'] },
-  { title: '待写进 context.md 的决定', kinds: ['context_gap'] },
+  { title: '정정과 제약', kinds: ['correction', 'constraint'] },
+  { title: '답변 대기 질문', kinds: ['open_question'] },
+  { title: 'context.md에 적을 결정', kinds: ['context_gap'] },
 ];
 /** What the closing note is, by close reason. */
 const NOTE_LABEL: Record<LedgerCloseReason, string> = {
-  done: '说明',
-  answered: '回答',
-  withdrawn: '撤回原因',
-  expired: '说明',
+  done: '설명',
+  answered: '답변',
+  withdrawn: '철회 이유',
+  expired: '설명',
 };
 const CLOSED_BY: Record<LedgerEntryText['updatedBy'], string> = {
-  user: '用户关闭',
-  system: '到期自动关闭',
-  compactor: '整理对话时关闭',
-  front: '你关闭',
+  user: '사용자가 닫음',
+  system: '만료되어 자동으로 닫힘',
+  compactor: '대화를 정리할 때 닫힘',
+  front: '당신이 닫음',
 };
 
 export function ledgerLocalTime(ms: number): string {
@@ -291,7 +291,7 @@ function closeNote(entry: LedgerEntryText): string {
 
 function closedMark(entry: LedgerEntryText): string {
   return entry.status === 'done'
-    ? `【已关闭：${entry.closeReason ? CLOSE_LABEL[entry.closeReason] : CLOSE_LABEL.done}】`
+    ? `【닫힘: ${entry.closeReason ? CLOSE_LABEL[entry.closeReason] : CLOSE_LABEL.done}】`
     : '';
 }
 
@@ -299,10 +299,10 @@ function closedMark(entry: LedgerEntryText): string {
 function formatLedgerEntry(entry: LedgerEntryText): string {
   const details = [
     closeNote(entry),
-    entry.scope === 'global' ? '' : `事项 ${entry.scope.slice('space:'.length)}`,
-    entry.replaces ? `不要再：${entry.replaces}` : '',
-    entry.expiresAtMs === undefined ? '' : `到期 ${ledgerLocalTime(entry.expiresAtMs)}`,
-    entry.inferred ? '推断' : '',
+    entry.scope === 'global' ? '' : `업무 ${entry.scope.slice('space:'.length)}`,
+    entry.replaces ? `더는 하지 말 것: ${entry.replaces}` : '',
+    entry.expiresAtMs === undefined ? '' : `만료 ${ledgerLocalTime(entry.expiresAtMs)}`,
+    entry.inferred ? '추론' : '',
   ].filter(Boolean);
   return `[${entry.id}] ${closedMark(entry)}${KIND_LABEL[entry.kind]}：${entry.text}${details.length ? `（${details.join('；')}）` : ''}`;
 }
@@ -319,9 +319,9 @@ function sectionLines(entries: readonly LedgerEntryText[]): string[] {
 
 /** The ledger section of a handoff header, with the count of entries cut for its share. */
 export function ledgerHeaderText(entries: readonly LedgerEntryText[], truncated: number): string {
-  if (!entries.length && !truncated) return '近期约定：无。';
+  if (!entries.length && !truncated) return '최근 합의：없음.';
   return [
-    '近期约定（工作状态账本，按现行版本执行）：',
+    '최근 합의(작업 상태 장부, 현행 버전에 따라 실행)：',
     ...sectionLines(entries),
     ...(truncated ? [ledgerOmittedLine(truncated)] : []),
   ].join('\n');
@@ -329,7 +329,7 @@ export function ledgerHeaderText(entries: readonly LedgerEntryText[], truncated:
 
 /** The line that stands for ledger entries cut for length, in a header or a full block. */
 export function ledgerOmittedLine(count: number): string {
-  return `另有 ${count} 条因篇幅没有列出，用 working_state list 读全。`;
+  return `그 밖에 ${count}개는 분량 때문에 나열하지 않았습니다. working_state list로 모두 읽으세요.`;
 }
 
 /**
@@ -337,7 +337,7 @@ export function ledgerOmittedLine(count: number): string {
  * so the line names only its ID.
  */
 export function ledgerWithdrawnLine(id: string): string {
-  return `- [${id}] 整理对话时写入的这条约定已撤下（写入后内容审核未通过），不要再按它行事。`;
+  return `- [${id}] 대화를 정리할 때 쓴 이 합의 사항은 철회되었습니다(쓴 뒤 내용 심사를 통과하지 못함). 더는 이에 따라 행동하지 마세요.`;
 }
 
 /** An entry's line in a state block; a full block lists it as it stands. */
@@ -348,8 +348,8 @@ export function ledgerDeltaLine(entry: LedgerEntryText, full: boolean): string |
     const note = closeNote(entry);
     return `- [${entry.id}] ${CLOSED_BY[entry.updatedBy]}（${entry.closeReason ? CLOSE_LABEL[entry.closeReason] : CLOSE_LABEL.done}）：${entry.text}${note ? `（${note}）` : ''}`;
   }
-  if (entry.updatedBy === 'compactor') return `- 整理对话时写入 ${formatLedgerEntry(entry)}`;
-  const verb = entry.supersedes ? `用户修改（替代 ${entry.supersedes}）` : '用户新增';
+  if (entry.updatedBy === 'compactor') return `- 대화를 정리할 때 씀 ${formatLedgerEntry(entry)}`;
+  const verb = entry.supersedes ? `사용자가 수정(${entry.supersedes} 대체)` : '사용자가 추가';
   return `- ${verb} ${formatLedgerEntry(entry)}`;
 }
 
@@ -373,7 +373,7 @@ export function memoryInjectionLine(entry: {
   readonly basis: string;
   readonly repeated: boolean;
 }): string {
-  return `- ${entry.content}${entry.example ? ` 例：${entry.example}` : ''}（${entry.basis}${entry.repeated ? '，多次' : ''}）`;
+  return `- ${entry.content}${entry.example ? ` 예：${entry.example}` : ''}(${entry.basis}${entry.repeated ? ', 여러 번' : ''})`;
 }
 
 export function memoryInjectionGroup(type: string, lines: readonly string[]): string {
@@ -382,4 +382,4 @@ export function memoryInjectionGroup(type: string, lines: readonly string[]): st
 
 /** Where the details behind the injected memory are. */
 export const MEMORY_INJECTION_TAIL =
-  '这里只有已经确认的条目；还没确认的条目、细节和出处在 memory/memory.md 和 memory/daily/YYYY/MM/DD.md，需要时用 grep 和 read 查。';
+  '여기에는 확인된 항목만 있습니다. 아직 확인되지 않은 항목, 세부 내용과 출처는 memory/memory.md와 memory/daily/YYYY/MM/DD.md에 있으니, 필요할 때 grep과 read로 찾으세요.';

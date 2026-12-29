@@ -24,15 +24,15 @@ export interface MigrationDatabase {
 }
 
 /**
- * 运行时 migration runner。
+ * 런타임 migration runner.
  *
- * 设计选择：不依赖 drizzle-kit 运行时；migration SQL 手写并声明在代码中。
- * drizzle-kit 仅在 dev 时用于 diff schema → 生成 SQL 草稿。
+ * 설계 선택: drizzle-kit 런타임에 의존하지 않는다. migration SQL은 직접 작성해 코드에 선언한다.
+ * drizzle-kit은 dev에서 diff schema → SQL 초안 생성에만 쓴다.
  *
- * 为什么不用 drizzle-kit migrate()：
- * 1. drizzle-kit 运行时需要 fs 读取 migration 目录，Electron asar 不友好。
- * 2. 我们需要与 v1 数据共存，部分 migration 是 data backfill，不是纯 DDL。
- * 3. 保持最小运行时依赖：只有 drizzle-orm + better-sqlite3。
+ * drizzle-kit migrate()를 쓰지 않는 이유:
+ * 1. drizzle-kit 런타임은 fs로 migration 디렉터리를 읽어야 해서 Electron asar와 맞지 않는다.
+ * 2. v1 데이터와 공존해야 하고, 일부 migration은 순수 DDL이 아니라 data backfill이다.
+ * 3. 런타임 의존성을 최소로 유지한다: drizzle-orm + better-sqlite3뿐.
  *
  * @public Strict fail-fast runner. Production startup goes through
  * runMigrationsWithRecovery; this remains the dist API for the rehearsal
@@ -47,7 +47,7 @@ export function runMigrations(
   validateMigrationEntries(migrations);
   const historyTable = resolveHistoryTable(options);
 
-  // 确保 meta 表存在
+  // meta 테이블이 있는지 확인한다
   ensureMigrationHistoryTable(rawDb, historyTable);
 
   const applied = readAppliedVersionSet(rawDb, historyTable);
@@ -78,11 +78,11 @@ export function runMigrations(
   }
 }
 
-/** 大库沿用的迁移历史表；其他 SQLite（如 Bunny 独立库）用自己的表名。 */
+/** 메인 DB가 이어서 쓰는 마이그레이션 기록 테이블. 다른 SQLite(예: Bunny 독립 DB)는 자체 테이블 이름을 쓴다. */
 const DEFAULT_MIGRATION_HISTORY_TABLE = 'local_runtime_v2_schema_migrations';
 
 export interface MigrationHistoryOptions {
-  /** 迁移历史表名，只允许 `[a-z_][a-z0-9_]*`；默认是大库的历史表。 */
+  /** 마이그레이션 기록 테이블 이름. `[a-z_][a-z0-9_]*`만 허용하며 기본값은 메인 DB의 기록 테이블. */
   readonly historyTable?: string;
 }
 

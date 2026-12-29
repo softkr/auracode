@@ -6,15 +6,15 @@ Use this case when a user asks to convert a Word contract/template into PDF, Mar
 
 **Representative prompt**
 
-> 完成以下 Word 文档双向转换（使用附件合同模板）：
-> 1. DOCX → PDF：保持高保真，中文字体正确显示
-> 2. DOCX → Markdown：列表和表格转为 MD 语法
-> 3. DOCX → HTML：保持样式，可嵌入网页
-> 4. Markdown → DOCX（逆向验证）：将步骤 2 的 MD 转回 DOCX，评估信息损失
+> 다음 Word 문서 양방향 변환을 완료해 줘(첨부한 계약서 템플릿 사용):
+> 1. DOCX → PDF: 고충실도 유지, 한국어 글꼴 정상 표시
+> 2. DOCX → Markdown: 목록과 표를 MD 문법으로 변환
+> 3. DOCX → HTML: 스타일 유지, 웹 페이지에 삽입 가능
+> 4. Markdown → DOCX(역방향 검증): 2단계의 MD를 DOCX로 되돌리고 정보 손실 평가
 
 **Quality bar**
 
-- PDF Chinese text renders correctly with no mojibake/tofu.
+- PDF Korean text renders correctly with no mojibake/tofu.
 - PDF page layout is professional for a legal contract: A4, formal cover, readable clauses, controlled whitespace, signature table intact.
 - Headers/footers are inspected from the source and either preserved, intentionally reconstructed, or explicitly reported as absent.
 - Tables have borders, stable widths, and do not overflow the page.
@@ -31,7 +31,7 @@ Use this case when a user asks to convert a Word contract/template into PDF, Mar
 Editable artifacts live under:
 
 ```text
-templates/reformat-default/cases/pku-contract-roundtrip/
+templates/reformat-default/cases/service-contract-roundtrip/
 ├── source.html       # professional A4 contract HTML; render this to reproduce the PDF
 ├── source.md         # Markdown extraction/normalization exemplar
 └── docx_engine.py    # tiny compatibility wrapper for render/audit in environments lacking the historical tool
@@ -126,7 +126,7 @@ Also inspect the generated Markdown and HTML quickly:
 ```bash
 pandoc "$INPUT_DOCX" -t markdown+pipe_tables+grid_tables --wrap=none \
   --extract-media="$WORK/media" -o "$WORK/source.md" 2>"$WORK/pandoc-md.log"
-pandoc "$INPUT_DOCX" -s -t html5 --metadata title="技术服务合同" \
+pandoc "$INPUT_DOCX" -s -t html5 --metadata title="용역 계약서" \
   -o "$WORK/source.raw.html" 2>"$WORK/pandoc-html.log"
 ```
 
@@ -147,12 +147,12 @@ No translation is needed for same-language contract conversion, but terminology 
 
 | Source term | Keep as | Notes |
 |---|---|---|
-| 委托方（甲方） | 委托方（甲方） | Do not paraphrase as “客户/甲方” only. |
-| 受托方（乙方） | 受托方（乙方） | Preserve party labels. |
-| 技术服务合同 | 技术服务合同 | Main title; no marketing wording. |
-| 签字盖章 | 签字盖章 | Signature/seal section heading. |
-| 北京大学科学研究部监制 | 北京大学科学研究部监制 | Institutional line on cover. |
-| 北京仲裁委员会 | 北京仲裁委员会 | Underline if source underlined. |
+| 위탁자(갑) | 위탁자(갑) | Do not paraphrase as “고객/갑” only. |
+| 수탁자(을) | 수탁자(을) | Preserve party labels. |
+| 용역 계약서 | 용역 계약서 | Main title; no marketing wording. |
+| 서명 날인 | 서명 날인 | Signature/seal section heading. |
+| (계약 담당 부서 이름) | (계약 담당 부서 이름) | Issuing department line on cover. |
+| 대한상사중재원 | 대한상사중재원 | Underline if source underlined. |
 
 When adapting to another contract:
 
@@ -169,7 +169,7 @@ Use an editable HTML source with:
 
 - A4 `@page` rule and explicit `--format A4` at render time.
 - Running headers/footers for formal contracts, except where a cover page should remain clean. If the source has institutional header/footer text, preserve it; if absent, use a conservative title/template header and centered page footer, and state this reconstruction in the report.
-- CJK legal-document font cascade, e.g. `"Songti SC", "STSong", "Noto Serif CJK SC", "SimSun", serif`.
+- CJK legal-document font cascade, e.g. `"Nanum Myeongjo", "Noto Serif KR", "Noto Serif CJK KR", "AppleMyungjo", "Batang", serif`.
 - Formal cover: template note, title, expense/category line, form fields, supervising unit.
 - Clause pages: `h2` clause headings, justified paragraphs, 2em indentation, controlled line-height.
 - Fillable blanks: underlined inline spans or `blank-block` divs.
@@ -179,16 +179,16 @@ Use an editable HTML source with:
 Use the case artifact as a starting point:
 
 ```bash
-cp "$SKILL/templates/reformat-default/cases/pku-contract-roundtrip/source.html" "$WORK/contract.html"
+cp "$SKILL/templates/reformat-default/cases/service-contract-roundtrip/source.html" "$WORK/contract.html"
 # Replace title, parties, clauses, and signature fields from the current source.
 ```
 
 **HTML authoring prompt for future agents**
 
 ```text
-Rewrite the extracted contract into semantic A4 HTML for a formal Chinese legal contract.
+Rewrite the extracted contract into semantic A4 HTML for a formal Korean legal contract.
 Keep all legal text, party labels, clause numbers, underlined terms, and blank fields.
-Use Songti/STSong font stack, black/gray only, no icons/emoji.
+Use a Korean serif (Myeongjo) font stack, black/gray only, no icons/emoji.
 Represent numbered lists with explicit ol/li or literal numbering, not CSS counters.
 Represent signature/seal blocks with real HTML tables and borders; avoid overflow.
 Add running headers/footers on non-cover pages; preserve source header/footer text when present, otherwise use conservative document-title header and page footer.
@@ -216,7 +216,7 @@ pdfimages -list "$OUTPUT_DIR/contract.pdf" | tee "$OUTPUT_DIR/pdfimages.txt"
 Pass conditions:
 
 - `pdfinfo` page size is A4 (`595.92 x 842.88 pts`, or close equivalent).
-- `pdftotext` extracts key Chinese terms (e.g. title, institution, clause headings, signature heading).
+- `pdftotext` extracts key Korean terms (e.g. title, party labels, clause headings, signature heading).
 - `pdfimages -list` does not show full-page screenshot images unless the source truly had images.
 - Visual spot-check of page 1 and signature page shows professional contract layout and no table overflow.
 - Header/footer text appears on non-cover pages when expected, and does not collide with body content or signature tables.
@@ -241,8 +241,8 @@ pandoc "$INPUT_DOCX" -t markdown+pipe_tables+grid_tables --wrap=none \
 Normalize headings if the source only uses bold paragraphs for article headings. For example:
 
 ```text
-**一、技术服务内容、方式和要求：** → ## 一、技术服务内容、方式和要求
-**十一、签字盖章：** → ## 十一、签字盖章
+**제1조 (용역의 내용과 수행 방법)** → ## 제1조 (용역의 내용과 수행 방법)
+**제11조 (서명 날인)** → ## 제11조 (서명 날인)
 ```
 
 HTML deliverable should be the same professional editable HTML used for PDF:
@@ -256,7 +256,7 @@ cp "$WORK/contract.html" "$OUTPUT_DIR/contract.html"
 If the active docx environment provides a native `docx_engine.py`, use it. If not, use the compatibility wrapper stored in this case as a local `render/audit` driver. The wrapper delegates generation to Pandoc and audits the OOXML package; it does **not** use `python-docx` to generate.
 
 ```bash
-cp "$SKILL/templates/reformat-default/cases/pku-contract-roundtrip/docx_engine.py" "$WORK/docx_engine.py"
+cp "$SKILL/templates/reformat-default/cases/service-contract-roundtrip/docx_engine.py" "$WORK/docx_engine.py"
 python3 "$WORK/docx_engine.py" render \
   --input "$OUTPUT_DIR/contract.md" \
   --output "$OUTPUT_DIR/contract_roundtrip.docx"
@@ -296,7 +296,7 @@ Always include a loss report. Suggested table:
 | Pagination | Markdown does not preserve exact page breaks; PDF is reflowed to A4 HTML. | Medium |
 | Headers/footers | Markdown usually loses them; PDF HTML must preserve/reconstruct them; reverse DOCX may not recover them unless explicitly generated. | Medium/High for legal |
 | Legal content | Clause text, party labels, and key terms should be preserved exactly. | Critical gate |
-| Images/OLE | Must inventory; absent in the PKU contract exemplar. | Depends |
+| Images/OLE | Must inventory; absent in the service contract exemplar. | Depends |
 | Hyperlinks | Preserve only real hyperlink relationships; report if source has none. | Low/Medium |
 
 ## Common pitfalls and recovery
@@ -309,7 +309,7 @@ Always include a loss report. Suggested table:
 | CSS counters for legal numbering | Copy/paste/search loses numbering; nested list levels break. | Use literal numbering or real `<ol><li>` elements. |
 | Wide signature table overflow | Right columns clip or shrink unreadably. | Use fixed `colgroup`, smaller font, controlled line-height, and split overly wide structures if needed. |
 | Missing or colliding headers/footers | Formal contract pages have no running identity/page footer, or footer overlaps signature table. | Reserve header/footer space in `.page`, keep cover clean, add `.running-header`/`.running-footer`, then raster-check body and signature pages. |
-| CJK font mismatch | Chinese glyphs look like Japanese forms or tofu. | Use Songti/PingFang/Noto CJK font stack; verify visually and with `pdftotext`. |
+| CJK font mismatch | Korean glyphs fall back to a mismatched font or tofu. | Use a Myeongjo/Noto Serif KR font stack; verify visually and with `pdftotext`. |
 | Missing dotnet after setup | `env_check.sh` fails even after installing .NET. | `export PATH="$HOME/.dotnet:$PATH"`; rerun env check. |
 | Claiming hyperlink preservation when none exist | User expects clickable links, but source had only underlined text. | Inspect OOXML hyperlink relationships; report “source has no real hyperlinks.” |
 

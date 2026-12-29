@@ -507,7 +507,7 @@ describe('prompt suggestions validation and deadlines', () => {
   });
   it('publishes a BYOK suggestion without review', async () => {
     const f = fixture();
-    // 审核若被调用就会拦下；BYOK 不应走到这里。
+    // 심사가 호출되면 막힌다. BYOK는 여기까지 오면 안 된다.
     f.review.mockResolvedValue(false);
     f.service.schedule('s', 't', { ...f.capture, contentReviewRequired: false });
     await waitFor(() =>

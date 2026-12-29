@@ -36,11 +36,11 @@ import type {
  *   - A trailer hint spelling out the three slash commands so the user knows
  *     exactly how to respond (WeChat has no button affordance).
  *
- * Copy is hardcoded to zh-Hans — WeChat has no client-language signal (parity
+ * Copy is hardcoded to Korean — WeChat has no client-language signal (parity
  * with `formatQuestionnaireText`).
  */
 export function formatPermissionText(renderable: ChannelRenderablePermission): string {
-  const lines: string[] = ['【权限请求】', `工具：${renderable.toolName}`];
+  const lines: string[] = ['【권한 요청】', `도구: ${renderable.toolName}`];
   if (renderable.toolDescription && renderable.toolDescription !== renderable.toolName) {
     lines.push(renderable.toolDescription);
   }
@@ -55,7 +55,7 @@ export function formatPermissionText(renderable: ChannelRenderablePermission): s
     }
   }
   lines.push('');
-  lines.push('回复 /allow 允许本次 · /always 始终允许 · /deny 拒绝');
+  lines.push('답장: /allow 이번만 허용 · /always 항상 허용 · /deny 거부');
   return lines.join('\n');
 }
 

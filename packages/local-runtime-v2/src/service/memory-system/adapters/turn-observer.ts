@@ -6,18 +6,18 @@ import type {
   SessionMemorySource,
 } from '../contracts.js';
 
-/** 同一 Turn 的重复启动通知按 turnId 去重的容量上限。 */
+/** 같은 Turn의 중복 시작 알림을 turnId로 걸러내는 용량 상한. */
 const MAX_SEEN_TURNS = 512;
 
 /**
- * §5.10 的唤醒观察者：消费 Turn 启动事实，核对根会话身份、按 turnId 去重后发出
- * `task-start`。恢复执行、崩溃重放与 steer 不构成触发事件（§2.3），由 Turn 所有者
- * 在上游保证；子任务由这里的根身份核对排除，重复 turnId 做兜底去重。非用户撰写的
- * 输入（其他 Agent 的 session send、cron、后台任务）照常唤醒，但不取得摘要写入资格。
+ * §5.10의 깨우기 관찰자: Turn 시작 사실을 소비해 루트 세션 신원을 검증하고, turnId로 중복을 제거한 뒤
+ * `task-start`를 보낸다. 실행 복구, 비정상 종료 재생, steer는 트리거 이벤트가 아니며(§2.3) Turn 소유자가
+ * 상류에서 보장한다. 하위 작업은 여기의 루트 신원 검증으로 제외하고, 중복 turnId는 폴백으로 걸러낸다. 사용자가 작성하지 않은
+ * 입력(다른 Agent의 session send, cron, 백그라운드 작업)도 평소대로 깨우지만 요약 쓰기 자격은 얻지 못한다.
  */
 export class MemoryTurnObserverAdapter implements MemoryTurnObserver {
   private readonly seenTurns = new Set<string>();
-  /** 已通过普通输入与根会话身份核对的 Turn；摘要写入据此判定，容量与去重集一致。 */
+  /** 일반 입력과 루트 세션 신원 검증을 통과한 Turn. 요약 쓰기를 이에 따라 판정하며 용량은 중복 제거 집합과 같다. */
   private readonly rootInputTurns = new Set<string>();
 
   constructor(
@@ -46,8 +46,8 @@ export class MemoryTurnObserverAdapter implements MemoryTurnObserver {
     this.seenTurns.add(key);
     this.trimSeenTurns();
 
-    // §5.10 根会话身份核对：turn_start 对所有 Turn 发出，子任务在这里排除。
-    // 身份读取失败按非根处理——唤醒丢失由下一轮根 Turn 补上，不冒泡。
+    // §5.10 루트 세션 신원 검증: turn_start는 모든 Turn에 발생하므로 하위 작업은 여기에서 제외한다.
+    // 신원 읽기 실패는 루트가 아닌 것으로 처리한다. 놓친 깨우기는 다음 루트 Turn이 보충하며 위로 올리지 않는다.
     if (this.source) {
       try {
         const ctx = await this.source.readContext(input.sessionId);
@@ -60,8 +60,8 @@ export class MemoryTurnObserverAdapter implements MemoryTurnObserver {
         return;
       }
     }
-    // 摘要写入只认用户本人撰写的输入：其他 Agent 的 session send、cron 与后台任务
-    // 照常走完唤醒流程，但不进入 rootInputTurns，保存的 note 因此不写摘要。
+    // 요약 쓰기는 사용자 본인이 작성한 입력만 인정한다. 다른 Agent의 session send, cron, 백그라운드 작업은
+    // 평소대로 깨우기 흐름을 끝까지 거치지만 rootInputTurns에 들어가지 않으므로, 저장한 note는 요약에 쓰지 않는다.
     if (input.isUserAuthoredInput) {
       this.rootInputTurns.add(key);
       this.trim(this.rootInputTurns);

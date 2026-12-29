@@ -478,8 +478,8 @@ from pypdf import PdfReader, PdfWriter
 with pdfplumber.open("menu.pdf") as src:
     pg = src.pages[0]
     page_w, page_h = float(pg.width), float(pg.height)
-    target = next(w for w in pg.extract_words() if "胡麻豆腐" in w["text"])
-    # target = {"text": "胡麻豆腐", "x0": 54.75, "x1": 97.58,
+    target = next(w for w in pg.extract_words() if "참깨두부" in w["text"])
+    # target = {"text": "참깨두부", "x0": 54.75, "x1": 97.58,
     #           "top": 255.77, "bottom": 266.48, ...}
 
 # Convert pdfplumber-top to reportlab-y (origin at page bottom):
@@ -499,7 +499,7 @@ c.rect(target["x0"] - 2, rl_y_bottom - 2,
        fill=1, stroke=0)                          # pad ~2pt to swallow ink fringes
 c.setFont("DroidSans", 11)
 c.setFillColorRGB(0.18, 0.12, 0.05)               # match the original ink colour
-c.drawString(target["x0"], rl_y_bottom + 2, "世东豆腐")
+c.drawString(target["x0"], rl_y_bottom + 2, "세동두부")
 c.save()
 packet.seek(0)
 

@@ -1,7 +1,7 @@
 ---
 name: lark-minutes
 version: 1.0.0
-description: "飞书妙记：妙记相关基本功能。1.查询妙记列表（按关键词/所有者/参与者/时间范围）；2.获取妙记基础信息（标题、封面、时长 等）；3.下载妙记音视频文件；4.获取妙记相关 AI 产物（总结、待办、章节）。飞书妙记 URL 格式: http(s)://<host>/minutes/<minute-token>"
+description: "Lark Minutes: Minutes 관련 기본 기능. 1.Minutes 목록 조회(키워드/소유자/참석자/기간별); 2.Minutes 기본 정보 조회(제목, 커버, 길이 등); 3.Minutes 오디오/비디오 파일 다운로드; 4.Minutes 관련 AI 산출물 조회(요약, 할 일, 챕터). Lark Minutes URL 형식: http(s)://<host>/minutes/<minute-token>"
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,104 +10,104 @@ metadata:
 
 # minutes (v1)
 
-**CRITICAL — 开始前 MUST 先用 Read 工具读取 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)，其中包含认证、权限处理**
+**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
 
-## 核心概念
+## 핵심 개념
 
-- **妙记（Minutes）**：来源于飞书视频会议的录制产物或用户上传的音视频文件，通过 `minute_token` 标识。
-- **妙记 Token（minute\_token）**：妙记的唯一标识符，可从妙记 URL 末尾提取（例如 `https://*.feishu.cn/minutes/obcnq3b9jl72l83w4f14xxxx` 中的 `obcnq3b9jl72l83w4f14xxxx`）。如果 URL 中包含额外参数（如 `?xxx`），应截取路径最后一段。
+- **Minutes**: Lark 화상 회의의 녹화 결과물이나 사용자가 업로드한 오디오/비디오 파일에서 생성되며, `minute_token`으로 식별한다.
+- **Minutes Token(minute\_token)**: Minutes의 고유 식별자로, Minutes URL 끝에서 추출할 수 있다(예: `https://*.feishu.cn/minutes/obcnq3b9jl72l83w4f14xxxx`의 `obcnq3b9jl72l83w4f14xxxx`). URL에 추가 파라미터(`?xxx` 등)가 있으면 경로의 마지막 구간만 잘라 쓴다.
 
-## 核心场景
+## 핵심 시나리오
 
-### 1. 搜索妙记
+### 1. Minutes 검색
 
-1. 当用户描述的是"我的妙记""包含某个关键词的妙记""某段时间内的妙记"，优先使用 `minutes +search`。
-2. 仅支持使用关键词、时间段、参与者、所有者等筛选条件搜索妙记记录，对于不支持的筛选条件，需要提示用户。
-3. 搜索结果存在多条数据时，务必注意分页数据获取，不要遗漏任何妙记记录。
-4. 如果是会议的妙记，应优先使用 [vc +search](../lark-vc/references/lark-vc-search.md) 先定位会议，再按需通过 [vc +recording](../lark-vc/references/lark-vc-recording.md) 获取 `minute_token`。
+1. 사용자가 "내 Minutes", "특정 키워드가 들어간 Minutes", "특정 기간의 Minutes"를 말하면 `minutes +search`를 우선 사용하세요.
+2. 키워드, 기간, 참석자, 소유자 등의 필터 조건으로만 Minutes 기록을 검색할 수 있으며, 지원하지 않는 필터 조건은 사용자에게 알려야 합니다.
+3. 검색 결과가 여러 건이면 반드시 페이지네이션 데이터를 가져와 Minutes 기록을 하나도 빠뜨리지 마세요.
+4. 회의의 Minutes라면 먼저 [vc +search](../lark-vc/references/lark-vc-search.md)로 회의를 찾고, 필요에 따라 [vc +recording](../lark-vc/references/lark-vc-recording.md)으로 `minute_token`을 가져오세요.
 
 
-### 2. 查看妙记基础信息
+### 2. Minutes 기본 정보 조회
 
-1. 当用户只需要确认某条妙记的标题、封面、时长、所有者、URL 等基础信息时，使用 `minutes minutes get`。
-2. 如果用户给的是妙记 URL，应先从 URL 末尾提取 `minute_token`，再调用 `minutes minutes get`。
-3. 用户意图不明确时，默认先给基础元信息，帮助确认是否命中目标妙记。
+1. 사용자가 특정 Minutes의 제목, 커버, 길이, 소유자, URL 등 기본 정보만 확인하면 될 때는 `minutes minutes get`을 사용하세요.
+2. 사용자가 Minutes URL을 주면 먼저 URL 끝에서 `minute_token`을 추출한 뒤 `minutes minutes get`을 호출하세요.
+3. 사용자의 의도가 불분명하면 기본적으로 기본 메타 정보를 먼저 제공해 원하는 Minutes가 맞는지 확인할 수 있게 하세요.
 
-> 使用 `lark-cli schema minutes.minutes.get` 可查看完整返回值结构。核心字段包含：`title`（标题）、`cover`（封面 URL）、`duration`（时长，毫秒）、`owner_id`（所有者 ID）、`url`（妙记链接）。
+> `lark-cli schema minutes.minutes.get`으로 전체 반환값 구조를 확인할 수 있다. 핵심 필드: `title`(제목), `cover`(커버 URL), `duration`(길이, 밀리초), `owner_id`(소유자 ID), `url`(Minutes 링크).
 
-### 3. 下载妙记音视频文件
+### 3. Minutes 오디오/비디오 파일 다운로드
 
-1. 下载妙记音视频文件到本地，或获取有效期 1 天的下载链接。详见 [minutes +download](references/lark-minutes-download.md)。
-2. `minutes +download` 只负责音视频媒体文件。
-3. 用户只想拿可分享的下载地址时，使用 `--url-only`；用户要落地到本地文件时，直接下载。
+1. Minutes 오디오/비디오 파일을 로컬에 다운로드하거나 1일간 유효한 다운로드 링크를 가져온다. 자세한 내용은 [minutes +download](references/lark-minutes-download.md) 참고.
+2. `minutes +download`는 오디오/비디오 미디어 파일만 담당한다.
+3. 사용자가 공유 가능한 다운로드 주소만 원하면 `--url-only`를 사용하고, 로컬 파일로 받으려면 바로 다운로드하세요.
 
-> **注意**：`+download` 只负责音视频媒体文件。如果用户需要的是逐字稿、总结、待办、章节等纪要内容，请使用 [vc +notes --minute-tokens](../lark-vc/references/lark-vc-notes.md)。
+> **주의**: `+download`는 오디오/비디오 미디어 파일만 담당합니다. 사용자에게 필요한 것이 축어록, 요약, 할 일, 챕터 등의 회의록 내용이면 [vc +notes --minute-tokens](../lark-vc/references/lark-vc-notes.md)를 사용하세요.
 
-### 4. 获取妙记的逐字稿、总结、待办、章节
+### 4. Minutes의 축어록, 요약, 할 일, 챕터 가져오기
 
-1. 当用户说"这个妙记的逐字稿""总结""待办""章节"时，**不属于本 skill**。
-2. 应使用 [vc +notes --minute-tokens](../lark-vc/references/lark-vc-notes.md) 获取对应的纪要产物。
-3. 如果当前上下文中已有 `minute_token`，可直接传给 `vc +notes`；如果只有妙记 URL，先提取 `minute_token`。
+1. 사용자가 "이 Minutes의 축어록", "요약", "할 일", "챕터"를 말하면 **이 skill의 범위가 아닙니다**.
+2. [vc +notes --minute-tokens](../lark-vc/references/lark-vc-notes.md)로 해당 회의록 산출물을 가져오세요.
+3. 현재 컨텍스트에 이미 `minute_token`이 있으면 `vc +notes`에 바로 전달하고, Minutes URL만 있으면 먼저 `minute_token`을 추출하세요.
 
 ```bash
-# 通过 minute_token 获取纪要产物（逐字稿、总结、待办、章节）
+# minute_token으로 회의록 산출물 가져오기(축어록, 요약, 할 일, 챕터)
 lark-cli vc +notes --minute-tokens <minute_token>
 ```
 
-> **跨 skill 路由**：逐字稿、AI 总结、待办、章节等纪要内容由 [lark-vc](../lark-vc/SKILL.md) 的 `+notes` 命令提供
+> **skill 간 라우팅**: 축어록, AI 요약, 할 일, 챕터 등의 회의록 내용은 [lark-vc](../lark-vc/SKILL.md)의 `+notes` 명령이 제공한다
 
-## 资源关系
+## 리소스 관계
 
 ```text
-Minutes (妙记) ← minute_token 标识
-├── Metadata (标题、封面、时长、owner、url) → minutes minutes get
-└── MediaFile (音频/视频文件) → minutes +download
+Minutes ← minute_token으로 식별
+├── Metadata (제목, 커버, 길이, owner, url) → minutes minutes get
+└── MediaFile (오디오/비디오 파일) → minutes +download
 ```
 
-> **能力边界**：`minutes` 负责 **搜索妙记、查看基础元信息、下载音视频文件**。
+> **기능 범위**: `minutes`는 **Minutes 검색, 기본 메타 정보 조회, 오디오/비디오 파일 다운로드**를 담당한다.
 >
-> **路由规则**：
+> **라우팅 규칙**:
 >
-> - 用户说"妙记列表 / 搜索妙记 / 某个关键词的妙记" → `minutes +search`
-> - 用户只是想看"我的妙记 / 某段时间内的妙记 / 妙记列表"，不要先走 [lark-vc](../lark-vc/SKILL.md)，而应直接使用本 skill
-> - 用户如果同时提到"会议 / 会 / 开会 / 某场会"，即使也提到了"妙记"，也应优先走 [lark-vc](../lark-vc/SKILL.md) 先定位会议，再通过 [vc +recording](../lark-vc/references/lark-vc-recording.md) 获取 `minute_token`
-> - 用户说"我的妙记 / 我拥有的妙记 / 我参与的妙记"时，可将相关过滤条件映射为 `me`；`me` 表示当前用户
-> - 结果有多页时，使用 `page_token` 持续翻页，直到确认没有更多结果
-> - `minutes +search` 单次最多返回 `200` 条；结果总数没有固定上限
-> - 用户说"这个妙记的标题 / 时长 / 封面 / 链接" → `minutes minutes get`
-> - 用户说"下载这个妙记的视频 / 音频 / 媒体文件" → `minutes +download`
-> - 用户说"这个妙记的逐字稿 / 总结 / 待办 / 章节" → 使用 [vc +notes --minute-tokens](../lark-vc/references/lark-vc-notes.md)
+> - 사용자가 "Minutes 목록 / Minutes 검색 / 특정 키워드의 Minutes"를 말하면 → `minutes +search`
+> - 사용자가 "내 Minutes / 특정 기간의 Minutes / Minutes 목록"만 보려는 경우 [lark-vc](../lark-vc/SKILL.md)를 먼저 거치지 말고 이 skill을 바로 사용하세요
+> - 사용자가 "회의 / 미팅 / 회의하기 / 어떤 회의"를 함께 언급하면 "Minutes"도 언급했더라도 먼저 [lark-vc](../lark-vc/SKILL.md)로 회의를 찾은 뒤 [vc +recording](../lark-vc/references/lark-vc-recording.md)으로 `minute_token`을 가져오세요
+> - 사용자가 "내 Minutes / 내가 소유한 Minutes / 내가 참석한 Minutes"를 말하면 해당 필터 조건을 `me`로 매핑할 수 있다. `me`는 현재 사용자를 뜻한다
+> - 결과가 여러 페이지면 더 이상 결과가 없다고 확인될 때까지 `page_token`으로 계속 페이지를 넘기세요
+> - `minutes +search`는 한 번에 최대 `200`건을 반환한다. 전체 결과 수에는 고정 상한이 없다
+> - 사용자가 "이 Minutes의 제목 / 길이 / 커버 / 링크"를 말하면 → `minutes minutes get`
+> - 사용자가 "이 Minutes의 영상 / 음성 / 미디어 파일 다운로드해 줘"라고 말하면 → `minutes +download`
+> - 사용자가 "이 Minutes의 축어록 / 요약 / 할 일 / 챕터"를 말하면 → [vc +notes --minute-tokens](../lark-vc/references/lark-vc-notes.md) 사용
 
-## Shortcuts（推荐优先使用）
+## Shortcuts(우선 사용 권장)
 
-Shortcut 是对常用操作的高级封装（`lark-cli minutes +<verb> [flags]`）。有 Shortcut 的操作优先使用。
+Shortcut은 자주 쓰는 작업을 고수준으로 감싼 것이다(`lark-cli minutes +<verb> [flags]`). Shortcut이 있는 작업은 이를 우선 사용한다.
 
-| Shortcut                                           | 说明                                                              |
+| Shortcut                                           | 설명                                                              |
 | -------------------------------------------------- | --------------------------------------------------------------- |
 | [`+search`](references/lark-minutes-search.md)     | Search minutes by keyword, owners, participants, and time range |
 | [`+download`](references/lark-minutes-download.md) | Download audio/video media file of a minute                     |
 
-- 使用 `+search` 命令时，必须阅读 [references/lark-minutes-search.md](references/lark-minutes-search.md)，了解搜索参数和返回值结构。
-- 使用 `+download` 命令时，必须阅读 [references/lark-minutes-download.md](references/lark-minutes-download.md)，了解下载参数和返回值结构。
+- `+search` 명령을 사용할 때는 반드시 [references/lark-minutes-search.md](references/lark-minutes-search.md)를 읽고 검색 파라미터와 반환값 구조를 파악하세요.
+- `+download` 명령을 사용할 때는 반드시 [references/lark-minutes-download.md](references/lark-minutes-download.md)를 읽고 다운로드 파라미터와 반환값 구조를 파악하세요.
 
-<!-- AUTO-GENERATED-START — gen-skills.py 管理，勿手动编辑 -->
+<!-- AUTO-GENERATED-START — gen-skills.py가 관리, 수동 편집 금지 -->
 
 ## API Resources
 
 ```bash
-lark-cli schema minutes.<resource>.<method>   # 调用 API 前必须先查看参数结构
-lark-cli minutes <resource> <method> [flags] # 调用 API
+lark-cli schema minutes.<resource>.<method>   # API를 호출하기 전에 반드시 파라미터 구조부터 확인
+lark-cli minutes <resource> <method> [flags] # API 호출
 ```
 
-> **重要**：使用原生 API 时，必须先运行 `schema` 查看 `--data` / `--params` 参数结构，不要猜测字段格式。
+> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
 
 ### minutes
 
-- `get` — 获取妙记信息
+- `get` — Minutes 정보 가져오기
 
-## 权限表
+## 권한 표
 
-| 方法            | 所需 scope                       |
+| 메서드            | 필요한 scope                       |
 | ------------- | ------------------------------ |
 | `+search`     | `minutes:minutes.search:read`  |
 | `minutes.get` | `minutes:minutes:readonly`     |

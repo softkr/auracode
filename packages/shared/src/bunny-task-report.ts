@@ -5,24 +5,49 @@ export const SYSTEM_REMINDER_OPEN = '<system-reminder>';
 export const SYSTEM_REMINDER_CLOSE = '</system-reminder>';
 
 export const TASK_REPORT_FIELDS = {
-  task: '任务：',
-  sessionId: '会话 ID：',
-  link: '任务链接：',
-  initiator: '发起：',
-  status: '状态：',
-  userWords: '用户原话：',
+  task: '작업：',
+  sessionId: '세션 ID：',
+  link: '작업 링크：',
+  initiator: '시작：',
+  status: '상태：',
+  userWords: '사용자 원문：',
   /**
    * Reports written before the report was thinned carried the task description here; new
    * reports leave it in the task session. Kept so the search index can still read old ones.
    */
-  goal: '任务说明：',
-  criteria: '完成标准：',
-  finalReply: '最终回复：',
-  files: '交付的文件：',
-  deliverables: '交付物：',
-  evidence: '证据：',
-  unlabeled: '未标角色：',
+  goal: '작업 설명：',
+  criteria: '완료 기준：',
+  finalReply: '최종 답변：',
+  files: '전달된 파일：',
+  deliverables: '산출물：',
+  evidence: '증거：',
+  unlabeled: '역할 미지정：',
 } as const;
+
+/** Labels of reports stored before they moved from Chinese to Korean; the search index re-reads them. */
+const LEGACY_REPORT_LABELS: readonly (readonly [string, string])[] = [
+  ['任务：', '작업：'],
+  ['任务链接：', '작업 링크：'],
+  ['发起：', '시작：'],
+  ['状态：', '상태：'],
+  ['用户原话：', '사용자 원문：'],
+  ['任务说明：', '작업 설명：'],
+  ['目标：', '목표：'],
+  ['完成标准：', '완료 기준：'],
+  ['最终回复：', '최종 답변：'],
+];
+
+export function upgradeLegacyTaskReport(body: string): string {
+  if (!body.trimStart().startsWith('任务：')) return body;
+  return body
+    .split('\n')
+    .map((line) => {
+      const label = LEGACY_REPORT_LABELS.find(([old]) => line.startsWith(old));
+      return label ? `${label[1]}${line.slice(label[0].length)}` : line;
+    })
+    .join('\n')
+    .replace('，会话 ID：', '，세션 ID：');
+}
 
 const REPORT_STATES = [
   'completed', 'failed', 'stopped', 'waiting_approval', 'waiting_answer',

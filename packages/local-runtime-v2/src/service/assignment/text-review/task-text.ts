@@ -87,16 +87,16 @@ export async function assertDispatchWritable(
 ): Promise<void> {
   if (!gates) return;
   const fields: readonly (readonly [WriteReviewGate, ReviewedField])[] = [
-    [gates.taskTitle, { label: '派任务的 title（任务标题）', text: input.title }],
-    [gates.taskGoal, { label: '派任务的 content（任务目标）', text: input.content }],
+    [gates.taskTitle, { label: '작업 배정의 title(작업 제목)', text: input.title }],
+    [gates.taskGoal, { label: '작업 배정의 content(작업 목표)', text: input.content }],
     ...(input.doneWhen ?? []).map(
       (text, index) =>
         [
           gates.doneWhen,
-          { label: `派任务的 done_when 第 ${index + 1} 条（完成标准）`, text },
+          { label: `작업 배정의 done_when ${index + 1}번째 항목(완료 기준)`, text },
         ] as const,
     ),
-    [gates.userWords, { label: '派任务的 user_words（用户原话）', text: input.userWords }],
+    [gates.userWords, { label: '작업 배정의 user_words(사용자 원문)', text: input.userWords }],
   ];
   const byGate = new Map<WriteReviewGate, ReviewedField[]>();
   for (const [gate, field] of fields) byGate.set(gate, [...(byGate.get(gate) ?? []), field]);
@@ -123,7 +123,7 @@ export async function assertCreateInputWritable(
  * @internal Exported for focused tests.
  */
 export const WITHHELD_CONCLUSION =
-  '结案摘要没有记录：写入前内容审核未通过。任务已照常结案；需要告诉用户的结论，请换个说法在对话里说。';
+  '종결 요약이 기록되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못했습니다. 작업은 평소대로 종결되었습니다. 사용자에게 알려야 하는 결론은 표현을 바꾸어 대화에서 말하세요.';
 
 /**
  * What a cancellation records in place of a reason the review refused. The task is stopped all
@@ -131,7 +131,7 @@ export const WITHHELD_CONCLUSION =
  *
  * @internal Exported for focused tests.
  */
-export const WITHHELD_CANCEL_REASON = '取消原因没有记录：写入前内容审核未通过。任务已照常取消。';
+export const WITHHELD_CANCEL_REASON = '취소 이유가 기록되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못했습니다. 작업은 평소대로 취소되었습니다.';
 
 /** One conclusion of an `assignment_summary` batch, as far as its review needs it. */
 interface ConclusionEntry {
@@ -269,7 +269,7 @@ export async function replyRefused(
  *
  * @internal Exported for focused tests.
  */
-export const WITHHELD_SUMMARY = '这一轮回复的首句没有记录：写入前内容审核未通过。';
+export const WITHHELD_SUMMARY = '이 턴 답변의 첫 문장이 기록되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못했습니다.';
 
 /**
  * A summary the runtime derives from an already reviewed reply (its first sentence), as the task
@@ -290,8 +290,8 @@ export async function writableSummary(
 /** @internal Exported for focused tests. */
 export function withheldReply(sessionId: string): string {
   return (
-    '这一轮的最终回复没有转交：写入前内容审核未通过。' +
-    `原文仍在任务会话里，需要时打开任务查看：${formatBunnyLink({ kind: 'task', id: sessionId })}（会话 ${sessionId}）。` +
-    '请据此判断是否需要用户本人查看，不要猜测原文内容。'
+    '이 턴의 최종 답변은 전달되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못했습니다. ' +
+    `원문은 여전히 작업 세션에 있으니 필요하면 작업을 열어 보세요: ${formatBunnyLink({ kind: 'task', id: sessionId })}(세션 ${sessionId}). ` +
+    '이를 근거로 사용자 본인이 봐야 하는지 판단하고, 원문 내용을 추측하지 마세요.'
   );
 }

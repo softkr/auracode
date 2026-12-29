@@ -1,42 +1,42 @@
 # calendar +rsvp
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-回复指定的日程，更新当前用户的 RSVP 状态（接受、拒绝或待定）。
+지정한 일정에 응답해 현재 사용자의 RSVP 상태(수락, 거절, 미정)를 업데이트한다.
 
-需要的scopes: ["calendar:calendar.event:reply"]
+필요한 scopes: ["calendar:calendar.event:reply"]
 
-## 命令
+## 명령
 
 ```bash
-# 回复日程为接受 (使用主日历)
+# 일정에 수락으로 응답(기본 캘린더 사용)
 lark-cli calendar +rsvp --event-id evt_xxx --rsvp-status accept
 
-# 回复日程为拒绝
+# 일정에 거절로 응답
 lark-cli calendar +rsvp --event-id evt_xxx --rsvp-status decline
 
-# 回复日程为待定
+# 일정에 미정으로 응답
 lark-cli calendar +rsvp --event-id evt_xxx --rsvp-status tentative
 
-# 指定其他日历下的日程
+# 다른 캘린더의 일정 지정
 lark-cli calendar +rsvp --calendar-id cal_xxx --event-id evt_xxx --rsvp-status accept
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--event-id <id>` | **是** | 日程 ID |
-| `--rsvp-status <status>` | **是** | 回复状态，可选值：`accept` (接受), `decline` (拒绝), `tentative` (待定) |
-| `--calendar-id <id>` | 否 | 日历 ID（省略则使用主日历） |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--event-id <id>` | **예** | 일정 ID |
+| `--rsvp-status <status>` | **예** | 응답 상태. 선택 값: `accept` (수락), `decline` (거절), `tentative` (미정) |
+| `--calendar-id <id>` | 아니요 | 캘린더 ID(생략하면 기본 캘린더 사용) |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 提示
+## 안내
 
-- 只能回复你被邀请的日程。
-- 调用前通常需要通过 `+agenda` 等命令获取到具体的 `event-id`。
+- 초대받은 일정에만 응답할 수 있다.
+- 호출 전에 보통 `+agenda` 같은 명령으로 구체적인 `event-id`를 얻어야 한다.
 
-## 参考
+## 참고
 
-- [lark-calendar](../SKILL.md) -- 日历全部命令
-- [lark-shared](../../lark-shared/SKILL.md) -- 认证和全局参数
+- [lark-calendar](../SKILL.md) -- 캘린더 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터

@@ -423,8 +423,8 @@ async function writeCampaignSidecar(
 }
 
 /**
- * 在完整 migration 与最终 schema 校验成功后，仅以本次创建的精确备份
- * 为删除授权。普通启动不得调用；未知、同时间或更新的文件一律保留。
+ * 전체 migration과 최종 schema 검증이 성공한 뒤, 이번에 만든 바로 그 백업만
+ * 삭제 승인의 근거로 삼는다. 일반 시작에서는 호출하면 안 되며, 알 수 없거나 시각이 같거나 더 새로운 파일은 모두 보존한다.
  */
 export async function pruneSupersededDatabaseBackups(options: {
   readonly dataDir: string;

@@ -23,7 +23,7 @@ import type { SessionRecord } from '../../service/session-system/index.js';
 /** Everything the capture coordinator hands the model-source builder for one Session. */
 export interface ModelSourcesInput {
   readonly config: LocalConversationRuntimeConfig;
-  /** 补全已有会话的定义（不是新建会话）：按会话创建时的规则还原，不做新增的强度校验。 */
+  /** 기존 세션의 정의를 보완할 때(새 세션 생성이 아님): 세션을 만들 때의 규칙으로 복원하며, 새로 추가된 강도 검증은 하지 않는다. */
   readonly historical: boolean;
   readonly profile: AgentExecutionProfile;
   readonly session: SessionRecord;
@@ -69,14 +69,14 @@ export function modelSources(input: ModelSourcesInput): readonly AgentModelSelec
 }
 
 /**
- * 子对话按 task → 目标 Agent → 父会话的顺序选模型组。新建子对话时：
- * - task 给了父会话的模型：沿用父会话整组设置（包括强度），task 给了强度就只替换强度。
- *   父会话没保存模型时，它跑的 Runtime 默认模型也算父会话的模型，
- *   沿用 Runtime 默认的整组设置。Goal verifier 每次都只传 worker 这一轮的模型，靠这条跟父会话的强度走。
- * - task 没换模型，目标 Agent 配的就是父会话的模型：保留目标 Agent 显式配的参数（窗口、强度等），
- *   没配的字段继续沿用父会话同模型的整组设置。
- * - task 给了别的模型：这个模型有可选强度时必须同时给强度，没给直接报错，不再当成关闭思考。
- * 补全已有会话的定义时保持原来的规则。
+ * 하위 대화는 task → 대상 Agent → 부모 세션 순서로 모델 묶음을 고른다. 하위 대화를 새로 만들 때:
+ * - task가 부모 세션의 모델을 준 경우: 부모 세션의 설정 묶음 전체(강도 포함)를 이어 쓰고, task가 강도를 줬으면 강도만 바꾼다.
+ *   부모 세션이 모델을 저장하지 않았다면 실행 중인 Runtime 기본 모델도 부모 세션의 모델로 보고
+ *   Runtime 기본 설정 묶음을 이어 쓴다. Goal verifier는 매번 worker의 이번 턴 모델만 전달하므로 이 규칙으로 부모 세션의 강도를 따른다.
+ * - task가 모델을 바꾸지 않았고 대상 Agent가 설정한 모델이 부모 세션의 모델인 경우: 대상 Agent가 명시한 파라미터(윈도, 강도 등)를 유지하고,
+ *   설정하지 않은 필드는 부모 세션의 같은 모델 설정 묶음을 계속 이어 쓴다.
+ * - task가 다른 모델을 준 경우: 그 모델에 선택 가능한 강도가 있으면 강도도 함께 줘야 하며, 주지 않으면 바로 오류를 낸다. 더 이상 사고 끄기로 간주하지 않는다.
+ * 기존 세션의 정의를 보완할 때는 원래 규칙을 유지한다.
  */
 function taskModelSources(
   input: ModelSourcesInput,
@@ -111,8 +111,8 @@ function taskModelSources(
 }
 
 /**
- * task 没换模型、目标 Agent 配的就是父会话的模型时：保留目标 Agent 显式配的参数，
- * 没配的字段继续沿用父会话同模型的整组设置（inheritSameModelSource）。
+ * task가 모델을 바꾸지 않았고 대상 Agent가 설정한 모델이 부모 세션의 모델이면: 대상 Agent가 명시한 파라미터를 유지하고,
+ * 설정하지 않은 필드는 부모 세션의 같은 모델 설정 묶음을 계속 이어 쓴다(inheritSameModelSource).
  */
 function taskTargetAgentSource(
   input: ModelSourcesInput,
@@ -166,12 +166,12 @@ function taskOverrideSource(
     selection: task,
     requireCatalog: true,
     allowCustomProviderPrefixFallback: true,
-    // 新建子对话要求换了的模型带上强度；补全已有会话时保持原来的"没写就当关闭"。
+    // 하위 대화를 새로 만들 때 모델을 바꿨다면 강도도 요구한다. 기존 세션을 보완할 때는 원래의 "쓰지 않으면 끔으로 간주"를 유지한다.
     ...(input.historical ? { defaultMissingEffortOff: true } : { requireExplicitEffort: true }),
   };
 }
 
-/** 新建子对话时这一级写的模型就是父会话正在用的模型。 */
+/** 하위 대화를 새로 만들 때 이 단계에 적힌 모델이 부모 세션이 현재 쓰는 모델과 같다. */
 function namesParentModel(
   input: ModelSourcesInput,
   selection: { readonly model?: string },
@@ -185,8 +185,8 @@ function namesParentModel(
 }
 
 /**
- * 父会话这一轮实际跑的模型：没保存模型时是 Runtime 默认模型。
- * 用子对话不写模型时同一套选择规则得出，算不出来就当没有。
+ * 부모 세션이 이번 턴에 실제로 실행한 모델: 저장된 모델이 없으면 Runtime 기본 모델이다.
+ * 하위 대화가 모델을 쓰지 않았을 때와 같은 선택 규칙으로 구하며, 구할 수 없으면 없는 것으로 본다.
  */
 function parentRunModel(
   input: ModelSourcesInput,
@@ -207,7 +207,7 @@ function parentRunModel(
   }
 }
 
-/** task 给的模型是不是就是父会话正在用的模型（兼容不带 `custom_provider:` 前缀的旧写法）。 */
+/** task가 준 모델이 부모 세션이 현재 쓰는 모델과 같은지 여부(`custom_provider:` 접두사가 없는 이전 표기와도 호환). */
 function isParentModel(
   config: LocalConversationRuntimeConfig,
   taskModel: string,

@@ -1,86 +1,86 @@
 # base +dashboard-block-create
 
-> **前置条件：** 先阅读 [lark-base-dashboard.md](lark-base-dashboard.md) 了解整体工作流
-> **关键：** 创建前必须阅读 [dashboard-block-data-config.md](dashboard-block-data-config.md) 了解组件类型和 data_config 结构
+> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요
+> **핵심:** 생성 전에 반드시 [dashboard-block-data-config.md](dashboard-block-data-config.md)를 읽고 컴포넌트 유형과 data_config 구조를 파악하세요
 
-在仪表盘中创建一个组件（Block）。
+대시보드에 컴포넌트(Block) 하나를 생성한다.
 
-## 关键约束
+## 핵심 제약
 
-- **`type` 创建后不可修改**，创建时务必选对
-- **`data_config` 结构随 `type` 变化**，不同组件类型字段不同，**⚠️ 必须阅读 [dashboard-block-data-config.md](dashboard-block-data-config.md) 了解如何构造**
-- **组件创建必须串行执行**，不能并发
+- **`type`은 생성 후 변경 불가**이므로 생성할 때 반드시 올바르게 선택
+- **`data_config` 구조는 `type`에 따라 달라지며** 컴포넌트 유형마다 필드가 다름. **⚠️ 구성 방법은 반드시 [dashboard-block-data-config.md](dashboard-block-data-config.md)를 읽고 파악할 것**
+- **컴포넌트 생성은 반드시 직렬로 실행**하며 동시 실행 불가
 
-## 推荐命令
+## 권장 명령
 
 ```bash
-# 简单示例：创建一个指标卡（统计记录数）
+# 간단한 예시: 지표 카드 생성(레코드 수 통계)
 lark-cli base +dashboard-block-create \
   --base-token xxx \
   --dashboard-id blk_xxx \
-  --name "总记录数" \
+  --name "총 레코드 수" \
   --type statistics \
-  --data-config '{"table_name":"订单表","count_all":true}'
+  --data-config '{"table_name":"주문 테이블","count_all":true}'
 
-# 文本组件示例（Markdown 富文本）
+# 텍스트 컴포넌트 예시(Markdown 서식 텍스트)
 lark-cli base +dashboard-block-create \
   --base-token xxx \
   --dashboard-id blk_xxx \
-  --name "说明文字" \
+  --name "설명 문구" \
   --type text \
-  --data-config '{"text":"# 标题\n## 副标题\n**加粗** *斜体* ~~删除~~\n1. 列表1\n2. 列表2"}'
+  --data-config '{"text":"# 제목\n## 부제목\n**굵게** *기울임* ~~삭제~~\n1. 목록1\n2. 목록2"}'
 
-# 复杂配置用文件传入
+# 복잡한 설정은 파일로 전달
 lark-cli base +dashboard-block-create \
   --base-token xxx \
   --dashboard-id blk_xxx \
-  --name "销售额趋势" \
+  --name "매출액 추세" \
   --type line \
   --data-config @config.json
 ```
 
-完整流程参考 [lark-base-dashboard.md](lark-base-dashboard.md) 的「场景 1：从 0 到 1 创建仪表盘」
+전체 절차는 [lark-base-dashboard.md](lark-base-dashboard.md)의 「시나리오 1: 0에서 1까지 대시보드 만들기」 참고
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--dashboard-id <id>` | 是 | 仪表盘 ID（从 `+dashboard-list/get` 获取） |
-| `--name <name>` | **是** | 组件名称（允许重名） |
-| `--type <type>` | **是** | 组件类型，见下方枚举值。**不同 type 对应不同的 data_config 结构**，常用：`column`(柱状图)、`line`(折线图)、`pie`(饼图)、`statistics`(指标卡)、`text`(文本) |
-| `--data-config <json>` | 否 | 数据配置 JSON，**结构随 type 变化**。**⚠️ 必须阅读 [dashboard-block-data-config.md](dashboard-block-data-config.md) 了解如何构造**。创建时会做本地校验，更新时由后端校验 |
-| `--user-id-type <type>` | 否 | 用户 ID 类型，filter 涉及人员字段时使用 |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base Token |
+| `--dashboard-id <id>` | 예 | 대시보드 ID(`+dashboard-list/get`으로 획득) |
+| `--name <name>` | **예** | 컴포넌트 이름(중복 허용) |
+| `--type <type>` | **예** | 컴포넌트 유형, 아래 열거값 참고. **type마다 data_config 구조가 다름**. 자주 쓰는 값: `column`(세로 막대 차트), `line`(꺾은선 차트), `pie`(원형 차트), `statistics`(지표 카드), `text`(텍스트) |
+| `--data-config <json>` | 아니요 | 데이터 설정 JSON, **구조는 type에 따라 달라짐**. **⚠️ 구성 방법은 반드시 [dashboard-block-data-config.md](dashboard-block-data-config.md)를 읽고 파악할 것**. 생성 시 로컬 검사를 하고, 업데이트 시에는 백엔드가 검사 |
+| `--user-id-type <type>` | 아니요 | 사용자 ID 유형, filter에 사용자 필드가 관련될 때 사용 |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-### type 枚举值
+### type 열거값
 
-| 值 | 说明 |
+| 값 | 설명 |
 |----|------|
-| `column` | 柱状图 |
-| `bar` | 条形图 |
-| `line` | 折线图 |
-| `pie` | 饼图 |
-| `ring` | 环形图 |
-| `area` | 面积图 |
-| `combo` | 组合图 |
-| `scatter` | 散点图 |
-| `funnel` | 漏斗图 |
-| `wordCloud` | 词云 |
-| `radar` | 雷达图 |
-| `statistics` | 指标卡 |
-| `text` | 文本（支持 Markdown） |
+| `column` | 세로 막대 차트 |
+| `bar` | 가로 막대 차트 |
+| `line` | 꺾은선 차트 |
+| `pie` | 원형 차트 |
+| `ring` | 도넛 차트 |
+| `area` | 영역 차트 |
+| `combo` | 혼합 차트 |
+| `scatter` | 분산형 차트 |
+| `funnel` | 깔때기 차트 |
+| `wordCloud` | 워드 클라우드 |
+| `radar` | 레이더 차트 |
+| `statistics` | 지표 카드 |
+| `text` | 텍스트(Markdown 지원) |
 
-## 返回示例
+## 반환 예시
 
 ```json
 {
   "block": {
     "block_id": "chtxxxxxxxx",
-    "name": "总记录数",
+    "name": "총 레코드 수",
     "type": "statistics",
     "data_config": {
-      "table_name": "电商交易明细",
+      "table_name": "전자상거래 거래 내역",
       "count_all": true
     }
   },
@@ -88,21 +88,21 @@ lark-cli base +dashboard-block-create \
 }
 ```
 
-## 返回重点
+## 반환 핵심
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `block.block_id` | 组件 ID，后续编辑/删除需要用到，务必记录 |
-| `block.name` | 组件名称 |
-| `block.type` | 组件类型 |
-| `block.data_config` | 实际创建的数据配置（可能包含后端自动添加的默认值）|
-| `created` | 是否创建成功 |
+| `block.block_id` | 컴포넌트 ID. 이후 편집/삭제에 필요하므로 반드시 기록 |
+| `block.name` | 컴포넌트 이름 |
+| `block.type` | 컴포넌트 유형 |
+| `block.data_config` | 실제 생성된 데이터 설정(백엔드가 자동 추가한 기본값이 포함될 수 있음)|
+| `created` | 생성 성공 여부 |
 
 > [!CAUTION]
-> 这是**写入操作** — 执行前必须向用户确认。
+> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
 
 
-## 参考
+## 참고
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 模块指引
-- [dashboard-block-data-config.md](dashboard-block-data-config.md) — data_config 结构、图表类型、filter 规则
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내
+- [dashboard-block-data-config.md](dashboard-block-data-config.md) — data_config 구조, 차트 유형, filter 규칙

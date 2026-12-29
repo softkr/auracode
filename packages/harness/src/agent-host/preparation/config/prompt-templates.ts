@@ -5,7 +5,7 @@ export async function readOutputRevisionInstruction(
 ): Promise<string> {
   if (!scope) return DEFAULT_OUTPUT_REVISION_INSTRUCTION;
   const result = await scope.source.read(scope.snapshot, OUTPUT_REVISION_PROMPT_KEY);
-  // 远端模板存在但内容为空白时按缺失处理：网关没给引导词时总要有一条修正指令可用。
+  // 원격 템플릿이 있지만 내용이 공백이면 없는 것으로 처리한다: 게이트웨이가 안내 문구를 주지 않을 때 쓸 수정 지시가 항상 하나는 있어야 한다.
   if (result.kind === 'found' && result.content.trim()) return result.content;
   if (result.kind === 'found' || result.kind === 'missing') {
     return DEFAULT_OUTPUT_REVISION_INSTRUCTION;

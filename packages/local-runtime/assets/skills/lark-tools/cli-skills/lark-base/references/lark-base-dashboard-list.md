@@ -1,52 +1,52 @@
 # base +dashboard-list
 
-> **前置条件：** 先阅读 [lark-base-dashboard.md](lark-base-dashboard.md) 了解整体工作流。
+> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요.
 
-分页列出一个 Base 下的所有仪表盘。常用于：1) 查看当前有哪些仪表盘；2) 获取 dashboard_id 用于后续操作（如添加组件、查看详情）。
+Base 하나의 모든 대시보드를 페이지 단위로 나열한다. 주로 1) 현재 어떤 대시보드가 있는지 확인, 2) 이후 작업(컴포넌트 추가, 상세 조회 등)에 쓸 dashboard_id 획득에 쓴다.
 
-## 关键约束
+## 핵심 제약
 
-- `+dashboard-list` 禁止并发调用；批量列多个 Base 时必须串行。
+- `+dashboard-list`는 동시 호출 금지. 여러 Base를 일괄 조회할 때는 반드시 직렬로 실행.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +dashboard-list \
   --base-token VwGhb**************fMnod
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--page-size <n>` | 否 | 每页数量 |
-| `--page-token <token>` | 否 | 分页标记 |
-| `--format <fmt>` | 否 | 输出格式：json / pretty / table / csv / ndjson |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base Token |
+| `--page-size <n>` | 아니요 | 페이지당 개수 |
+| `--page-token <token>` | 아니요 | 페이지 마커 |
+| `--format <fmt>` | 아니요 | 출력 형식: json / pretty / table / csv / ndjson |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 返回示例
+## 반환 예시
 
 ```json
 {
   "items": [
-    {"dashboard_id": "blkxxxxxxxxxxxx", "name": "商品总览仪表盘"},
-    {"dashboard_id": "blkxxxxxxxxxxxx", "name": "订单总览仪表盘"},
-    {"dashboard_id": "blkxxxxxxxxxxxx", "name": "销售数据分析仪表盘"}
+    {"dashboard_id": "blkxxxxxxxxxxxx", "name": "상품 종합 대시보드"},
+    {"dashboard_id": "blkxxxxxxxxxxxx", "name": "주문 종합 대시보드"},
+    {"dashboard_id": "blkxxxxxxxxxxxx", "name": "매출 데이터 분석 대시보드"}
   ],
   "total": 3,
   "has_more": false
 }
 ```
 
-## 返回重点
+## 반환 핵심
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `items` | 仪表盘列表，每项包含 `dashboard_id`（ID）和 `name`（名称）|
-| `total` | 总数 |
-| `has_more` | 是否有下一页（为 `true` 时需用 `page_token` 继续获取）|
+| `items` | 대시보드 목록, 각 항목은 `dashboard_id`(ID)와 `name`(이름) 포함|
+| `total` | 총수 |
+| `has_more` | 다음 페이지 존재 여부(`true`이면 `page_token`으로 계속 조회)|
 
-## 参考
+## 참고
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 模块指引
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내

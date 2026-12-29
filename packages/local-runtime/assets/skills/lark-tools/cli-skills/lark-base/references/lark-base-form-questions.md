@@ -1,23 +1,23 @@
 # base form questions shortcuts
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-form questions 相关命令索引。
+form questions 관련 명령 색인.
 
-## 命令导航
+## 명령 안내
 
-| 文档 | 命令 | 说明 |
+| 문서 | 명령 | 설명 |
 |------|------|------|
-| [lark-base-form-questions-list.md](lark-base-form-questions-list.md) | `+form-questions-list` | 列出表单问题 |
-| [lark-base-form-questions-create.md](lark-base-form-questions-create.md) | `+form-questions-create` | 创建表单问题 |
-| [lark-base-form-questions-update.md](lark-base-form-questions-update.md) | `+form-questions-update` | 更新表单问题 |
-| [lark-base-form-questions-delete.md](lark-base-form-questions-delete.md) | `+form-questions-delete` | 删除表单问题 |
+| [lark-base-form-questions-list.md](lark-base-form-questions-list.md) | `+form-questions-list` | 양식 질문 나열 |
+| [lark-base-form-questions-create.md](lark-base-form-questions-create.md) | `+form-questions-create` | 양식 질문 생성 |
+| [lark-base-form-questions-update.md](lark-base-form-questions-update.md) | `+form-questions-update` | 양식 질문 업데이트 |
+| [lark-base-form-questions-delete.md](lark-base-form-questions-delete.md) | `+form-questions-delete` | 양식 질문 삭제 |
 
-## 相关
+## 관련 문서
 
-- [lark-base-form.md](lark-base-form.md) — 表单管理
+- [lark-base-form.md](lark-base-form.md) — 양식 관리
 
-## 说明
+## 설명
 
-- 聚合页只保留目录职责；每个命令的详细说明请进入对应单命令文档。
-- 所有 `+xxx-list` 调用都必须串行执行；若要批量跑多个 list 请求，只能串行执行。
+- 모음 페이지는 목차 역할만 한다. 각 명령의 상세 설명은 해당 명령 문서를 본다.
+- 모든 `+xxx-list` 호출은 직렬로 실행해야 한다. 여러 list 요청을 일괄 실행할 때도 직렬로만 실행한다.

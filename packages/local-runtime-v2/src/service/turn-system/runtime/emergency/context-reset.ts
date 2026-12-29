@@ -21,7 +21,7 @@ const RECORDS_FILE = 'bunny-context-reset.jsonl';
 /** Display kind of the separator a reset leaves in the conversation (6.1). */
 const CONTEXT_RESET_DISPLAY_KIND = 'context_reset';
 /** The separator's text where a client shows no text of its own (6.1). */
-const CONTEXT_RESET_SEPARATOR_TEXT = '新对话';
+const CONTEXT_RESET_SEPARATOR_TEXT = '새 대화';
 /** Display rows read at a time while looking back for the coordinator's last visible words (4.2). */
 const UNREPLIED_PAGE_ROWS = 500;
 const UNDELIVERED_KINDS = new Set(['input_rejected', 'undelivered_user']);

@@ -8,7 +8,7 @@ import {
 } from '../filesystem.js';
 
 const PLUGIN_README_PREVIEW_MAX_BYTES = 128 * 1024;
-const CHINESE_README_NAMES = ['README.zh-CN.md', 'README.zh-Hans.md', 'README.zh.md', 'README.md'];
+const KOREAN_README_NAMES = ['README.ko-KR.md', 'README.ko.md', 'README.md'];
 
 export interface PluginReadmePreview {
   readonly markdown: string;
@@ -24,7 +24,7 @@ export async function readPluginReadmePreview(
   try {
     const root = await canonicalizePluginRoot(packageRoot, { rejectSymlink: true });
     const entries = await readdir(root.path, { withFileTypes: true });
-    const names = /^zh(?:-|$)/iu.test(readmeLocale ?? '') ? CHINESE_README_NAMES : ['README.md'];
+    const names = /^ko(?:-|$)/iu.test(readmeLocale ?? '') ? KOREAN_README_NAMES : ['README.md'];
     for (const name of names) {
       const candidates = entries.filter(
         (entry) => entry.isFile() && entry.name.toLowerCase() === name.toLowerCase(),

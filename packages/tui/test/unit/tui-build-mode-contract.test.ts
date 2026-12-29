@@ -16,7 +16,7 @@ import type { TuiShellState } from '../../src/tui/shell/contracts.js';
 
 const roots: string[] = [];
 
-/** `waiting=` 是 opt-in 字段：只有显式打开时才出现在机器状态行里。 */
+/** `waiting=`은 opt-in 필드다. 명시적으로 켰을 때만 기계용 상태 줄에 나온다. */
 function withWaitingField<T>(run: () => T): T {
   const previous = process.env.AURA_TUI_STATUS_WAITING_FIELD;
   process.env.AURA_TUI_STATUS_WAITING_FIELD = '1';

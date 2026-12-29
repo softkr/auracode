@@ -6,10 +6,10 @@ description: >
   analysis, technical research, competitor research, trend judgment,
   policy/academic/fact verification, and long answers that need source citations.
 descriptions:
-  zh-Hans: >-
-    用于复杂、开放式深度研究任务，需要外部信息核验、跨来源搜索、事实校验和带引用的长答案。
+  ko: >-
+    외부 정보 검증, 여러 출처 검색, 사실 확인, 인용이 달린 긴 답변이 필요한 복잡하고 개방형인 심층 연구 작업에 사용한다.
 displayNames:
-  zh-Hans: "深度研究"
+  ko: "심층 연구"
 ---
 
 # Deep Research
@@ -28,6 +28,6 @@ Keep facts, inferences, forecasts, recommendations, and action items clearly dis
 
 Use an accurate main title for reports, proposals, summaries, and similar substantive documents; follow the conventions of the actual genre for other forms of writing. Use subheadings only to divide substantive sections. Keep them concise, specific, and parallel at the same level, and do not turn every judgment into a separate module. Use natural, restrained, and precise language, with concrete nouns and active verbs. Make the actor, action, object, conditions, and degree of certainty explicit. Avoid slogans, vague generalizations, stacked jargon, audit-like prose, and repetitive summaries. Avoid formulaic headings or expressions, including their equivalents in the output language, such as “One-Sentence Conclusion,” “Conclusion First,” “Core Conclusion,” “Key Insight,” “Key Points at a Glance,” “What You Need to Know,” “Why It Matters,” “not X but Y,” “less X than Y,” “the real X is Y,” “not only X but also Y,” and “This article will examine...”
 
-Strictly follow any template, required fields, length, language, platform requirements, and genre conventions specified by the user. Do not add an abstract, disclaimer, appendix, table, sign-off, date, or methodology section unless requested. Faithfully preserve the facts, scope, degree of certainty, responsibility boundaries, and level of commitment contained in the materials. Write in the language specified by the query. When writing in Chinese, use natural written Chinese and full-width punctuation; handle proper nouns, numbers, units, URLs, code, and Markdown syntax according to established conventions.
+Strictly follow any template, required fields, length, language, platform requirements, and genre conventions specified by the user. Do not add an abstract, disclaimer, appendix, table, sign-off, date, or methodology section unless requested. Faithfully preserve the facts, scope, degree of certainty, responsibility boundaries, and level of commitment contained in the materials. Write in the language specified by the query. When writing in Korean, use natural written Korean and standard Korean punctuation; handle proper nouns, numbers, units, URLs, code, and Markdown syntax according to established conventions.
 
 When the request asks for a report, document, memo, or other deliverable, or the answer is a long report, write the final text to a Markdown file in the current working directory rather than a temporary directory, and give its absolute path in your final reply. Write the file before your turn ends; do not end a turn by announcing that you are about to write it.

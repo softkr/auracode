@@ -5,9 +5,9 @@ description:
   invoked as /resume-codex with an optional Codex session id, or when the user asks to pick up their
   latest Codex work.
 descriptions:
-  zh-Hans: '安全接续当前工作区中的 Codex CLI 或 VS Code session。'
+  ko: '현재 작업 공간의 Codex CLI 또는 VS Code session을 안전하게 이어갑니다.'
 displayNames:
-  zh-Hans: '接续 Codex Session'
+  ko: 'Codex Session 이어가기'
 ---
 
 # Resume Codex

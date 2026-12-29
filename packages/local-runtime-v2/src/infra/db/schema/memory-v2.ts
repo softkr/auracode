@@ -4,7 +4,7 @@ import { check, index, integer, primaryKey, sqliteTable, text } from 'drizzle-or
 export const memoryV2Scopes = sqliteTable(
   'local_runtime_v2_memory_scopes',
   {
-    // 恒为 'global'（设计 §2.2）；保留列与主键形态是为将来再分区留出位置。
+    // 항상 'global'(설계 §2.2). 컬럼과 기본 키 형태는 나중에 다시 파티션할 여지를 두기 위해 유지한다.
     scopeKey: text('scope_key').primaryKey(),
     resetEpoch: integer('reset_epoch').notNull().default(0),
     resetAtMs: integer('reset_at_ms').notNull().default(0),
@@ -34,13 +34,13 @@ export const memoryV2SessionStates = sqliteTable(
     sourceRevision: text('source_revision').notNull(),
     sourceDigest: text('source_digest').notNull(),
     captureContractId: text('capture_contract_id').notNull(),
-    // 会话记忆文档按 §6.2 物化后的镜像内容指纹，参与 inputDigest 并用于检测镜像待重物化。
+    // 세션 기억 문서를 §6.2에 따라 물질화한 미러 내용의 지문. inputDigest에 참여하고 미러 재물질화가 필요한지 감지하는 데 쓴다.
     outputDigest: text('output_digest').notNull(),
-    // 会话记忆文档正文（§6.2，不含 frontmatter）；NULL 表示合法空结果或已排除，不进入选集。
+    // 세션 기억 문서 본문(§6.2, frontmatter 제외). NULL은 정상적인 빈 결과이거나 제외된 것으로, 선택 집합에 들어가지 않는다.
     content: text('content'),
-    // 遗忘规则全文；NULL 表示无规则。只由 Reset 或会话删除清除（§5.8）。
+    // 망각 규칙 전문. NULL은 규칙이 없다는 뜻이다. Reset이나 세션 삭제로만 지워진다(§5.8).
     forgetRules: text('forget_rules'),
-    // 标注元数据（§2.2）：写入镜像 frontmatter，供 §6.4 补物化逐字节还原；NULL 表示未标注。
+    // 주석 메타데이터(§2.2): 미러 frontmatter에 기록하며 §6.4 보충 물질화가 바이트 단위로 복원할 때 쓴다. NULL은 주석이 없다는 뜻이다.
     agentName: text('agent_name'),
     projectName: text('project_name'),
     workspaceDir: text('workspace_dir'),
@@ -73,11 +73,11 @@ export const memoryV2CaptureAttempts = sqliteTable(
       .notNull()
       .references(() => memoryV2Scopes.scopeKey, { onDelete: 'cascade' }),
     sessionId: text('session_id').notNull(),
-    // 记账绑定的来源修订；revision 变化即重置计数（§6.1）。
+    // 집계에 묶인 출처 리비전. revision이 바뀌면 카운트를 초기화한다(§6.1).
     sourceRevision: text('source_revision').notNull(),
     attempts: integer('attempts').notNull(),
     lastReason: text('last_reason'),
-    // 最早可重试时刻；到期本身不产生唤醒（§2.3）。
+    // 재시도할 수 있는 가장 이른 시각. 만료 자체로는 깨우지 않는다(§2.3).
     retryAtMs: integer('retry_at_ms').notNull(),
     updatedAtMs: integer('updated_at_ms').notNull(),
   },
@@ -93,9 +93,9 @@ export const memoryV2BaselineFiles = sqliteTable(
     scopeKey: text('scope_key')
       .notNull()
       .references(() => memoryV2Scopes.scopeKey, { onDelete: 'cascade' }),
-    // 'MEMORY.md'、'memory_summary.md' 或 'sessions/<sessionId>.md'
+    // 'MEMORY.md', 'memory_summary.md' 또는 'sessions/<sessionId>.md'
     fileName: text('file_name').notNull(),
-    // 上次成功整理时该文件的完整内容；与完成标记同事务整体替换（§5.6）。
+    // 마지막으로 정리에 성공했을 때의 해당 파일 전체 내용. 완료 표시와 같은 트랜잭션에서 통째로 교체한다(§5.6).
     content: text('content').notNull(),
     updatedAtMs: integer('updated_at_ms').notNull(),
   },

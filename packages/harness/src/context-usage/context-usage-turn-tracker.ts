@@ -461,14 +461,14 @@ function buildToolCalibrationDebug(input: {
 }
 
 /**
- * `stream_resp` 的 wire 形状，对齐 IDL 的 `archon_protocol.ContextUsage`。
+ * `stream_resp`의 wire 형태. IDL의 `archon_protocol.ContextUsage`에 맞춘다.
  *
- * 内存里的快照用 camelCase（这个字段最初是 Electron 本地字段，从不上云），而
- * archon-server 是把这一帧反序列化进 IDL 生成的 Go 结构体、json tag 全是 snake_case。
- * 直接序列化快照会让 `context_window_tokens` / `used_tokens` / `total_count_source`
- * 三个键对不上而被静默置零，只有 `components` 活下来——因为它的键名和内层
- * `kind` / `tokens` 两种拼写恰好一致。落库后 used_tokens=0、context_window_tokens=0
- * 还会让前端的环整个不渲染。
+ * 메모리의 스냅샷은 camelCase를 쓰는데(이 필드는 원래 Electron 로컬 필드로 클라우드에 올리지 않았음),
+ * archon-server는 이 프레임을 IDL이 생성한 Go 구조체로 역직렬화하며 json tag가 모두 snake_case다.
+ * 스냅샷을 그대로 직렬화하면 `context_window_tokens` / `used_tokens` / `total_count_source`
+ * 세 키가 맞지 않아 조용히 0이 되고 `components`만 살아남는다. 그 키 이름과 안쪽의
+ * `kind` / `tokens`는 두 표기가 마침 같기 때문이다. DB에 저장한 뒤 used_tokens=0, context_window_tokens=0이면
+ * 프런트엔드의 링도 아예 렌더링되지 않는다.
  */
 interface WireContextUsage {
   context_window_tokens: number;
@@ -489,7 +489,7 @@ function toWireContextUsage(snapshot: ContextUsageSnapshot): WireContextUsage {
   };
 }
 
-/** `agent_message` 的 wire 形状：`context_usage` 按 IDL 用 snake_case。 */
+/** `agent_message`의 wire 형태: `context_usage`는 IDL에 따라 snake_case를 쓴다. */
 type WireAgentMessage = Omit<AgentMessage, 'context_usage'> & {
   context_usage: WireContextUsage;
 };
@@ -503,8 +503,8 @@ function decorateEvent(input: {
 }): IRuntimeEvent {
   const { event, respData, message, measurementResult, measurement } = input;
   const telemetry = buildTelemetry(event, measurement, measurementResult);
-  // 要序列化的对象按 wire 形状单独定型，不用 `as unknown as` 绕过类型检查：
-  // AgentMessage.context_usage 是 camelCase 的内存形状，wire 必须符合 IDL 的 snake_case。
+  // 직렬화할 객체는 wire 형태에 맞춰 타입을 따로 정하며, `as unknown as`로 타입 검사를 우회하지 않는다:
+  // AgentMessage.context_usage는 camelCase의 메모리 형태이고, wire는 반드시 IDL의 snake_case를 따라야 한다.
   const agentMessage: WireAgentMessage = {
     ...message,
     context_usage: toWireContextUsage(measurementResult.snapshot),
@@ -591,8 +591,8 @@ function hasProviderInputAnchor(usage: ContextUsageProviderUsage | undefined): b
 }
 
 /**
- * 仅供 BPE 估算：每个 assistant 字段对应独立文本块，保留逐字段编码与一次消息开销。
- * 不用于 provider replay；wire 消息没有 PI assistant 的模型元数据，不能伪造它们。
+ * BPE 추정 전용: assistant 필드마다 독립 텍스트 블록에 대응하며, 필드별 인코딩과 메시지 한 번의 비용을 유지한다.
+ * provider replay에는 쓰지 않는다. wire 메시지에는 PI assistant의 모델 메타데이터가 없으며 위조할 수 없다.
  */
 function wireAssistantToTokenEstimateMessage(message: AgentMessage): UserMessage {
   const content: TextContent[] = [];

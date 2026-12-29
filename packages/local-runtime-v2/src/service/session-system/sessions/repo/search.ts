@@ -20,7 +20,7 @@ import {
 } from './drizzle/list-predicates.js';
 import { recencyCursorPredicate, recencyOrder, type RecencyCursor } from './pagination.js';
 
-/** 决定哪些 Session 参与搜索的条件，标题和内容两段共用。 */
+/** 어떤 Session이 검색에 참여하는지 정하는 조건. 제목과 내용 두 단계가 공유한다. */
 interface SessionSearchScope {
   readonly agentName?: string;
   readonly workspaceDirs?: readonly string[];
@@ -42,8 +42,8 @@ export interface SessionSearchIdPage {
 }
 
 /**
- * 标题匹配和之后的内容匹配都按 Session 列表的最近更新顺序翻页，`after` 是本页最后一个 Session
- * 的位置。内容游标没有位置表示标题匹配正好占满上一页，内容匹配从头开始。
+ * 제목 일치와 그 뒤의 내용 일치는 모두 Session 목록의 최근 갱신 순서로 페이지를 넘기며, `after`는 이 페이지 마지막 Session
+ * 의 위치다. 내용 커서에 위치가 없으면 제목 일치가 앞 페이지를 정확히 채웠고 내용 일치는 처음부터 시작한다는 뜻이다.
  */
 interface SessionSearchCursor {
   readonly kind: 'title' | 'content';
@@ -86,9 +86,9 @@ export function deleteSessionSearchDocument(db: AppDb, sessionId: string): void 
 }
 
 /**
- * 搜索的第一阶段：标题搜索文档命中关键词的 Session，和 Session 列表一样按最近更新顺序排列
- * （需求是“标题命中优先，同级按更新时间倒序”）。FTS 子查询只算一次，之后沿最近更新索引遍历
- * Session，取前 `limit + 1` 个落在命中集合里的。
+ * 검색의 첫 단계: 제목 검색 문서가 키워드와 일치한 Session을 Session 목록과 같은 최근 갱신 순서로 나열한다
+ * (요구 사항은 “제목 일치 우선, 같은 등급은 갱신 시각 내림차순”). FTS 하위 쿼리는 한 번만 계산하고, 이후 최근 갱신 인덱스를 따라
+ * Session을 순회하며 일치 집합에 있는 처음 `limit + 1`개를 가져온다.
  */
 export function searchSessionIds(db: AppDb, options: SessionSearchOptions): SessionSearchIdPage {
   const keyword = normalizeSearchText(options.keyword);
@@ -96,9 +96,9 @@ export function searchSessionIds(db: AppDb, options: SessionSearchOptions): Sess
   if (!query) return { sessionIds: [], hasMore: false };
   const fingerprint = searchFingerprint(options);
   const cursor = decodeSearchCursor(options.cursor, fingerprint);
-  // 内容游标只会在标题匹配全部返回之后发出。
+  // 내용 커서는 제목 일치를 모두 반환한 뒤에만 발급된다.
   if (cursor?.kind === 'content') return { sessionIds: [], hasMore: false };
-  // 一元加号让这个条件不参与选索引：从 FTS 命中反查 Session 的话，最近更新顺序得临时排序。
+  // 단항 플러스로 이 조건을 인덱스 선택에서 제외한다: FTS 일치에서 Session을 역으로 찾으면 최근 갱신 순서를 임시로 정렬해야 한다.
   const rows = recencySearchRows(db, options, cursor?.after, [
     sql`+${sessions.sessionId} IN (${titleMatchSessionIds(query)})`,
   ]);
@@ -108,7 +108,7 @@ export function searchSessionIds(db: AppDb, options: SessionSearchOptions): Sess
     sessionIds: page.map(({ sessionId }) => sessionId),
     hasMore,
     ...(hasMore ? { nextCursor: encodeSearchCursor('title', page.at(-1), fingerprint) } : {}),
-    // 标题命中的会话如果正文也命中，同样带上片段，界面上标题和正文都能看到命中。
+    // 제목이 일치한 세션의 본문도 일치하면 똑같이 스니펫을 담아, 화면에서 제목과 본문의 일치를 모두 볼 수 있게 한다.
     messageMatches: page.flatMap(({ sessionId }) =>
       sessionMessageMatch(db, sessionId, options.keyword),
     ),
@@ -116,9 +116,9 @@ export function searchSessionIds(db: AppDb, options: SessionSearchOptions): Sess
 }
 
 /**
- * 搜索的第二阶段，接在全部标题匹配之后：找出有消息按 `sessionHasMessageMatch` 命中关键词、
- * 但标题搜索文档没命中的 Session，按 Session 列表的最近更新顺序排列。沿最近更新索引逐个遍历
- * Session，每个都通过消息行索引检查，直到命中 `limit + 1` 个 Session。
+ * 검색의 두 번째 단계로, 모든 제목 일치 뒤에 이어진다: `sessionHasMessageMatch` 기준으로 키워드와 일치하는 메시지가 있지만
+ * 제목 검색 문서는 일치하지 않은 Session을 찾아 Session 목록의 최근 갱신 순서로 나열한다. 최근 갱신 인덱스를 따라 Session을 하나씩
+ * 순회하며, 각각 메시지 행 인덱스로 검사해 `limit + 1`개의 Session이 일치할 때까지 진행한다.
  */
 export function searchSessionContentIds(
   db: AppDb,
@@ -150,7 +150,7 @@ export function searchSessionContentIds(
   };
 }
 
-/** 两个阶段共用的遍历：可搜索的 Session 从游标位置起按最近更新顺序往下走，取满足条件的前 `limit + 1` 个。 */
+/** 두 단계가 공유하는 순회: 검색 가능한 Session을 커서 위치부터 최근 갱신 순서로 내려가며 조건을 만족하는 처음 `limit + 1`개를 가져온다. */
 function recencySearchRows(
   db: AppDb,
   options: SessionSearchOptions,
@@ -170,13 +170,13 @@ function recencySearchRows(
     .all();
 }
 
-/** 标题搜索文档命中关键词的 Session id。 */
+/** 제목 검색 문서가 키워드와 일치한 Session id. */
 function titleMatchSessionIds(query: string): SQL {
   return sql`SELECT session_id FROM local_runtime_sessions_fts
     WHERE local_runtime_sessions_fts MATCH ${query}`;
 }
 
-/** 本页 Session 所属项目的 key，会话表按 `project_id` 连项目表一次读出，键是 sessionId。 */
+/** 이 페이지 Session이 속한 프로젝트의 key. 세션 테이블을 `project_id`로 프로젝트 테이블과 조인해 한 번에 읽으며, 키는 sessionId다. */
 export function sessionProjectKeys(
   db: AppDb,
   records: readonly SessionRecord[],
@@ -198,7 +198,7 @@ export function sessionProjectKeys(
   );
 }
 
-/** 本页每个 Session 再按索引查一次，取最新的命中消息；正文没有命中就没有。 */
+/** 이 페이지의 각 Session을 인덱스로 한 번 더 조회해 가장 최근에 일치한 메시지를 가져온다. 본문이 일치하지 않으면 없다. */
 function sessionMessageMatch(
   db: AppDb,
   sessionId: string,
@@ -213,11 +213,11 @@ function sessionMessageMatch(
 }
 
 /**
- * 标题搜索和内容搜索会返回的 Session，也就是用户在侧栏能看到的 Session：已从侧栏移除的项目里的
- * 任务不算。再按筛选条件收窄：只看选中的工作目录，要求包含归档时不再排除归档。
+ * 제목 검색과 내용 검색이 반환하는 Session, 즉 사용자가 사이드바에서 볼 수 있는 Session: 사이드바에서 제거된 프로젝트의
+ * 작업은 제외한다. 이어서 필터 조건으로 좁힌다: 선택한 작업 디렉터리만 보고, 보관 항목 포함을 요구하면 더 이상 보관을 제외하지 않는다.
  */
 function searchableSessionPredicate(scope: SessionSearchScope): SQL {
-  // 项目 key 和侧栏的项目一致；传了就以它为准，工作目录只给还不认项目 key 的旧调用方用。
+  // 프로젝트 key는 사이드바의 프로젝트와 같다. 전달하면 그것을 따르고, 작업 디렉터리는 아직 프로젝트 key를 모르는 이전 호출자용이다.
   const workspaces = scope.projectKeys?.length
     ? projectKeysPredicate(scope.projectKeys)
     : workspaceDirsPredicate(scope.workspaceDirs);
@@ -232,7 +232,7 @@ function searchableSessionPredicate(scope: SessionSearchScope): SQL {
 
 function primaryAgentSearchPredicate(agentName: string | undefined): SQL {
   if (!agentName) return sql``;
-  // 一元加号让含两个名字的 IN 不参与选索引：按名字分段走索引的话，最近更新顺序得临时排序。
+  // 단항 플러스로 이름 두 개가 든 IN을 인덱스 선택에서 제외한다: 이름별로 구간을 나눠 인덱스를 타면 최근 갱신 순서를 임시로 정렬해야 한다.
   return isPrimarySessionAgentName(agentName)
     ? sql`AND +${sessions.agentName} IN (${PRIMARY_SESSION_AGENT_NAMES[0]}, ${PRIMARY_SESSION_AGENT_NAMES[1]})`
     : sql`AND ${sessions.agentName} = ${agentName}`;
@@ -255,9 +255,9 @@ function normalizeSearchText(value: string): string {
 }
 
 /**
- * 标识游标属于哪一次搜索。哈希的是用户输入的原样关键词：消息文本按字面匹配它，
- * 标题匹配它规范化后的形式，所以指纹相同就说明匹配结果相同。筛选条件也算进去，
- * 换了项目或归档范围，旧游标就作废；不带筛选时指纹和之前一样。
+ * 커서가 어느 검색에 속하는지 식별한다. 해시 대상은 사용자가 입력한 그대로의 키워드다: 메시지 텍스트는 글자 그대로,
+ * 제목은 정규화된 형태로 매칭하므로 지문이 같으면 매칭 결과도 같다. 필터 조건도 포함하므로
+ * 프로젝트나 보관 범위를 바꾸면 이전 커서는 무효가 된다. 필터가 없으면 지문은 이전과 같다.
  */
 function searchFingerprint(options: SessionSearchOptions): string {
   const hash = createHash('sha256')
@@ -276,14 +276,14 @@ function searchFingerprint(options: SessionSearchOptions): string {
 
 const CURSOR_KINDS = { title: 'search-title', content: 'search-content' } as const;
 
-/** 标题游标总带位置；内容游标没有位置表示标题匹配填满了这一页，内容匹配从头开始。 */
+/** 제목 커서에는 항상 위치가 있다. 내용 커서에 위치가 없으면 제목 일치가 이 페이지를 채웠고 내용 일치는 처음부터 시작한다는 뜻이다. */
 function encodeSearchCursor(
   kind: SessionSearchCursor['kind'],
   last: RecencyRow | undefined,
   fingerprint: string,
 ): string {
-  // 写入 Session 和 v3 回填都一定会存 created_at_ms，这里的兜底只是照搬 Session 列表游标
-  // 解码 NULL 时的做法。
+  // Session 쓰기와 v3 백필은 모두 created_at_ms를 반드시 저장한다. 여기의 폴백은 Session 목록 커서가
+  // NULL을 디코딩할 때의 방식을 그대로 따른 것이다.
   const position = last
     ? { u: last.updatedAtMs, c: last.createdAtMs ?? last.updatedAtMs, s: last.sessionId }
     : {};
@@ -292,7 +292,7 @@ function encodeSearchCursor(
   ).toString('base64url');
 }
 
-/** 旧版按 FTS 相关度翻页的标题游标（`k: 'search'`）不再认，按没有游标处理，从第一页开始。 */
+/** FTS 관련도로 페이지를 넘기던 이전 버전의 제목 커서(`k: 'search'`)는 더 이상 인정하지 않으며, 커서가 없는 것으로 보고 첫 페이지부터 시작한다. */
 function decodeSearchCursor(
   value: string | undefined,
   fingerprint: string,

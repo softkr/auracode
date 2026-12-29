@@ -32,11 +32,11 @@ import type {
  * the Skill gate never stands in front of a call and no receipt is needed. Only
  * a declared coordinator ever sees them.
  *
- * These are the 事项 (task space) operations. Every name is prefixed `bunny_`
- * because the Drive asset library's 资料空间 tools own the plain `space_*` prefix
+ * These are the 업무 (task space) operations. Every name is prefixed `bunny_`
+ * because the Drive asset library's 자료 공간 tools own the plain `space_*` prefix
  * in the same registry, and `task` alone would read as the assignments
  * (`assignment_*`) the coordinator dispatches. In the coordinator's own wording
- * a 事项 is a task space and a 任务 is one assignment.
+ * a 업무 is a task space and a 작업 is one assignment.
  */
 
 interface BunnySpaceToolSpec {

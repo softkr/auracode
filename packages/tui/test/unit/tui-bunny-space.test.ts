@@ -76,9 +76,9 @@ describe('Bunny assignment digest', () => {
     const lines = formatBunnyAssignmentDigest(assignments, spaces);
 
     expect(lines).toHaveLength(9);
-    expect(lines[0]).toBe('[进行中] 任务0 · 发布');
-    expect(lines[1]).toBe('[等你批准] 任务1 · 默认事项');
-    expect(lines[2]).toBe('[进行中] 任务2');
-    expect(lines[8]).toBe('… 还有更多未结束的任务');
+    expect(lines[0]).toBe('[진행 중] 任务0 · 发布');
+    expect(lines[1]).toBe('[승인 대기] 任务1 · 默认事项');
+    expect(lines[2]).toBe('[진행 중] 任务2');
+    expect(lines[8]).toBe('… 끝나지 않은 작업이 더 있음');
   });
 });

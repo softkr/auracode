@@ -1,67 +1,67 @@
-# 增长飞轮图 (Flywheel)
+# 성장 플라이휠 다이어그램 (Flywheel)
 
-> **必须写脚本生成 JSON。** 飞轮图需要极坐标计算阶段标签位置和 SVG 圆环切割，直接手写 JSON 无法正确实现同心圆环结构。请用下方脚本模板。
+> **반드시 스크립트로 JSON을 생성해야 합니다.** 플라이휠 다이어그램은 단계 라벨 위치의 극좌표 계산과 SVG 원환 분할이 필요하며, JSON을 직접 손으로 쓰면 동심 원환 구조를 올바르게 구현할 수 없습니다. 아래 스크립트 템플릿을 사용하세요.
 
-## Content 约束
+## Content 제약
 
-- 阶段 4-6 个，每阶段短标签（title + 可选 subtitle/desc）
-- 中心放置飞轮主题标题
+- 단계 4-6개, 단계마다 짧은 라벨(title + 선택적 subtitle/desc)
+- 중앙에 플라이휠 주제 제목 배치
 
-## Layout 选型
+## Layout 선택
 
-- **脚本生成坐标**（必须）：用 .js 脚本极坐标计算阶段标签位置、SVG 圆环切割，脚本输出 JSON 文件后调用 `npx -y @larksuite/whiteboard-cli@^0.2.0` 渲染
+- **스크립트로 좌표 생성**(필수): .js 스크립트에서 극좌표로 단계 라벨 위치와 SVG 원환 분할을 계산하고, 스크립트가 JSON 파일을 출력하면 `npx -y @larksuite/whiteboard-cli@^0.2.0`을 호출해 렌더링
 
-## Layout 规则
+## Layout 규칙
 
-- 同心圆遮挡法构建圆环：大圆（底色）+ 小圆（白色遮罩）+ 中心文字
-- nodes 数组顺序决定 z-index：先大圆 -> 小圆 -> 中心文字 -> SVG 切割 -> 外围卡片
-- 阶段标签均匀分布在圆环外围，每个标签到圆心距离相等
-- SVG polyline 切割圆环形成分段 + 箭头方向感
-- 阶段数多时需动态放大半径、缩小箭头折角、收紧文字容器
+- 동심원 가림 방식으로 원환 구성: 큰 원(바탕색) + 작은 원(흰색 마스크) + 중앙 글자
+- nodes 배열 순서가 z-index를 결정: 큰 원 -> 작은 원 -> 중앙 글자 -> SVG 분할 -> 외곽 카드
+- 단계 라벨은 원환 바깥에 균등 분포하며, 각 라벨에서 원 중심까지의 거리는 동일
+- SVG polyline으로 원환을 잘라 구간 + 화살표 방향감을 형성
+- 단계가 많으면 반지름을 동적으로 키우고, 화살표 꺾임각을 줄이고, 글자 컨테이너를 좁혀야 함
 
-### 同心圆遮挡法详解
+### 동심원 가림 방식 상세
 
-画一个大圆（作为飞轮的底层颜色），然后在它正中心画一个小圆（填充为白色 `#FFFFFF`）。大圆和小圆都设置 `borderWidth: 0`，通过叠加遮挡形成圆环。
+큰 원(플라이휠의 바탕색)을 그린 뒤 정중앙에 작은 원(흰색 `#FFFFFF` 채움)을 그린다. 큰 원과 작은 원 모두 `borderWidth: 0`으로 설정해, 겹쳐 가려서 원환을 만든다.
 
-nodes 数组中的图层顺序（必须严格遵守）：
+nodes 배열의 레이어 순서(반드시 엄격히 준수):
 
-1. **底层大圆** (`type: 'ellipse'`, 填色, `borderWidth: 0`)
-2. **遮罩小圆** (`type: 'ellipse'`, 白色填色, `borderWidth: 0`)
-3. **中心文字** — 必须在两个圆之后添加，否则被白色小圆盖住
-4. **SVG 切割箭头** — 覆盖在圆环上，用白色粗线 polyline 切出分段
-5. **外围阶段卡片** — 极坐标计算位置
+1. **바닥 큰 원** (`type: 'ellipse'`, 색 채움, `borderWidth: 0`)
+2. **마스크 작은 원** (`type: 'ellipse'`, 흰색 채움, `borderWidth: 0`)
+3. **중앙 글자** — 반드시 두 원 뒤에 추가. 그렇지 않으면 흰색 작은 원에 가려짐
+4. **SVG 분할 화살표** — 원환 위에 덮어 흰색 굵은 polyline으로 구간을 자름
+5. **외곽 단계 카드** — 극좌표로 위치 계산
 
-### SVG 箭头线切割分段
+### SVG 화살표 선으로 구간 자르기
 
-通过插入一个铺满大圆区域的 `svg` 节点，利用极坐标计算每个分段交界处的坐标，使用 `<polyline>` 画与背景色相同的粗线条（白色、20px+ 宽度）。线条从内圆边缘穿过大圆边缘，并在穿过时产生一定角度的偏转（`da` 参数），在视觉上"切断"圆环并形成箭头方向感。
+큰 원 영역을 가득 채우는 `svg` 노드를 삽입하고, 극좌표로 각 구간 경계의 좌표를 계산해 `<polyline>`으로 배경색과 같은 굵은 선(흰색, 너비 20px+)을 그린다. 선은 안쪽 원 가장자리에서 큰 원 가장자리까지 관통하며, 관통하면서 일정 각도로 꺾여(`da` 인자) 시각적으로 원환을 "끊고" 화살표 방향감을 만든다.
 
-### 外围文字环绕布局
+### 외곽 글자 둘러싸기 레이아웃
 
-- 利用极坐标 `x = cx + R * cos(θ)` 计算每个分段的中心角度
-- 在计算出的坐标点放置 `frame` 容器（`layout: 'vertical'`）
-- 外围文字容器内部的 `text` 节点不能用 `width: 'fill-container'`，必须指定固定 width 配合 `height: 'fit-content'`
+- 극좌표 `x = cx + R * cos(θ)`로 각 구간의 중심 각도를 계산
+- 계산한 좌표점에 `frame` 컨테이너를 배치(`layout: 'vertical'`)
+- 외곽 글자 컨테이너 내부의 `text` 노드는 `width: 'fill-container'`를 쓸 수 없으며, 고정 width를 지정하고 `height: 'fit-content'`와 함께 써야 함
 
-### 动态缩放优化（阶段数 >= 8 时必须）
+### 동적 확대 최적화(단계 수 >= 8이면 필수)
 
-当阶段数量较多（8 个、12 个或 16 个以上）时，必须动态调整：
+단계가 많으면(8개, 12개 또는 16개 이상) 반드시 동적으로 조정한다:
 
-- **放大画布与圆环半径**：节点越多，需要越长的圆周容纳外围文字。适当调大 `rOut` 和 `rIn`（如 16 阶段时 `rOut` 可设为 400+），同步放大 `cx`/`cy` 避免超出边界
-- **缩小箭头切割角度**：段数增多时每段夹角变小，保持默认折角会导致缝隙过大。应减小 `da`（如 `da = 4`）
-- **收紧外围文字容器**：缩窄 `boxWidth`，减小文字字号，确保相邻文本框不互相覆盖
+- **캔버스와 원환 반지름 확대**: 노드가 많을수록 외곽 글자를 담을 더 긴 원주가 필요하다. `rOut`과 `rIn`을 적절히 키우고(예: 16단계면 `rOut`을 400+로 설정 가능), 경계를 넘지 않도록 `cx`/`cy`도 함께 키운다
+- **화살표 분할 각도 축소**: 구간이 늘면 구간당 끼인각이 작아지므로, 기본 꺾임각을 유지하면 틈이 너무 커진다. `da`를 줄여야 한다(예: `da = 4`)
+- **외곽 글자 컨테이너 좁히기**: `boxWidth`를 좁히고 글꼴 크기를 줄여 인접 텍스트 상자가 서로 덮지 않게 한다
 
-## 骨架示例
+## 골격 예시
 
-此场景必须用 .js 脚本生成。Agent 使用时只需修改 `stages` 数组和 `centerTitle`/`centerSubtitle`，其余坐标全自动计算。
+이 장면은 반드시 .js 스크립트로 생성한다. Agent는 `stages` 배열과 `centerTitle`/`centerSubtitle`만 수정하면 되며, 나머지 좌표는 모두 자동 계산된다.
 
 ```javascript
 const { writeFileSync } = require('fs');
 
 // ══════════════════════════════════════════════════════════════
-// 只需修改这里 -- 填入用户要求的阶段数据和中心标题
+// 여기만 수정 -- 사용자가 요구한 단계 데이터와 중앙 제목 입력
 // ══════════════════════════════════════════════════════════════
 
 const centerTitle = '{{CENTER_TITLE}}';
-const centerSubtitle = '{{CENTER_SUBTITLE}}'; // 可选，不需要就留空字符串
+const centerSubtitle = '{{CENTER_SUBTITLE}}'; // 선택, 필요 없으면 빈 문자열로 둠
 
 const stages = [
   { title: '{{STAGE_1}}', subtitle: '{{SUB_1}}', desc: '{{DESC_1}}' },
@@ -71,21 +71,21 @@ const stages = [
 ];
 
 // ══════════════════════════════════════════════════════════════
-// 以下是自动计算逻辑，不需要修改
+// 아래는 자동 계산 로직으로 수정할 필요 없음
 // ══════════════════════════════════════════════════════════════
 
-// --- 布局参数 ---
+// --- 레이아웃 매개변수 ---
 const numSegments = stages.length;
-const cx = 600, cy = 450; // 画布中心
-const rOut = 240, rIn = 160; // 内外圆半径
-const textDist = rOut + 40; // 文字离圆心距离
-const boxWidth = 220; // 外围文字卡片宽度
-const boxHeight = 80; // 估算高度（用于偏移计算）
-const da = 8; // 箭头折角
+const cx = 600, cy = 450; // 캔버스 중심
+const rOut = 240, rIn = 160; // 바깥·안쪽 원 반지름
+const textDist = rOut + 40; // 원 중심에서 글자까지의 거리
+const boxWidth = 220; // 외곽 글자 카드 너비
+const boxHeight = 80; // 추정 높이(오프셋 계산용)
+const da = 8; // 화살표 꺾임각
 
 const nodes = [];
 
-// --- 图层 1：底层大圆（圆环底色） ---
+// --- 레이어 1: 바닥 큰 원(원환 바탕색) ---
 nodes.push({
   type: 'ellipse',
   x: cx - rOut, y: cy - rOut,
@@ -93,7 +93,7 @@ nodes.push({
   borderWidth: 0,
 });
 
-// --- 图层 2：遮罩小圆（白色） ---
+// --- 레이어 2: 마스크 작은 원(흰색) ---
 nodes.push({
   type: 'ellipse',
   x: cx - rIn, y: cy - rIn,
@@ -101,7 +101,7 @@ nodes.push({
   borderWidth: 0,
 });
 
-// --- 图层 3：中心文字（必须在两个圆之后） ---
+// --- 레이어 3: 중앙 글자(반드시 두 원 뒤) ---
 nodes.push({
   type: 'text',
   x: cx - rIn, y: cy - (centerSubtitle ? 30 : 20),
@@ -119,7 +119,7 @@ if (centerSubtitle) {
   });
 }
 
-// --- 图层 4：SVG 切割箭头 ---
+// --- 레이어 4: SVG 분할 화살표 ---
 let svg = `<svg viewBox="0 0 ${rOut * 2} ${rOut * 2}" xmlns="http://www.w3.org/2000/svg">`;
 for (let i = 0; i < numSegments; i++) {
   const a = -90 + i * (360 / numSegments);
@@ -139,7 +139,7 @@ nodes.push({
   svg: { code: svg },
 });
 
-// --- 图层 5：外围阶段卡片（极坐标计算位置） ---
+// --- 레이어 5: 외곽 단계 카드(극좌표로 위치 계산) ---
 for (let i = 0; i < numSegments; i++) {
   const stage = stages[i];
   const a = -90 + (360 / numSegments) / 2 + i * (360 / numSegments);
@@ -147,7 +147,7 @@ for (let i = 0; i < numSegments; i++) {
   const tx = cx + textDist * Math.cos(rad);
   const ty = cy + textDist * Math.sin(rad);
 
-  // 动态偏移：根据角度将文本框向外推
+  // 동적 오프셋: 각도에 따라 텍스트 상자를 바깥으로 밀어냄
   let offsetX = 0, offsetY = 0;
   if (Math.cos(rad) > 0.1) offsetX = 0;
   else if (Math.cos(rad) < -0.1) offsetX = -boxWidth;
@@ -156,7 +156,7 @@ for (let i = 0; i < numSegments; i++) {
   else if (Math.sin(rad) < -0.1) offsetY = -boxHeight;
   else offsetY = -boxHeight / 2;
 
-  const textW = boxWidth - 24; // 卡片 padding 12 * 2
+  const textW = boxWidth - 24; // 카드 padding 12 * 2
   nodes.push({
     type: 'frame',
     x: tx + offsetX, y: ty + offsetY,
@@ -175,7 +175,7 @@ for (let i = 0; i < numSegments; i++) {
   });
 }
 
-// --- 图表标题 ---
+// --- 차트 제목 ---
 nodes.push({
   type: 'text',
   x: cx - rOut - 100, y: 30,
@@ -187,9 +187,9 @@ nodes.push({
 writeFileSync('diagram.json', JSON.stringify({ version: 2, nodes }, null, 2));
 ```
 
-## 陷阱
+## 함정
 
-- **中心文字被 SVG 遮挡**：中心文字节点必须在大圆和小圆之后、SVG 之前添加，确保 z-index 正确
-- **缺方向指示箭头**：SVG polyline 切割线必须带角度偏转（da 参数），形成顺时针/逆时针箭头感
-- **标签位置不对称**：外围卡片必须用极坐标公式 `x = cx + R * cos(θ)` 均匀分布，不可手动摆放
-- **外围文字容器死锁**：`layout: 'vertical'` 的 frame 内部 text 节点不能用 `width: 'fill-container'`，必须指定固定 width
+- **중앙 글자가 SVG에 가려짐**: 중앙 글자 노드는 큰 원과 작은 원 뒤, SVG 앞에 추가해 z-index를 올바르게 해야 함
+- **방향 표시 화살표 없음**: SVG polyline 분할선은 각도 꺾임(da 인자)이 있어야 시계/반시계 방향의 화살표 느낌이 남
+- **라벨 위치 비대칭**: 외곽 카드는 극좌표 공식 `x = cx + R * cos(θ)`로 균등 분포해야 하며, 손으로 배치하면 안 됨
+- **외곽 글자 컨테이너 교착**: `layout: 'vertical'` frame 내부의 text 노드는 `width: 'fill-container'`를 쓸 수 없고 고정 width를 지정해야 함

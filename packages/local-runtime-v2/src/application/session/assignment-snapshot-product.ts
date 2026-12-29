@@ -205,7 +205,7 @@ export function composeBunnyStateDelivery(input: {
       return read(sessionId, turnId);
     },
     nowMs: input.nowMs,
-    // Only a shadow host (BUNNY_SHADOW_RUN_DIR) has one: 现在 and the ages run from the fork turn.
+    // Only a shadow host (BUNNY_SHADOW_RUN_DIR) has one: 현재 and the ages run from the fork turn.
     ...shownTimeOption(input.nowMs),
     viewState: input.viewState,
     bunnyDir: resolveBunnyHomeDir(input.dataDir),

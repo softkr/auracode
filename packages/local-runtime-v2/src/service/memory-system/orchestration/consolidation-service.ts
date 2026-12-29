@@ -50,10 +50,10 @@ import {
 import type { MemoryDiagnosticRecorder } from '../contracts/diagnostics.js';
 
 /**
- * 整理模型窗口下限。整理 agent 要把整份选集、已有产物与 changes.md 一起读进上下文再逐文件
- * 编辑，窗口不足时模型会在写完产物前耗尽预算，产出半份结果。窗口取模型登记值
- * （`resolveModel` 返回的 `contextWindow`），不用输入预算加输出上限反推——后者会高估。
- * 空选集清理不需要模型，先于本门槛执行。
+ * 정리 모델 창의 하한. 정리 agent는 전체 선택 집합, 기존 산출물, changes.md를 함께 컨텍스트에 읽은 뒤 파일별로
+ * 편집하므로, 창이 부족하면 모델이 산출물을 다 쓰기 전에 예산을 소진해 반쪽 결과를 낸다. 창은 모델 등록값
+ * (`resolveModel`이 반환하는 `contextWindow`)을 쓰며, 입력 예산에 출력 상한을 더해 역산하지 않는다. 그렇게 하면 과대 추정한다.
+ * 빈 선택 집합 정리는 모델이 필요 없으므로 이 문턱보다 먼저 실행한다.
  */
 export const MIN_CONSOLIDATION_CONTEXT_WINDOW = 250_000;
 
@@ -67,7 +67,7 @@ export interface MemoryConsolidationServiceDeps {
   readonly diagnostics?: MemoryDiagnosticRecorder;
 }
 
-/** 一轮整理的执行时限；到期按环境故障处理，草稿留到下次续跑。 */
+/** 정리 한 회차의 실행 시한. 만료되면 환경 장애로 처리하고 초안은 다음 이어 실행까지 남긴다. */
 const CONSOLIDATION_RUN_TIMEOUT_MS = 60 * 60 * 1000;
 
 type EditOutcome = PublishableArtifacts | Extract<ConsolidationResult, { status: 'deferred' }>;
@@ -169,7 +169,7 @@ export class MemoryConsolidationService implements ConsolidationService {
       };
     }
 
-    // 选集输入全部来自 DB content，整理全程不读镜像文件(§5.6)。
+    // 선택 집합 입력은 모두 DB content에서 오며, 정리 내내 미러 파일을 읽지 않는다(§5.6).
     const { docs, selected } = buildSelectionInputs(
       selection,
       Math.min(config.maxConsolidationInputTokens, contract.maxInputTokens),
@@ -263,8 +263,8 @@ export class MemoryConsolidationService implements ConsolidationService {
   }
 
   /**
-   * 读选集之前的两个出口。上一轮因模型服务故障中断时先接着它的草稿做完，它已经开始过，不受成功
-   * 冷却约束；否则常规刷新距上次成功不足冷却期时直接跳过，不读选集(§5.6)。
+   * 선택 집합을 읽기 전의 두 출구. 지난 회차가 모델 서비스 장애로 중단되었으면 그 초안을 먼저 이어서 끝낸다. 이미 시작한 것이므로 성공
+   * 냉각의 제약을 받지 않는다. 그렇지 않은 일반 갱신은 지난 성공 후 냉각 기간이 지나지 않았으면 선택 집합을 읽지 않고 바로 건너뛴다(§5.6).
    */
   private async resumeOrCooldown(
     scope: MemoryScopeRow,
@@ -278,8 +278,8 @@ export class MemoryConsolidationService implements ConsolidationService {
   }
 
   /**
-   * 有可以续跑的草稿时接着上次的进度整理，并按冻结的输入发布；没有草稿或草稿已作废时返回
-   * undefined，由调用方按常规整理。模型窗口不足时保留草稿，等窗口恢复。
+   * 이어 실행할 수 있는 초안이 있으면 지난 진행 상황에서 정리를 이어 가고 고정된 입력으로 발행한다. 초안이 없거나 무효가 되었으면
+   * undefined를 반환해 호출자가 일반 정리를 하게 한다. 모델 창이 부족하면 초안을 남기고 창이 회복되기를 기다린다.
    */
   private async resumeCheckpoint(scope: MemoryScopeRow): Promise<ConsolidationResult | undefined> {
     if (!(await this.checkpoints.has(scope.scopeKey))) return undefined;
@@ -305,8 +305,8 @@ export class MemoryConsolidationService implements ConsolidationService {
   }
 
   /**
-   * 按冻结的输入发布续跑结果：只要求纪元、治理版本与已发布产物没变，不核对选集当前状态；
-   * 冻结之后新增的「## 记忆请求」行补进摘要。基线与指纹都取冻结时的输入，新的变化由下一轮增量补上。
+   * 고정된 입력으로 이어 실행 결과를 발행한다: 시대, 거버넌스 버전, 발행된 산출물이 바뀌지 않았기만을 요구하며 선택 집합의 현재 상태는 검증하지 않는다.
+   * 고정 후에 새로 생긴 「## 기억 요청」 줄은 요약에 보충한다. 기준선과 지문은 모두 고정 시점의 입력을 쓰고, 새 변화는 다음 증분이 보충한다.
    */
   private publishFrozen(
     round: FrozenConsolidationRound,
@@ -335,7 +335,7 @@ export class MemoryConsolidationService implements ConsolidationService {
     });
   }
 
-  /** 冻结之后保存 note 写进摘要的请求行补进草稿摘要；超出摘要预算的行不补，由下一轮整理归置。 */
+  /** 고정 후에 note를 저장하며 요약에 쓴 요청 줄을 초안 요약에 보충한다. 요약 예산을 넘는 줄은 보충하지 않고 다음 정리 회차가 배치한다. */
   private withRequestLines(
     job: ConsolidationJob,
     artifacts: PublishableArtifacts,
@@ -355,7 +355,7 @@ export class MemoryConsolidationService implements ConsolidationService {
     return { ...artifacts, summaryMarkdown: carried.markdown };
   }
 
-  /** 写入两份产物，并把基线快照与完成标记同事务整体替换(§5.6/§6.1)；提交失败时写回原产物。 */
+  /** 산출물 두 개를 쓰고 기준선 스냅샷과 완료 표시를 같은 트랜잭션으로 통째로 교체한다(§5.6/§6.1). 제출에 실패하면 원래 산출물을 되쓴다. */
   private async writeAndCommit(
     scope: Pick<ConsolidationJob, 'scopeKey' | 'resetEpoch'>,
     artifacts: PublishableArtifacts,
@@ -384,14 +384,14 @@ export class MemoryConsolidationService implements ConsolidationService {
       consolidatedAtMs: this.now(),
     });
     if (commitResult === 'stale-input') {
-      // 产物已写盘而基线未提交：回滚到与旧基线一致的内容，避免本轮模型写的摘要行在下一轮被当成手改。
+      // 산출물은 디스크에 썼지만 기준선은 제출되지 않았다: 이전 기준선과 일치하는 내용으로 롤백해, 이번 회차에 모델이 쓴 요약 줄이 다음 회차에 직접 수정으로 취급되지 않게 한다.
       await restoreArtifacts(this.deps.fileStore, scopeKey, prior);
       return { status: 'stale-input' };
     }
     return { status: 'published', inputDigest: commit.inputDigest, sessionCount: eligible.length };
   }
 
-  /** 按产物与基线选择工作模式，两种模式共用文件编辑与发布协议。 */
+  /** 산출물과 기준선에 따라 작업 모드를 고른다. 두 모드는 파일 편집과 발행 프로토콜을 함께 쓴다. */
   private async produceArtifacts(
     job: ConsolidationJob,
     identity: { readonly inputDigest: string; readonly governanceRevision: number },
@@ -447,8 +447,8 @@ export class MemoryConsolidationService implements ConsolidationService {
   }
 
   /**
-   * 在工作目录里运行整理 Agent，成功后读回并校验两份草稿，由调用方条件提交。模型服务故障时把
-   * 工作目录留作草稿，下次续跑；其余失败删除工作目录，不发布。
+   * 작업 디렉터리에서 정리 Agent를 실행하고, 성공하면 두 초안을 다시 읽어 검증한 뒤 호출자가 조건부로 제출한다. 모델 서비스 장애면
+   * 작업 디렉터리를 초안으로 남겨 다음에 이어 실행한다. 그 밖의 실패는 작업 디렉터리를 삭제하고 발행하지 않는다.
    */
   private async editInWorkdir(
     round: FrozenConsolidationRound,
@@ -479,13 +479,13 @@ export class MemoryConsolidationService implements ConsolidationService {
     }
   }
 
-  /** 读回两份草稿并校验。 */
+  /** 두 초안을 다시 읽어 검증한다. */
   private async readDrafts(round: FrozenConsolidationRound, workDir: string): Promise<EditOutcome> {
     const { job } = round;
     const edited = await this.deps.fileStore.readConsolidationWorkdir(workDir);
-    // INIT 从本轮输入重建索引，可能漏掉本轮之外来源的条目，程序在校验前补回。note 相对上次发布
-    // 基线有新增、修改或删除时不补回：新的 note 可能要求遗忘这些来源的内容，交给模型判断。
-    // 带遗忘规则的来源同理。
+    // INIT은 이번 회차 입력에서 색인을 재구축하므로 이번 회차 밖 출처의 항목이 빠질 수 있어, 프로그램이 검증 전에 보충한다. note가 지난 발행
+    // 기준선 대비 추가, 수정, 삭제되었으면 보충하지 않는다: 새 note가 이 출처들의 내용을 잊으라고 요구할 수 있으므로 모델의 판단에 맡긴다.
+    // 망각 규칙이 있는 출처도 마찬가지다.
     const checked =
       round.mode === 'INIT' && !notesChangedSinceBaseline(job.baseline, job.notes)
         ? this.restoreKeptSources(job, edited, round.initialIndex, round.kept)
@@ -499,8 +499,8 @@ export class MemoryConsolidationService implements ConsolidationService {
   }
 
   /**
-   * 留草稿续跑。续跑这次草稿有改动才计入续跑次数：额度还没恢复时续跑在第一次请求就失败，
-   * 不应耗掉次数。
+   * 초안을 남겨 이어 실행한다. 이번 이어 실행에서 초안이 바뀐 경우에만 이어 실행 횟수에 넣는다. 할당량이 아직 회복되지 않으면 이어 실행은 첫 요청에서 실패하므로
+   * 횟수를 소모해서는 안 된다.
    */
   private async saveCheckpoint(
     round: FrozenConsolidationRound,
@@ -525,15 +525,15 @@ export class MemoryConsolidationService implements ConsolidationService {
     try {
       await this.deps.fileStore.deleteConsolidationWorkdir(workDir);
     } catch {
-      // 残留由 tmp 清理兜底。
+      // 잔여물은 tmp 정리가 폴백으로 처리한다.
     }
   }
 
   /**
-   * 本轮之外的来源（不含带遗忘规则的）在新 MEMORY.md 里一条条目都没有时，从工作目录初始的
-   * MEMORY.md 取出它们的条目块整块放回；之后照常做日期、字节与准入校验。INIT 不做 removed
-   * 预处理，初始索引里仍有已退出准入集合的来源，所以只放回全部来源都在准入集合内、且都没有
-   * 遗忘规则的条目块。
+   * 이번 회차 밖의 출처(망각 규칙이 있는 것은 제외)가 새 MEMORY.md에 항목이 하나도 없으면, 작업 디렉터리의 초기
+   * MEMORY.md에서 그 항목 블록을 꺼내 통째로 되돌린다. 이후에는 평소대로 날짜, 바이트, 채택 검증을 한다. INIT은 removed
+   * 전처리를 하지 않아 초기 색인에 이미 채택 집합에서 빠진 출처가 남아 있으므로, 모든 출처가 채택 집합 안에 있고
+   * 망각 규칙이 없는 항목 블록만 되돌린다.
    */
   private restoreKeptSources(
     job: Pick<ConsolidationJob, 'admitted'>,
@@ -632,7 +632,7 @@ export class MemoryConsolidationService implements ConsolidationService {
     );
   }
 
-  /** 最低校验(§5.6)：两份产物存在且摘要首行为 v2；镜像不参与跳过判断。 */
+  /** 최소 검증(§5.6): 산출물 두 개가 있고 요약 첫 줄이 v2다. 미러는 건너뜀 판단에 참여하지 않는다. */
   private async verifyMinimalFiles(scopeKey: ScopeKey): Promise<boolean> {
     const summary = await this.deps.fileStore.readMemorySummary(scopeKey);
     if (!summary) return false;
@@ -646,7 +646,7 @@ export class MemoryConsolidationService implements ConsolidationService {
   }
 }
 
-/** 整理 Agent 的输入；续跑时附上续跑标志，模型从草稿接着做。 */
+/** 정리 Agent의 입력. 이어 실행할 때는 이어 실행 표시를 붙여 모델이 초안에서 이어서 하게 한다. */
 function consolidationInput(
   round: FrozenConsolidationRound,
   workDir: string,
@@ -676,7 +676,7 @@ function consolidationInput(
   };
 }
 
-/** 续跑发布前 scope 的变化：Reset 或治理变更都让冻结的草稿作废。 */
+/** 이어 실행 발행 전의 scope 변화: Reset이나 거버넌스 변경은 모두 고정된 초안을 무효로 만든다. */
 function frozenScopeChange(
   round: FrozenConsolidationRound,
   scope: MemoryScopeRow | undefined,
@@ -685,7 +685,7 @@ function frozenScopeChange(
   return scope.governanceRevision === round.governanceRevision ? undefined : 'governance';
 }
 
-/** 成功冷却期内的常规刷新直接跳过（§5.6）；治理原因不受冷却约束。 */
+/** 성공 냉각 기간 안의 일반 갱신은 바로 건너뛴다(§5.6). 거버넌스 사유는 냉각의 제약을 받지 않는다. */
 function inSuccessCooldown(scope: MemoryScopeRow, config: MemoryV2Config, nowMs: number): boolean {
   return (
     scope.consolidatedDigest !== undefined &&

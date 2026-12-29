@@ -1,212 +1,212 @@
 
-# docs +create（创建飞书云文档）
+# docs +create (Lark 클라우드 문서 생성)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-从 Lark-flavored Markdown 内容创建一个新的飞书云文档。
+Lark-flavored Markdown 내용으로 새 Lark 클라우드 문서를 생성한다.
 
-## 重要说明
-> **⚠️ 本文档中提到的 html 标签不需要在 Markdown 中转义！若转义，会导致相关的表格，多维表格，画板等 block 插入失败**
+## 중요 안내
+> **⚠️ 이 문서에서 언급하는 html 태그는 Markdown에서 이스케이프할 필요가 없습니다! 이스케이프하면 관련 표, Base, 화이트보드 등의 block 삽입이 실패합니다**
 
-## 命令
+## 명령
 
 ```bash
-# 创建简单文档
-lark-cli docs +create --title "项目计划" --markdown "## 目标\n\n- 目标 1\n- 目标 2"
+# 간단한 문서 생성
+lark-cli docs +create --title "프로젝트 계획" --markdown "## 목표\n\n- 목표 1\n- 목표 2"
 
-# 创建到指定文件夹
-lark-cli docs +create --title "会议纪要" --folder-token fldcnXXXX --markdown "## 讨论议题\n\n1. 进度\n2. 计划"
+# 지정한 폴더에 생성
+lark-cli docs +create --title "회의록" --folder-token fldcnXXXX --markdown "## 논의 안건\n\n1. 진행 상황\n2. 계획"
 
-# 创建到知识库节点下
-lark-cli docs +create --title "技术文档" --wiki-node wikcnXXXX --markdown "## API 说明"
+# 위키 노드 아래에 생성
+lark-cli docs +create --title "기술 문서" --wiki-node wikcnXXXX --markdown "## API 설명"
 
-# 创建到知识空间根目录
-lark-cli docs +create --title "概览" --wiki-space 7000000000000000000 --markdown "## 项目概览"
+# 지식 공간 루트에 생성
+lark-cli docs +create --title "개요" --wiki-space 7000000000000000000 --markdown "## 프로젝트 개요"
 
-# 创建到个人知识库
-lark-cli docs +create --title "学习笔记" --wiki-space my_library --markdown "## 笔记"
+# 개인 위키에 생성
+lark-cli docs +create --title "학습 노트" --wiki-space my_library --markdown "## 노트"
 ```
 
-## 返回值
+## 반환값
 
-工具成功执行后，返回一个 JSON 对象，包含以下字段：
+도구가 성공적으로 실행되면 다음 필드를 담은 JSON 객체를 반환한다.
 
-- **`doc_id`**（string）：文档的唯一标识符（token），格式如 `doxcnXXXXXXXXXXXXXXXXXXX`
-- **`doc_url`**（string）：文档的访问链接，可直接在浏览器中打开
-- **`message`**（string）：操作结果消息，如"文档创建成功"
-- **`permission_grant`**（object，可选）：仅 `--as bot` 时返回，说明是否已自动为当前 CLI 用户授予可管理权限
-
-> [!IMPORTANT]
-> 当文档创建在 `wiki_node` 或 `wiki_space` 下时，返回的 `doc_url` 可能是 `/wiki/...` 形式的知识库链接，而不是 `/docx/...` 形式的文档链接。
-> 如果后续要调用 [`lark-doc-media-insert`](lark-doc-media-insert.md) 这类当前只支持 `doc_id` 或 `/docx/...` URL 自动提取的 skill，请优先使用返回值里的 `doc_id`，不要直接复用这个 `doc_url`。
+- **`doc_id`**(string): 문서의 고유 식별자(token), 형식은 `doxcnXXXXXXXXXXXXXXXXXXX`
+- **`doc_url`**(string): 문서 접근 링크, 브라우저에서 바로 열 수 있음
+- **`message`**(string): 작업 결과 메시지, 예: "문서를 생성했습니다"
+- **`permission_grant`**(object, 선택): `--as bot`일 때만 반환되며, 현재 CLI 사용자에게 관리 권한이 자동으로 부여되었는지 알려 줌
 
 > [!IMPORTANT]
-> 如果文档是**以应用身份（bot）创建**的，如 `lark-cli docs +create --as bot` 在文档创建成功后， CLI 会**尝试为当前 CLI 用户自动授予该文档的 `full_access`（可管理权限）**。
+> 문서를 `wiki_node` 또는 `wiki_space` 아래에 생성하면, 반환되는 `doc_url`은 `/docx/...` 형태의 문서 링크가 아니라 `/wiki/...` 형태의 위키 링크일 수 있다.
+> 이후에 [`lark-doc-media-insert`](lark-doc-media-insert.md)처럼 현재 `doc_id` 또는 `/docx/...` URL 자동 추출만 지원하는 skill을 호출해야 한다면, 이 `doc_url`을 그대로 재사용하지 말고 반환값의 `doc_id`를 우선 사용하세요.
+
+> [!IMPORTANT]
+> `lark-cli docs +create --as bot`처럼 문서를 **앱 신원(bot)으로 생성**하면, 문서 생성에 성공한 뒤 CLI가 **현재 CLI 사용자에게 해당 문서의 `full_access`(관리 권한)를 자동으로 부여하려고 시도**한다.
 >
-> 以应用身份创建时，结果里会额外返回 `permission_grant` 字段，明确说明授权结果：
-> - `status = granted`：当前 CLI 用户已获得该文档的可管理权限
-> - `status = skipped`：本地没有可用的当前用户 `open_id`，因此不会自动授权；可提示用户先完成 `lark-cli auth login`，再让 AI / agent 继续使用应用身份（bot）授予当前用户权限
-> - `status = failed`：文档已创建成功，但自动授权用户失败；会带上失败原因，并提示稍后重试或继续使用 bot 身份处理该文档
+> 앱 신원으로 생성하면 결과에 `permission_grant` 필드가 추가로 반환되어 승인 결과를 명확히 알려 준다.
+> - `status = granted`: 현재 CLI 사용자가 해당 문서의 관리 권한을 받음
+> - `status = skipped`: 로컬에 사용할 수 있는 현재 사용자 `open_id`가 없어 자동 승인하지 않음. 사용자에게 먼저 `lark-cli auth login`을 완료하도록 안내한 뒤, AI / agent가 앱 신원(bot)으로 현재 사용자에게 계속 권한을 부여하게 할 수 있음
+> - `status = failed`: 문서는 생성되었지만 사용자 자동 승인에 실패함. 실패 원인이 함께 전달되며, 나중에 다시 시도하거나 bot 신원으로 해당 문서를 계속 처리하라고 안내함
 >
-> `permission_grant.perm = full_access` 表示该资源已授予“可管理权限”。
+> `permission_grant.perm = full_access`는 해당 리소스에 "관리 권한"이 부여되었음을 뜻한다.
 >
-> **不要擅自执行 owner 转移。** 如果用户需要把 owner 转给自己，必须单独确认。
+> **owner 이전을 임의로 실행하지 마세요.** 사용자가 owner를 자신에게 이전해야 한다면 반드시 별도로 확인하세요.
 
-## 重要：创建文档后的可视化流程
+## 중요: 문서 생성 후 시각화 절차
 
-如果文档中包含空白画板（`<whiteboard type="blank"></whiteboard>`），**必须继续以下步骤**：
+문서에 빈 화이트보드(`<whiteboard type="blank"></whiteboard>`)가 포함되어 있으면 **반드시 다음 단계를 이어서 수행하세요**.
 
-1. 从返回值的 `data.board_tokens` 字段记录所有新建画板的 token
-2. 立即切换到 [`lark-whiteboard`](../lark-whiteboard/SKILL.md) 技能
-3. 使用 `whiteboard +update` 命令为每个画板填充实际内容（Mermaid/PlantUML/DSL）
-4. 确认所有画板都有实际内容后，任务才算完成
+1. 반환값의 `data.board_tokens` 필드에서 새로 만든 모든 화이트보드의 token 기록
+2. 즉시 [`lark-whiteboard`](../lark-whiteboard/SKILL.md) 기술로 전환
+3. `whiteboard +update` 명령으로 각 화이트보드에 실제 내용 채우기(Mermaid/PlantUML/DSL)
+4. 모든 화이트보드에 실제 내용이 있는 것을 확인해야 작업이 완료됨
 
-**仅创建空白画板是不够的！** 如果只创建空白画板而不填充内容，任务将被视为未完成。
+**빈 화이트보드만 만드는 것으로는 부족합니다!** 빈 화이트보드만 만들고 내용을 채우지 않으면 작업은 미완료로 간주됩니다.
 
-> ⚠️ **警告**：务必检查返回值中是否有 `board_tokens` 字段。如果有，说明创建了空白画板，必须继续填充内容！
+> ⚠️ **경고**: 반환값에 `board_tokens` 필드가 있는지 반드시 확인하세요. 있다면 빈 화이트보드가 만들어진 것이므로 반드시 내용을 이어서 채워야 합니다!
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--markdown` | 是 | 文档的 Markdown 内容（Lark-flavored Markdown 格式） |
-| `--title` | 否 | 文档标题 |
-| `--folder-token` | 否 | 父文件夹 token（与 `--wiki-node`、`--wiki-space` 互斥） |
-| `--wiki-node` | 否 | 知识库节点 token 或 URL（与 `--folder-token`、`--wiki-space` 互斥） |
-| `--wiki-space` | 否 | 知识空间 ID，特殊值 `my_library` 表示个人知识库（与 `--folder-token`、`--wiki-node` 互斥） |
+| `--markdown` | 예 | 문서의 Markdown 내용(Lark-flavored Markdown 형식) |
+| `--title` | 아니요 | 문서 제목 |
+| `--folder-token` | 아니요 | 상위 폴더 token(`--wiki-node`, `--wiki-space`와 함께 사용 불가) |
+| `--wiki-node` | 아니요 | 위키 노드 token 또는 URL(`--folder-token`, `--wiki-space`와 함께 사용 불가) |
+| `--wiki-space` | 아니요 | 지식 공간 ID, 특수값 `my_library`는 개인 위키를 뜻함(`--folder-token`, `--wiki-node`와 함께 사용 불가) |
 
-### markdown（必填）
-文档的 Markdown 内容，使用 Lark-flavored Markdown 格式。
+### markdown (필수)
+문서의 Markdown 내용이며 Lark-flavored Markdown 형식을 사용한다.
 
-调用本工具的 markdown 内容应当尽量结构清晰，样式丰富，有很高的可读性。合理地使用 callout 高亮块、分栏、表格、图片和空白画板等能力，做到图文并茂。
+이 도구를 호출할 때 전달하는 markdown 내용은 구조가 명확하고 스타일이 풍부하며 가독성이 높아야 한다. callout 강조 블록, 다단, 표, 이미지, 빈 화이트보드 등을 적절히 활용해 글과 그림이 어우러지게 하세요.
 
-你需要遵循以下原则：
-- **结构清晰**：标题层级 ≤ 4 层，用 Callout 突出关键信息
-- **视觉节奏**：用分割线、分栏、表格打破大段纯文字
-- **图文交融**：流程、架构或草图需要可视化时，优先使用图片、表格或空白画板
-- **克制留白**：Callout 不过度、加粗只强调核心词
-- **主动画板**：文档涉及架构、流程、组织、时间线、因果等逻辑关系时，主动插入空白画板，后续用 lark-whiteboard 填充；但若用户明确要求仅文本或内容更适合表格，则不插入。详见 [画板需求挖掘](../SKILL.md#画板需求挖掘主动识别)
+다음 원칙을 따라야 합니다.
+- **명확한 구조**: 제목 계층은 4단계 이하, 핵심 정보는 Callout으로 강조
+- **시각적 리듬**: 구분선, 다단, 표로 긴 텍스트 덩어리를 나누기
+- **글과 그림의 조화**: 프로세스, 아키텍처, 스케치를 시각화해야 할 때는 이미지, 표, 빈 화이트보드를 우선 사용
+- **절제와 여백**: Callout은 과하지 않게, 굵게 표시는 핵심 단어에만
+- **능동적 화이트보드**: 문서에 아키텍처, 프로세스, 조직, 타임라인, 인과 같은 논리 관계가 있으면 빈 화이트보드를 능동적으로 삽입하고 이후 lark-whiteboard로 채우기. 단, 사용자가 텍스트만 원한다고 명확히 했거나 내용이 표에 더 적합하면 삽입하지 않음. 자세한 내용은 [화이트보드 필요 발굴](../SKILL.md#화이트보드-필요-발굴-능동-식별) 참고
 
-当用户有明确的样式、风格需求时，应当以用户的需求为准！
+사용자가 스타일이나 분위기를 명확히 요청하면 사용자의 요청을 우선해야 합니다!
 
-**重要提示**：
-- **禁止重复标题**：markdown 内容开头不要写与 title 相同的一级标题！title 参数已经是文档标题，markdown 应直接从正文内容开始
-- **目录**：飞书自动生成，无需手动添加
-- Markdown 语法必须符合 Lark-flavored Markdown 规范，详见下方"内容格式"章节
-- 创建较长的文档时，强烈建议配合 `docs +update --mode append`，进行分段的创建，提高成功率
+**중요 안내**:
+- **제목 중복 금지**: markdown 내용 첫머리에 title과 같은 1단계 제목을 쓰지 마세요! title 파라미터가 이미 문서 제목이므로 markdown은 본문부터 바로 시작해야 합니다
+- **목차**: Lark가 자동 생성하므로 직접 추가할 필요 없음
+- Markdown 문법은 Lark-flavored Markdown 규격을 따라야 함. 아래 "내용 형식" 장 참고
+- 긴 문서를 만들 때는 `docs +update --mode append`와 함께 나누어 생성해 성공률을 높이는 것을 강력히 권장
 
-### folder-token（可选）
-父文件夹的 token。如果不提供，文档将创建在用户的个人空间根目录。
+### folder-token (선택)
+상위 폴더의 token. 지정하지 않으면 문서는 사용자 개인 공간의 루트에 생성된다.
 
-folder_token 可以从飞书文件夹 URL 中获取，格式如：`https://xxx.feishu.cn/drive/folder/fldcnXXXX`，其中 `fldcnXXXX` 即为 folder_token。
+folder_token은 Lark 폴더 URL에서 얻을 수 있으며 형식은 `https://xxx.feishu.cn/drive/folder/fldcnXXXX`이고, 여기서 `fldcnXXXX`가 folder_token이다.
 
-### wiki-node（可选）
-知识库节点 token 或 URL（可选，传入则在该节点下创建文档，与 folder-token 和 wiki-space 互斥）
+### wiki-node (선택)
+위키 노드 token 또는 URL(선택, 전달하면 해당 노드 아래에 문서를 생성하며 folder-token, wiki-space와 함께 사용 불가)
 
-wiki_node 可以从飞书知识库页面 URL 中获取，格式如：`https://xxx.feishu.cn/wiki/wikcnXXXX`，其中 `wikcnXXXX` 即为 wiki_node token。
+wiki_node는 Lark 위키 페이지 URL에서 얻을 수 있으며 형식은 `https://xxx.feishu.cn/wiki/wikcnXXXX`이고, 여기서 `wikcnXXXX`가 wiki_node token이다.
 
-### wiki-space（可选）
-知识空间 ID（可选，传入则在该空间根目录下创建文档。特殊值 `my_library` 表示用户的个人知识库。与 wiki-node 和 folder-token 互斥）
+### wiki-space (선택)
+지식 공간 ID(선택, 전달하면 해당 공간의 루트에 문서를 생성. 특수값 `my_library`는 사용자의 개인 위키를 뜻함. wiki-node, folder-token과 함께 사용 불가)
 
-wiki_space 可以从知识空间设置页面 URL 中获取，格式如：`https://xxx.feishu.cn/wiki/settings/7000000000000000000`，其中 `7000000000000000000` 即为 wiki_space ID。
+wiki_space는 지식 공간 설정 페이지 URL에서 얻을 수 있으며 형식은 `https://xxx.feishu.cn/wiki/settings/7000000000000000000`이고, 여기서 `7000000000000000000`이 wiki_space ID이다.
 
-**参数优先级**：wiki-node > wiki-space > folder-token
+**파라미터 우선순위**: wiki-node > wiki-space > folder-token
 
-## 示例
+## 예시
 
-### 示例 1：创建简单文档
-
-```bash
-lark-cli docs +create --title "项目计划" --markdown "## 项目概述\n\n这是一个新项目。\n\n## 目标\n\n- 目标 1\n- 目标 2"
-```
-
-### 示例 2：使用飞书扩展语法
+### 예시 1: 간단한 문서 생성
 
 ```bash
-lark-cli docs +create --title "产品需求" --markdown '<callout emoji="💡" background-color="light-blue">\n重要需求说明\n</callout>'
+lark-cli docs +create --title "프로젝트 계획" --markdown "## 프로젝트 개요\n\n새 프로젝트입니다.\n\n## 목표\n\n- 목표 1\n- 목표 2"
 ```
 
-# 内容格式
+### 예시 2: Lark 확장 문법 사용
 
-文档内容使用 **Lark-flavored Markdown** 格式，这是标准 Markdown 的扩展版本，支持飞书文档的所有块类型和富文本格式。
+```bash
+lark-cli docs +create --title "제품 요구 사항" --markdown '<callout emoji="💡" background-color="light-blue">\n중요 요구 사항 설명\n</callout>'
+```
 
-## 通用规则
+# 내용 형식
 
-- 使用标准 Markdown 语法作为基础
-- 使用自定义 XML 标签实现飞书特有功能（具体标签见各功能章节）
-- 只有当字符会被解释为 Markdown / Lark 富文本语法时，才需要使用反斜杠转义：``* ~ ` $ [ ] < > { } | ^``
-- 普通文本中的孤立字符不要过度转义。例如 `5 * 3`、`version~1.0`、`final_trajectory` 通常应保持原样，只有像 `*斜体*`、`**粗体**`、`~~删除线~~` 这种会触发格式化的写法，想按字面量显示时才需要转义
+문서 내용은 **Lark-flavored Markdown** 형식을 사용한다. 표준 Markdown의 확장 버전으로, Lark 문서의 모든 블록 유형과 서식 있는 텍스트를 지원한다.
+
+## 공통 규칙
+
+- 표준 Markdown 문법을 기본으로 사용
+- 사용자 정의 XML 태그로 Lark 고유 기능 구현(구체적인 태그는 각 기능 장 참고)
+- 문자가 Markdown / Lark 서식 문법으로 해석될 때만 백슬래시로 이스케이프: ``* ~ ` $ [ ] < > { } | ^``
+- 일반 텍스트의 단독 문자는 과도하게 이스케이프하지 않기. 예를 들어 `5 * 3`, `version~1.0`, `final_trajectory`는 보통 그대로 두어야 하며, `*기울임*`, `**굵게**`, `~~취소선~~`처럼 서식이 적용되는 표기를 글자 그대로 보여 주려 할 때만 이스케이프 필요
 
 ---
 
-## 基础块类型
+## 기본 블록 유형
 
-### 文本（段落）
-
-```markdown
-普通文本段落
-
-段落中的**粗体文字**
-
-多个段落之间用空行分隔。
-
-居中文本 {align="center"}
-右对齐文本 {align="right"}
-```
-
-**段落对齐**：支持 `{align="left|center|right"}` 语法。可与颜色组合：`{color="blue" align="center"}`
-
-### 标题
-
-飞书支持 9 级标题。H1-H6 使用标准 Markdown 语法，H7-H9 使用 HTML 标签：
+### 텍스트 (단락)
 
 ```markdown
-# 一级标题
-## 二级标题
-### 三级标题
-#### 四级标题
-##### 五级标题
-###### 六级标题
-<h7>七级标题</h7>
-<h8>八级标题</h8>
-<h9>九级标题</h9>
+일반 텍스트 단락
 
-# 带颜色的标题 {color="blue"}
-## 红色标题 {color="red"}
-# 居中标题 {align="center"}
-## 蓝色居中标题 {color="blue" align="center"}
+단락 안의 **굵은 글씨**
+
+여러 단락은 빈 줄로 구분한다.
+
+가운데 정렬 텍스트 {align="center"}
+오른쪽 정렬 텍스트 {align="right"}
 ```
 
-**标题属性**：支持 `{color="颜色名"}` 和 `{align="left|center|right"}` 语法，可组合使用。颜色值：red, orange, yellow, green, blue, purple, gray。请谨慎使用该能力。
+**단락 정렬**: `{align="left|center|right"}` 문법 지원. 색상과 조합 가능: `{color="blue" align="center"}`
 
-### 列表
+### 제목
 
-有序列表、无序列表嵌套使用 tab 或者 2 空格缩进：
+Lark는 9단계 제목을 지원한다. H1-H6은 표준 Markdown 문법, H7-H9은 HTML 태그를 사용한다.
 
 ```markdown
-- 无序项1
-  - 无序项1.a
-  - 无序项1.b
+# 1단계 제목
+## 2단계 제목
+### 3단계 제목
+#### 4단계 제목
+##### 5단계 제목
+###### 6단계 제목
+<h7>7단계 제목</h7>
+<h8>8단계 제목</h8>
+<h9>9단계 제목</h9>
 
-1. 有序项1
-2. 有序项2
-
-- [ ] 待办
-- [x] 已完成
+# 색상 있는 제목 {color="blue"}
+## 빨간색 제목 {color="red"}
+# 가운데 정렬 제목 {align="center"}
+## 파란색 가운데 정렬 제목 {color="blue" align="center"}
 ```
 
-### 引用块
+**제목 속성**: `{color="색상 이름"}`, `{align="left|center|right"}` 문법을 지원하며 조합 가능. 색상 값: red, orange, yellow, green, blue, purple, gray. 이 기능은 신중하게 사용하세요.
+
+### 목록
+
+순서 있는 목록, 순서 없는 목록의 중첩은 tab 또는 공백 2칸으로 들여쓴다.
 
 ```markdown
-> 这是一段引用
-> 可以跨多行
+- 순서 없는 항목1
+  - 순서 없는 항목1.a
+  - 순서 없는 항목1.b
 
-> 引用中支持**加粗**和*斜体*等格式
+1. 순서 있는 항목1
+2. 순서 있는 항목2
+
+- [ ] 할 일
+- [x] 완료
 ```
 
-### 代码块
+### 인용 블록
 
-**注意**：只支持围栏代码块（` ``` `），不支持缩进代码块。
+```markdown
+> 인용문입니다
+> 여러 줄에 걸칠 수 있습니다
+
+> 인용문 안에서 **굵게**와 *기울임* 등의 서식을 지원합니다
+```
+
+### 코드 블록
+
+**주의**: 펜스 코드 블록(` ``` `)만 지원하며 들여쓰기 코드 블록은 지원하지 않음.
 
 ````markdown
 ```python
@@ -214,9 +214,9 @@ print("Hello")
 ```
 ````
 
-支持语言：python, javascript, go, java, sql, json, yaml, shell 等。
+지원 언어: python, javascript, go, java, sql, json, yaml, shell 등.
 
-### 分割线
+### 구분선
 
 ```markdown
 ---
@@ -224,350 +224,350 @@ print("Hello")
 
 ---
 
-## 富文本格式
+## 서식 있는 텍스트 형식
 
-### 文本样式
+### 텍스트 스타일
 
-`**粗体**` `*斜体*` `~~删除线~~` `` `行内代码` `` `<u>下划线</u>`
+`**굵게**` `*기울임*` `~~취소선~~` `` `인라인 코드` `` `<u>밑줄</u>`
 
-### 文字颜色
+### 글자 색상
 
-`<text color="red">红色</text>` `<text background-color="yellow">黄色背景</text>`
+`<text color="red">빨간색</text>` `<text background-color="yellow">노란색 배경</text>`
 
-支持: red, orange, yellow, green, blue, purple, gray
+지원: red, orange, yellow, green, blue, purple, gray
 
-### 链接
+### 링크
 
-`[链接文字](https://example.com)` （不支持锚点链接）
+`[링크 텍스트](https://example.com)` (앵커 링크 미지원)
 
-### 行内公式（LaTeX）
+### 인라인 수식 (LaTeX)
 
-`$E = mc^2$`（`$`前后需空格）或 `<equation>E = mc^2</equation>`（无限制，推荐）
+`$E = mc^2$`(`$` 앞뒤에 공백 필요) 또는 `<equation>E = mc^2</equation>`(제한 없음, 권장)
 
 ---
 
-## 高级块类型
+## 고급 블록 유형
 
-### 高亮块（Callout）
+### 강조 블록 (Callout)
 
 ```html
 <callout emoji="✅" background-color="light-green" border-color="green">
-支持**格式化**的内容，可包含多个块
+**서식이 적용된** 내용을 지원하며 여러 블록을 담을 수 있음
 </callout>
 ```
 
-**属性**: emoji (使用 emoji 字符如 ✅ ⚠️ 💡), background-color, border-color, text-color
+**속성**: emoji (✅ ⚠️ 💡 같은 emoji 문자 사용), background-color, border-color, text-color
 
-**背景色**: light-red/red, light-blue/blue, light-green/green, light-yellow/yellow, light-orange/orange, light-purple/purple, pale-gray/light-gray/dark-gray
+**배경색**: light-red/red, light-blue/blue, light-green/green, light-yellow/yellow, light-orange/orange, light-purple/purple, pale-gray/light-gray/dark-gray
 
-**常用**: 💡light-blue(提示) ⚠️light-yellow(警告) ❌light-red(危险) ✅light-green(成功)
+**자주 쓰는 조합**: 💡light-blue(팁) ⚠️light-yellow(경고) ❌light-red(위험) ✅light-green(성공)
 
-**限制**: callout 子块仅支持文本、标题、列表、待办、引用。不支持代码块、表格、图片。
+**제한**: callout 하위 블록은 텍스트, 제목, 목록, 할 일, 인용만 지원. 코드 블록, 표, 이미지는 미지원.
 
-### 分栏（Grid）
+### 다단 (Grid)
 
-适合对比、并列展示场景。支持 2-5 列：
+비교, 나란히 보여 주기에 적합. 2-5열 지원:
 
-#### 两栏（等宽）
+#### 2단 (균등 너비)
 
 ```html
 <grid cols="2">
 <column>
 
-左栏内容
+왼쪽 단 내용
 
 </column>
 <column>
 
-右栏内容
+오른쪽 단 내용
 
 </column>
 </grid>
 ```
 
-#### 三栏自定义宽度
+#### 3단 사용자 지정 너비
 
 ```html
 <grid cols="3">
-<column width="20">左栏(20%)</column>
-<column width="60">中栏(60%)</column>
-<column width="20">右栏(20%)</column>
+<column width="20">왼쪽 단(20%)</column>
+<column width="60">가운데 단(60%)</column>
+<column width="20">오른쪽 단(20%)</column>
 </grid>
 ```
 
-**属性**: `cols`(列数 2-5), `width`(列宽百分比，总和为 100，等宽时可省略)
+**속성**: `cols`(열 수 2-5), `width`(열 너비 백분율, 합계 100, 균등 너비면 생략 가능)
 
-### 表格
+### 표
 
-#### 标准 Markdown 表格
+#### 표준 Markdown 표
 
 ```markdown
-| 列 1 | 列 2 | 列 3 |
+| 열 1 | 열 2 | 열 3 |
 |------|------|------|
-| 单元格 1 | 单元格 2 | 单元格 3 |
-| 单元格 4 | 单元格 5 | 单元格 6 |
+| 셀 1 | 셀 2 | 셀 3 |
+| 셀 4 | 셀 5 | 셀 6 |
 ```
 
-#### 飞书增强表格
+#### Lark 확장 표
 
-当单元格需要复杂内容（列表、代码块、高亮块等）时使用。
+셀에 복잡한 내용(목록, 코드 블록, 강조 블록 등)이 필요할 때 사용한다.
 
-**层级结构**（必须严格遵守）：
+**계층 구조**(반드시 엄격히 준수):
 ```
-<lark-table>                    <- 表格容器
-  <lark-tr>                     <- 行（直接子元素只能是 lark-tr）
-    <lark-td>内容</lark-td>     <- 单元格（直接子元素只能是 lark-td）
-    <lark-td>内容</lark-td>     <- 每行的 lark-td 数量必须相同！
+<lark-table>                    <- 표 컨테이너
+  <lark-tr>                     <- 행(직접 자식 요소는 lark-tr만 가능)
+    <lark-td>내용</lark-td>     <- 셀(직접 자식 요소는 lark-td만 가능)
+    <lark-td>내용</lark-td>     <- 행마다 lark-td 개수가 같아야 함!
   </lark-tr>
 </lark-table>
 ```
 
-**属性**：
-- `column-widths`：列宽，逗号分隔像素值，总宽约 730
-- `header-row`：首行是否为表头（`"true"` 或 `"false"`）
-- `header-column`：首列是否为表头（`"true"` 或 `"false"`）
+**속성**:
+- `column-widths`: 열 너비, 쉼표로 구분한 픽셀 값, 전체 너비 약 730
+- `header-row`: 첫 행이 머리글인지 여부(`"true"` 또는 `"false"`)
+- `header-column`: 첫 열이 머리글인지 여부(`"true"` 또는 `"false"`)
 
-**单元格写法**：内容前后必须空行
+**셀 작성법**: 내용 앞뒤에 반드시 빈 줄 필요
 ```html
 <lark-td>
 
-这里写内容
+여기에 내용 작성
 
 </lark-td>
 ```
 
-**完整示例**（2行3列）：
+**전체 예시**(2행 3열):
 ```html
 <lark-table column-widths="200,250,280" header-row="true">
 <lark-tr>
 <lark-td>
 
-**表头1**
+**머리글1**
 
 </lark-td>
 <lark-td>
 
-**表头2**
+**머리글2**
 
 </lark-td>
 <lark-td>
 
-**表头3**
+**머리글3**
 
 </lark-td>
 </lark-tr>
 <lark-tr>
 <lark-td>
 
-普通文本
+일반 텍스트
 
 </lark-td>
 <lark-td>
 
-- 列表项1
-- 列表项2
+- 목록 항목1
+- 목록 항목2
 
 </lark-td>
 <lark-td>
 
-代码内容
+코드 내용
 
 </lark-td>
 </lark-tr>
 </lark-table>
 ```
 
-**限制**：单元格内不支持 Grid 和嵌套表格
+**제한**: 셀 안에서는 Grid와 중첩 표 미지원
 
-**合并单元格**：读取时返回 `rowspan/colspan` 属性，创建暂不支持
+**셀 병합**: 읽을 때 `rowspan/colspan` 속성이 반환되며, 생성은 아직 미지원
 
-**禁止**：
-- 混用 Markdown 表格语法（`|---|`）
-- 使用 `<br/>` 换行
-- 遗漏 `<lark-td>` 标签
+**금지**:
+- Markdown 표 문법(`|---|`) 혼용
+- `<br/>`(으)로 줄 바꿈
+- `<lark-td>` 태그 누락
 
-### 图片
-
-```html
-<image url="https://example.com/image.png" width="800" height="600" align="center" caption="图片描述文字"/>
-```
-
-**属性**: url (必需，系统会自动下载并上传), width, height, align (left/center/right), caption
-
-**注意**: 不支持直接使用 `token` 属性（如 `<image token="xxx"/>`），只支持 URL 方式。系统会自动下载图片并上传到飞书。
-
-支持 PNG/JPG/GIF/WebP/BMP，最大 10MB
-
-**图片/文件插入方式选择**：
-- **有公开可访问的图片 URL** → 直接在 `docs +create` / `docs +update` 的 markdown 中使用 `<image url="..."/>` 一步到位
-- **本地图片或文件** → 先用 `docs +create` / `docs +update` 创建或更新文档文本内容，再用 `lark-doc-media-insert`（docs +media-insert）将本地图片或文件追加到文档末尾
-
-### 文件
+### 이미지
 
 ```html
-<file url="https://example.com/document.pdf" name="文档.pdf" view-type="1"/>
+<image url="https://example.com/image.png" width="800" height="600" align="center" caption="이미지 설명 텍스트"/>
 ```
 
-**属性**:
-- url (文件 URL，必需，系统会自动下载并上传)
-- name (文件名，必需)
-- view-type (1=卡片视图, 2=预览视图，可选)
+**속성**: url (필수, 시스템이 자동으로 다운로드해 업로드), width, height, align (left/center/right), caption
 
-**注意**: 不支持直接使用 `token` 属性（如 `<file token="xxx"/>`）
+**주의**: `token` 속성을 직접 사용하는 방식(예: `<image token="xxx"/>`)은 지원하지 않으며 URL 방식만 지원한다. 시스템이 이미지를 자동으로 다운로드해 Lark에 업로드한다.
 
-### 画板
+PNG/JPG/GIF/WebP/BMP 지원, 최대 10MB
 
-创建空白画板时，直接在 markdown 中写 `<whiteboard type="blank"></whiteboard>`。
+**이미지/파일 삽입 방식 선택**:
+- **공개 접근 가능한 이미지 URL이 있는 경우** → `docs +create` / `docs +update`의 markdown에서 `<image url="..."/>`를 바로 사용해 한 번에 처리
+- **로컬 이미지나 파일** → 먼저 `docs +create` / `docs +update`로 문서 텍스트를 생성하거나 갱신한 뒤, `lark-doc-media-insert`(docs +media-insert)로 로컬 이미지나 파일을 문서 끝에 추가
 
-自然语言请求示例：
-- “帮我创建一个带单个空白画板的文档”
-- “帮我创建一个文档，里面放两个空白画板”
+### 파일
+
+```html
+<file url="https://example.com/document.pdf" name="문서.pdf" view-type="1"/>
+```
+
+**속성**:
+- url (파일 URL, 필수, 시스템이 자동으로 다운로드해 업로드)
+- name (파일 이름, 필수)
+- view-type (1=카드 뷰, 2=미리보기 뷰, 선택)
+
+**주의**: `token` 속성을 직접 사용하는 방식(예: `<file token="xxx"/>`)은 지원하지 않음
+
+### 화이트보드
+
+빈 화이트보드를 만들 때는 markdown에 `<whiteboard type="blank"></whiteboard>`를 바로 작성한다.
+
+자연어 요청 예시:
+- "빈 화이트보드 하나가 있는 문서를 만들어 줘"
+- "문서를 만들고 빈 화이트보드 두 개를 넣어 줘"
 
 ```bash
-# 创建带单个空白画板的文档
-lark-cli docs +create --title "空白画板示例" --markdown '<whiteboard type="blank"></whiteboard>'
+# 빈 화이트보드 하나가 있는 문서 생성
+lark-cli docs +create --title "빈 화이트보드 예시" --markdown '<whiteboard type="blank"></whiteboard>'
 ```
 
 ```html
 <whiteboard type="blank"></whiteboard>
 ```
 
-一次创建多个空白画板时，在同一个 markdown 里重复多个标签：
+빈 화이트보드를 한 번에 여러 개 만들려면 같은 markdown 안에 태그를 여러 번 반복한다.
 
 ```html
 <whiteboard type="blank"></whiteboard>
 <whiteboard type="blank"></whiteboard>
 ```
 
-#### 读取画板
+#### 화이트보드 읽기
 
-读取时返回 `<whiteboard>` 标签：
+읽을 때는 `<whiteboard>` 태그가 반환된다.
 
 ```html
 <whiteboard token="xxx" align="center" width="800" height="600"/>
 ```
 
-**重要说明**：
-- 创建空白画板时，直接使用 `<whiteboard type="blank"></whiteboard>`
-- 读取时只能获取 token，可通过 media-download 查看内容，无法直接读出画板内部内容
-- 画板编辑：详见 [SKILL.md](../SKILL.md#重要说明画板编辑)
+**중요 안내**:
+- 빈 화이트보드를 만들 때는 `<whiteboard type="blank"></whiteboard>`를 그대로 사용
+- 읽을 때는 token만 얻을 수 있으며, media-download로 내용을 볼 수는 있지만 화이트보드 내부 내용을 직접 읽어 낼 수는 없음
+- 화이트보드 편집: [SKILL.md](../SKILL.md#중요-안내-화이트보드-편집) 참고
 
-### 多维表格（Base）
+### Base
 
 ```html
 <bitable view="table"/>
 <bitable view="kanban"/>
 ```
 
-**属性**: view (table/kanban，默认 table)
+**속성**: view (table/kanban, 기본값 table)
 
-**注意**: token 是只读属性，创建时不能指定。只能创建空的多维表格，创建后再手动添加数据。
+**주의**: token은 읽기 전용 속성이며 생성 시 지정할 수 없다. 빈 Base만 만들 수 있고, 생성한 뒤 데이터를 직접 추가한다.
 
-### 会话卡片（ChatCard）
+### 채팅 카드 (ChatCard)
 
 ```html
 <chat-card id="oc_xxx" align="center"/>
 ```
 
-**属性**: id (格式 oc_xxx, 必需), align (left/center/right)
+**속성**: id (형식 oc_xxx, 필수), align (left/center/right)
 
-### 内嵌网页（Iframe）
+### 임베드 웹페이지 (Iframe)
 
 ```html
 <iframe url="https://example.com/survey?id=123" type="12"/>
 ```
 
-**属性**: url (必需), type (组件类型数字, 必需)
+**속성**: url (필수), type (컴포넌트 유형 숫자, 필수)
 
-**type 枚举**: 1=Bilibili, 2=西瓜, 3=优酷, 4=Airtable, 5=百度地图, 6=高德地图, 8=Figma, 9=墨刀, 10=Canva, 11=CodePen, 12=飞书问卷, 13=金数据
+**type 열거값**: 1=Bilibili, 2=Xigua, 3=Youku, 4=Airtable, 5=Baidu Map, 6=Amap, 8=Figma, 9=Modao, 10=Canva, 11=CodePen, 12=Lark 설문, 13=Jinshuju
 
-**重要提示**: 仅支持上述列出的网页类型。对于普通网页链接，请使用 Markdown 链接格式 `[链接文字](URL)` 代替。
+**중요 안내**: 위에 나열한 웹페이지 유형만 지원한다. 일반 웹페이지 링크는 Markdown 링크 형식 `[링크 텍스트](URL)`을 대신 사용하세요.
 
-### 链接预览（LinkPreview）
+### 링크 미리보기 (LinkPreview)
 
 ```html
-<link-preview url="消息链接" type="message"/>
+<link-preview url="메시지 링크" type="message"/>
 ```
 
-目前仅支持消息链接，只支持读取，不支持创建
+현재 메시지 링크만 지원하며, 읽기만 지원하고 생성은 지원하지 않음
 
-### 引用容器（QuoteContainer）
+### 인용 컨테이너 (QuoteContainer)
 
 ```html
 <quote-container>
-引用容器内容
+인용 컨테이너 내용
 </quote-container>
 ```
 
-与 quote 引用块不同，引用容器是容器类型，可包含多个子块
+quote 인용 블록과 달리 인용 컨테이너는 컨테이너 유형이라 여러 하위 블록을 담을 수 있음
 
 ---
 
-## 高级功能块
+## 고급 기능 블록
 
-### 电子表格（Sheet）
+### 스프레드시트 (Sheet)
 
 ```html
 <sheet rows="5" cols="5"/>
 <sheet/>
 ```
 
-**属性**: rows (行数，默认 3，最大 9), cols (列数，默认 3)
+**속성**: rows (행 수, 기본값 3, 최대 9), cols (열 수, 기본값 3)
 
-**注意**: token 是只读属性，创建时不能指定。只能创建空的电子表格，创建后使用 Sheet API 操作数据。
+**주의**: token은 읽기 전용 속성이며 생성 시 지정할 수 없다. 빈 스프레드시트만 만들 수 있고, 생성한 뒤 Sheet API로 데이터를 조작한다.
 
-### 只读块类型
+### 읽기 전용 블록 유형
 
-以下块类型仅支持读取，不支持创建：
+다음 블록 유형은 읽기만 지원하고 생성은 지원하지 않는다.
 
-| 块类型 | 标签 | 说明 |
+| 블록 유형 | 태그 | 설명 |
 |--------|------|------|
-| 思维笔记 | `<mindnote token="xxx"/>` | 仅获取占位信息 |
-| 流程图/UML | `<diagram type="1"/>` | type: 1=流程图, 2=UML |
-| AI 模板 | `<ai-template/>` | 无内容占位块 |
+| 마인드 노트 | `<mindnote token="xxx"/>` | 자리표시 정보만 조회 |
+| 흐름도/UML | `<diagram type="1"/>` | type: 1=흐름도, 2=UML |
+| AI 템플릿 | `<ai-template/>` | 내용 없는 자리표시 블록 |
 
-### 任务块
-
-```html
-<task task-id="xxx" members="ou_123, ou_456" due="2025-01-01">任务标题</task>
-```
-
-### 同步块
+### 작업 블록
 
 ```html
-<!-- 源同步块 -->
-<source-synced align="1">子块内容...</source-synced>
-
-<!-- 引用同步块 -->
-<reference-synced source-block-id="xxx" source-document-id="yyy">源内容...</reference-synced>
+<task task-id="xxx" members="ou_123, ou_456" due="2025-01-01">작업 제목</task>
 ```
 
-### 文档小组件（AddOns）
+### 동기화 블록
+
+```html
+<!-- 원본 동기화 블록 -->
+<source-synced align="1">하위 블록 내용...</source-synced>
+
+<!-- 참조 동기화 블록 -->
+<reference-synced source-block-id="xxx" source-document-id="yyy">원본 내용...</reference-synced>
+```
+
+### 문서 위젯 (AddOns)
 
 ```html
 <add-ons component-type-id="blk_xxx" record='{"key":"value"}'/>
 ```
 
-### Wiki 子页面列表（SubPageList）
+### Wiki 하위 페이지 목록 (SubPageList)
 
 ```html
 <sub-page-list wiki="wiki_xxx"/>
 ```
 
-仅支持知识库文档创建，需传入当前页面的 wiki token
+위키 문서 생성에서만 지원하며, 현재 페이지의 wiki token을 전달해야 함
 
-### 议程（Agenda）
+### 의제 (Agenda)
 
 ```html
 <agenda>
   <agenda-item>
-    <agenda-title>议程标题</agenda-title>
-    <agenda-content>议程内容</agenda-content>
+    <agenda-title>의제 제목</agenda-title>
+    <agenda-content>의제 내용</agenda-content>
   </agenda-item>
 </agenda>
 ```
 
-### OKR 系列
+### OKR 시리즈
 
 ```html
 <okr id="okr_xxx">
@@ -577,50 +577,50 @@ lark-cli docs +create --title "空白画板示例" --markdown '<whiteboard type=
 </okr>
 ```
 
-仅支持 user_access_token 创建，需使用 OKR API 进行详细操作
+user_access_token 생성만 지원하며, 상세 작업에는 OKR API를 사용해야 함
 
 ---
 
-## 提及和引用
+## 멘션과 참조
 
-### 提及用户
+### 사용자 멘션
 
 ```html
 <mention-user id="ou_xxx"/>
 ```
 
-**属性**: id (用户 open_id，格式 ou_xxx)
+**속성**: id (사용자 open_id, 형식 ou_xxx)
 
-注意不要直接在文档中写 `@张三` 这类格式，应当使用 search-user 获取用户的 id，并使用 `mention-user`。
+문서에 `@김민수` 같은 형식을 직접 쓰지 말고, search-user로 사용자의 id를 가져와 `mention-user`를 사용해야 합니다.
 
-### 提及文档
+### 문서 멘션
 
 ```html
-<mention-doc token="doxcnXXX" type="docx">文档标题</mention-doc>
+<mention-doc token="doxcnXXX" type="docx">문서 제목</mention-doc>
 ```
 
-**属性**: token (文档 token), type (docx/sheet/bitable)
+**속성**: token (문서 token), type (docx/sheet/bitable)
 
 ---
 
-## 日期和时间
+## 날짜와 시간
 
-### 日期提醒（Reminder）
+### 날짜 알림 (Reminder)
 
 ```html
 <reminder date="2025-12-31T18:00+08:00" notify="true" user-id="ou_xxx"/>
 ```
 
-**属性**:
-- date (必需): `YYYY-MM-DDTHH:mm+HH:MM`, ISO 8601 带时区偏移
-- notify (true/false): 是否发送通知
-- user-id (必需): 创建者用户 ID
+**속성**:
+- date (필수): `YYYY-MM-DDTHH:mm+HH:MM`, 시간대 오프셋이 있는 ISO 8601
+- notify (true/false): 알림 전송 여부
+- user-id (필수): 생성자 사용자 ID
 
 ---
 
-## 数学表达式
+## 수학 표현식
 
-### 块级公式（LaTeX）
+### 블록 수식 (LaTeX)
 
 ````markdown
 $$
@@ -628,46 +628,46 @@ $$
 $$
 ````
 
-### 行内公式
+### 인라인 수식
 
 ```markdown
-爱因斯坦方程：$E = mc^2$（注意 $ 前后需空格，紧邻位置不能有空格）
+아인슈타인 방정식: $E = mc^2$ ($ 앞뒤에 공백 필요, 바로 안쪽에는 공백 불가)
 ```
 
 ---
 
-## 写作指南
+## 작성 가이드
 
-### 场景速查
+### 상황별 빠른 참조
 
-| 场景 | 推荐组件 | 说明 |
+| 상황 | 권장 컴포넌트 | 설명 |
 |------|----------|------|
-| 重点提示/警告 | Callout | 蓝色提示、黄色警告、红色危险 |
-| 对比/并列展示 | Grid 分栏 | 2-3 列最佳，配合 Callout 更醒目 |
-| 数据汇总 | 表格 | 简单用 Markdown，复杂嵌套用 lark-table |
-| 步骤说明 | 有序列表 | 可嵌套子步骤 |
-| 时间线/版本 | 有序列表 + 加粗日期 | 适合里程碑、版本记录 |
-| 代码展示 | 代码块 | 标注语言，适当添加注释 |
-| 知识卡片 | Callout + emoji | 用于概念解释、小贴士 |
-| 引用说明 | 引用块 > | 引用原文、名言 |
-| 术语对照 | 两列表格 | 中英文、缩写全称等 |
-| 架构/流程/组织/时间线/因果 | **空白画板** | 主动插入，用 lark-whiteboard 绘制（用户明确仅文本或数据密集表格场景除外） |
+| 핵심 안내/경고 | Callout | 파란색 팁, 노란색 경고, 빨간색 위험 |
+| 비교/나란히 표시 | Grid 다단 | 2-3열이 가장 좋고 Callout과 함께 쓰면 더 눈에 띔 |
+| 데이터 요약 | 표 | 단순하면 Markdown, 복잡한 중첩은 lark-table |
+| 단계 설명 | 순서 있는 목록 | 하위 단계 중첩 가능 |
+| 타임라인/버전 | 순서 있는 목록 + 굵은 날짜 | 마일스톤, 버전 기록에 적합 |
+| 코드 표시 | 코드 블록 | 언어 표기, 적절히 주석 추가 |
+| 지식 카드 | Callout + emoji | 개념 설명, 작은 팁에 사용 |
+| 인용 설명 | 인용 블록 > | 원문, 명언 인용 |
+| 용어 대조 | 2열 표 | 중국어-영어, 약어-전체 명칭 등 |
+| 아키텍처/프로세스/조직/타임라인/인과 | **빈 화이트보드** | 능동적으로 삽입하고 lark-whiteboard로 그리기(사용자가 텍스트만 원한다고 했거나 데이터 밀집 표인 경우 제외) |
 
 ---
 
-## 最佳实践
+## 모범 사례
 
-- **空行分隔**：不同块类型之间用空行分隔
-- **转义字符**：只有在字符会触发格式化时才用 `\` 转义。例如想输出字面量 `*斜体*` 时写成 `\*斜体\*`；但 `5 * 3`、`version~1.0`、`final_trajectory` 这类普通文本通常不需要转义
-- **图片**：使用 URL，系统自动下载上传
-- **分栏**：列宽总和必须为 100
-- **表格选择**：简单数据用 Markdown，复杂嵌套用 `<lark-table>`
-- **提及**：@用户用 `<mention-user>`，@文档用 `<mention-doc>`
-- **目录**：飞书自动生成，无需手动添加
+- **빈 줄 구분**: 서로 다른 블록 유형은 빈 줄로 구분
+- **이스케이프 문자**: 문자가 서식을 유발할 때만 `\`로 이스케이프. 예를 들어 글자 그대로 `*기울임*`을 출력하려면 `\*기울임\*`로 작성. 하지만 `5 * 3`, `version~1.0`, `final_trajectory` 같은 일반 텍스트는 보통 이스케이프 불필요
+- **이미지**: URL을 사용하면 시스템이 자동으로 다운로드해 업로드
+- **다단**: 열 너비 합계는 100이어야 함
+- **표 선택**: 단순 데이터는 Markdown, 복잡한 중첩은 `<lark-table>` 사용
+- **멘션**: @사용자는 `<mention-user>`, @문서는 `<mention-doc>` 사용
+- **목차**: Lark가 자동 생성하므로 직접 추가할 필요 없음
 
-## 参考
+## 참고
 
-- [lark-doc-fetch](lark-doc-fetch.md) — 获取文档
-- [lark-doc-update](lark-doc-update.md) — 更新文档
-- [lark-doc-media-insert](lark-doc-media-insert.md) — 插入图片/文件到文档
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-doc-fetch](lark-doc-fetch.md) — 문서 가져오기
+- [lark-doc-update](lark-doc-update.md) — 문서 업데이트
+- [lark-doc-media-insert](lark-doc-media-insert.md) — 문서에 이미지/파일 삽입
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

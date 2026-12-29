@@ -1,7 +1,7 @@
 ---
 name: lark-wiki
 version: 1.0.0
-description: "飞书知识库：管理知识空间、空间成员和文档节点。创建和查询知识空间、查看和管理空间成员、管理节点层级结构、在知识库中组织文档和快捷方式。当用户需要在知识库中查找或创建文档、浏览知识空间结构、查看或管理空间成员、移动或复制节点时使用。"
+description: "Lark 위키: 지식 공간, 공간 멤버, 문서 노드를 관리합니다. 지식 공간 생성과 조회, 공간 멤버 확인과 관리, 노드 계층 구조 관리, 위키 안의 문서와 바로 가기 정리를 지원합니다. 사용자가 위키에서 문서를 찾거나 만들 때, 지식 공간 구조를 둘러볼 때, 공간 멤버를 확인하거나 관리할 때, 노드를 이동하거나 복사할 때 사용하세요."
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,77 +10,77 @@ metadata:
 
 # wiki (v2)
 
-**CRITICAL — 开始前 MUST 先用 Read 工具读取 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)，其中包含认证、权限处理**
+**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
 
-> **成员管理硬限制：**
-> - 如果目标是“部门”，先判断身份，再决定是否继续。
-> - `--as bot` 对应 `tenant_access_token`。官方限制：这种身份下不能使用部门 ID (`opendepartmentid`) 添加知识空间成员。
-> - 遇到“部门 + --as bot”时，禁止先调用 `lark-cli wiki members create` 试错；直接说明该路径不可行。
-> - 如果用户明确要求“以 bot 身份运行”，且目标是部门，必须停下说明 bot 路径无法完成，不要静默切到 `--as user`。
+> **멤버 관리의 강제 제한:**
+> - 대상이 "부서"라면 먼저 신원을 판단한 뒤 계속할지 결정하세요.
+> - `--as bot`은 `tenant_access_token`에 해당합니다. 공식 제한: 이 신원에서는 부서 ID(`opendepartmentid`)로 지식 공간 멤버를 추가할 수 없습니다.
+> - "부서 + --as bot"인 경우 `lark-cli wiki members create`를 먼저 호출해 시행착오하는 것은 금지입니다. 이 경로는 불가능하다고 바로 설명하세요.
+> - 사용자가 "bot 신원으로 실행"을 명확히 요구했고 대상이 부서라면, bot 경로로는 완료할 수 없다고 반드시 알리고 멈추세요. 몰래 `--as user`로 바꾸지 마세요.
 
-## 快速决策
+## 빠른 판단
 
-- 用户给的是知识库 URL（`.../wiki/<token>`），且后续要查成员/加成员/删成员：先调用 `lark-cli wiki spaces get_node --params '{"token":"<wiki_token>"}'` 获取 `space_id`，后续成员接口统一使用 `space_id`。
-- 用户要在知识库中创建新节点，优先使用 `lark-cli wiki +node-create`。
-- 用户说“给知识库添加成员/管理员”：先把目标解析成“用户 / 群 / 部门”三类之一，再决定 `member_type`，不要先调 `wiki members create` 再根据报错反推类型。
-- 用户说“部门 + bot”：这是已知不支持路径。不要继续尝试 `wiki members create --as bot`；直接提示必须改成 `--as user`，或明确告知当前要求无法完成。
-- 用户说“用户 / 群 + 添加成员”：先解析对应 ID，再执行 `wiki members create`。
+- 사용자가 준 것이 위키 URL(`.../wiki/<token>`)이고 이후 멤버 조회/추가/삭제가 필요하면: 먼저 `lark-cli wiki spaces get_node --params '{"token":"<wiki_token>"}'`로 `space_id`를 가져오고, 이후 멤버 API에는 일관되게 `space_id`를 사용하세요.
+- 사용자가 위키에 새 노드를 만들려 하면 `lark-cli wiki +node-create`를 우선 사용하세요.
+- 사용자가 "위키에 멤버/관리자 추가"라고 하면: 먼저 대상을 "사용자 / 그룹 / 부서" 중 하나로 파악한 뒤 `member_type`을 정하세요. `wiki members create`를 먼저 호출하고 오류로 유형을 역추론하지 마세요.
+- 사용자가 "부서 + bot"이라고 하면: 이는 알려진 미지원 경로입니다. `wiki members create --as bot`을 계속 시도하지 말고, `--as user`로 바꿔야 한다고 바로 안내하거나 현재 요구는 완료할 수 없다고 명확히 알리세요.
+- 사용자가 "사용자 / 그룹 + 멤버 추가"라고 하면: 먼저 해당 ID를 확인한 뒤 `wiki members create`를 실행하세요.
 
-## 成员添加流程
+## 멤버 추가 절차
 
-- 调用 `lark-cli wiki members create` 前，先把自然语言里的“人 / 群 / 部门”解析成正确的 `member_id`，不要猜格式。
-- 用户场景默认优先 `member_type=openid`：用 `lark-cli contact +search-user --query "<姓名/邮箱/手机号>" --format json` 获取 `open_id`。
-- 群组场景使用 `member_type=openchat`：用 `lark-cli im +chat-search --query "<群名关键词>" --format json` 获取 `chat_id`。
-- `userid` / `unionid` 只在下游明确要求时才使用；先拿到 `open_id`，再调用 `lark-cli api GET /open-apis/contact/v3/users/<open_id> --params '{"user_id_type":"open_id"}' --format json` 读取 `user_id` / `union_id`。
-- 部门场景使用 `member_type=opendepartmentid`：当前 CLI 没有 shortcut，需调用 `lark-cli api POST /open-apis/contact/v3/departments/search --as user --params '{"department_id_type":"open_department_id"}' --data '{"query":"<部门名>"}'` 获取 `open_department_id`。
-- 只有在目标类型和身份都已确认可行后，才调用 `lark-cli wiki members create`。对于部门场景，这意味着必须是 `--as user`。
+- `lark-cli wiki members create`를 호출하기 전에, 자연어의 "사람 / 그룹 / 부서"를 올바른 `member_id`로 먼저 해석하세요. 형식을 추측하지 마세요.
+- 사용자 대상은 기본적으로 `member_type=openid`를 우선합니다: `lark-cli contact +search-user --query "<이름/이메일/휴대폰 번호>" --format json`으로 `open_id`를 가져오세요.
+- 그룹 대상은 `member_type=openchat`을 사용합니다: `lark-cli im +chat-search --query "<그룹 이름 키워드>" --format json`으로 `chat_id`를 가져오세요.
+- `userid` / `unionid`는 하위 단계가 명확히 요구할 때만 사용합니다. 먼저 `open_id`를 얻은 뒤 `lark-cli api GET /open-apis/contact/v3/users/<open_id> --params '{"user_id_type":"open_id"}' --format json`을 호출해 `user_id` / `union_id`를 읽으세요.
+- 부서 대상은 `member_type=opendepartmentid`를 사용합니다: 현재 CLI에는 shortcut이 없으므로 `lark-cli api POST /open-apis/contact/v3/departments/search --as user --params '{"department_id_type":"open_department_id"}' --data '{"query":"<부서명>"}'`를 호출해 `open_department_id`를 가져오세요.
+- 대상 유형과 신원이 모두 가능하다고 확인된 뒤에만 `lark-cli wiki members create`를 호출하세요. 부서 대상이라면 반드시 `--as user`여야 합니다.
 
-## Shortcuts（推荐优先使用）
+## Shortcuts(우선 사용 권장)
 
-Shortcut 是对常用操作的高级封装（`lark-cli wiki +<verb> [flags]`）。有 Shortcut 的操作优先使用。
+Shortcut은 자주 쓰는 작업을 고수준으로 감싼 것입니다(`lark-cli wiki +<verb> [flags]`). Shortcut이 있는 작업은 우선 사용하세요.
 
-| Shortcut | 说明 |
+| Shortcut | 설명 |
 |----------|------|
 | [`+move`](references/lark-wiki-move.md) | Move a wiki node, or move a Drive document into Wiki |
 | [`+node-create`](references/lark-wiki-node-create.md) | Create a wiki node with automatic space resolution |
 
-## 目标语义约束
+## 대상 의미 제약
 
-- `我的文档库` / `My Document Library` / `我的知识库` / `个人知识库` / `my_library` 都应视为 **Wiki personal library**，不是 Drive 根目录
-- 处理这类目标时，先解析 `my_library` 对应的真实 `space_id`，再执行 `wiki +move`、`wiki +node-create` 或其他 Wiki 写操作
-- 不要因为缺少显式 `space_id` 就退化成 `drive +move`
-- 如果用户明确说的是 Drive 文件夹、云空间根目录、`我的空间`，才进入 Drive 域处理
+- `내 문서 라이브러리` / `My Document Library` / `내 위키` / `개인 위키` / `my_library`는 모두 Drive 루트 디렉터리가 아니라 **Wiki personal library**로 간주해야 합니다
+- 이런 대상을 처리할 때는 먼저 `my_library`에 해당하는 실제 `space_id`를 확인한 뒤 `wiki +move`, `wiki +node-create` 또는 기타 Wiki 쓰기 작업을 실행하세요
+- 명시적인 `space_id`가 없다고 해서 `drive +move`로 후퇴하지 마세요
+- 사용자가 Drive 폴더, 클라우드 공간 루트 디렉터리, `내 공간`이라고 명확히 말한 경우에만 Drive 영역 처리로 들어가세요
 
 ## API Resources
 
 ```bash
-lark-cli schema wiki.<resource>.<method>   # 调用 API 前必须先查看参数结构
-lark-cli wiki <resource> <method> [flags] # 调用 API
+lark-cli schema wiki.<resource>.<method>   # API를 호출하기 전에 반드시 매개변수 구조를 확인
+lark-cli wiki <resource> <method> [flags] # API 호출
 ```
 
-> **重要**：使用原生 API 时，必须先运行 `schema` 查看 `--data` / `--params` 参数结构，不要猜测字段格式。
+> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
 
 ### spaces
 
-- `get` — 获取知识空间信息
-- `get_node` — 获取知识空间节点信息
-- `list` — 获取知识空间列表
+- `get` — 지식 공간 정보 가져오기
+- `get_node` — 지식 공간 노드 정보 가져오기
+- `list` — 지식 공간 목록 가져오기
 
 ### members
 
-- `create` — 添加知识空间成员
-- `delete` — 删除知识空间成员
-- `list` — 获取知识空间成员列表
+- `create` — 지식 공간 멤버 추가
+- `delete` — 지식 공간 멤버 삭제
+- `list` — 지식 공간 멤버 목록 가져오기
 
 ### nodes
 
-- `copy` — 创建知识空间节点副本
-- `create` — 创建知识空间节点
-- `list` — 获取知识空间子节点列表
+- `copy` — 지식 공간 노드 사본 만들기
+- `create` — 지식 공간 노드 만들기
+- `list` — 지식 공간 하위 노드 목록 가져오기
 
-## 权限表
+## 권한 표
 
-| 方法 | 所需 scope |
+| 메서드 | 필요한 scope |
 |------|-----------|
 | `spaces.get` | `wiki:space:read` |
 | `spaces.get_node` | `wiki:node:read` |

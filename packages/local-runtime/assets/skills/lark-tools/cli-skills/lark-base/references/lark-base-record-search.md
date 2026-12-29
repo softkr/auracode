@@ -1,17 +1,17 @@
 # base +record-search
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-按关键词检索记录；CLI 侧通过 `--json` 透传请求体。
+키워드로 레코드를 검색한다. CLI는 `--json`으로 요청 본문을 그대로 전달한다.
 
-## 适用场景
+## 적용 시나리오
 
-- 需要关键词检索记录。
-- 用户已提供明确搜索关键词（`keyword`）。
-- 需要附带 `view_id / select_fields` 控制检索范围与返回字段。
-- 不用于聚合统计。涉及 SUM/AVG/COUNT/MAX/MIN 时改用 `+data-query`。
+- 키워드로 레코드를 검색해야 할 때.
+- 사용자가 명확한 검색 키워드(`keyword`)를 이미 제공했을 때.
+- `view_id / select_fields`를 함께 전달해 검색 범위와 반환 필드를 제어해야 할 때.
+- 집계 통계에는 사용하지 않는다. SUM/AVG/COUNT/MAX/MIN이 관련되면 `+data-query`를 사용한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +record-search \
@@ -25,48 +25,48 @@ lark-cli base +record-search \
   --json '{"view_id":"vewXXX","keyword":"Alice","search_fields":["Title","Owner"],"select_fields":["Title","Owner","Status"],"offset":0,"limit":50}'
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--json <object>` | 是 | 搜索请求体 JSON（结构要求见下方“JSON 要求”） |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--json <object>` | 예 | 검색 요청 본문 JSON(구조 요건은 아래 “JSON 요건” 참고) |
 
-## 返回关键字段
+## 반환 핵심 필드
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `query_context.record_scope` | string | 记录范围：`all_records`（全表）/ `view_filtered_records`（按 `view_id` 限定到视图记录） |
-| `query_context.field_scope` | string | 字段范围：`selected_fields`（显式传 `select_fields`）/ `view_visible_fields`（未传 `select_fields` 且按视图可见字段）/ `all_fields`（未传 `select_fields` 且无视图限制） |
-| `query_context.search_scope` | string | 实际参与搜索的字段集合，格式类似 `fieldTitle(Title), fieldOwner(Owner)` |
+| `query_context.record_scope` | string | 레코드 범위: `all_records`(테이블 전체) / `view_filtered_records`(`view_id`로 뷰 레코드에 한정) |
+| `query_context.field_scope` | string | 필드 범위: `selected_fields`(`select_fields` 명시 전달) / `view_visible_fields`(`select_fields` 미전달이며 뷰의 표시 필드 기준) / `all_fields`(`select_fields` 미전달이며 뷰 제한 없음) |
+| `query_context.search_scope` | string | 실제 검색에 참여한 필드 집합, 형식은 `fieldTitle(Title), fieldOwner(Owner)`와 유사 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```http
 POST /open-apis/base/v3/bases/:base_token/tables/:table_id/records/search
 ```
 
-### JSON 格式要求
+### JSON 형식 요건
 
-| 字段 | 必填 | 类型 | 约束 |
+| 필드 | 필수 | 유형 | 제약 |
 |------|------|------|------|
-| `view_id` | 否 | string | 传入后仅在该视图范围内搜索，并默认按该视图可见字段返回结果 |
-| `keyword` | 是 | string | 非空，最小长度 `1` |
-| `search_fields` | 是 | string[] | 数组长度 `1-20`；每项是字段 `field_id` 或字段名，代表在这些字段中做关键词搜索 |
-| `select_fields` | 否 | string[] | 数组长度 `<=50`；每项是字段 `field_id` 或字段名 |
-| `offset` | 否 | int | `>=0`，默认 `0` |
-| `limit` | 否 | int | `1-200`，默认 `10` |
+| `view_id` | 아니요 | string | 전달하면 해당 뷰 범위에서만 검색하고, 기본으로 그 뷰의 표시 필드 기준으로 결과 반환 |
+| `keyword` | 예 | string | 비어 있으면 안 됨, 최소 길이 `1` |
+| `search_fields` | 예 | string[] | 배열 길이 `1-20`. 각 항목은 필드 `field_id` 또는 필드 이름이며, 이 필드들에서 키워드 검색 |
+| `select_fields` | 아니요 | string[] | 배열 길이 `<=50`. 각 항목은 필드 `field_id` 또는 필드 이름 |
+| `offset` | 아니요 | int | `>=0`, 기본 `0` |
+| `limit` | 아니요 | int | `1-200`, 기본 `10` |
 
-## 坑点
+## 함정
 
-- ⚠️ `+record-search` 用于检索，不用于聚合分析；聚合场景使用 `+data-query`。
-- ⚠️ 部分字段不支持搜索（例如 `attachment`、`link`）；传入后通常不会报错，但可能导致无法命中对应记录。
+- ⚠️ `+record-search`는 검색용이며 집계 분석용이 아니다. 집계 상황에는 `+data-query`를 사용한다.
+- ⚠️ 일부 필드는 검색을 지원하지 않는다(예: `attachment`, `link`). 전달해도 보통 오류는 나지 않지만 해당 레코드가 검색되지 않을 수 있다.
 
-## 参考
+## 참고
 
-- [lark-base-record.md](lark-base-record.md) — record 索引页
-- [lark-base-record-list.md](lark-base-record-list.md) — 分页列表读取
-- [lark-base-data-query.md](lark-base-data-query.md) — 聚合分析
+- [lark-base-record.md](lark-base-record.md) — record 색인 페이지
+- [lark-base-record-list.md](lark-base-record-list.md) — 페이지 단위 목록 읽기
+- [lark-base-data-query.md](lark-base-data-query.md) — 집계 분석

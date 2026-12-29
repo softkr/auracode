@@ -66,13 +66,13 @@ function clampLine(s: string, max = 300): string {
 export function permissionResolvedLabel(behavior: ChannelPermissionBehavior): string {
   switch (behavior) {
     case 'allow':
-      return '已允许(本次)';
+      return '허용됨(이번만)';
     case 'always':
-      return '已始终允许';
+      return '항상 허용됨';
     case 'deny':
-      return '已拒绝';
+      return '거부됨';
     default:
-      return '已处理';
+      return '처리됨';
   }
 }
 
@@ -93,8 +93,8 @@ export function buildPermissionCard(
   botName: string = DEFAULT_BOT_NAME,
 ): Record<string, unknown> {
   const lines: string[] = [
-    `**🔐 工具授权请求**`,
-    `**工具**: \`${escapeMarkdownCode(renderable.toolName)}\``,
+    `**🔐 도구 승인 요청**`,
+    `**도구**: \`${escapeMarkdownCode(renderable.toolName)}\``,
   ];
   if (renderable.toolDescription?.trim()) {
     lines.push(
@@ -102,13 +102,13 @@ export function buildPermissionCard(
     );
   }
   if (renderable.reason.trim()) {
-    lines.push(`**原因**: ${escapeMarkdownCode(clampLine(renderable.reason))}`);
+    lines.push(`**이유**: ${escapeMarkdownCode(clampLine(renderable.reason))}`);
   }
   const rules = (renderable.ruleContents ?? [])
     .map((r) => clampLine(r))
     .filter((r) => r.length > 0);
   if (rules.length > 0) {
-    lines.push(`**将授予**:`);
+    lines.push(`**부여할 권한**:`);
     for (const rule of rules) lines.push(`- \`${escapeMarkdownCode(rule)}\``);
   }
 
@@ -142,7 +142,7 @@ export function buildPermissionCard(
       title: botName,
       subtitle: 'permission',
       template: 'orange',
-      tagText: '授权',
+      tagText: '승인',
       tagColor: 'orange',
       // `icon: 'lock_outlined'` removed: the orange template + "Permission" tag
       // already anchor the header visually; the lock_outlined standard_icon
@@ -166,17 +166,17 @@ export function buildPermissionCard(
             {
               tag: 'column',
               width: 'auto',
-              elements: [button('仅本次允许', 'allow', 'primary')],
+              elements: [button('이번만 허용', 'allow', 'primary')],
             },
             {
               tag: 'column',
               width: 'auto',
-              elements: [button('始终允许', 'always', 'default')],
+              elements: [button('항상 허용', 'always', 'default')],
             },
             {
               tag: 'column',
               width: 'auto',
-              elements: [button('拒绝', 'deny', 'danger')],
+              elements: [button('거부', 'deny', 'danger')],
             },
           ],
         },
@@ -203,7 +203,7 @@ export function buildPermissionResolvedCard(
     `${statusIcon} **${permissionResolvedLabel(behavior)}** · \`${escapeMarkdownCode(renderable.toolName)}\``,
   ];
   if (resolvedByOpenId && resolvedByOpenId.trim()) {
-    lines.push(`<font color='grey'>操作人 <at id=${resolvedByOpenId.trim()}></at></font>`);
+    lines.push(`<font color='grey'>처리자 <at id=${resolvedByOpenId.trim()}></at></font>`);
   }
   return {
     schema: '2.0',
@@ -214,7 +214,7 @@ export function buildPermissionResolvedCard(
       title: botName,
       subtitle: 'permission',
       template: allowed ? 'green' : 'red',
-      tagText: allowed ? '已授权' : '已拒绝',
+      tagText: allowed ? '승인됨' : '거부됨',
       tagColor: allowed ? 'green' : 'red',
     }),
     body: {

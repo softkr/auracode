@@ -113,7 +113,7 @@ export class MemoryAgentContributionAdapter implements MemoryAgentContribution {
     readonly sourceSessionIds: readonly string[];
     readonly completedAtMs: number;
   }): Promise<void> {
-    // 引用协议：无标记 Turn 不记账（§5.7）。
+    // 인용 프로토콜: 마커가 없는 Turn은 장부에 남기지 않는다(§5.7).
     if (input.sourceSessionIds.length === 0) return;
     try {
       await this.recall.recordUsage({

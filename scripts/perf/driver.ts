@@ -52,7 +52,7 @@ const cfg = loadPerfConfig([
   '--out-dir', join(input.directory, 'raw'), '--harness', 'aura-code',
   '--port', String(port), '--interval-ms', String(input.intervalMs),
   '--timeout-ms', String(input.scenario.timeoutMs), '--sampler', 'rusage',
-  '--prompt', '压测：请持续用只读命令检查当前目录状态',
+  '--prompt', '부하 테스트: 읽기 전용 명령으로 현재 디렉터리 상태를 계속 확인해 주세요',
 ]);
 let code: number;
 try { code = await runPerf(cfg, {

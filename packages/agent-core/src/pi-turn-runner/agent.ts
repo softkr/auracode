@@ -230,9 +230,9 @@ function resolveMissingTool(turn: turnState, toolCall: AgentToolCall): AgentTool
  * recovered from (already removed from the transcript) is repeated here by
  * continuing from the same transcript.
  *
- * 网关 content_error（action=4）打回的回复同样已移出 transcript，这里按同一方式重发：
- * 从同一份 transcript 继续，前面已执行的工具不会重跑；重发参数（引导词、请求头）只交给
- * 这次 continue 的第一次真实请求。
+ * 게이트웨이 content_error(action=4)로 반려된 답변도 이미 transcript에서 빠졌으므로 여기서 같은 방식으로 재전송한다:
+ * 같은 transcript에서 이어 가며, 앞에서 이미 실행한 도구는 다시 실행하지 않는다. 재전송 파라미터(유도 문구, 요청 헤더)는
+ * 이번 continue의 첫 번째 실제 요청에만 전달한다.
  */
 async function repeatRecoveredRequest(
   agent: Agent,
@@ -251,7 +251,7 @@ async function repeatRecoveredRequest(
     turn.metrics.forgetLLMFailureObservation();
     await agent.continue();
     await agent.waitForIdle();
-    // 没被消费的重发参数（例如这次被 hook 直接作答）作废，不能落到之后的调用上。
+    // 소비되지 않은 재전송 파라미터(예: 이번에 hook이 직접 답한 경우)는 폐기하며, 이후 호출에 적용되면 안 된다.
     delete turn.contentReview.active;
     await convergeAtIdle?.();
     await agent.waitForIdle();
@@ -276,7 +276,7 @@ export async function runAgent(
       return { kind: 'aborted' };
     }
     if (turn.contentReview.outcome) {
-      // 不走 LLM 错误分类：分类结果的 message 可能取自原始错误，只用网关给的中性文案结束。
+      // LLM 오류 분류를 거치지 않는다: 분류 결과의 message는 원본 오류에서 왔을 수 있으므로 게이트웨이가 준 중립 문구로만 종료한다.
       return contentReviewFailureReason(turn.contentReview.message ?? '');
     }
     // A turn-failure hook restored the failure its recovery replaced: the

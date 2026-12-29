@@ -1,18 +1,18 @@
 /**
- * CoreGrepTool —— `grep` 工具的 host 中立实现（desktop LocalGrepTool 是其薄包装，
- * 对应 cloud/cloud-grep.ts）。ripgrep 与文件 stat 走 CoreToolHost 端口。
+ * CoreGrepTool —— `grep` 도구의 host 중립 구현(desktop LocalGrepTool은 이를 감싼 얇은 래퍼,
+ * cloud/cloud-grep.ts에 대응). ripgrep과 파일 stat은 CoreToolHost 포트를 거친다.
  *
- * 工具类只做编排：校验输入 → buildGrepArgs 组 argv → host.runRg 跑 ripgrep →
- * shared/grep-parse.ts 按 output_mode 做后处理（desktop 与 cloud 共用同一
- * 实现，P0-3/P1-1）。argv 组装是本文件导出的无 IO 纯函数。
+ * 도구 클래스는 조율만 한다: 입력 검증 → buildGrepArgs로 argv 조립 → host.runRg로 ripgrep 실행 →
+ * shared/grep-parse.ts가 output_mode에 따라 후처리(desktop과 cloud가 같은
+ * 구현을 공유, P0-3/P1-1). argv 조립은 이 파일이 내보내는 IO 없는 순수 함수다.
  *
- * Hardening（对齐 cloud）：
- * - shared 敏感 deny-list 以 `--glob=!…` 追加（P0-2）
- * - LLM pattern 放 `--` 之后，`-` 开头 pattern 不可能被解析成 rg flag（P0-1）
- * - 用户 glob 过滤用 `=` 绑定，同理（P0-1）
+ * Hardening(cloud와 맞춤):
+ * - shared 민감 deny-list를 `--glob=!…`로 추가(P0-2)
+ * - LLM pattern은 `--` 뒤에 두므로 `-`로 시작하는 pattern이 rg flag로 해석될 수 없다(P0-1)
+ * - 사용자 glob 필터는 `=`로 묶는다. 이유는 위와 같다(P0-1)
  *
- * output_mode（P1-1）：默认 `files_with_matches` 只回文件列表（省 token，
- * 后续用 read/edit 跟进）；`content` / `count` opt-in。`offset` 分页（P1-2）。
+ * output_mode(P1-1): 기본값 `files_with_matches`는 파일 목록만 반환한다(token 절약,
+ * 이후 read/edit으로 이어 감). `content` / `count`는 opt-in. `offset`으로 페이지 처리(P1-2).
  */
 
 import { basename, dirname, resolve } from 'node:path';
@@ -56,7 +56,7 @@ export const MAX_FILESIZE_FLAG = '1M';
 const INVALID_REGEX_ERROR_CODE = 'invalid_regex';
 const MAX_GREP_ERROR_STDERR_BYTES = 4 * 1024;
 
-// ─── argv 组装（纯函数） ────────────────────────────────────────────────
+// ─── argv 조립(순수 함수) ───────────────────────────────────────────────
 
 export type GrepArgsInput = Pick<
   LocalGrepToolInput,
@@ -102,11 +102,11 @@ export function buildGrepArgs(
   return args;
 }
 
-// ─── files_with_matches 按 mtime 排序（P1-4，仅 desktop：cloud 无本地 fs） ─
+// ─── files_with_matches를 mtime으로 정렬(P1-4, desktop 전용: cloud에는 로컬 fs 없음) ─
 //
-// 照 reference CLI GrepTool 的三个细节：allSettled 容错（文件在 rg 扫描与
-// stat 之间被删 → mtime 0 排最后，不让整批 reject）、文件名 tiebreak、
-// NODE_ENV=test 固定按文件名排让测试可确定断言。排序发生在截断之前。
+// reference CLI GrepTool의 세 가지 세부를 따른다: allSettled 내결함성(rg 스캔과
+// stat 사이에 파일이 삭제되면 → mtime 0으로 맨 뒤에 두고 배치 전체를 reject하지 않음), 파일명 tiebreak,
+// NODE_ENV=test에서는 파일명으로 고정 정렬해 테스트가 확정적으로 단언하게 한다. 정렬은 잘라내기 전에 한다.
 
 type StatLike = (path: string) => Promise<{ mtimeMs?: number }>;
 

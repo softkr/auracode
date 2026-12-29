@@ -1,96 +1,96 @@
 # drive +import
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-将本地文件（如 Word、TXT、Markdown、Excel 等）导入并转换为飞书在线云文档（docx、sheet、bitable）。底层统一通过 `POST /open-apis/drive/v1/import_tasks` 接口创建导入任务，并在 shortcut 内做有限次数轮询 `GET /open-apis/drive/v1/import_tasks/:ticket`。
+로컬 파일(Word, TXT, Markdown, Excel 등)을 가져와 Lark 온라인 클라우드 문서(docx, sheet, bitable)로 변환한다. 내부적으로 `POST /open-apis/drive/v1/import_tasks` API로 가져오기 작업을 만들고, shortcut 안에서 `GET /open-apis/drive/v1/import_tasks/:ticket`을 제한 횟수만큼 폴링한다.
 
 > [!IMPORTANT]
-> 当用户说“把本地 Excel / CSV 导入成 Base / 多维表格 / bitable 文档”时，第一步必须使用 `drive +import --type bitable`。
-> 这是 Drive 导入场景，不是 `lark-base` 的建表 / 写记录场景。
-> 只有导入完成并拿到新文档的 `token` / `url` 后，后续字段、记录、视图等表内操作才切换到 `lark-cli base +...`。
+> 사용자가 "로컬 Excel / CSV를 Base / bitable 문서로 가져와 줘"라고 하면 첫 단계에서 반드시 `drive +import --type bitable`을 사용해야 한다.
+> 이것은 Drive 가져오기 상황이며, `lark-base`의 테이블 생성 / 레코드 쓰기 상황이 아니다.
+> 가져오기가 끝나 새 문서의 `token` / `url`을 얻은 뒤에야 이후의 필드, 레코드, 뷰 같은 테이블 내부 작업을 `lark-cli base +...`로 전환한다.
 
-## 命令
+## 명령
 
 ```bash
-# 导入 Markdown 为新版文档 (docx)
+# Markdown을 새 버전 문서(docx)로 가져오기
 lark-cli drive +import --file ./README.md --type docx
 
-# 导入 Excel 为电子表格 (sheet)
+# Excel을 스프레드시트(sheet)로 가져오기
 lark-cli drive +import --file ./data.xlsx --type sheet
 
-# 导入 Excel 为多维表格 / Base (bitable)
-lark-cli drive +import --file ./crm.xlsx --type bitable --name "客户台账"
+# Excel을 Base(bitable)로 가져오기
+lark-cli drive +import --file ./crm.xlsx --type bitable --name "고객 대장"
 
-# 导入到指定文件夹，并指定导入后的文件名
-lark-cli drive +import --file ./data.csv --type bitable --folder-token <FOLDER_TOKEN> --name "导入数据表"
+# 지정 폴더로 가져오고, 가져온 뒤의 파일 이름 지정
+lark-cli drive +import --file ./data.csv --type bitable --folder-token <FOLDER_TOKEN> --name "가져온 테이블"
 
-# 预览底层调用链（上传 -> 创建任务 -> 轮询）
+# 내부 호출 체인 미리 보기(업로드 -> 작업 생성 -> 폴링)
 lark-cli drive +import --file ./README.md --type docx --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--file` | 是 | 本地文件路径，根据文件后缀名自动推断 `file_extension`；文件需满足对应格式的导入大小限制，超过 20MB 且仍在允许范围内时会自动切换分片上传 |
-| `--type` | 是 | 导入目标云文档格式。可选值：`docx` (新版文档)、`sheet` (电子表格)、`bitable` (多维表格) |
-| `--folder-token` | 否 | 目标文件夹 token，不传则请求中的 `point.mount_key` 为空字符串，Import API 会将其解释为导入到云空间根目录 |
-| `--name` | 否 | 导入后的在线云文档名称，不传默认使用本地文件名去掉扩展名后的结果 |
+| `--file` | 예 | 로컬 파일 경로. 파일 확장자로 `file_extension`을 자동 추론한다. 파일은 해당 형식의 가져오기 크기 제한을 만족해야 하며, 20MB를 넘지만 허용 범위 안이면 자동으로 분할 업로드로 전환한다 |
+| `--type` | 예 | 가져올 대상 클라우드 문서 형식. 선택 값: `docx` (새 버전 문서), `sheet` (스프레드시트), `bitable` (Base) |
+| `--folder-token` | 아니요 | 대상 폴더 token. 전달하지 않으면 요청의 `point.mount_key`가 빈 문자열이 되며, Import API는 이를 Drive 루트 디렉터리로 가져오기로 해석한다 |
+| `--name` | 아니요 | 가져온 온라인 클라우드 문서 이름. 전달하지 않으면 로컬 파일 이름에서 확장자를 뺀 값을 기본으로 쓴다 |
 
-## 行为说明
+## 동작 설명
 
-- **完整执行流程**：此 shortcut 内部封装了完整流程：
-  1. 自动上传源文件获取 `file_token`：
-     - 20MB 及以下：调用素材上传接口 `POST /open-apis/drive/v1/medias/upload_all`
-     - 超过 20MB：自动切换为分片上传 `upload_prepare -> upload_part -> upload_finish`
-  2. 调用 `import_tasks` 接口发起导入任务，自动根据本地文件提取扩展名并构造挂载点（`mount_point`）参数
-  3. 自动轮询查询导入任务状态；如果在内置轮询窗口内完成，则直接返回导入结果；如果仍未完成，则返回 `ticket`、当前状态和后续查询命令
-- **默认根目录行为**：不传 `--folder-token` 时，shortcut 会保留空的 `point.mount_key`，Lark Import API 会将其视为“导入到调用者根目录”。
+- **전체 실행 흐름**: 이 shortcut은 내부에 전체 흐름을 감싸고 있다:
+  1. 원본 파일을 자동 업로드해 `file_token`을 얻는다:
+     - 20MB 이하: 소재 업로드 API `POST /open-apis/drive/v1/medias/upload_all` 호출
+     - 20MB 초과: 분할 업로드 `upload_prepare -> upload_part -> upload_finish`로 자동 전환
+  2. `import_tasks` API를 호출해 가져오기 작업을 시작하며, 로컬 파일에서 확장자를 자동 추출해 마운트 지점(`mount_point`) 파라미터를 구성한다
+  3. 가져오기 작업 상태를 자동 폴링한다. 내장 폴링 시간 안에 완료되면 가져오기 결과를 바로 반환하고, 완료되지 않으면 `ticket`, 현재 상태, 후속 조회 명령을 반환한다
+- **기본 루트 디렉터리 동작**: `--folder-token`을 전달하지 않으면 shortcut은 빈 `point.mount_key`를 그대로 두며, Lark Import API는 이를 "호출자의 루트 디렉터리로 가져오기"로 본다.
 
-### 支持的文件类型转换
+### 지원하는 파일 유형 변환
 
-本地文件扩展名与目标云文档类型的对应关系如下：
+로컬 파일 확장자와 대상 클라우드 문서 유형의 대응 관계는 다음과 같다:
 
-| 本地文件扩展名 | 可导入为 | 说明 |
+| 로컬 파일 확장자 | 가져올 수 있는 유형 | 설명 |
 |--------------|---------|------|
-| `.docx`, `.doc` | `docx` | Microsoft Word 文档 |
-| `.txt` | `docx` | 纯文本文件 |
-| `.md`, `.markdown`, `.mark` | `docx` | Markdown 文档 |
-| `.html` | `docx` | HTML 文档 |
-| `.xlsx` | `sheet`, `bitable` | Microsoft Excel 表格 |
-| `.xls` | `sheet` | Microsoft Excel 97-2003 表格 |
-| `.csv` | `sheet`, `bitable` | CSV 数据文件 |
+| `.docx`, `.doc` | `docx` | Microsoft Word 문서 |
+| `.txt` | `docx` | 일반 텍스트 파일 |
+| `.md`, `.markdown`, `.mark` | `docx` | Markdown 문서 |
+| `.html` | `docx` | HTML 문서 |
+| `.xlsx` | `sheet`, `bitable` | Microsoft Excel 표 |
+| `.xls` | `sheet` | Microsoft Excel 97-2003 표 |
+| `.csv` | `sheet`, `bitable` | CSV 데이터 파일 |
 
 > [!IMPORTANT]
-> 用户口头说的 “Base” / “多维表格” / “bitable”，在命令里统一对应 `--type bitable`。
+> 사용자가 말로 하는 "Base" / "bitable"은 명령에서는 모두 `--type bitable`에 대응한다.
 >
-> 文件扩展名与目标文档类型必须匹配，否则会返回验证错误：
-> - 文档类文件（.docx, .doc, .txt, .md, .html）**只能**导入为 `docx`
-> - `.xlsx` / `.csv` 文件**只能**导入为 `sheet` 或 `bitable`
-> - `.xls` 文件**只能**导入为 `sheet`
-> - 例如：`.csv` 文件不能导入为 `docx`，`.md` 文件不能导入为 `sheet`
+> 파일 확장자와 대상 문서 유형이 맞아야 하며, 그렇지 않으면 검증 오류를 반환한다:
+> - 문서류 파일(.docx, .doc, .txt, .md, .html)은 `docx`로**만** 가져올 수 있다
+> - `.xlsx` / `.csv` 파일은 `sheet`나 `bitable`로**만** 가져올 수 있다
+> - `.xls` 파일은 `sheet`로**만** 가져올 수 있다
+> - 예: `.csv` 파일은 `docx`로 가져올 수 없고, `.md` 파일은 `sheet`로 가져올 수 없다
 
 > [!IMPORTANT]
-> 如果在线文档是**以应用身份（bot）导入创建**的，如 `lark-cli drive +import --as bot`，当某次结果**已经返回最终在线文档目标**后，CLI 会**尝试为当前 CLI 用户自动授予该资源的 `full_access`（可管理权限）**。
+> `lark-cli drive +import --as bot`처럼 온라인 문서를 **앱 신원(bot)으로 가져와 만든** 경우, 어떤 결과가 **최종 온라인 문서 대상을 반환한** 뒤에 CLI는 **현재 CLI 사용자에게 해당 리소스의 `full_access`(관리 가능 권한)를 자동 부여하려고 시도한다**.
 >
-> 这个自动授权有两种触发时机：
-> - `drive +import` 的内置轮询窗口内已经完成，直接在 `+import` 中进行自动授权
-> - `drive +import` 先返回 `ready=false` / `timed_out=true`，之后你再执行 `lark-cli drive +task_result --scenario import --ticket <TICKET>`，当该查询第一次拿到最终在线文档目标时会自动授权
+> 이 자동 승인이 발동하는 시점은 두 가지다:
+> - `drive +import`의 내장 폴링 시간 안에 완료되면 `+import`에서 바로 자동 승인한다
+> - `drive +import`가 먼저 `ready=false` / `timed_out=true`를 반환하고 이후 `lark-cli drive +task_result --scenario import --ticket <TICKET>`를 실행하면, 그 조회가 최종 온라인 문서 대상을 처음 받을 때 자동 승인한다
 >
-> 只有在已经拿到最终在线文档目标的那次结果里，才会返回 `permission_grant` 字段，明确说明授权结果：
-> - `status = granted`：当前 CLI 用户已获得该导入结果的可管理权限
-> - `status = skipped`：本地没有可用的当前用户 `open_id`，或当前结果还没有可授权目标，因此不会自动授权；可提示用户先完成 `lark-cli auth login`，再让 AI / agent 继续使用应用身份（bot）授予当前用户权限
-> - `status = failed`：导入已成功返回最终在线文档，但自动授权用户失败；会带上失败原因，并提示稍后重试或继续使用 bot 身份处理该文档
+> 최종 온라인 문서 대상을 받은 그 결과에서만 `permission_grant` 필드를 반환해 승인 결과를 명확히 알려 준다:
+> - `status = granted`: 현재 CLI 사용자가 해당 가져오기 결과의 관리 가능 권한을 받았다
+> - `status = skipped`: 로컬에 사용할 수 있는 현재 사용자 `open_id`가 없거나 현재 결과에 승인할 대상이 아직 없어 자동 승인하지 않는다. 사용자에게 먼저 `lark-cli auth login`을 완료하게 한 뒤, AI / agent가 앱 신원(bot)으로 현재 사용자에게 권한을 부여하도록 안내할 수 있다
+> - `status = failed`: 가져오기는 성공해 최종 온라인 문서를 반환했지만 사용자 자동 승인에 실패했다. 실패 원인이 함께 오며, 나중에 다시 시도하거나 bot 신원으로 해당 문서를 계속 처리하라고 안내한다
 >
-> `permission_grant.perm = full_access` 表示该资源已授予“可管理权限”。
+> `permission_grant.perm = full_access`는 해당 리소스에 "관리 권한"이 부여되었음을 뜻한다.
 >
-> **不要擅自执行 owner 转移。** 如果用户需要把 owner 转给自己，必须单独确认。
+> **owner 이전을 임의로 실행하지 마세요.** 사용자가 owner를 자신에게 이전해야 한다면 반드시 별도로 확인하세요.
 
-### 文件大小限制
+### 파일 크기 제한
 
-除扩展名与目标类型匹配外，`drive +import` 还会在本地上传前校验格式级大小限制：
+확장자와 대상 유형의 일치 외에도, `drive +import`는 로컬 업로드 전에 형식별 크기 제한을 검증한다:
 
-| 本地文件扩展名 | 导入目标 | 大小上限 |
+| 로컬 파일 확장자 | 가져오기 대상 | 크기 상한 |
 |--------------|---------|---------|
 | `.docx`, `.doc` | `docx` | 600MB |
 | `.txt` | `docx` | 20MB |
@@ -101,32 +101,32 @@ lark-cli drive +import --file ./README.md --type docx --dry-run
 | `.csv` | `bitable` | 100MB |
 | `.xls` | `sheet` | 20MB |
 
-- 如果文件超出对应上限，shortcut 会在真正上传前直接返回验证错误。
-- “超过 20MB 自动切换分片上传”只表示上传链路会切到 multipart，不代表所有格式都允许导入超过 20MB 的文件。
+- 파일이 해당 상한을 넘으면 shortcut은 실제 업로드 전에 바로 검증 오류를 반환한다.
+- "20MB를 넘으면 자동으로 분할 업로드로 전환"은 업로드 경로가 multipart로 바뀐다는 뜻일 뿐, 모든 형식이 20MB 초과 파일 가져오기를 허용한다는 뜻은 아니다.
 
-- 若导入任务执行失败，会返回失败时的 `job_status` 及错误信息。
-- 若内置轮询超时但任务仍在处理中，shortcut 会成功返回，并带上：
+- 가져오기 작업 실행이 실패하면 실패 시점의 `job_status`와 오류 정보를 반환한다.
+- 내장 폴링이 시간 초과됐지만 작업이 아직 처리 중이면 shortcut은 성공으로 반환하며 다음을 포함한다:
   - `ready=false`
   - `timed_out=true`
-  - `next_command`：可直接复制执行的后续查询命令，例如 `lark-cli drive +task_result --scenario import --ticket <TICKET>`
-- 若使用 `--as bot` 且内置轮询窗口内已经拿到最终在线文档，输出还会额外带上 `permission_grant`，用于说明是否已自动为当前 CLI 用户授予可管理权限。
-- 若使用 `--as bot` 但当前只返回 `ready=false`，此时还不会返回 `permission_grant`；应继续执行返回值里的 `next_command`，等 `drive +task_result --scenario import` 拿到最终文档后再触发自动授权。
-- 如果文件扩展名不被支持，执行时将抛出验证错误。
+  - `next_command`: 그대로 복사해 실행할 수 있는 후속 조회 명령. 예: `lark-cli drive +task_result --scenario import --ticket <TICKET>`
+- `--as bot`을 쓰고 내장 폴링 시간 안에 최종 온라인 문서를 받았다면, 출력에 `permission_grant`가 추가되어 현재 CLI 사용자에게 관리 가능 권한을 자동 부여했는지 알려 준다.
+- `--as bot`을 썼지만 현재 `ready=false`만 반환되면 아직 `permission_grant`를 반환하지 않는다. 반환값의 `next_command`를 계속 실행하고, `drive +task_result --scenario import`가 최종 문서를 받은 뒤 자동 승인이 발동하길 기다려야 한다.
+- 지원하지 않는 파일 확장자면 실행 시 검증 오류가 발생한다.
 
-### 超时后的继续查询
+### 시간 초과 후 계속 조회
 
-当 `+import` 的内置轮询窗口结束但任务尚未完成时，使用返回结果中的 `ticket` 继续查询：
+`+import`의 내장 폴링 시간이 끝났는데 작업이 완료되지 않았으면, 반환 결과의 `ticket`으로 계속 조회한다:
 
 ```bash
 lark-cli drive +task_result --scenario import --ticket <TICKET>
 ```
 
-如果这里最终返回 `ready=true` 且使用的是 `--as bot`，结果还会额外带上 `permission_grant`，用于说明是否已自动为当前 CLI 用户授予可管理权限。
+여기서 최종적으로 `ready=true`가 반환되고 `--as bot`을 썼다면, 결과에 `permission_grant`가 추가되어 현재 CLI 사용자에게 관리 가능 권한을 자동 부여했는지 알려 준다.
 
 > [!CAUTION]
-> `drive +import` 是**写入操作** —— 执行前必须确认用户意图。
+> `drive +import`는 **쓰기 작업**이다 —— 실행 전에 반드시 사용자의 의도를 확인한다.
 
-## 参考
+## 참고
 
-- [lark-drive](../SKILL.md) -- 云空间全部命令
-- [lark-shared](../../lark-shared/SKILL.md) -- 认证和全局参数
+- [lark-drive](../SKILL.md) -- Drive 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터

@@ -1,73 +1,73 @@
 # base +form-list
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-列出多维表格数据表中的所有表单。自动翻页，一次性返回全量结果。只读操作，不修改任何数据。
+Base 테이블의 모든 양식을 나열한다. 자동으로 페이지를 넘겨 전체 결과를 한 번에 반환한다. 읽기 전용 작업이며 데이터를 수정하지 않는다.
 
-## 命令
+## 명령
 
 ```bash
-# 列出指定数据表的所有表单
+# 지정한 테이블의 모든 양식 나열
 lark-cli base +form-list \
   --base-token <base_token> \
   --table-id <table_id>
 
-# 以表格形式展示
+# 표 형식으로 표시
 lark-cli base +form-list \
   --base-token <base_token> \
   --table-id <table_id> \
   --format table
 
-# 使用应用身份（bot）
+# 앱 신원(bot) 사용
 lark-cli base +form-list \
   --base-token <base_token> \
   --table-id <table_id> \
   --as bot
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | 多维表格 App token（base_token） |
-| `--table-id <id>` | 是 | 数据表 ID |
-| `--page-size <n>` | 否 | 每次请求的分页大小，默认 100，最大 100 |
-| `--format` | 否 | 输出格式：json（默认）\| pretty \| table \| ndjson \| csv |
-| `--as` | 否 | 身份：user（默认）\| bot |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base App token(base_token) |
+| `--table-id <id>` | 예 | 테이블 ID |
+| `--page-size <n>` | 아니요 | 요청당 페이지 크기, 기본 100, 최대 100 |
+| `--format` | 아니요 | 출력 형식: json(기본)\| pretty \| table \| ndjson \| csv |
+| `--as` | 아니요 | 신원: user(기본)\| bot |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 输出格式
+## 출력 형식
 
-每条表单包含以下字段：
+각 양식은 다음 필드를 포함한다:
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `id` | 表单 ID（如 `vewX58te9D`） |
-| `name` | 表单名称 |
-| `description` | 表单描述 |
+| `id` | 양식 ID(예: `vewX58te9D`) |
+| `name` | 양식 이름 |
+| `description` | 양식 설명 |
 
-JSON 输出示例（`--format json`，默认）：
+JSON 출력 예시(`--format json`, 기본):
 
 ```json
 {
   "ok": true,
   "data": {
     "forms": [
-      {"id": "vewX58te9D", "name": "用户调研问卷", "description": "..."},
-      {"id": "form_yyyy",  "name": "产品反馈表",   "description": "..."}
+      {"id": "vewX58te9D", "name": "사용자 조사 설문", "description": "..."},
+      {"id": "form_yyyy",  "name": "제품 피드백 양식",   "description": "..."}
     ],
     "total": 2
   }
 }
 ```
 
-## 提示
+## 안내
 
-- `base_token` 在多维表格 URL 中可找到（形如 `bascnXXXX`）
-- `table_id` 可通过 `lark-cli base app.tables list --app-token <token> --params '{"app_token":"<token>"}'` 获取
-- 如无表单，输出 `forms: []`
+- `base_token`은 Base URL에서 확인할 수 있다(`bascnXXXX` 형태)
+- `table_id`는 `lark-cli base app.tables list --app-token <token> --params '{"app_token":"<token>"}'`로 얻을 수 있다
+- 양식이 없으면 `forms: []` 출력
 
-## 参考
+## 참고
 
-- [lark-base](../SKILL.md) — 多维表格全部命令
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-base](../SKILL.md) — Base 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

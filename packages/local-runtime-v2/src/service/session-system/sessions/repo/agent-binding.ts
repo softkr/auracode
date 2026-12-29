@@ -16,7 +16,7 @@ interface FrozenAgentExecutionDefinitionBase {
      * Always present (releases up to v3.1.4 require it). With `selectorVersion`
      * 2 it is the Agent's own selector: `[]` = unrestricted, `[":none"]` = no
      * MCP. Older snapshots recorded the servers ready at capture and keep that
-     * meaning (`[]` = no MCP). See README "Desktop Local Agent 定义".
+     * meaning (`[]` = no MCP). See README "Desktop Local Agent 정의".
      */
     readonly mcpServers: readonly string[];
     /**
@@ -28,7 +28,7 @@ interface FrozenAgentExecutionDefinitionBase {
     readonly extensionSkills: readonly string[];
     /**
      * The Agent's `skills` preload list. Older releases ignore it; a snapshot
-     * without it preloads none. See README "Desktop Local Agent 定义".
+     * without it preloads none. See README "Desktop Local Agent 정의".
      */
     readonly preloadSkills?: readonly string[];
     /** `2` on snapshots captured with the current selector rules; absent on older ones. */
@@ -36,7 +36,7 @@ interface FrozenAgentExecutionDefinitionBase {
   }>;
 }
 
-/** The only selector version written today; see README "Desktop Local Agent 定义". */
+/** The only selector version written today; see README "Desktop Local Agent 정의". */
 type FrozenSelectorVersion = 2;
 
 /** V1 was written only for Task Sessions. Keep it decodable during the rollout. */

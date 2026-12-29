@@ -1,17 +1,17 @@
 /**
- * CoreGlobTool —— `glob` 工具的 host 中立实现（desktop LocalGlobTool 是其薄包装，
- * 对应 cloud/cloud-glob.ts）。ripgrep、realpath 与 stat 走 CoreToolHost 端口。
+ * CoreGlobTool —— `glob` 도구의 host 중립 구현(desktop LocalGlobTool은 이를 감싼 얇은 래퍼,
+ * cloud/cloud-glob.ts에 대응). ripgrep, realpath, stat은 CoreToolHost 포트를 거친다.
  *
- * `rg --files` 以 ignore-aware 方式枚举文件，用户 glob 在 runner 流内匹配；
- * 编排同 local-grep.ts，argv 组装是本文件导出的无 IO 纯函数。
+ * `rg --files`로 ignore-aware하게 파일을 열거하고, 사용자 glob은 runner 스트림 안에서 매칭한다.
+ * 구성은 local-grep.ts와 같고, argv 조립은 이 파일이 내보내는 IO 없는 순수 함수다.
  *
- * Hardening（对齐 cloud）：
- * - shared 敏感 deny-list 以 `--glob=!…` 追加（P0-2）
- * - pattern 不进入 rg argv，`-` 开头 pattern 不可能被解析成 rg flag（P0-1）
+ * Hardening(cloud와 맞춤):
+ * - shared 민감 deny-list를 `--glob=!…`로 추가(P0-2)
+ * - pattern은 rg argv에 들어가지 않으므로 `-`로 시작하는 pattern이 rg flag로 해석될 수 없다(P0-1)
  *
- * sort（P1-4）：可选 `sort="modified"` 映射 rg `--sortr=modified`（新→旧）。
- * 默认不排序——rg `--sort*` 会禁用并行，大目录变慢；结果被 limit 截断时在
- * notice 里提示可用排序让「留下的」更可能相关。
+ * sort(P1-4): 선택적 `sort="modified"`를 rg `--sortr=modified`(최신→과거)에 매핑한다.
+ * 기본은 정렬하지 않음 —— rg `--sort*`는 병렬 처리를 꺼서 큰 디렉터리가 느려진다. 결과가 limit으로 잘리면
+ * notice에서 정렬을 쓸 수 있다고 안내해 「남는 것」이 더 관련성 높아지게 한다.
  */
 
 import type { ToolExecutionContext, ToolImpl, ToolResult } from '@mavis/agent-core/tools';
@@ -50,7 +50,7 @@ function isExactFilePattern(pattern: string): boolean {
   );
 }
 
-// ─── argv 组装（纯函数） ────────────────────────────────────────────────
+// ─── argv 조립(순수 함수) ───────────────────────────────────────────────
 
 export type GlobArgsInput = Pick<LocalGlobToolInput, 'pattern' | 'sort' | 'include_ignored'> & {
   broadFileScan?: boolean;
@@ -85,10 +85,10 @@ export function buildGlobArgs(input: GlobArgsInput): string[] {
   ];
 }
 
-// ─── 绝对路径 pattern 处理（CC extractGlobBaseDirectory parity） ─────────
+// ─── 절대 경로 pattern 처리(CC extractGlobBaseDirectory parity) ────────
 //
-// rg --glob 只匹配相对路径：模型传 `/Users/x/src/**/*.ts` 会静默零结果。
-// 把 pattern 的静态前缀提取为搜索根、剩余部分作相对 pattern。
+// rg --glob은 상대 경로만 매칭한다: 모델이 `/Users/x/src/**/*.ts`를 넘기면 조용히 결과가 0건이 된다.
+// pattern의 정적 접두사를 검색 루트로 추출하고, 나머지를 상대 pattern으로 쓴다.
 
 export function splitAbsoluteGlob(pattern: string): { root?: string; pattern: string } {
   if (!isAbsolute(pattern)) return { pattern };

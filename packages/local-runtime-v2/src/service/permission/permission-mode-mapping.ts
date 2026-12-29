@@ -1,41 +1,41 @@
 const PERMISSION_MODE_OPTIONS = [
   {
     value: 'default',
-    labelI18n: { zhHans: '主动询问', en: 'Ask for approval' },
+    labelI18n: { ko: '확인 요청', en: 'Ask for approval' },
     descriptionI18n: {
-      zhHans: '需要权限时主动询问确认',
+      ko: '권한이 필요할 때 확인을 요청합니다',
       en: 'Ask for confirmation when permission is required',
     },
   },
   {
     value: 'auto',
-    labelI18n: { zhHans: '智能授权', en: 'Smart authorization' },
+    labelI18n: { ko: '스마트 승인', en: 'Smart authorization' },
     descriptionI18n: {
-      zhHans: 'AI 判断操作安全性，仅高风险时询问',
+      ko: 'AI가 작업의 안전성을 판단해 위험도가 높을 때만 묻습니다',
       en: 'AI evaluates risk, only asks on high-risk ops',
     },
   },
   {
     value: 'bypassPermissions',
-    labelI18n: { zhHans: '始终授权', en: 'Full access' },
+    labelI18n: { ko: '항상 허용', en: 'Full access' },
     descriptionI18n: {
-      zhHans: '跳过所有权限检查，不再弹出授权确认',
+      ko: '모든 권한 검사를 건너뛰고 승인을 묻지 않습니다',
       en: 'Skip all permission checks, no confirmation',
     },
   },
   {
     value: 'acceptEdits',
-    labelI18n: { zhHans: '接受编辑', en: 'Accept Edits' },
+    labelI18n: { ko: '편집 허용', en: 'Accept Edits' },
     descriptionI18n: {
-      zhHans: '允许读写，阻止命令',
+      ko: '읽기와 쓰기는 허용하고 명령은 차단합니다',
       en: 'Allow read & write, block commands',
     },
   },
   {
     value: 'off',
-    labelI18n: { zhHans: '关闭权限检查', en: 'Disable Permission Checks' },
+    labelI18n: { ko: '권한 검사 끄기', en: 'Disable Permission Checks' },
     descriptionI18n: {
-      zhHans: '关闭权限检查流程，仅供内部或无人值守场景使用',
+      ko: '권한 검사 절차를 끕니다. 내부용이나 무인 실행 환경에서만 사용하세요',
       en: 'Disable the permission-check pipeline for internal or unattended scenarios',
     },
   },
@@ -62,7 +62,7 @@ export function normalizePermissionModeConfigBody(
 
 const EXPOSED_PERMISSION_MODE_VALUES = new Set(['default', 'auto', 'bypassPermissions']);
 
-export type PermissionModeOptionLocale = 'zhHans' | 'en';
+export type PermissionModeOptionLocale = 'ko' | 'en';
 
 function resolvePermissionModeOptionLocale(): PermissionModeOptionLocale {
   const fromDesktop = process.env.NEXT_PUBLIC_LOCALE || process.env.MAVIS_ELECTRON_LOCALE;
@@ -75,7 +75,7 @@ function normalizePermissionModeOptionLocale(
   locale: string | undefined,
 ): PermissionModeOptionLocale {
   const normalized = locale?.trim().toLowerCase().replace('_', '-');
-  return normalized?.startsWith('zh') ? 'zhHans' : 'en';
+  return normalized?.startsWith('ko') ? 'ko' : 'en';
 }
 
 export function buildPermissionModeOptionsResponse(

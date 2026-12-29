@@ -1,4 +1,4 @@
-/** 适配器解析 `after`/`at`、`every` 输入时使用的稳定校验错误。 */
+/** 어댑터가 `after`/`at`, `every` 입력을 해석할 때 쓰는 고정된 검증 오류. */
 export class LocalMavisCronValidationError extends Error {
   readonly status = 400;
   readonly statusCode = 400;
@@ -11,24 +11,24 @@ export class LocalMavisCronValidationError extends Error {
 }
 
 /**
- * `cron_create` 创建入口的保留值：为任务建立专用会话，后续执行持续复用。
+ * `cron_create` 생성 진입점의 예약값: 작업 전용 세션을 만들고 이후 실행에서 계속 재사용한다.
  *
- * 它只出现在工具创建入参里。运行时把它翻译成「尚未绑定真实 ID」的 pending
- * 目标，由桌面或云端在首次执行时创建并绑定专用会话；禁止拿它查询会话、
- * 作为真实目标 ID 持久化，或传入要求真实 ID 的请求。
+ * 도구 생성 입력에만 나타난다. 런타임은 이를 「아직 실제 ID에 바인딩되지 않은」 pending
+ * 대상으로 번역하고, 데스크톱이나 클라우드가 첫 실행 때 전용 세션을 만들어 바인딩한다. 이 값으로 세션을 조회하거나,
+ * 실제 대상 ID로 영속화하거나, 실제 ID가 필요한 요청에 넘기는 것은 금지한다.
  */
 export const CRON_FIXED_SESSION_ID = 'fixed';
 
-/** 大小写、首尾空格与 `me` 保持一致的处理方式，避免同一输入在两端分裂。 */
+/** 대소문자와 앞뒤 공백을 `me`와 같은 방식으로 처리해, 같은 입력이 양쪽에서 다르게 해석되지 않게 한다. */
 export function isCronFixedSessionId(value: unknown): boolean {
   return typeof value === 'string' && value.trim().toLowerCase() === CRON_FIXED_SESSION_ID;
 }
 
 /**
- * 创建入口中「任务自己的对话」的唯一判定：显式 `fixed` 或省略 `session_id`。
+ * 생성 진입점에서 「작업 자체 대화」를 판정하는 유일한 곳: 명시적 `fixed` 또는 `session_id` 생략.
  *
- * 参数校验与 handler 必须共用这一处，否则共享工具定义广告的省略形态会被 schema
- * 挡掉，而 handler 里为它准备的分支永远不可达。
+ * 파라미터 검증과 handler는 반드시 이곳을 공유해야 한다. 그러지 않으면 공유 도구 정의가 알리는 생략 형태를 schema가
+ * 막아 버리고, handler에 준비된 분기에는 영원히 도달할 수 없다.
  */
 export function isCronDedicatedSessionTarget(
   session: { mode?: string; session_id?: string } | undefined,
@@ -44,8 +44,8 @@ export function isMeSessionSentinel(value: unknown): boolean {
 }
 
 /**
- * 创建入口的旧别名说明。`fixed` 承担「任务自己的对话」，`me` 只属于
- * `self_reminder` 代表的当前工作跟进。
+ * 생성 진입점의 이전 별칭 설명. `fixed`는 「작업 자체 대화」를 맡고, `me`는
+ * `self_reminder`가 나타내는 현재 작업 후속 처리에만 속한다.
  */
 export const CRON_CREATE_ME_REJECTED_MESSAGE =
   'session.session_id "me" is not accepted when creating a scheduled task. ' +
@@ -53,7 +53,7 @@ export const CRON_CREATE_ME_REJECTED_MESSAGE =
   'or pass a real session ID to bind an existing conversation. ' +
   'Use self_reminder for follow-up on the current conversation.';
 
-// Desktop 与 Cloud 共用时间和间隔解析，保持输入语义一致。
+// Desktop과 Cloud는 시간과 간격 해석을 공유해 입력 의미를 일치시킨다.
 
 const DURATION_UNIT_MS: Record<string, number> = {
   ms: 1,
@@ -65,8 +65,8 @@ const DURATION_UNIT_MS: Record<string, number> = {
 };
 
 /**
- * 解析 `cron once` 请求的绝对运行时间，单位为 Unix ms。`after` 相对时长与
- * `at` 绝对时间必须且只能提供一个，结果必须严格晚于当前时间。
+ * `cron once` 요청의 절대 실행 시각을 해석한다. 단위는 Unix ms. 상대 시간 `after`와
+ * 절대 시각 `at` 중 정확히 하나만 제공해야 하며, 결과는 현재 시각보다 반드시 늦어야 한다.
  */
 export function parseOnceRunAtMs(
   req: { after?: string; at?: string | number; timezone?: string },
@@ -232,8 +232,8 @@ function parseDurationMs(input: string): number {
 }
 
 /**
- * 把 `cron self` 的 `every` 间隔转换为五段式 Cron 表达式。支持紧凑时长
- * `30s`、`5m`、`1h30m`、`2d12h`、`1w`，五段或六段 Cron 表达式则原样透传。
+ * `cron self`의 `every` 간격을 5필드 Cron 표현식으로 변환한다. 간결한 시간 표기
+ * `30s`, `5m`, `1h30m`, `2d12h`, `1w`를 지원하며, 5필드 또는 6필드 Cron 표현식은 그대로 전달한다.
  */
 export function everyToCronExpression(every: string): string {
   const raw = every.trim().toLowerCase();
@@ -304,10 +304,10 @@ function intervalSecondsToCron(seconds: number, original: string): string {
     );
   }
   const minutes = Math.round(seconds / 60);
-  // 五段式 Cron 的步长字段 `*/N` 要求 N 位于字段范围内：分钟 0-59、小时 0-23、
-  // 月内日 1-31。90m、150m、60d 这类间隔无法用单一步长准确表达；
-  // `*/90 * * * *` 在 croner 中属于语法错误，含义也不是“每 90 分钟”。
-  // 此处明确拒绝并提示调用方使用完整表达式，避免生成无效模式。
+  // 5필드 Cron의 스텝 필드 `*/N`은 N이 필드 범위 안에 있어야 한다: 분 0-59, 시 0-23,
+  // 일 1-31. 90m, 150m, 60d 같은 간격은 단일 스텝으로 정확히 표현할 수 없고,
+  // `*/90 * * * *`는 croner에서 문법 오류이며 의미도 “90분마다”가 아니다.
+  // 잘못된 패턴을 만들지 않도록 여기서 명확히 거부하고 전체 표현식을 쓰라고 호출자에게 안내한다.
   if (minutes < 60) return `*/${minutes} * * * *`;
   if (minutes % 60 === 0) {
     const hours = minutes / 60;

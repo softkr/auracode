@@ -70,7 +70,7 @@ export type FeishuPendingReactionStore = Map<string, { reactionId: string; creat
 /** Pending-ack entries older than this are swept (reply never delivered). */
 const PENDING_REACTION_TTL_MS = 10 * 60_000;
 const FEISHU_RESOURCE_ERROR_REPLY =
-  '抱歉，这个文件暂时没能接收成功。请尝试将文件名中的中文改为英文或数字，保留扩展名后重新发送。';
+  '죄송합니다. 이 파일을 받지 못했습니다. 파일 이름의 한글 등을 영문이나 숫자로 바꾸고 확장자는 그대로 둔 채 다시 보내 주세요.';
 
 /**
  * Revoke the 👀 `OnIt` inbound ack reaction after the final reply for
@@ -388,10 +388,10 @@ function ensureInboundText(text: string, refs: ChannelInboundAttachmentRef[] | u
   // Empty body + media-only message — feed the agent a stable placeholder so
   // it has *something* to react to. Mirrors historical `lark.ts` behaviour.
   const primary = refs[0]!;
-  if (primary.type === 'image') return '[图片]';
-  if (primary.type === 'audio') return '[语音]';
-  if (primary.type === 'video') return '[视频]';
-  return `[文件] ${primary.name ?? primary.key ?? ''}`.trim();
+  if (primary.type === 'image') return '[이미지]';
+  if (primary.type === 'audio') return '[음성]';
+  if (primary.type === 'video') return '[동영상]';
+  return `[파일] ${primary.name ?? primary.key ?? ''}`.trim();
 }
 
 /**

@@ -318,29 +318,29 @@ directory beforehand.
 - `outputSchema` (not every model reliably follows the schema yet).
 - Approval callbacks, steering a running Turn, continuing after an interrupt, and forking.
 
-## 中文
+## 한국어
 
-SDK 在 Node.js 里驱动本机 Aura Code（`aura`）。下面只覆盖本次行为；完整说明见上文英文。
+SDK는 Node.js에서 로컬의 Aura Code(`aura`)를 구동합니다. 아래는 이번 동작만 다루며, 전체 설명은 위의 영어 본문을 참고하세요.
 
-### CLI 查找
+### CLI 탐색
 
-默认顺序：
+기본 순서:
 
-1. 构造参数 `bin`（可执行文件、JS 入口，或 `PATH` 上的命令名）。
-2. 从 SDK 自身位置解析到的 `@softkr/auracode`。SDK 读取其 `bin.aura`，并用 Bun 运行该 JS 入口。
-3. `PATH` 上的 `aura`。
+1. 생성자 인자 `bin`(실행 파일, JS 진입점, 또는 `PATH`에 있는 명령 이름).
+2. SDK 자체 위치에서 해석한 `@softkr/auracode`. SDK는 그 `bin.aura`를 읽어 Bun으로 해당 JS 진입점을 실행합니다.
+3. `PATH`에 있는 `aura`.
 
-`resolveFromCwd` 默认为 `false`。设为 `true` 后，还会在 SDK 本地安装之后、`PATH` 之前搜索宿主的工作目录：先从 `process.cwd()/package.json` 解析 `@softkr/auracode`，再从 `process.cwd()` 向上查找最近的 `node_modules/.bin/aura`（Windows 上为 `aura.cmd` / `aura.ps1`）。工作目录不可信时（例如 CI 检出的拉取请求）请保持关闭：检出内容可以自带 `node_modules/.bin/aura`，SDK 会带着宿主环境执行它。此时应传入 `bin`，或把 CLI 装在 SDK 旁边 / `PATH` 上。
+`resolveFromCwd`의 기본값은 `false`입니다. `true`로 설정하면 SDK 로컬 설치 다음, `PATH` 이전에 호스트의 작업 디렉터리도 탐색합니다. 먼저 `process.cwd()/package.json`에서 `@softkr/auracode`를 해석한 뒤, `process.cwd()`에서 상위로 올라가며 가장 가까운 `node_modules/.bin/aura`(Windows에서는 `aura.cmd` / `aura.ps1`)를 찾습니다. 작업 디렉터리를 신뢰할 수 없을 때(예: CI가 체크아웃한 풀 리퀘스트)는 꺼 두세요. 체크아웃 내용에 `node_modules/.bin/aura`가 들어 있을 수 있고, SDK는 호스트 환경을 그대로 가진 채 그것을 실행합니다. 이런 경우에는 `bin`을 전달하거나 CLI를 SDK 옆 또는 `PATH`에 설치하세요.
 
-SDK 从不通过 shell 启动 CLI。要求的最低 CLI 版本是 `0.6.3`（`MIN_CLI_VERSION`）。只比较 `major.minor.patch`，因此 `0.6.3-preview.N` 视为满足 `0.6.3`。
+SDK는 shell을 통해 CLI를 실행하지 않습니다. 요구하는 최소 CLI 버전은 `0.6.3`(`MIN_CLI_VERSION`)입니다. `major.minor.patch`만 비교하므로 `0.6.3-preview.N`은 `0.6.3`을 충족하는 것으로 봅니다.
 
-### 取消、超时和退出
+### 취소, 시간 초과, 종료
 
-- `AbortSignal` 中止时，SDK 发送 `SIGTERM`。CLI 把 `SIGTERM` 与 `SIGINT` 同样视为取消：结束本轮、在 60 秒运行时关闭预算内收尾，然后写出 `exec.completed`（`cancelled`）。超过该预算进程仍在，SDK 才发送 `SIGKILL`。SDK 不发送 `SIGINT`。
-- 终端里的 Ctrl+C 会把 `SIGINT` 发给整个进程组，CLI 自己的一次性 `SIGINT` 处理函数会被用掉。若宿主也因此中止 `AbortSignal`，SDK 随后发送的 `SIGTERM` 仍走 CLI 的取消路径。再发一次 `SIGINT` 会直接杀死 CLI，来不及写出 `exec.completed`。
-- `timeoutMs` 由 CLI 在访问检查、会话解析和模型选择之后开始计时。SDK 从进程启动起计时，在 `timeoutMs + 90s`（60 秒关闭预算加 30 秒启动余量）时强制结束。
-- 宿主正常退出（事件循环排空或调用 `process.exit()`）时，SDK 向仍在运行的 CLI 发送 `SIGTERM`，并用 `rmSync` 删除临时 system prompt 目录。宿主被 `SIGTERM` / `SIGINT` 杀死时不会发出 `exit`，子进程会留下。Windows 上 `SIGTERM` 是硬终止，无法优雅取消。
+- `AbortSignal`이 중단되면 SDK는 `SIGTERM`을 보냅니다. CLI는 `SIGTERM`을 `SIGINT`와 똑같이 취소로 처리합니다. 이번 턴을 끝내고 60초의 런타임 종료 예산 안에서 마무리한 뒤 `exec.completed`(`cancelled`)를 씁니다. 이 예산을 넘겨도 프로세스가 살아 있을 때에만 SDK가 `SIGKILL`을 보냅니다. SDK는 `SIGINT`를 보내지 않습니다.
+- 터미널의 Ctrl+C는 프로세스 그룹 전체에 `SIGINT`를 보내므로, CLI의 일회성 `SIGINT` 처리 함수가 소모됩니다. 이 때문에 호스트도 `AbortSignal`을 중단하면, SDK가 이어서 보내는 `SIGTERM`은 여전히 CLI의 취소 경로를 탑니다. `SIGINT`를 한 번 더 보내면 CLI가 바로 종료되어 `exec.completed`를 쓸 틈이 없습니다.
+- `timeoutMs`는 CLI가 접근 검사, 세션 해석, 모델 선택을 마친 뒤부터 측정합니다. SDK는 프로세스 시작부터 측정하며 `timeoutMs + 90s`(60초 종료 예산에 30초 시작 여유를 더한 값)에 강제 종료합니다.
+- 호스트가 정상 종료하면(이벤트 루프가 비거나 `process.exit()` 호출) SDK는 아직 실행 중인 CLI에 `SIGTERM`을 보내고 `rmSync`로 임시 system prompt 디렉터리를 삭제합니다. 호스트가 `SIGTERM` / `SIGINT`로 종료되면 `exit`가 발생하지 않아 자식 프로세스가 남습니다. Windows의 `SIGTERM`은 강제 종료라서 정상적인 취소를 할 수 없습니다.
 
-### 发布
+### 게시
 
-`@softkr/auracode-sdk` 是本仓库里第一个非 `private` 的工作区包。不要在包目录里直接 `npm publish`：`prepublishOnly` 会拒绝。在最新的 `main` 上运行 `bun run --filter @softkr/auracode-sdk release:check`，再发布它打印出的、已经检查过的 tarball。见 `RELEASING.md`。
+`@softkr/auracode-sdk`는 이 저장소에서 처음으로 `private`가 아닌 작업 공간 패키지입니다. 패키지 디렉터리에서 바로 `npm publish`하지 마세요. `prepublishOnly`가 거부합니다. 최신 `main`에서 `bun run --filter @softkr/auracode-sdk release:check`를 실행한 다음, 그 명령이 출력한, 이미 검사를 마친 tarball을 게시하세요. `RELEASING.md`를 참고하세요.

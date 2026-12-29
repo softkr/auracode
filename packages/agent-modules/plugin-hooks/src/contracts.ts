@@ -96,7 +96,7 @@ export interface PluginHookSet {
 }
 
 export const HOOK_MODULES_INVALID_FIX =
-  '让 `hooks/hooks.json` 的 `modules` 只含一个相对路径，后缀为 `.js .mjs .cjs .jsx .ts .mts .cts .tsx`，文件存在';
+  '`hooks/hooks.json`의 `modules`에는 실제로 있는 파일의 상대 경로 하나만 넣으세요. 확장자는 `.js .mjs .cjs .jsx .ts .mts .cts .tsx` 중 하나여야 합니다';
 
 export interface PluginHookEventInput {
   readonly event: PluginHookEventName;

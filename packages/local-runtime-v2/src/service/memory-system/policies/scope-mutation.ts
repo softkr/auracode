@@ -44,7 +44,7 @@ export class MemoryScopeMutationCoordinator implements ScopeMutationCoordinator 
   }
 }
 
-/** 手改摘要与整理发布、Reset 共用互斥区；保留旧基线供下次整理识别手改。 */
+/** 요약 직접 수정은 정리 발행, Reset과 상호 배제 구역을 공유한다. 이전 기준선을 남겨 다음 정리가 직접 수정을 식별하게 한다. */
 export class MemorySummaryEditorImpl implements MemorySummaryEditor {
   constructor(
     private readonly deps: {
@@ -65,7 +65,7 @@ export class MemorySummaryEditorImpl implements MemorySummaryEditor {
     const [target, summary] = await Promise.all([canonicalPath(path), canonicalPath(summaryPath)]);
     if (target !== summary) return edit();
     return this.deps.scopeMutation.withScopeMutation(GLOBAL_SCOPE_KEY, async () => {
-      // 先失效在途整理。写文件失败时最多多做一次整理，不会覆盖一次已成功的手改。
+      // 진행 중인 정리를 먼저 무효화한다. 파일 쓰기에 실패해도 정리를 한 번 더 할 뿐이며, 이미 성공한 직접 수정을 덮어쓰지 않는다.
       await this.deps.repository.markGovernanceChange(GLOBAL_SCOPE_KEY);
       return edit();
     });

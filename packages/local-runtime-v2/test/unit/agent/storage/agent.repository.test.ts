@@ -311,7 +311,7 @@ describe("Local Agent reference resolver integration", () => {
     ).resolves.toBe("authorized");
     await expect(
       projectLocalAgentReferencesForModel({
-        content: `请${reference}修复登录问题`,
+        content: `${reference} 로그인 문제 고쳐 줘`,
         agentConfig: {
           agent_profile: {
             agent_role: "orchestrator",
@@ -325,7 +325,7 @@ describe("Local Agent reference resolver integration", () => {
             agentReferences.resolveDelegatable(requestRef),
         },
       }),
-    ).resolves.toBe("请通过 Task tool 调用 agent:coder Agent修复登录问题");
+    ).resolves.toBe("Task tool로 agent:coder Agent 호출 로그인 문제 고쳐 줘");
   });
 });
 

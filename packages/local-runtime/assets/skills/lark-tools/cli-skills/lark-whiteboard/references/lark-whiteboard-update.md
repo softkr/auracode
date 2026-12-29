@@ -1,40 +1,40 @@
-# whiteboard +update（更新画板）
+# whiteboard +update(화이트보드 업데이트)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-更新画板内容，支持三种输入格式：
+화이트보드 내용을 업데이트하며, 세 가지 입력 형식을 지원한다:
 
-- `raw`：飞书 OpenAPI 原生画板节点格式，不推荐直接编辑。
-- `plantuml`：PlantUML 代码
-- `mermaid`：Mermaid 代码
+- `raw`: Lark OpenAPI 네이티브 화이트보드 노드 형식, 직접 편집은 권장하지 않음.
+- `plantuml`: PlantUML 코드
+- `mermaid`: Mermaid 코드
 
-输入内容可以通过管道从 stdin 读取，或通过 `--source` 指定文件。
+입력 내용은 파이프로 stdin에서 읽거나 `--source`로 파일을 지정할 수 있다.
 
-## 参数
+## 파라미터
 
-| 参数                   | 必填 | 说明                                         |
+| 매개변수                   | 필수 | 설명                                         |
 |----------------------|----|--------------------------------------------|
-| `--whiteboard-token` | 是  | 画板 token，需要拥有画板的编辑权限                       |
-| `--idempotent-token` | 否  | 幂等 token，确保更新操作幂等，最小长度 10 个字符              |
-| `--overwrite`        | 否  | 覆盖更新，在更新前删除所有现有内容，默认为 false                |
-| `--source`           | 是  | 输入画板内容，支持使用 `@path` 从文件读取，或 `-` 从 stdin 读取 |
-| `--input_format`     | 否  | 输入格式：`raw`、`plantuml`、`mermaid`，默认为 `raw`  |
+| `--whiteboard-token` | 예  | 화이트보드 token, 화이트보드 편집 권한이 필요                       |
+| `--idempotent-token` | 아니요  | 멱등 token, 업데이트 작업의 멱등성을 보장, 최소 길이 10자              |
+| `--overwrite`        | 아니요  | 덮어쓰기 업데이트, 업데이트 전에 기존 내용을 모두 삭제, 기본값 false                |
+| `--source`           | 예  | 입력할 화이트보드 내용, `@path`로 파일에서 읽거나 `-`로 stdin에서 읽기 지원 |
+| `--input_format`     | 아니요  | 입력 형식: `raw`, `plantuml`, `mermaid`, 기본값 `raw`  |
 
-### 以 raw (OpenAPI 原生画板节点格式) 创作
+### raw(OpenAPI 네이티브 화이트보드 노드 형식)로 작성하기
 
-**不要以直接生成 json 语法的方式创作 raw 格式的飞书 OpenAPI 原生画板节点参数**
+**json 문법을 직접 생성하는 방식으로 raw 형식의 Lark OpenAPI 네이티브 화이트보드 노드 매개변수를 작성하지 마세요**
 
-思维导图，时序图，类图，饼图，流程图等图标推荐使用 Mermaid/PlantUML 语法绘制。
+마인드맵, 시퀀스 다이어그램, 클래스 다이어그램, 원형 차트, 순서도 등의 차트는 Mermaid/PlantUML 문법으로 그리는 것을 권장한다.
 
-而当需要绘制架构图，组织架构图，泳道图，对比图，鱼骨图，柱状图，折线图，树状图，漏斗图，金字塔图，循环/飞轮图，里程碑或其他较为复杂的图表时，推荐参考 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md)
-使用 whiteboard-cli 工具创作。
+아키텍처 다이어그램, 조직도, 스윔레인 다이어그램, 비교도, 피시본 다이어그램, 세로 막대 차트, 꺾은선 차트, 트리 차트, 퍼널 차트, 피라미드 다이어그램, 순환/플라이휠 다이어그램, 마일스톤 또는 그 밖의 비교적 복잡한 차트를 그려야 할 때는 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md)를 참조해
+whiteboard-cli 도구로 작성하는 것을 권장한다.
 
-## 示例
+## 예시
 
-### 示例 1：使用 PlantUML 代码更新画板（从 stdin 读取）
+### 예시 1: PlantUML 코드로 화이트보드 업데이트(stdin에서 읽기)
 
 ```bash
-# 编写 PlantUML 代码
+# PlantUML 코드 작성
 cat > diagram.puml << 'EOF'
 @startuml
 Alice -> Bob: Hello
@@ -42,55 +42,55 @@ Bob -> Alice: Hi
 @enduml
 EOF
 
-# 通过管道传递给命令
+# 파이프로 명령에 전달
 cat diagram.puml | lark-cli whiteboard +update \
-  --whiteboard-token <画板Token> \
+  --whiteboard-token <화이트보드Token> \
   --input_format plantuml --source -\
   --overwrite --yes --as user
 ```
 
-### 示例 2：使用 Mermaid 代码更新画板（从文件读取）
+### 예시 2: Mermaid 코드로 화이트보드 업데이트(파일에서 읽기)
 
 ```bash
-# 编写 Mermaid 代码
+# Mermaid 코드 작성
 cat > diagram.mmd << 'EOF'
 graph TD
-    A[开始] --&gt; B{判断}
-    B --&gt;|是| C[处理]
-    B --&gt;|否| D[结束]
+    A[시작] --&gt; B{판단}
+    B --&gt;|예| C[처리]
+    B --&gt;|아니요| D[종료]
     C --&gt; D
 EOF
 
-# 从文件读取并更新
+# 파일에서 읽어 업데이트
 lark-cli whiteboard +update \
-  --whiteboard-token <画板Token> \
+  --whiteboard-token <화이트보드Token> \
   --input_format mermaid \
   --source @./diagram.mmd \
   --overwrite --yes --as user
 ```
 
-### 示例 3：使用 whiteboard-cli 直接使用画板 DSL 更新画板
+### 예시 3: whiteboard-cli로 화이트보드 DSL을 직접 사용해 화이트보드 업데이트
 
-whiteboard-cli 工具的具体用法请参考 [../lark-whiteboard-cli/SKILL.md](../lark-whiteboard-cli/SKILL.md)
+whiteboard-cli 도구의 구체적인 사용법은 [../lark-whiteboard-cli/SKILL.md](../lark-whiteboard-cli/SKILL.md)를 참조한다
 
 ```bash
-# 使用 whiteboard-cli 生成 OpenAPI 格式并通过管道传递
-npx -y @larksuite/whiteboard-cli@^0.1.0 --to openapi -i <画板 DSL> --format json | lark-cli whiteboard +update \
-  --whiteboard-token <画板Token> \
+# whiteboard-cli로 OpenAPI 형식을 생성해 파이프로 전달
+npx -y @larksuite/whiteboard-cli@^0.1.0 --to openapi -i <화이트보드 DSL> --format json | lark-cli whiteboard +update \
+  --whiteboard-token <화이트보드Token> \
   --input_format raw --source -\
   --overwrite --yes --as user
 ```
 
-### 示例 4：使用 whiteboard-cli 使用画板 DSL 生成 Raw 格式 Json，并使用其更新画板
+### 예시 4: whiteboard-cli로 화이트보드 DSL에서 Raw 형식 Json을 생성하고, 이를 사용해 화이트보드 업데이트
 
-whiteboard-cli 工具的具体用法请参考 [../lark-whiteboard-cli/SKILL.md](../lark-whiteboard-cli/SKILL.md)
+whiteboard-cli 도구의 구체적인 사용법은 [../lark-whiteboard-cli/SKILL.md](../lark-whiteboard-cli/SKILL.md)를 참조한다
 
 ```bash
-# 使用 whiteboard-cli 生成 OpenAPI 格式并通过管道传递
-npx -y @larksuite/whiteboard-cli@^0.1.0 --to openapi -i <画板 DSL> -o ./temp.json
+# whiteboard-cli로 OpenAPI 형식을 생성해 파이프로 전달
+npx -y @larksuite/whiteboard-cli@^0.1.0 --to openapi -i <화이트보드 DSL> -o ./temp.json
 
 lark-cli whiteboard +update \
-  --whiteboard-token <画板Token> \
+  --whiteboard-token <화이트보드Token> \
   --input_format raw \
   --source @./temp.json \
   --overwrite --yes --as user

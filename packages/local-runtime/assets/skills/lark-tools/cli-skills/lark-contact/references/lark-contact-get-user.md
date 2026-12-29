@@ -1,47 +1,47 @@
 
-# contact +get-user（获取用户信息）
+# contact +get-user(사용자 정보 조회)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-本 skill 对应 shortcut：`lark-cli contact +get-user`。
+이 skill에 대응하는 shortcut: `lark-cli contact +get-user`.
 
-支持两种模式：
+두 가지 모드를 지원한다:
 
-1. **不传 `--user-id`**：获取当前用户自己的信息（底层 `GET /open-apis/authen/v1/user_info`）
-2. **传 `--user-id`**：获取指定用户信息（底层 `GET /open-apis/contact/v3/users/{user_id}`，默认 `user_id_type=open_id`）
+1. **`--user-id`를 전달하지 않음**: 현재 사용자 본인의 정보 조회(내부적으로 `GET /open-apis/authen/v1/user_info`)
+2. **`--user-id`를 전달**: 지정 사용자 정보 조회(내부적으로 `GET /open-apis/contact/v3/users/{user_id}`, 기본값 `user_id_type=open_id`)
 
-## 命令
+## 명령
 
 ```bash
-# 模式 1：获取当前用户
+# 모드 1: 현재 사용자 조회
 lark-cli contact +get-user
 
-# 模式 2：获取指定用户（默认 user_id_type=open_id）
+# 모드 2: 지정 사용자 조회(기본값 user_id_type=open_id)
 lark-cli contact +get-user --user-id ou_xxx
 
-# 指定 user_id_type
+# user_id_type 지정
 lark-cli contact +get-user --user-id 4g3f... --user-id-type user_id
 
-# 表格输出（默认 JSON）
+# 표 출력(기본값 JSON)
 lark-cli contact +get-user --user-id ou_xxx --table
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--user-id <id>` | 否 | 用户 ID；不传则获取当前用户 |
-| `--user-id-type <type>` | 否 | `open_id`（默认）/ `union_id` / `user_id` |
-| `--table` | 否 | 表格输出（默认 JSON） |
+| `--user-id <id>` | 아니요 | 사용자 ID. 전달하지 않으면 현재 사용자 조회 |
+| `--user-id-type <type>` | 아니요 | `open_id`(기본값) / `union_id` / `user_id` |
+| `--table` | 아니요 | 표 출력(기본값 JSON) |
 
-## 常见错误（41050）
+## 흔한 오류(41050)
 
-如果返回提示无权限（常见错误码 `41050`），通常是**组织架构可见范围**限制导致：
+권한이 없다는 응답(흔한 오류 코드 `41050`)이 오면, 보통 **조직 구조 공개 범위** 제한 때문이다:
 
-- 建议联系管理员调整当前用户的组织架构可见范围
-- 或改用应用身份（tenant_access_token）调用通讯录 API
+- 관리자에게 현재 사용자의 조직 구조 공개 범위 조정을 요청하는 것이 좋다
+- 또는 앱 신원(tenant_access_token)으로 바꿔 연락처 API를 호출한다
 
-## 参考
+## 참고
 
-- [lark-contact-search-user](lark-contact-search-user.md) — 先搜到 open_id 再 get
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-contact-search-user](lark-contact-search-user.md) — 먼저 open_id를 검색한 뒤 get
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

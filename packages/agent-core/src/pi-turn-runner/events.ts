@@ -331,8 +331,8 @@ export function subscribeEvents(
   };
 
   /**
-   * 宿主注入的模型输出审核：依次审非空思考与非空正文，任一段不放行即返回对应的 ContentReviewError。
-   * 审核回调自身抛错按放行处理（fail-open），不阻塞主对话队列。
+   * 호스트가 주입한 모델 출력 심사: 비어 있지 않은 사고와 본문을 차례로 심사하고, 어느 한쪽이라도 통과하지 못하면 해당 ContentReviewError를 반환한다.
+   * 심사 콜백 자체가 오류를 던지면 통과로 처리하며(fail-open) 메인 대화 대기열을 막지 않는다.
    */
   const reviewAssistantOutput = async (
     message: AssistantMessage,
@@ -394,9 +394,9 @@ export function subscribeEvents(
   };
 
   /**
-   * 内容审核（网关 content_error 或宿主 reviewResponse）：先于 afterLlmCall hook 处理，不交给 recover。
-   * 被打回的这条回复一律丢弃（不发完成事件、不进历史）；action=4 且预算内时登记重发，由 runAgent 从
-   * 同一份 transcript 重发，其他结果记为本轮结果。每次都先通知调用方，带上这条消息的 id 供撤回。
+   * 콘텐츠 심사(게이트웨이 content_error 또는 호스트 reviewResponse): afterLlmCall hook보다 먼저 처리하며 recover에 넘기지 않는다.
+   * 반려된 답변은 모두 버린다(완료 이벤트를 보내지 않고 기록에도 넣지 않음). action=4이고 예산이 남아 있으면 재전송을 등록해 runAgent가
+   * 같은 transcript에서 재전송하고, 그 외 결과는 이번 턴의 결과로 기록한다. 매번 호출자에게 먼저 알리며, 회수할 수 있도록 이 메시지의 id를 함께 보낸다.
    */
   const applyContentReview = async (
     event: Extract<AgentEvent, { type: 'message_end' }>,
@@ -405,7 +405,7 @@ export function subscribeEvents(
     if (message.role !== 'assistant') return false;
     const state = turn.contentReview;
     delete state.inFlight;
-    // 断流半截输出已触发终止类打回并中止了后续重试时，不再用空中止帧覆盖已有结论。
+    // 스트림 단절 부분 출력이 이미 종료형 반려를 일으켜 후속 재시도를 중단했다면, 빈 중단 프레임으로 기존 결론을 덮어쓰지 않는다.
     if (state.outcome !== undefined) return true;
     await pendingMessageID?.catch(() => undefined);
     let error = parseContentReviewError(message);
@@ -417,7 +417,7 @@ export function subscribeEvents(
         }
         return false;
       }
-      // 宿主审核不放行：标记为 error，阻止 agentLoop 执行这条回复携带的 toolCall。
+      // 호스트 심사를 통과하지 못함: error로 표시해 agentLoop가 이 답변에 담긴 toolCall을 실행하지 못하게 한다.
       message.stopReason = 'error';
       message.errorMessage = error.message ?? '';
     }
@@ -428,8 +428,8 @@ export function subscribeEvents(
   };
 
   /**
-   * 统一计算一次打回结论并推进本轮 `contentReview` 预算与终态；调用方只决定重发参数的去向
-   * （完整回复收尾写 `state.pending`，断流半截续跑写 `state.inFlight`）。
+   * 반려 결론을 한곳에서 계산하고 이번 턴의 `contentReview` 예산과 종료 상태를 갱신한다. 호출자는 재전송 파라미터의 행선지만 정한다
+   * (완성된 답변 마무리는 `state.pending`에, 스트림 단절 부분 출력의 이어 실행은 `state.inFlight`에 기록).
    */
   const settleContentReviewVerdict = (
     error: ContentReviewError,
@@ -749,9 +749,9 @@ export function subscribeEvents(
   };
 
   /**
-   * 断流续跑（LLM_PARTIAL_STREAM_RESET）即将把半截输出固化为独立消息前，先过宿主输出审核：
-   * 放行则照常固化保留；不放行则不生成半截完成消息、通知调用方按当前消息 id 撤掉已流出的片段，
-   * 若判终止（Block / 耗尽）则记录本轮结果并结束，若判重发（Guide）则重置 bridge 分配新消息 id 供续跑继续。
+   * 스트림 단절 후 이어 실행(LLM_PARTIAL_STREAM_RESET)이 부분 출력을 독립 메시지로 확정하기 직전에 먼저 호스트 출력 심사를 거친다:
+   * 통과하면 평소처럼 확정해 보관한다. 통과하지 못하면 부분 완료 메시지를 만들지 않고 호출자에게 현재 메시지 id로 이미 흘려보낸 조각을 회수하라고 알리며,
+   * 종료로 판정되면(Block / 소진) 이번 턴 결과를 기록하고 끝내고, 재전송으로 판정되면(Guide) bridge를 재설정해 새 메시지 id를 할당하고 이어 실행한다.
    */
   const withdrawRejectedAbandonedAttempt = async (
     abandoned: AssistantMessage,

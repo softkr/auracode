@@ -49,14 +49,14 @@ describe('assertNestedRuntimeAllowed', () => {
     expect(message).toContain('terminal outside this agent session');
   });
 
-  it('presents the guard reason in Chinese for a Chinese runtime locale', () => {
-    expect(() => assertNestedRuntimeAllowed(nestedRuntimeGuardEnv(), 'zh-CN')).toThrow(
-      /已开启删除防护.*delete_guard.*无法在其中嵌套启动 Aura Code/u,
+  it('presents the guard reason in Korean for a Korean runtime locale', () => {
+    expect(() => assertNestedRuntimeAllowed(nestedRuntimeGuardEnv(), 'ko-KR')).toThrow(
+      /삭제 방지.*delete_guard.*Aura Code를 중첩 실행할 수 없습니다/u,
     );
   });
 
   it('allows a direct terminal start without the trusted marker', () => {
-    expect(() => assertNestedRuntimeAllowed({}, 'zh-CN')).not.toThrow();
+    expect(() => assertNestedRuntimeAllowed({}, 'ko-KR')).not.toThrow();
     expect(() =>
       assertNestedRuntimeAllowed({ [NESTED_RUNTIME_DELETE_GUARD_ENV]: '  ' }, 'en-US'),
     ).not.toThrow();

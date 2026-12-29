@@ -1,60 +1,60 @@
 
-# sheets +update-dimension（更新行列属性）
+# sheets +update-dimension(행/열 속성 업데이트)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-本 skill 对应 shortcut：`lark-cli sheets +update-dimension`。
+이 skill에 대응하는 shortcut: `lark-cli sheets +update-dimension`.
 
-更新指定范围行/列的属性，支持设置显隐状态和行高/列宽。
+지정한 범위의 행/열 속성을 업데이트한다. 표시/숨김 상태와 행 높이/열 너비를 설정할 수 있다.
 
 > [!CAUTION]
-> 这是**写入操作** —— 执行前必须确认用户意图。可以先用 `--dry-run` 预览。
+> 이것은 **쓰기 작업**입니다. 실행 전에 반드시 사용자 의도를 확인하세요. `--dry-run`으로 먼저 미리 볼 수 있습니다.
 
-## 命令
+## 명령
 
 ```bash
-# 隐藏第 1-3 行
+# 1-3행 숨기기
 lark-cli sheets +update-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension ROWS --start-index 1 --end-index 3 \
   --visible=false
 
-# 设置第 1-5 列列宽为 120px
+# 1-5열의 열 너비를 120px로 설정
 lark-cli sheets +update-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension COLUMNS --start-index 1 --end-index 5 \
   --fixed-size 120
 
-# 同时设置显示 + 行高
+# 표시 + 행 높이를 동시에 설정
 lark-cli sheets +update-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension ROWS --start-index 1 --end-index 10 \
   --visible=true --fixed-size 50
 
-# 仅预览参数
+# 파라미터만 미리보기
 lark-cli sheets +update-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension ROWS --start-index 1 --end-index 3 \
   --visible=true --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--url <url>` | 否 | 电子表格 URL（与 `--spreadsheet-token` 二选一） |
-| `--spreadsheet-token <token>` | 否 | 表格 token（与 `--url` 二选一） |
-| `--sheet-id <id>` | 是 | 工作表 ID |
-| `--dimension <ROWS\|COLUMNS>` | 是 | 操作维度：`ROWS` 或 `COLUMNS` |
-| `--start-index <n>` | 是 | 起始位置（**1-indexed**，含） |
-| `--end-index <n>` | 是 | 结束位置（**1-indexed**，含） |
-| `--visible <true\|false>` | 否 | `true` 显示 / `false` 隐藏（须与 `--fixed-size` 至少传一个） |
-| `--fixed-size <px>` | 否 | 行高或列宽（像素）（须与 `--visible` 至少传一个） |
-| `--dry-run` | 否 | 仅打印参数，不执行请求 |
+| `--url <url>` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나) |
+| `--spreadsheet-token <token>` | 아니요 | 시트 token(`--url`과 둘 중 하나) |
+| `--sheet-id <id>` | 예 | 워크시트 ID |
+| `--dimension <ROWS\|COLUMNS>` | 예 | 작업 방향: `ROWS` 또는 `COLUMNS` |
+| `--start-index <n>` | 예 | 시작 위치(**1-indexed**, 포함) |
+| `--end-index <n>` | 예 | 끝 위치(**1-indexed**, 포함) |
+| `--visible <true\|false>` | 아니요 | `true` 표시 / `false` 숨김(`--fixed-size`와 둘 중 하나 이상 전달해야 함) |
+| `--fixed-size <px>` | 아니요 | 행 높이 또는 열 너비(픽셀)(`--visible`과 둘 중 하나 이상 전달해야 함) |
+| `--dry-run` | 아니요 | 파라미터만 출력하고 요청은 실행하지 않음 |
 
-> **注意**：`--visible` 是 bool flag，传值时使用 `--visible=true` 或 `--visible=false` 格式。
+> **주의**: `--visible`은 bool flag이므로 값을 줄 때는 `--visible=true` 또는 `--visible=false` 형식을 사용하세요.
 
-## 输出
+## 출력
 
-JSON（成功时 `data` 为空对象 `{}`）。
+JSON(성공하면 `data`는 빈 객체 `{}`).
 
-## 参考
+## 참고
 
-- [lark-sheets-info](lark-sheets-info.md) — 查看当前行列属性
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-sheets-info](lark-sheets-info.md) — 현재 행/열 속성 확인
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

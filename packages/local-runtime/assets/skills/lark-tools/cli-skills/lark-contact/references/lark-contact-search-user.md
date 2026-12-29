@@ -1,39 +1,39 @@
 
-# contact +search-user（搜索员工）
+# contact +search-user(직원 검색)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-通过关键词搜索员工（姓名/邮箱/手机号等），结果通常按亲密度排序。
+키워드(이름/이메일/휴대폰 번호 등)로 직원을 검색하며, 결과는 보통 친밀도순으로 정렬된다.
 
-本 skill 对应 shortcut：`lark-cli contact +search-user`（底层调用 `GET /open-apis/search/v1/user`）。
+이 skill에 대응하는 shortcut: `lark-cli contact +search-user`(내부적으로 `GET /open-apis/search/v1/user` 호출).
 
-## 命令
+## 명령
 
 ```bash
-# 搜索员工（默认表格输出）
-lark-cli contact +search-user --query "张三"
+# 직원 검색(기본값 표 출력)
+lark-cli contact +search-user --query "김민수"
 
-# 分页（取下一页）
-lark-cli contact +search-user --query "张三" --page-size 50 --page-token <PAGE_TOKEN>
+# 페이지 나누기(다음 페이지 가져오기)
+lark-cli contact +search-user --query "김민수" --page-size 50 --page-token <PAGE_TOKEN>
 
-# 人类可读格式输出
-lark-cli contact +search-user --query "张三" --format pretty
+# 사람이 읽기 쉬운 형식으로 출력
+lark-cli contact +search-user --query "김민수" --format pretty
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--query <text>` | 是 | 搜索关键词 |
-| `--page-size <n>` | 否 | 分页大小（默认 20，最大 200） |
-| `--page-token <token>` | 否 | 分页标记（请求下一页） |
-| `--format` | 否 | 输出格式：json（默认） \| pretty |
+| `--query <text>` | 예 | 검색 키워드 |
+| `--page-size <n>` | 아니요 | 페이지 크기(기본값 20, 최대 200) |
+| `--page-token <token>` | 아니요 | 페이지 토큰(다음 페이지 요청) |
+| `--format` | 아니요 | 출력 형식: json(기본값) \| pretty |
 
-## 常见用法（给 AI）
+## 흔한 사용법(AI용)
 
-- 默认输出 JSON，可直接解析获取用户 `open_id`。用 `--format pretty` 查看人类可读格式。
-- 如果结果 `has_more=true`，继续传 `page_token` 翻页，不要盲目调大 `page_size`。
+- 기본 출력은 JSON이며 바로 파싱해 사용자 `open_id`를 얻을 수 있다. `--format pretty`로 사람이 읽기 쉬운 형식을 본다.
+- 결과가 `has_more=true`이면 `page_token`을 계속 전달해 페이지를 넘기고, `page_size`를 무턱대고 키우지 않는다.
 
-## 参考
+## 참고
 
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

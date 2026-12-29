@@ -52,10 +52,10 @@ export function resolveBunnyHomeDir(dataDir: DataDirInput): string {
   return path.join(resolveDataDir(dataDir), BUNNY_AGENT_NAME);
 }
 
-/** Bunny 独立 SQLite 相对 profile data directory 的路径段。 */
+/** Bunny 독립 SQLite의 profile data directory 기준 상대 경로 세그먼트. */
 export const BUNNY_DATABASE_RELATIVE_PATH = path.join(BUNNY_AGENT_NAME, 'data', 'bunny.sqlite');
 
-/** Bunny 独立 SQLite：`<dataDir>/bunny/data/bunny.sqlite`，与桌面端大库分开。 */
+/** Bunny 독립 SQLite: `<dataDir>/bunny/data/bunny.sqlite`. 데스크톱 메인 DB와 분리한다. */
 export function resolveBunnyDatabasePath(dataDir: DataDirInput): string {
   return path.join(resolveDataDir(dataDir), BUNNY_DATABASE_RELATIVE_PATH);
 }

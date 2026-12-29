@@ -116,9 +116,9 @@ export function sessionNotRemovedFromProject() {
 }
 
 /**
- * Session 在侧栏能看到：所在项目没有隐藏（侧栏「移除项目」），Session 也不早于最近一次移除。
- * 和侧栏 `eligible` 的项目条件一致；移除后在同一项目新建任务会取消隐藏，但更早的任务仍然不算，
- * 只有取消置顶时恢复的任务（`sidebarRemoval.restoredIds`）例外。
+ * Session이 사이드바에 보이는 조건: 속한 프로젝트가 숨겨지지 않았고(사이드바 「프로젝트 제거」), Session도 마지막 제거 시점보다 이르지 않다.
+ * 사이드바 `eligible`의 프로젝트 조건과 같다. 제거한 뒤 같은 프로젝트에서 새 작업을 만들면 숨김이 풀리지만, 더 이른 작업은 여전히 제외되며
+ * 고정 해제 때 복원된 작업(`sidebarRemoval.restoredIds`)만 예외다.
  */
 export function sessionInVisibleProject() {
   return sql`NOT EXISTS (SELECT 1 FROM ${projects}

@@ -12,11 +12,11 @@ const BUNNY_CONTEXT_RESET_COPY = {
 
 export type BunnyContextResetCopyKey = keyof typeof BUNNY_CONTEXT_RESET_COPY;
 
-const ZH_HANS_BUNNY_CONTEXT_RESET_COPY: Readonly<Record<BunnyContextResetCopyKey, string>> = {
-  commandDescription: '开始一段新对话',
-  divider: '新对话',
-  newHint: '输入 /new-bunny 开始新对话',
-  writeFailed: '无法开始新对话。请检查磁盘空间、文件权限及占用情况。',
+const KO_BUNNY_CONTEXT_RESET_COPY: Readonly<Record<BunnyContextResetCopyKey, string>> = {
+  commandDescription: '새 대화를 시작합니다',
+  divider: '새 대화',
+  newHint: '/new-bunny를 입력해 새 대화를 시작하세요',
+  writeFailed: '새 대화를 시작할 수 없습니다. 디스크 공간, 파일 권한, 사용 중인 파일이 있는지 확인하세요.',
 };
 
 function systemLocale(): string {
@@ -29,14 +29,14 @@ function systemLocale(): string {
 
 /**
  * Every Bunny context reset string follows the system locale, like session history. The command
- * description is localized too, unlike other built-in commands: the spec fixes its Chinese text.
+ * description is localized too, unlike other built-in commands: the spec fixes its Korean text.
  */
 export function bunnyContextResetText(
   key: BunnyContextResetCopyKey,
   locale = systemLocale(),
 ): string {
-  return getRuntimeLocaleLanguage(locale) === 'zh'
-    ? ZH_HANS_BUNNY_CONTEXT_RESET_COPY[key]
+  return getRuntimeLocaleLanguage(locale) === 'ko'
+    ? KO_BUNNY_CONTEXT_RESET_COPY[key]
     : BUNNY_CONTEXT_RESET_COPY[key];
 }
 

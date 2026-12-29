@@ -26,14 +26,14 @@
 
 | # | Match keywords | Slots | Canonical §|
 |---|---|---|---|
-| **X1** | financial PDF → Excel analysis / 财报分析 / 10-K → xlsx with formulas + charts | `PDF_PATHS[]`, `COMPANY`, `METRICS[]`, `OUTPUT_XLSX` | §X1 |
-| **X2** | Excel + PDF + Word multi-format deliverable / 多格式产出 / dashboard + report + memo | `INPUT_DATA`, `ANALYSIS_DIMS[]`, `OUTPUT_DIR`, `DOTNET_BUDGET_MIN(default 5)` | §X2 |
-| **X3** | 500k+ row dataset → pivot tables + dashboard + slicers / 大数据透视 / RFM | `INPUT`, `KEY_COLS[]`, `METRICS[]`, `PIVOT_AXES[]`, `SLICERS[]`, `OUTPUT_XLSX` | §X3 |
-| **X4** | 240-page financial report → Excel preserving every table / 复杂金融 PDF→Excel | `PDF_PATH`, `STATEMENTS[]`, `OUTPUT_XLSX` | §X4 |
-| **X5** | multi-year financial analysis / 财务分析 / revenue/margin/growth/segment trends | `COMPANY`, `YEAR_RANGE`, `PDF_PATHS[]`, `METRICS[]`, `OUTPUT_XLSX` | §X5 |
-| **X6** | composite score / index / ranking with stated range / 综合评分 0-100 | `INPUT_XLSX`, `SCORE_COLS[]`, `WEIGHTS[]`, `TARGET_RANGE`, `OUTPUT_XLSX` | §X6 |
-| **X7** | cross-sheet dynamic formulas / Inputs → Summary auto-update / 跨 sheet 引用 | `INPUT_LAYOUT`, `SUMMARY_LAYOUT`, `OUTPUT_XLSX` | §X7 |
-| **X8** | xlsx ↔ csv ↔ json ↔ pdf with print settings / 表格格式转换 / 打印设置 / Superstore | `INPUT_XLSX`, `OUTPUT_FORMATS[]`, `PRINT_SETTINGS`, `OUTPUT_DIR` | §X8 + [Superstore case](superstore-multiformat-conversion-case.md) |
+| **X1** | financial PDF → Excel analysis / 재무제표 분석 / 10-K → xlsx with formulas + charts | `PDF_PATHS[]`, `COMPANY`, `METRICS[]`, `OUTPUT_XLSX` | §X1 |
+| **X2** | Excel + PDF + Word multi-format deliverable / 다중 형식 산출물 / dashboard + report + memo | `INPUT_DATA`, `ANALYSIS_DIMS[]`, `OUTPUT_DIR`, `DOTNET_BUDGET_MIN(default 5)` | §X2 |
+| **X3** | 500k+ row dataset → pivot tables + dashboard + slicers / 대용량 데이터 피벗 / RFM | `INPUT`, `KEY_COLS[]`, `METRICS[]`, `PIVOT_AXES[]`, `SLICERS[]`, `OUTPUT_XLSX` | §X3 |
+| **X4** | 240-page financial report → Excel preserving every table / 복잡한 금융 PDF→Excel | `PDF_PATH`, `STATEMENTS[]`, `OUTPUT_XLSX` | §X4 |
+| **X5** | multi-year financial analysis / 재무 분석 / revenue/margin/growth/segment trends | `COMPANY`, `YEAR_RANGE`, `PDF_PATHS[]`, `METRICS[]`, `OUTPUT_XLSX` | §X5 |
+| **X6** | composite score / index / ranking with stated range / 종합 점수 0-100 | `INPUT_XLSX`, `SCORE_COLS[]`, `WEIGHTS[]`, `TARGET_RANGE`, `OUTPUT_XLSX` | §X6 |
+| **X7** | cross-sheet dynamic formulas / Inputs → Summary auto-update / 시트 간 참조 | `INPUT_LAYOUT`, `SUMMARY_LAYOUT`, `OUTPUT_XLSX` | §X7 |
+| **X8** | xlsx ↔ csv ↔ json ↔ pdf with print settings / 표 형식 변환 / 인쇄 설정 / Superstore | `INPUT_XLSX`, `OUTPUT_FORMATS[]`, `PRINT_SETTINGS`, `OUTPUT_DIR` | §X8 + [Superstore case](superstore-multiformat-conversion-case.md) |
 
 ---
 
@@ -41,7 +41,7 @@
 
 ### Match signatures
 
-- "读 {COMPANY} 的 {YEAR_RANGE} 年报 PDF，提取 {METRICS}，输出 Excel 含公式和图表"
+- "{COMPANY}의 {YEAR_RANGE} 연차보고서 PDF를 읽고 {METRICS}를 추출해 수식과 차트가 있는 Excel을 출력해 줘"
 - "build an Excel analysis of {COMPANY}'s {years} from these annual reports"
 - "extract revenue / EPS / store count / segment data from {PDF}, build xlsx"
 
@@ -141,9 +141,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "分析 {DATA}，产出 Excel dashboard + PDF report + Word memo"
+- "{DATA}를 분석해 Excel dashboard + PDF report + Word memo를 만들어 줘"
 - "build me a triple deliverable: spreadsheet + presentation PDF + Word"
-- "用户退款 / 业务三件套 / 完整分析包"
+- "사용자 환불 / 업무 3종 세트 / 전체 분석 패키지"
 
 ### Canonical query
 
@@ -207,9 +207,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "处理 {INPUT}（54万行 / 500k+ rows）做透视 / dashboard / RFM"
+- "{INPUT}(54만 행 / 500k+ rows)을 처리해 피벗 / dashboard / RFM"
 - "clean + pivot + slicer dashboard from {large_dataset}"
-- "Online Retail / 电商交易明细 → 完整分析"
+- "Online Retail / 전자상거래 거래 내역 → 전체 분석"
 
 ### Canonical query
 
@@ -340,9 +340,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "把这份 {PDF_PATH}（240页 financial report / HKEx 2024）转成 Excel"
+- "이 {PDF_PATH}(240쪽 financial report / HKEx 2024)를 Excel로 변환해 줘"
 - "convert balance sheet / income statement / cash flow PDF to xlsx"
-- "金融年报 → Excel，要保留所有 table 结构"
+- "금융 연차보고서 → Excel, 모든 table 구조를 보존해 줘"
 
 ### Canonical query
 
@@ -415,9 +415,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "{COMPANY} {YEAR_RANGE} 财务分析 Excel，含 revenue / margin / growth / segment 趋势"
+- "{COMPANY} {YEAR_RANGE} 재무 분석 Excel, revenue / margin / growth / segment 추세 포함"
 - "build a financial-analysis xlsx for {COMPANY} covering {years}"
-- "腾讯 / Alibaba / Apple 多年财报对比 + 派生指标"
+- "텐센트 / Alibaba / Apple 다년 재무제표 비교 + 파생 지표"
 
 ### Canonical query
 
@@ -495,9 +495,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "做一个 composite score / 综合评分 from {COLS}, normalised {0-100 / 1-10}"
+- "composite score / 종합 점수 만들어 줘 from {COLS}, normalised {0-100 / 1-10}"
 - "build a risk index / ranking, normalised to {RANGE}"
-- "{Financial_Sample_with_PI} 综合评分要 0-100"
+- "{Financial_Sample_with_PI} 종합 점수는 0-100으로"
 
 ### Canonical query
 
@@ -573,7 +573,7 @@ CONSTRAINTS:
 
 - "wire up Inputs tab so Summary cells auto-update when Inputs change"
 - "build a model where Summary references Inputs via formulas"
-- "跨 sheet 动态引用 / dynamic linkage"
+- "시트 간 동적 참조 / dynamic linkage"
 
 ### Canonical query
 
@@ -644,9 +644,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "把 {INPUT_XLSX} 转成 csv + json + pdf，PDF 要横向 + 重复表头"
+- "{INPUT_XLSX}를 csv + json + pdf로 변환해 줘. PDF는 가로 방향 + 머리글 행 반복"
 - "export to multiple formats with landscape, repeat header"
-- "Superstore / 多格式数据转换"
+- "Superstore / 다중 형식 데이터 변환"
 
 ### Canonical query
 

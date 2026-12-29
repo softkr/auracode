@@ -1,220 +1,220 @@
 # mail +reply
 
-> **前置条件：** 先阅读 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽어 인증, 전역 파라미터, 안전 규칙을 파악하세요.
 
-回复指定邮件，自动处理：
-- 主题前缀 `Re: `（已含常见回复前缀时不重复叠加）
-- 默认收件人为原邮件发件人
-- RFC 2822 会话头（`In-Reply-To` / `References`）维护邮件会话
+지정한 메일에 답장하며 다음을 자동 처리한다:
+- 제목 접두어 `Re: ` (흔한 답장 접두어가 이미 있으면 중복해 붙이지 않음)
+- 기본 수신자는 원본 메일의 발신자
+- RFC 2822 스레드 헤더(`In-Reply-To` / `References`)로 메일 스레드 유지
 
-> **默认草稿模式**：`+reply` 默认保存为草稿，不会立即发送。如需立即发送，使用 `--confirm-send` 参数（须经用户明确确认）。**优先使用 `+reply` 而不是 `+draft-create` 来创建回复草稿**，因为 `+reply` 会自动处理主题、收件人和会话头。
+> **기본은 임시 보관 모드**: `+reply`는 기본적으로 임시 보관 메일로 저장하며 즉시 발송하지 않는다. 즉시 발송하려면 `--confirm-send` 파라미터를 사용한다(사용자의 명확한 확인 필수). 답장 임시 보관 메일은 **`+draft-create`보다 `+reply`를 우선 사용해** 만든다. `+reply`가 제목, 수신자, 스레드 헤더를 자동 처리하기 때문이다.
 
-本 skill 对应 shortcut：`lark-cli mail +reply`，内部步骤：
-1. `GET /open-apis/mail/v1/user_mailboxes/me/messages/{message_id}` — 获取原邮件元数据
-2. `GET /open-apis/mail/v1/user_mailboxes/me/profile` — 获取邮箱主地址（`primary_email_address`，填入默认 From 头）
-3. `POST /open-apis/mail/v1/user_mailboxes/me/drafts` — 创建草稿
-4. `POST /open-apis/mail/v1/user_mailboxes/me/drafts/{draft_id}/send` — 发送草稿（仅在指定 `--confirm-send` 时执行）
+이 skill에 대응하는 shortcut `lark-cli mail +reply`의 내부 단계:
+1. `GET /open-apis/mail/v1/user_mailboxes/me/messages/{message_id}` — 원본 메일 메타데이터 조회
+2. `GET /open-apis/mail/v1/user_mailboxes/me/profile` — 기본 메일 주소 조회(`primary_email_address`, 기본 From 헤더에 입력)
+3. `POST /open-apis/mail/v1/user_mailboxes/me/drafts` — 임시 보관 메일 생성
+4. `POST /open-apis/mail/v1/user_mailboxes/me/drafts/{draft_id}/send` — 임시 보관 메일 발송(`--confirm-send` 지정 시에만 실행)
 
-## CRITICAL — 发送工作流（必须遵循）
+## CRITICAL — 발송 워크플로(반드시 준수)
 
-此命令默认**只保存草稿**，不会发送邮件。需要发送时，**必须**按以下步骤操作：
+이 명령은 기본적으로 **임시 보관 메일만 저장**하며 메일을 발송하지 않는다. 발송이 필요하면 **반드시** 다음 단계를 따른다:
 
-**Step 1** — 创建回复草稿（不带 `--confirm-send`）：
+**Step 1** — 답장 임시 보관 메일 생성(`--confirm-send` 없이):
 ```bash
-lark-cli mail +reply --message-id <邮件ID> --body '<回复正文>'
+lark-cli mail +reply --message-id <메일ID> --body '<답장 본문>'
 ```
-→ 返回 `draft_id`
+→ `draft_id` 반환
 
-**Step 2** — 向用户展示回复摘要（目标邮件、回复内容、收件人），请求确认发送
+**Step 2** — 사용자에게 답장 요약(대상 메일, 답장 내용, 수신자)을 보여 주고 발송 확인을 요청
 
-**Step 3** — 用户明确同意后，发送该草稿：
+**Step 3** — 사용자가 명확히 동의하면 해당 임시 보관 메일 발송:
 ```bash
-lark-cli mail user_mailbox.drafts send --params '{"user_mailbox_id":"me","draft_id":"<Step 1 返回的 draft_id>"}'
-```
-
-**禁止跳过 Step 1 直接使用 `--confirm-send`。禁止在用户未明确同意的情况下执行 Step 3。**
-
-## 命令
-
-```bash
-# 回复一封邮件（默认保存为草稿，返回 draft_id）— HTML 推荐
-lark-cli mail +reply --message-id <邮件ID> --body '<p><b>已收到</b>，稍后跟进。</p>'
-
-# 回复并追加收件人/抄送（保存为草稿）
-lark-cli mail +reply --message-id <邮件ID> --body '<p>已处理</p>' --to lead@example.com --cc colleague@example.com
-
-# 回复时插入内嵌图片（推荐：直接用相对路径，自动解析）
-lark-cli mail +reply --message-id <邮件ID> --body '<p>详见图示：<img src="./logo.png" /></p>'
-
-# 纯文本回复（仅在内容极简时使用）
-lark-cli mail +reply --message-id <邮件ID> --body '收到，谢谢！'
-
-# 指定发件人地址
-lark-cli mail +reply --message-id <邮件ID> --body '收到' --from me@example.com
-
-# 确认发送回复（用户明确确认后使用）
-lark-cli mail +reply --message-id <邮件ID> --body '<p>收到，谢谢！</p>' --confirm-send
-
-# Dry Run（仅打印请求，不执行）
-lark-cli mail +reply --message-id <邮件ID> --body '<p>测试</p>' --dry-run
+lark-cli mail user_mailbox.drafts send --params '{"user_mailbox_id":"me","draft_id":"<Step 1에서 반환된 draft_id>"}'
 ```
 
-## 参数
+**Step 1을 건너뛰고 `--confirm-send`를 바로 사용하는 것은 금지한다. 사용자의 명확한 동의 없이 Step 3을 실행하는 것도 금지한다.**
 
-| 参数 | 必填 | 说明 |
+## 명령
+
+```bash
+# 메일 한 통에 답장(기본은 임시 보관이며 draft_id 반환) — HTML 권장
+lark-cli mail +reply --message-id <메일ID> --body '<p><b>잘 받았습니다</b>. 추후 후속 조치하겠습니다.</p>'
+
+# 답장하면서 수신자/참조 추가(임시 보관)
+lark-cli mail +reply --message-id <메일ID> --body '<p>처리했습니다</p>' --to lead@example.com --cc colleague@example.com
+
+# 답장하면서 삽입 이미지 넣기(권장: 상대 경로를 바로 쓰면 자동 해석)
+lark-cli mail +reply --message-id <메일ID> --body '<p>그림 참고: <img src="./logo.png" /></p>'
+
+# 일반 텍스트 답장(내용이 아주 간단할 때만 사용)
+lark-cli mail +reply --message-id <메일ID> --body '확인했습니다, 감사합니다!'
+
+# 발신자 주소 지정
+lark-cli mail +reply --message-id <메일ID> --body '확인했습니다' --from me@example.com
+
+# 답장 발송 확정(사용자가 명확히 확인한 뒤 사용)
+lark-cli mail +reply --message-id <메일ID> --body '<p>확인했습니다, 감사합니다!</p>' --confirm-send
+
+# Dry Run(요청만 출력하고 실행하지 않음)
+lark-cli mail +reply --message-id <메일ID> --body '<p>테스트</p>' --dry-run
+```
+
+## 파라미터
+
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--message-id <id>` | 是 | 被回复的邮件 ID |
-| `--body <text>` | 是 | 回复正文。推荐使用 HTML 获得富文本排版；也支持纯文本。根据回复正文和原邮件正文自动检测 HTML。使用 `--plain-text` 可强制纯文本模式。支持 `<img src="./local.png" />` 相对路径自动解析为内嵌图片（仅支持相对路径，不支持绝对路径） |
-| `--from <email>` | 否 | 发件人邮箱地址（EML From 头）。使用别名（send_as）发信时，设为别名地址并配合 `--mailbox` 指定所属邮箱。默认读取邮箱主地址 |
-| `--mailbox <email>` | 否 | 邮箱地址，指定草稿所属的邮箱（默认回退到 `--from`，再回退到 `me`）。当发件人（`--from`）与邮箱不同时使用。可通过 `accessible_mailboxes` 查询可用邮箱 |
-| `--to <emails>` | 否 | 额外收件人，多个用逗号分隔（追加到原发件人） |
-| `--cc <emails>` | 否 | 抄送邮箱，多个用逗号分隔 |
-| `--bcc <emails>` | 否 | 密送邮箱，多个用逗号分隔 |
-| `--plain-text` | 否 | 强制纯文本模式，忽略所有 HTML 自动检测。不可与 `--inline` 同时使用 |
-| `--attach <paths>` | 否 | 附件文件路径，多个用逗号分隔。相对路径 |
-| `--inline <json>` | 否 | 高级用法：手动指定内嵌图片 CID 映射。推荐直接在 `--body` 中使用 `<img src="./path" />`（自动解析）。仅在需要精确控制 CID 命名时使用此参数。格式：`'[{"cid":"mycid","file_path":"./logo.png"}]'`，在 body 中用 `<img src="cid:mycid">` 引用。不可与 `--plain-text` 同时使用 |
-| `--signature-id <id>` | 否 | 签名 ID。附加邮箱签名到回复正文与引用块之间。运行 `mail +signature` 查看可用签名。不可与 `--plain-text` 同时使用 |
-| `--confirm-send` | 否 | 确认发送回复（默认只保存草稿）。仅在用户明确确认后使用 |
-| `--send-time <timestamp>` | 否 | 定时发送时间，Unix 时间戳（秒）。需至少为当前时间 + 5 分钟。配合 `--confirm-send` 使用可定时发送邮件 |
-| `--dry-run` | 否 | 仅打印请求，不执行 |
+| `--message-id <id>` | 예 | 답장할 메일 ID |
+| `--body <text>` | 예 | 답장 본문. 서식을 위해 HTML 사용을 권장하며 일반 텍스트도 지원. 답장 본문과 원본 메일 본문으로 HTML을 자동 감지. `--plain-text`로 일반 텍스트 모드를 강제할 수 있다. `<img src="./local.png" />` 상대 경로를 삽입 이미지로 자동 해석(상대 경로만 지원, 절대 경로 미지원) |
+| `--from <email>` | 아니요 | 발신자 이메일 주소(EML From 헤더). 별칭(send_as)으로 발송할 때는 별칭 주소로 설정하고 `--mailbox`로 소속 메일함을 지정. 기본값은 기본 메일 주소 |
+| `--mailbox <email>` | 아니요 | 임시 보관 메일이 속할 메일함 이메일 주소(기본값은 `--from`, 그다음 `me`로 폴백). 발신자(`--from`)가 메일함과 다를 때 사용. `accessible_mailboxes`로 사용 가능한 메일함 조회 |
+| `--to <emails>` | 아니요 | 추가 수신자. 여러 명은 쉼표로 구분(원래 발신자에 추가) |
+| `--cc <emails>` | 아니요 | 참조 이메일. 여러 명은 쉼표로 구분 |
+| `--bcc <emails>` | 아니요 | 숨은 참조 이메일. 여러 명은 쉼표로 구분 |
+| `--plain-text` | 아니요 | 일반 텍스트 모드 강제(모든 HTML 자동 감지 무시). `--inline`과 함께 사용할 수 없다 |
+| `--attach <paths>` | 아니요 | 첨부 파일 경로. 여러 개는 쉼표로 구분. 상대 경로 |
+| `--inline <json>` | 아니요 | 고급 사용법: 삽입 이미지 CID 매핑을 직접 지정. `--body`에서 `<img src="./path" />`를 바로 쓰는 것을 권장(자동 해석). CID 이름을 정확히 제어해야 할 때만 이 파라미터를 사용. 형식: `'[{"cid":"mycid","file_path":"./logo.png"}]'`, body에서 `<img src="cid:mycid">`로 참조. `--plain-text`와 함께 사용할 수 없다 |
+| `--signature-id <id>` | 아니요 | 서명 ID. 메일함 서명을 답장 본문과 인용 블록 사이에 붙인다. `mail +signature`로 사용 가능한 서명 확인. `--plain-text`와 함께 사용할 수 없다 |
+| `--confirm-send` | 아니요 | 답장 발송 확정(기본은 임시 보관만). 사용자가 명확히 확인한 뒤에만 사용 |
+| `--send-time <timestamp>` | 아니요 | 예약 발송 시간. Unix 타임스탬프(초). 최소 현재 시간 + 5분이어야 한다. `--confirm-send`와 함께 쓰면 메일을 예약 발송할 수 있다 |
+| `--dry-run` | 아니요 | 요청만 출력하고 실행하지 않음 |
 
-## 返回值
+## 반환값
 
-默认（草稿模式）：
+기본(임시 보관 모드):
 ```json
 {
   "ok": true,
   "data": {
-    "draft_id": "草稿ID",
+    "draft_id": "임시 보관 메일 ID",
     "tip": "draft saved. To send: lark-cli mail user_mailbox.drafts send --params '{...}'"
   }
 }
 ```
 
-`--confirm-send` 模式（发送成功）：
+`--confirm-send` 모드(발송 성공):
 ```json
 {
   "ok": true,
   "data": {
-    "message_id": "邮件ID",
-    "thread_id":  "会话ID"
+    "message_id": "메일 ID",
+    "thread_id":  "스레드 ID"
   }
 }
 ```
 
-## 典型场景
+## 대표 시나리오
 
-### 场景 1：用户说"帮我写个回复草稿"（只创建草稿）
+### 시나리오 1: 사용자가 "답장 초안 써 줘"라고 함(임시 보관 메일만 생성)
 ```bash
-lark-cli mail +reply --message-id <邮件ID> --body '<p>收到，谢谢！</p>'
+lark-cli mail +reply --message-id <메일ID> --body '<p>확인했습니다, 감사합니다!</p>'
 ```
-→ 返回 `draft_id`，告诉用户回复草稿已创建。**注意：用 `+reply` 而不是 `+draft-create`**，这样草稿会自动关联原邮件的主题、收件人和会话头。
+→ `draft_id`를 반환받고, 답장 임시 보관 메일을 만들었다고 사용자에게 알린다. **주의: `+draft-create`가 아니라 `+reply`를 사용한다**. 그래야 임시 보관 메일에 원본 메일의 제목, 수신자, 스레드 헤더가 자동으로 연결된다.
 
-### 场景 2：用户说"回复这封邮件说已处理"（需要发送）
+### 시나리오 2: 사용자가 "이 메일에 처리했다고 답장해"라고 함(발송 필요)
 ```bash
-# Step 1: 创建回复草稿
-lark-cli mail +reply --message-id <邮件ID> --body '<p>已处理，谢谢。</p>'
-# → 返回 draft_id
+# Step 1: 답장 임시 보관 메일 생성
+lark-cli mail +reply --message-id <메일ID> --body '<p>처리했습니다, 감사합니다.</p>'
+# → draft_id 반환
 
-# Step 2: 向用户确认 "回复草稿已创建：回复给 alice@example.com，内容「已处理，谢谢。」确认发送吗？"
+# Step 2: 사용자에게 확인 "답장 임시 보관 메일을 만들었습니다: alice@example.com에게 답장, 내용 「처리했습니다, 감사합니다.」 발송할까요?"
 
-# Step 3: 用户确认后发送
+# Step 3: 사용자가 확인하면 발송
 lark-cli mail user_mailbox.drafts send --params '{"user_mailbox_id":"me","draft_id":"<draft_id>"}'
 ```
 
-### 场景 3：用户说"下午 3 点回复这封邮件说已处理"（定时发送）
+### 시나리오 3: 사용자가 "오후 3시에 이 메일에 처리했다고 답장해 줘"라고 함(예약 발송)
 ```bash
-# Step 1: 创建回复草稿
-lark-cli mail +reply --message-id <邮件ID> --body '<p>已处理，谢谢。</p>'
-# → 返回 draft_id
+# Step 1: 답장 임시 보관 메일 생성
+lark-cli mail +reply --message-id <메일ID> --body '<p>처리했습니다, 감사합니다.</p>'
+# → draft_id 반환
 
-# Step 2: 向用户确认 "回复草稿已创建：回复给 alice@example.com，内容「已处理，谢谢。」定时 <目标时间> 发送。确认吗？"
+# Step 2: 사용자에게 확인 "답장 임시 보관 메일을 만들었습니다: alice@example.com에게 답장, 내용 「처리했습니다, 감사합니다.」 <목표 시간>에 예약 발송. 진행할까요?"
 
-# Step 3: 用户确认后定时发送（send_time 为 Unix 时间戳，需至少当前时间 + 5 分钟）
+# Step 3: 사용자가 확인하면 예약 발송(send_time은 Unix 타임스탬프이며 최소 현재 시간 + 5분)
 lark-cli mail user_mailbox.drafts send --params '{"user_mailbox_id":"me","draft_id":"<draft_id>"}' --data '{"send_time":"<unix_timestamp>"}'
 ```
 
-### 场景 4：用户说"等等，先不回复了"（取消定时发送）
+### 시나리오 4: 사용자가 "잠깐, 일단 답장하지 마"라고 함(예약 발송 취소)
 ```bash
-# 取消定时发送（取消后邮件变回草稿）
+# 예약 발송 취소(취소하면 메일은 임시 보관 메일로 돌아감)
 lark-cli mail user_mailbox.drafts cancel_scheduled_send --params '{"user_mailbox_id":"me","draft_id":"<draft_id>"}'
 ```
-→ 取消成功后邮件恢复为草稿状态，用户可重新编辑或在之后重新发送。
+→ 취소에 성공하면 메일이 임시 보관 상태로 돌아가며, 사용자가 다시 편집하거나 나중에 다시 발송할 수 있다.
 
-## 实现说明
+## 구현 설명
 
-### 会话维护
+### 스레드 유지
 
-本 shortcut 通过 raw EML 方式发送，包含标准 RFC 2822 会话头：
+이 shortcut은 raw EML 방식으로 발송하며, 표준 RFC 2822 스레드 헤더를 포함한다:
 
 ```
-In-Reply-To: <原邮件smtp_message_id>
-References:  <原邮件references + smtp_message_id>
+In-Reply-To: <원본메일smtp_message_id>
+References:  <원본메일references + smtp_message_id>
 ```
 
-若原邮件有 `thread_id`，发送时会一并传入，确保回复归入同一会话。
+원본 메일에 `thread_id`가 있으면 발송할 때 함께 전달해 답장이 같은 스레드에 묶이게 한다.
 
-### 收件人与引用
+### 수신자와 인용
 
-- 默认回复给原邮件发件人（`head_from`）
-- `--to` 会在默认收件人基础上追加
-- 自动拼接引用块（纯文本或 HTML）
+- 기본적으로 원본 메일 발신자(`head_from`)에게 답장한다
+- `--to`는 기본 수신자에 추가한다
+- 인용 블록(일반 텍스트 또는 HTML)을 자동으로 이어 붙인다
 
-## 发送后跟进
+## 발송 후 후속 조치
 
-回复发送成功后：
+답장 발송에 성공한 뒤:
 
-**1. 确认投递状态**（仅立即发送 — 无 `--send-time` 时必须）
+**1. 전달 상태 확인**(즉시 발송만 해당 — `--send-time`이 없으면 필수)
 
-用返回的 `message_id` 查询投递状态：
+반환된 `message_id`로 전달 상태 조회:
 
 ```bash
-lark-cli mail user_mailbox.messages send_status --params '{"user_mailbox_id":"me","message_id":"<发送返回的 message_id>"}'
+lark-cli mail user_mailbox.messages send_status --params '{"user_mailbox_id":"me","message_id":"<발송 시 반환된 message_id>"}'
 ```
 
-状态码：1=正在投递, 2=投递失败重试, 3=退信, 4=投递成功, 5=待审批, 6=审批拒绝。向用户简要报告投递结果，异常状态需重点提示。
+상태 코드: 1=전달 중, 2=전달 실패 후 재시도, 3=반송, 4=전달 성공, 5=결재 대기, 6=결재 거절. 사용자에게 전달 결과를 간단히 보고하고, 이상 상태는 강조해 알린다.
 
-**1b. 定时发送（指定了 `--send-time`）**
+**1b. 예약 발송(`--send-time` 지정)**
 
-定时发送不会立即产生 `message_id`，因此 `send_status` 在定时发送成功后会返回"待发送"状态，**不建议在定时发送后立即查询**。可在预定发送时间后再查询。
+예약 발송은 `message_id`가 즉시 생기지 않으므로, `send_status`는 예약 발송 등록이 성공한 뒤 "발송 대기" 상태를 반환한다. **예약 발송 직후 조회하는 것은 권장하지 않는다**. 예약 발송 시간이 지난 뒤 조회한다.
 
-如需取消定时发送：
+예약 발송을 취소해야 하면:
 
 ```bash
 lark-cli mail user_mailbox.drafts cancel_scheduled_send --params '{"user_mailbox_id":"me","draft_id":"<draft_id>"}'
 ```
 
-**取消后邮件会变回草稿**，可继续编辑或在之后重新发送。
+**취소하면 메일은 임시 보관 메일로 돌아가며**, 계속 편집하거나 나중에 다시 발송할 수 있다.
 
-**2. 标记已读**（可选）— 询问用户是否需要将原邮件标记为已读。如果用户同意：
+**2. 읽음 표시**(선택) — 원본 메일을 읽음으로 표시할지 사용자에게 묻는다. 사용자가 동의하면:
 
 ```bash
-lark-cli mail user_mailbox.messages batch_modify_message --params '{"user_mailbox_id":"me"}' --data '{"message_ids":["<原邮件ID>"],"remove_label_ids":["UNREAD"]}'
+lark-cli mail user_mailbox.messages batch_modify_message --params '{"user_mailbox_id":"me"}' --data '{"message_ids":["<원본메일ID>"],"remove_label_ids":["UNREAD"]}'
 ```
 
-## 编辑回复草稿
+## 답장 임시 보관 메일 편집
 
-`+reply` 创建的草稿正文包含引用区（原邮件的引用块）。如果需要编辑回复草稿的正文，**必须通过 `--patch-file` 使用 `set_reply_body` op**，它仅替换用户撰写部分，自动保留引用区。value 只传新的用户撰写内容，不要包含引用区。
+`+reply`가 만든 임시 보관 메일 본문에는 인용 영역(원본 메일의 인용 블록)이 있다. 답장 임시 보관 메일의 본문을 편집해야 하면 **반드시 `--patch-file`로 `set_reply_body` op를 사용해야 하며**, 이 op는 사용자 작성 부분만 교체하고 인용 영역은 자동으로 유지한다. value에는 새 사용자 작성 내용만 전달하고 인용 영역은 넣지 않는다.
 
 ```bash
-# 编辑回复草稿正文（自动保留引用区）
+# 답장 임시 보관 메일 본문 편집(인용 영역 자동 유지)
 cat > ./patch.json << 'EOF'
-{ "ops": [{ "op": "set_reply_body", "value": "<p>修改后的回复内容</p>" }] }
+{ "ops": [{ "op": "set_reply_body", "value": "<p>수정한 답장 내용</p>" }] }
 EOF
 lark-cli mail +draft-edit --draft-id <draft_id> --patch-file ./patch.json
 ```
 
-如果用户要修改引用区内容或去掉引用区，则使用 `set_body` 全量替换。
+사용자가 인용 영역 내용을 수정하거나 인용 영역을 제거하려 하면 `set_body`로 통째 교체한다.
 
-## 注意事项
+## 유의 사항
 
-- 需要已登录且具备写/读邮件权限（`mail:user_mailbox.message:modify mail:user_mailbox.message:readonly mail:user_mailbox:readonly`）；缺 scope 时按 `cli-skills/lark-shared/SKILL.md` §Agent 代理发起认证 canonical 模板补
-- 邮件 ID 可从 `lark-cli mail user_mailbox.messages list` 获取
-- `--bcc` 仅在发送链路中生效，通常不会在收件方看到
+- 로그인되어 있고 메일 쓰기/읽기 권한(`mail:user_mailbox.message:modify mail:user_mailbox.message:readonly mail:user_mailbox:readonly`)이 있어야 한다. scope가 없으면 `cli-skills/lark-shared/SKILL.md` §Agent가 대신 인증 시작의 canonical 템플릿에 따라 추가한다
+- 메일 ID는 `lark-cli mail user_mailbox.messages list`에서 얻을 수 있다
+- `--bcc`는 발송 경로에서만 적용되며, 보통 수신 측에는 보이지 않는다
 
-## 相关命令
+## 관련 명령
 
-- `lark-cli mail user_mailbox.messages list` — 列出邮件
-- `lark-cli mail user_mailbox.messages get` — 读取邮件详情
-- `lark-cli mail +reply-all` — 回复全部
-- `lark-cli mail +forward` — 转发邮件
+- `lark-cli mail user_mailbox.messages list` — 메일 목록 조회
+- `lark-cli mail user_mailbox.messages get` — 메일 상세 읽기
+- `lark-cli mail +reply-all` — 전체 답장
+- `lark-cli mail +forward` — 메일 전달

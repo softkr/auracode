@@ -9,11 +9,11 @@
 
 - **EN keywords**: reformat, restyle, markdown to PDF, document conversion,
   prose report, make this look good
-- **CN keywords**: 重排版、转 PDF、markdown 转 PDF、把这个文档变好看
+- **CN keywords**: 재조판, PDF 변환, markdown PDF 변환, 이 문서 보기 좋게 만들기
 - **Sample user asks**:
-  - "把这个 .md 文件转成 PDF。"
+  - "이 .md 파일을 PDF로 변환해 줘."
   - "Reformat my markdown notes into a clean PDF."
-  - "我有一份 PDF 文档，重新排版一下。"
+  - "PDF 문서가 하나 있는데 다시 조판해 줘."
 
 This template is **automatically selected** when the user runs
 `bash make.sh reformat` without `--template`. Other reformat-* templates can be
@@ -82,7 +82,7 @@ node scripts/render_html.cjs --in /tmp/page.html --out mydoc.pdf
 
 ### Legal contract round-trip case
 
-For Word/DOCX legal contracts that must become a professional A4 PDF plus Markdown/HTML and reverse DOCX verification, do **not** rely on the default prose cover. Read [`../../docs/docx-contract-roundtrip-professional-case.md`](../../docs/docx-contract-roundtrip-professional-case.md) and start from [`cases/pku-contract-roundtrip/source.html`](cases/pku-contract-roundtrip/source.html).
+For Word/DOCX legal contracts that must become a professional A4 PDF plus Markdown/HTML and reverse DOCX verification, do **not** rely on the default prose cover. Read [`../../docs/docx-contract-roundtrip-professional-case.md`](../../docs/docx-contract-roundtrip-professional-case.md) and start from [`cases/service-contract-roundtrip/source.html`](cases/service-contract-roundtrip/source.html).
 
 ## 6. Pitfalls
 

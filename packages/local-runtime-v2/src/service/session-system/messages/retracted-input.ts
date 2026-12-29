@@ -8,26 +8,26 @@ import {
 
 import type { DisplayMessageRecord } from './repo/contract.js';
 
-/** 被撤回的第一轮所属的目标，以及发起时的描述摘要。 */
+/** 회수된 첫 턴이 속한 목표와, 시작할 때의 설명 요약값. */
 export interface RetractedGoalKickoff {
   readonly goalId: string;
-  /** 首轮发起时描述的摘要；之后改过描述，摘要就变了。 */
+  /** 첫 턴을 시작할 때 설명의 요약값. 이후 설명을 고치면 요약값도 바뀐다. */
   readonly objectiveDigest: string;
 }
 
 /**
- * 被撤回的用户输入回答了什么、发起了什么，在 rewind 删掉展示消息之前从消息上读出。
- * 撤回用它撤销这条输入带来的后果（回答过的问卷重新问，目标第一轮删掉目标），并判断
- * 客户端可以把哪些文字放回输入框。
+ * 회수된 사용자 입력이 무엇에 답했고 무엇을 시작했는지를, rewind가 표시 메시지를 삭제하기 전에 메시지에서 읽는다.
+ * 회수는 이를 이용해 이 입력이 낳은 결과를 되돌리고(답한 설문은 다시 묻고, 목표의 첫 턴이면 목표를 삭제),
+ * 클라이언트가 어떤 텍스트를 입력창에 되돌릴 수 있는지 판단한다.
  */
 export interface RetractedInput {
-  /** 被撤回的用户输入是哪份普通问卷的回答。 */
+  /** 회수된 사용자 입력이 어느 일반 설문의 답변인지. */
   readonly questionnaireRequestId?: string;
-  /** 被撤回的用户输入是哪个目标的第一轮。 */
+  /** 회수된 사용자 입력이 어느 목표의 첫 턴인지. */
   readonly goalKickoff?: RetractedGoalKickoff;
   /**
-   * 本机输入或目标第一轮的展示文字；目标第一轮的文字只在目标删掉后才发布。问卷回答、
-   * IM、定时任务和 team 的输入都不带原文。
+   * 로컬 입력 또는 목표 첫 턴의 표시 텍스트. 목표 첫 턴의 텍스트는 목표를 삭제한 뒤에만 공개한다. 설문 답변,
+   * IM, 예약 작업, team의 입력에는 원문을 담지 않는다.
    */
   readonly lastUserContent?: string;
 }

@@ -317,7 +317,7 @@ function workInput(
     'forgotten.md': files['forgotten.md']!,
   };
   for (const date of dates)
-    input[`daily/${date}.md`] = files[`daily/${date}.md`] ?? `# ${date}\n\n## 记录\n`;
+    input[`daily/${date}.md`] = files[`daily/${date}.md`] ?? `# ${date}\n\n## 기록\n`;
   return input;
 }
 async function readOutput(
@@ -341,7 +341,7 @@ function pruneDaily(files: MemoryFiles, nowMs: number): void {
   if (!expired.length) return;
   const today = dateKey(nowMs);
   const name = `daily/${today}.md`;
-  files[name] ??= `# ${today}\n\n## 记录\n`;
-  if (!files[name].includes('## 整理记录')) files[name] += '\n## 整理记录\n';
-  files[name] += `- 删除过期 daily：${expired.join('、')}。保留 180 天。\n`;
+  files[name] ??= `# ${today}\n\n## 기록\n`;
+  if (!files[name].includes('## 정리 기록')) files[name] += '\n## 정리 기록\n';
+  files[name] += `- 만료된 daily 삭제: ${expired.join(', ')}. 180일 보관.\n`;
 }

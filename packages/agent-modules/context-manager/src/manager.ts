@@ -154,8 +154,8 @@ export class ContextManager {
       input.model.contextWindow > 0
         ? input.model.contextWindow
         : this.settings.contextWindowFallback;
-    // Cloud/legacy 保持使用 configured output 的既有触发策略；local-runtime-v2
-    // 的动态 Provider 预算由 provider-budget.ts 单独提供。
+    // Cloud/legacy는 configured output을 쓰는 기존 발동 정책을 유지한다. local-runtime-v2
+    // 의 동적 Provider 예산은 provider-budget.ts가 따로 제공한다.
     const triggerAt = computeCompactionTriggerAt({
       contextWindow,
       perTurnMaxTokens: input.model.maxTokens,
@@ -185,10 +185,10 @@ export class ContextManager {
     let count: { tokens: number; source: string };
     try {
       count = this.tokenCounter
-        ? // headers 和 tools 必须原样透传给计数器：headers 里可能带网关鉴权
-          // （缺了远程 count_tokens 直接 401），tools 声明是真实 LLM payload
-          // 的一部分（MCP 重的会话可达数万 token），不带则计数系统性偏低、
-          // 压缩迟迟不触发。
+        ? // headers와 tools는 반드시 그대로 카운터에 전달해야 한다: headers에는 게이트웨이 인증이 있을 수 있고
+          // (없으면 원격 count_tokens가 바로 401), tools 선언은 실제 LLM payload
+          // 의 일부라서(MCP가 많은 세션은 수만 token에 이름) 빠지면 계산값이 구조적으로 낮아져
+          // 압축이 계속 발동하지 않는다.
           await this.tokenCounter.countContextTokens({
             messages,
             model: input.model,
@@ -213,8 +213,8 @@ export class ContextManager {
       };
     }
 
-    // 重发一次被模型拒绝的请求（超窗、图片太多、请求太大）时，拒绝本身说明已经
-    // 超限，不看计数直接压缩，做法对齐 local-runtime-v2。
+    // 모델이 거부한 요청(컨텍스트 초과, 이미지 과다, 요청 과대)을 한 번 재전송할 때는 거부 자체가 이미
+    // 한도 초과를 뜻하므로 계산값을 보지 않고 바로 압축한다. 방식은 local-runtime-v2와 맞춘다.
     const shouldCompact = input.recovery !== undefined || count.tokens > triggerAt;
     return {
       shouldCompact,

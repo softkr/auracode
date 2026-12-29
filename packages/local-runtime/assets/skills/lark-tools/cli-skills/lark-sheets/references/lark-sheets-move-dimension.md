@@ -1,52 +1,52 @@
 
-# sheets +move-dimension（移动行列）
+# sheets +move-dimension(행/열 이동)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-本 skill 对应 shortcut：`lark-cli sheets +move-dimension`。
+이 skill에 대응하는 shortcut: `lark-cli sheets +move-dimension`.
 
-将指定范围的行/列移动到目标位置。被移动到目标位置后，原本在目标位置的行/列会对应右移或下移。
+지정한 범위의 행/열을 목표 위치로 이동한다. 이동한 뒤 원래 목표 위치에 있던 행/열은 그만큼 오른쪽이나 아래로 밀린다.
 
 > [!CAUTION]
-> 这是**写入操作** —— 执行前必须确认用户意图。可以先用 `--dry-run` 预览。
+> 이것은 **쓰기 작업**입니다. 실행 전에 반드시 사용자 의도를 확인하세요. `--dry-run`으로 먼저 미리 볼 수 있습니다.
 
-## 命令
+## 명령
 
 ```bash
-# 将第 0-1 行移动到第 4 行位置
+# 0-1행을 4행 위치로 이동
 lark-cli sheets +move-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension ROWS \
   --start-index 0 --end-index 1 --destination-index 4
 
-# 将第 2 列移动到第 0 列位置
+# 2열을 0열 위치로 이동
 lark-cli sheets +move-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension COLUMNS \
   --start-index 2 --end-index 2 --destination-index 0
 
-# 仅预览参数
+# 파라미터만 미리보기
 lark-cli sheets +move-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension ROWS \
   --start-index 0 --end-index 1 --destination-index 4 --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--url <url>` | 否 | 电子表格 URL（与 `--spreadsheet-token` 二选一） |
-| `--spreadsheet-token <token>` | 否 | 表格 token（与 `--url` 二选一） |
-| `--sheet-id <id>` | 是 | 工作表 ID |
-| `--dimension <ROWS\|COLUMNS>` | 是 | 操作维度：`ROWS` 或 `COLUMNS` |
-| `--start-index <n>` | 是 | 源起始位置（0-indexed） |
-| `--end-index <n>` | 是 | 源结束位置（0-indexed，含） |
-| `--destination-index <n>` | 是 | 目标位置（0-indexed） |
-| `--dry-run` | 否 | 仅打印参数，不执行请求 |
+| `--url <url>` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나) |
+| `--spreadsheet-token <token>` | 아니요 | 시트 token(`--url`과 둘 중 하나) |
+| `--sheet-id <id>` | 예 | 워크시트 ID |
+| `--dimension <ROWS\|COLUMNS>` | 예 | 작업 방향: `ROWS` 또는 `COLUMNS` |
+| `--start-index <n>` | 예 | 원본 시작 위치(0-indexed) |
+| `--end-index <n>` | 예 | 원본 끝 위치(0-indexed, 포함) |
+| `--destination-index <n>` | 예 | 목표 위치(0-indexed) |
+| `--dry-run` | 아니요 | 파라미터만 출력하고 요청은 실행하지 않음 |
 
-## 输出
+## 출력
 
-JSON（成功时 `data` 为空对象 `{}`）。
+JSON(성공하면 `data`는 빈 객체 `{}`).
 
-## 参考
+## 참고
 
-- [lark-sheets-info](lark-sheets-info.md) — 查看当前行列数
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-sheets-info](lark-sheets-info.md) — 현재 행/열 수 확인
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

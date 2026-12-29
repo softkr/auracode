@@ -1,67 +1,67 @@
 # base +role-list
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 >
-> **前置条件：** 需要base开启了高级权限，如果调用这个接口返回没有开启高级权限，可以参考 [`lark-base-advperm-enable.md`](lark-base-advperm-enable.md) 了解高级权限启用规则。。
+> **전제 조건:** base에 고급 권한이 켜져 있어야 한다. 이 API를 호출했을 때 고급 권한이 켜져 있지 않다는 응답이 오면 [`lark-base-advperm-enable.md`](lark-base-advperm-enable.md)에서 고급 권한 활성화 규칙을 확인한다..
 
-获取指定 Base 下所有角色的摘要信息列表（包括系统角色和自定义角色），返回 role_id / role_name / role_type。
+지정한 Base의 모든 역할(시스템 역할과 커스텀 역할 포함) 요약 목록을 가져오며 role_id / role_name / role_type을 반환한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +role-list --base-token VwGhb**************fMnod
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token，27 位字母数字字符串 |
-| `--format <fmt>` | 否 | 输出格式：json / pretty / table / csv / ndjson |
+| `--base-token <token>` | 예 | Base Token, 27자 영숫자 문자열 |
+| `--format <fmt>` | 아니요 | 출력 형식: json / pretty / table / csv / ndjson |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/roles
 ```
 
-**Path 参数：**
+**Path 파라미터:**
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `base_token` | 是 | Base 的唯一标识 |
+| `base_token` | 예 | Base의 고유 식별자 |
 
-无 Query 参数，无 Request Body。
+Query 파라미터와 Request Body는 없다.
 
-## API 出参详情
+## API 출력 파라미터 상세
 
-**Response `data` 字段（JSON 字符串，需双重解析）：**
+**Response `data` 필드(JSON 문자열, 두 번 파싱해야 함):**
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `base_roles` | []string | AIBaseRoleRef 的 JSON 字符串数组 |
-| `total` | int32 | 角色总数 |
+| `base_roles` | []string | AIBaseRoleRef의 JSON 문자열 배열 |
+| `total` | int32 | 역할 총수 |
 
-**AIBaseRoleRef 结构：**
+**AIBaseRoleRef 구조:**
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `role_id` | string | 角色 ID，如 `rolxxxxxx1` |
-| `role_name` | string | 角色名称 |
-| `role_type` | string | 角色类型：`editor` / `reader` / `custom_role` |
+| `role_id` | string | 역할 ID. 예: `rolxxxxxx1` |
+| `role_name` | string | 역할 이름 |
+| `role_type` | string | 역할 유형: `editor` / `reader` / `custom_role` |
 
-## 返回值
+## 반환값
 
-命令成功后输出 JSON：
+명령이 성공하면 JSON을 출력한다:
 
 ```json
 {
   "ok": true,
   "data": {
     "base_roles": [
-      "{\"role_id\":\"rolxxxxxx1\",\"role_name\":\"技术管理员\",\"role_type\":\"custom_role\"}",
+      "{\"role_id\":\"rolxxxxxx1\",\"role_name\":\"기술 관리자\",\"role_type\":\"custom_role\"}",
       "{\"role_id\":\"rolxxxxxx2\",\"role_name\":\"编辑者\",\"role_type\":\"editor\"}"
     ],
     "total": 4
@@ -69,13 +69,13 @@ GET /open-apis/base/v3/bases/:base_token/roles
 }
 ```
 
-## 坑点
+## 함정
 
-- ⚠️ **data 是 JSON 字符串**：响应 `data` 是 string 类型，内部 `base_roles` 数组的每个元素也是 JSON 字符串，需要多层解析
-- ⚠️ **返回摘要信息**：此接口只返回 role_id / role_name / role_type，不含完整权限配置。要获取完整配置请用 `+role-get`
-- ⚠️ **包含系统角色**：返回结果包含  editor / reader 两个系统角色
+- ⚠️ **data는 JSON 문자열**: 응답 `data`는 string 타입이며, 내부 `base_roles` 배열의 각 요소도 JSON 문자열이므로 여러 단계로 파싱해야 한다
+- ⚠️ **요약 정보 반환**: 이 API는 role_id / role_name / role_type만 반환하며 전체 권한 구성은 포함하지 않는다. 전체 구성은 `+role-get`(으)로 가져온다
+- ⚠️ **시스템 역할 포함**: 반환 결과에 editor / reader 두 시스템 역할이 포함된다
 
-## 参考
+## 참고
 
-- [lark-base](../SKILL.md) — 多维表格全部命令
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-base](../SKILL.md) — Base 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

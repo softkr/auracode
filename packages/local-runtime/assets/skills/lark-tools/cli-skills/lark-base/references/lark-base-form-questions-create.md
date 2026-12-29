@@ -1,118 +1,118 @@
 # base +form-questions-create
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-向多维表格表单/问卷中批量添加问题。
+Base 양식/설문에 질문을 일괄 추가한다.
 
-## 命令
+## 명령
 
 ```bash
-# 添加一个文本必填问题
+# 필수 텍스트 질문 하나 추가
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"type":"text","title":"您的姓名是？","required":true}]'
+  --questions '[{"type":"text","title":"이름이 무엇인가요?","required":true}]'
 
-# 添加多个问题（按顺序排列）
+# 여러 질문 추가(순서대로 배치)
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
   --questions '[
-    {"type":"text","title":"您的姓名是？","required":true},
-    {"type":"text","title":"您的联系方式是？","required":false}
+    {"type":"text","title":"이름이 무엇인가요?","required":true},
+    {"type":"text","title":"연락처가 무엇인가요?","required":false}
   ]'
 
-# 添加单选题（带选项）
+# 단일 선택 문항 추가(선택지 포함)
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"type":"select","title":"满意度评价","required":true,"multiple":false,"options":[{"name":"非常满意","hue":"Green"},{"name":"满意","hue":"Blue"},{"name":"一般","hue":"Yellow"}]}]'
+  --questions '[{"type":"select","title":"만족도 평가","required":true,"multiple":false,"options":[{"name":"매우 만족","hue":"Green"},{"name":"만족","hue":"Blue"},{"name":"보통","hue":"Yellow"}]}]'
 
-# 添加评分题
+# 평점 문항 추가
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"type":"number","title":"服务评分","style":{"type":"rating","icon":"star","min":1,"max":5}}]'
+  --questions '[{"type":"number","title":"서비스 평점","style":{"type":"rating","icon":"star","min":1,"max":5}}]'
   
-# 添加带描述的问题（纯文本）
+# 설명이 있는 질문 추가(일반 텍스트)
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"type":"text","title":"您的姓名","description":"请填写真实姓名"}]'
-# 添加带描述的问题（含链接）
+  --questions '[{"type":"text","title":"이름","description":"실명을 입력하세요"}]'
+# 설명이 있는 질문 추가(링크 포함)
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"type":"text","title":"反馈建议","description":"更多详情请查看[帮助文档](https://example.com/help)"}]'  
+  --questions '[{"type":"text","title":"피드백과 제안","description":"자세한 내용은 [도움말 문서](https://example.com/help)를 확인하세요"}]'  
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | 多维表格 App token（base_token） |
-| `--table-id <id>` | 是 | 数据表 ID |
-| `--form-id <id>` | 是 | 表单 ID |
-| `--questions <json>` | 是 | 问题 JSON 数组，最多 10 个（见下方格式） |
-| `--format` | 否 | 输出格式：json（默认）\| pretty \| table \| ndjson \| csv |
-| `--as` | 否 | 身份：user（默认）\| bot |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base App token(base_token) |
+| `--table-id <id>` | 예 | 테이블 ID |
+| `--form-id <id>` | 예 | 양식 ID |
+| `--questions <json>` | 예 | 질문 JSON 배열, 최대 10개(아래 형식 참고) |
+| `--format` | 아니요 | 출력 형식: json(기본)\| pretty \| table \| ndjson \| csv |
+| `--as` | 아니요 | 신원: user(기본)\| bot |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## `--questions` 格式
+## `--questions` 형식
 
-每个问题对象支持以下字段：
+각 질문 객체는 다음 필드를 지원한다:
 
-| 字段                    | 必填 | 说明 |
+| 필드                    | 필수 | 설명 |
 |-----------------------|------|------|
-| `title`               | **是** | 问题标题（字段名） |
-| `type`                | **是** | 题目类型：`text`、`number`、`select`、`datetime`、`user`、`attachment`、`location` |
-| `description`         | 否 | 问题描述（纯文本或 Markdown 链接，如 `[文本](https://example.com)`） |
-| `required`            | 否 | 是否必填（true/false） |
-| `option_display_mode` | 否 | 选项展示方式（仅 `select` 有效）：`0`=下拉，`1`=纵向（默认），`2`=横向 |
-| `multiple`            | 否 | 是否多选（`select`/`user` 类型有效，bool） |
-| `options`             | 否 | 选项列表（仅 `select` 有效）：`[{"name":"选项1","hue":"Blue"}]`，hue 可选：`Red`/`Orange`/`Yellow`/`Green`/`Blue`/`Purple`/`Gray` |
-| `style`               | 否 | 字段样式配置（见下方说明） |
+| `title`               | **예** | 질문 제목(필드 이름) |
+| `type`                | **예** | 문항 유형: `text`, `number`, `select`, `datetime`, `user`, `attachment`, `location` |
+| `description`         | 아니요 | 질문 설명(일반 텍스트 또는 Markdown 링크, 예: `[텍스트](https://example.com)`) |
+| `required`            | 아니요 | 필수 여부(true/false) |
+| `option_display_mode` | 아니요 | 선택지 표시 방식(`select`만 유효): `0`=드롭다운, `1`=세로(기본), `2`=가로 |
+| `multiple`            | 아니요 | 다중 선택 여부(`select`/`user` 유형에 유효, bool) |
+| `options`             | 아니요 | 선택지 목록(`select`만 유효): `[{"name":"선택지1","hue":"Blue"}]`, hue 선택 가능 값: `Red`/`Orange`/`Yellow`/`Green`/`Blue`/`Purple`/`Gray` |
+| `style`               | 아니요 | 필드 스타일 설정(아래 설명 참고) |
 
-### `style` 字段说明
+### `style` 필드 설명
 
-| 类型 | style 结构 | 说明 |
+| 유형 | style 구조 | 설명 |
 |------|------|------|
-| `text` | `{"type":"plain"}` | type 可选：`plain`（纯文本）、`phone`（电话）、`url`（链接）、`email`（邮件）、`barcode`（扫码） |
-| `number` | `{"type":"plain","precision":2}` | precision 为小数位数 |
-| `number`（评分） | `{"type":"rating","icon":"star","min":1,"max":5}` | icon 可选：`star`/`heart`/`thumbsup`/`fire`/`smile`/`lightning`/`flower`/`number` |
-| `datetime` | `{"type":"plain","format":"yyyy/MM/dd"}` | format 可选：`yyyy/MM/dd`、`yyyy/MM/dd HH:mm`、`MM-dd`、`MM/dd/yyyy`、`dd/MM/yyyy` |
+| `text` | `{"type":"plain"}` | type 선택 가능 값: `plain`(일반 텍스트), `phone`(전화), `url`(링크), `email`(이메일), `barcode`(바코드 스캔) |
+| `number` | `{"type":"plain","precision":2}` | precision은 소수 자릿수 |
+| `number`(평점) | `{"type":"rating","icon":"star","min":1,"max":5}` | icon 선택 가능 값: `star`/`heart`/`thumbsup`/`fire`/`smile`/`lightning`/`flower`/`number` |
+| `datetime` | `{"type":"plain","format":"yyyy/MM/dd"}` | format 선택 가능 값: `yyyy/MM/dd`, `yyyy/MM/dd HH:mm`, `MM-dd`, `MM/dd/yyyy`, `dd/MM/yyyy` |
 
-## 输出格式
+## 출력 형식
 
-返回创建成功的问题列表：
+생성에 성공한 질문 목록을 반환한다:
 
 ```json
 {
   "ok": true,
   "data": {
     "items": [
-      {"id": "q_001", "title": "您的姓名是？", "required": true}
+      {"id": "q_001", "title": "이름이 무엇인가요?", "required": true}
     ]
   }
 }
 ```
 
-## 工作流
+## 워크플로
 
 > [!CAUTION]
-> 这是**写入操作** — 执行前必须向用户确认。
+> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
 
-1. 先用 `+form-questions-list` 查看现有问题
-2. 确认要添加的问题内容
-3. 执行命令并报告新建的问题 ID
+1. 먼저 `+form-questions-list`로 기존 질문 확인
+2. 추가할 질문 내용 확인
+3. 명령을 실행하고 새로 만든 질문 ID 보고
 
-## 参考
+## 참고
 
-- [lark-base](../SKILL.md) — 多维表格全部命令
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-base](../SKILL.md) — Base 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

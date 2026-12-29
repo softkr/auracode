@@ -260,7 +260,7 @@ export function isRetainedFinalReply(message: AgentMessage): boolean {
   if (message.role !== 'custom' || Reflect.get(message, 'customType') !== SEGMENT_NOTE_TYPE)
     return false;
   const text = userText(message);
-  return text.startsWith(retainedFinalText('')) || text.startsWith(`${RETAINED_FINAL_REPLY}过长`);
+  return text.startsWith(retainedFinalText('')) || text.startsWith(`${RETAINED_FINAL_REPLY}이(가) 너무 길어`);
 }
 
 function planOlderUserWords(

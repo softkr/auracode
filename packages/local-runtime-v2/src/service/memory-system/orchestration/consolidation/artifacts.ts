@@ -15,10 +15,10 @@ import {
 } from '../artifact-edit.js';
 import { noteFilePath, renderStateMirror } from '../memory-files.js';
 
-/** changes.md 正文上限；超出截断逐行 diff、保留清单（§5.6）。 */
+/** changes.md 본문 상한. 넘으면 줄 단위 diff를 잘라내고 목록은 남긴다(§5.6). */
 const MAX_CHANGES_BYTES = 256 * 1024;
 const CONSOLIDATION_BASELINE_CONTRACT = '.consolidation-contract';
-/** 基线伪文件：摘要中受手改保护的行，随每次发布延续（§5.6 规则 8）。 */
+/** 기준선 가상 파일: 요약에서 직접 수정 보호를 받는 줄. 발행할 때마다 이어진다(§5.6 규칙 8). */
 const SUMMARY_MANUAL_LINES = '.summary-manual-lines';
 export const CONSOLIDATION_INPUT_CONTRACT = 'file-agent-v1';
 export interface SessionDocInput {
@@ -27,7 +27,7 @@ export interface SessionDocInput {
   readonly forgetRules: string | undefined;
 }
 
-/** 一次 rebuild 的稳定上下文：scope 定位、配置与合同快照、已裁剪选集。 */
+/** rebuild 한 번의 안정적인 컨텍스트: scope 위치, 설정과 계약 스냅샷, 잘라낸 선택 집합. */
 export interface ConsolidationJob {
   readonly scopeKey: ScopeKey;
   readonly resetEpoch: number;
@@ -38,8 +38,8 @@ export interface ConsolidationJob {
   readonly docs: readonly SessionDocInput[];
   readonly selected: readonly SessionStateRow[];
   /**
-   * 准入集合：最近使用的前 maxSelectedSessions 个会话。selected 是其中放得进输入预算的前缀；
-   * 其余会话不在本轮，但仍算当前来源，已有条目保留（§5.6）。
+   * 채택 집합: 최근에 사용한 앞쪽 maxSelectedSessions개 세션. selected는 그중 입력 예산에 들어가는 접두 부분이다.
+   * 나머지 세션은 이번 회차에 없지만 여전히 현재 출처이며 기존 항목을 남긴다(§5.6).
    */
   readonly admitted: readonly SessionStateRow[];
   readonly notes: readonly SessionStateRow[];
@@ -50,12 +50,12 @@ type ConsolidationArtifacts = {
   readonly summaryMarkdown: string;
 };
 
-/** 待发布产物：附带发布后仍需延续保护的摘要手改行。 */
+/** 발행 대기 산출물: 발행 후에도 계속 보호해야 하는 요약 수동 편집 줄을 함께 담는다. */
 export type PublishableArtifacts = ConsolidationArtifacts & {
   readonly manualSummaryLines: readonly string[];
 };
 
-/** §5.6 changes.md 的内容层差异；无任何差异时整体为 undefined。 */
+/** §5.6 changes.md의 내용 계층 차이. 차이가 전혀 없으면 전체가 undefined다. */
 export interface ContentChanges {
   readonly addedSessionIds: readonly string[];
   readonly updatedSessionIds: readonly string[];
@@ -64,12 +64,12 @@ export interface ContentChanges {
   readonly updatedNotePaths: readonly string[];
   readonly removedNotePaths: readonly string[];
   readonly artifactsModified: boolean;
-  /** 本轮之外的来源中，遗忘规则相对上次发布记录有变化的会话；模型需按规则移除命中内容。 */
+  /** 이번 회차 밖의 출처 중 지난 발행 기록 대비 망각 규칙이 바뀐 세션. 모델은 규칙에 따라 걸리는 내용을 제거해야 한다. */
   readonly forgetRuleSourceIds: readonly string[];
   readonly diffs: readonly string[];
 }
 
-/** 基线伪文件：本轮之外来源在上次发布时交给模型的遗忘规则，用来判断规则是否有变化。 */
+/** 기준선 가상 파일: 지난 발행 때 모델에 넘긴 이번 회차 밖 출처의 망각 규칙. 규칙 변화 여부를 판단하는 데 쓴다. */
 function keptRulesBaselinePath(sessionId: string): string {
   return `sessions/${sessionId}.rules.md`;
 }
@@ -79,7 +79,7 @@ export function initialContentChanges(
   previous: ConsolidationArtifacts,
 ): ContentChanges {
   const notes = diffNotes(new Map(), job.notes);
-  // INIT 的全量输入清单与真实产物修改是两件事，空基线不能证明用户手改。
+  // INIT의 전체 입력 목록과 실제 산출물 수정은 별개이며, 빈 기준선으로는 사용자의 직접 수정을 증명할 수 없다.
   const artifacts = diffArtifacts(
     new Map(job.baseline.map((file) => [file.fileName, file.content])),
     previous,
@@ -90,17 +90,17 @@ export function initialContentChanges(
     removedSessionIds: [],
     ...notes,
     ...artifacts,
-    // INIT 把本轮之外来源的全部遗忘规则放进工作目录，不需要单独列出变化。
+    // INIT은 이번 회차 밖 출처의 모든 망각 규칙을 작업 디렉터리에 넣으므로 변화를 따로 나열할 필요가 없다.
     forgetRuleSourceIds: [],
     diffs: [...notes.diffs, ...artifacts.diffs],
   };
 }
 
 /**
- * changes 合成(§5.6)：added 是本轮选集减去来源标注，removed 是来源标注减去准入集合，
- * updated 与产物权威修改用基线比较。预算外但仍在准入集合的会话不算退出；它们的遗忘规则
- * 相对上次发布记录有变化时也算变化，否则遗忘只改了会话文档、模型不会运行。
- * 内容层没有任何变化时返回 undefined，复用校验后的产物并推进本轮基线。
+ * changes 합성(§5.6): added는 이번 회차 선택 집합에서 출처 표기를 뺀 것, removed는 출처 표기에서 채택 집합을 뺀 것,
+ * updated와 산출물의 권위 있는 수정은 기준선과 비교한다. 예산 밖이지만 채택 집합에 남은 세션은 빠진 것으로 치지 않는다. 그 망각 규칙이
+ * 지난 발행 기록 대비 바뀌면 이것도 변화로 본다. 그렇지 않으면 망각이 세션 문서만 고치고 모델은 실행되지 않는다.
+ * 내용 계층에 변화가 전혀 없으면 undefined를 반환하고, 검증한 산출물을 재사용해 이번 회차 기준선을 전진시킨다.
  */
 export function computeContentChanges(
   baseline: readonly BaselineFile[],
@@ -131,7 +131,7 @@ export function computeContentChanges(
   };
 }
 
-/** 本轮之外来源的遗忘规则与上次发布记录的比较；没有记录也算变化。 */
+/** 이번 회차 밖 출처의 망각 규칙을 지난 발행 기록과 비교한다. 기록이 없어도 변화로 본다. */
 function keptRuleChanges(
   before: ReadonlyMap<string, string>,
   index: string,
@@ -177,8 +177,8 @@ function sessionChanges(
 }
 
 /**
- * 当前 note 与上次发布基线里的 note 副本相比是否有新增、修改或删除。基线没有 note 副本时，
- * 当前的 note 都算新增。INIT 的 changes 把全部 note 列为 added，不能用来判断 note 是否变化。
+ * 현재 note가 지난 발행 기준선의 note 사본과 비교해 추가, 수정, 삭제되었는지 여부. 기준선에 note 사본이 없으면
+ * 현재 note는 모두 추가로 본다. INIT의 changes는 모든 note를 added로 나열하므로 note 변화 판단에 쓸 수 없다.
  */
 export function notesChangedSinceBaseline(
   baseline: readonly BaselineFile[],
@@ -279,10 +279,10 @@ export function finalizeEditedArtifacts(
 }
 
 /**
- * 受手改保护的摘要「用户偏好」区行（§5.6 规则 8）：本轮相对基线新增的行（用户手改与治理直编
- * 同貌），加上历次发布延续下来、仍在该区的保护记录。没有基线摘要时无从证明新增手改。
- * 比较按发布口径（统一换行并脱敏）进行，Windows 上以 CRLF 保存的手改行同样受保护。
- * 保护集只豁免门禁删除并逐轮写进 changes.md；保留与否由整理模型按规则 8 结合遗忘规则判断。
+ * 직접 수정 보호를 받는 요약 「사용자 선호」 구역의 줄(§5.6 규칙 8): 이번 회차에 기준선 대비 새로 생긴 줄(사용자의 직접 수정과 거버넌스 직접 편집은
+ * 모양이 같다)에, 이전 발행들에서 이어져 여전히 이 구역에 있는 보호 기록을 더한다. 기준선 요약이 없으면 새 직접 수정을 증명할 수 없다.
+ * 비교는 발행 기준(줄바꿈 통일과 민감정보 제거)으로 하므로, Windows에서 CRLF로 저장한 수동 편집 줄도 똑같이 보호된다.
+ * 보호 집합은 관문의 삭제만 면제하며 회차마다 changes.md에 쓴다. 남길지는 정리 모델이 규칙 8에 따라 망각 규칙을 함께 보고 판단한다.
  */
 export function userEditedSummaryLines(
   baseline: readonly BaselineFile[],
@@ -299,15 +299,15 @@ export function userEditedSummaryLines(
   );
 }
 
-/** 与发布前同一口径：统一换行并脱敏，保护集与发布结果逐字可比，密钥不会经保护记录回流。 */
+/** 발행 전과 같은 기준: 줄바꿈을 통일하고 민감정보를 제거해, 보호 집합과 발행 결과를 글자 단위로 비교할 수 있고 비밀값이 보호 기록을 타고 되돌아오지 않는다. */
 function publishedForm(markdown: string): string {
   return redactMemorySecrets(markdown.replace(/\r\n?/gu, '\n')).content;
 }
 
 /**
- * 本轮之外的来源：旧索引里有条目、仍在准入集合内、但没进本轮 selected 的会话，按 ID 排序。
- * 它们的文档不进工作目录，已有条目由模型原样保留；带遗忘规则的，规则文件进工作目录，
- * 命中的内容照常移除。changes.md、INIT 核对与基线沿用共用这一判定。
+ * 이번 회차 밖의 출처: 이전 색인에 항목이 있고 채택 집합에 남아 있지만 이번 selected에 들지 못한 세션. ID로 정렬한다.
+ * 이 문서들은 작업 디렉터리에 넣지 않으며 기존 항목은 모델이 그대로 남긴다. 망각 규칙이 있으면 규칙 파일을 작업 디렉터리에 넣고
+ * 걸리는 내용은 평소대로 제거한다. changes.md, INIT 검증, 기준선 승계가 이 판정을 함께 쓴다.
  */
 export function keptSources(
   indexMarkdown: string,
@@ -321,8 +321,8 @@ export function keptSources(
 }
 
 /**
- * 工作目录初始文件：预处理后的产物副本、changes.md、added/updated 会话文档及规则，
- * 以及本轮之外来源的遗忘规则。
+ * 작업 디렉터리의 초기 파일: 전처리한 산출물 사본, changes.md, added/updated 세션 문서와 규칙,
+ * 그리고 이번 회차 밖 출처의 망각 규칙.
  */
 export function buildConsolidationWorkdirFiles(
   previous: ConsolidationArtifacts,
@@ -334,7 +334,7 @@ export function buildConsolidationWorkdirFiles(
   }: Pick<ConsolidationJob, 'docs' | 'notes'> & { readonly kept: readonly SessionStateRow[] },
   protectedLines: ReadonlySet<string>,
 ): readonly { readonly fileName: string; readonly markdown: string }[] {
-  // 程序确定性预处理：removed 会话的条目在 agent 启动前删除(§5.6)。
+  // 프로그램의 결정적 전처리: removed 세션의 항목은 agent를 시작하기 전에 삭제한다(§5.6).
   const preprocessed = removeEntriesBySource(
     previous.indexMarkdown,
     new Set(changes.removedSessionIds),
@@ -355,7 +355,7 @@ export function buildConsolidationWorkdirFiles(
       files.push({ fileName: `${doc.sessionId}.rules.md`, markdown: doc.forgetRules });
     }
   }
-  // 本轮之外的来源只给遗忘规则，不给文档：已有条目保留，但遗忘规则命中的内容不能留在产物里（规则 6）。
+  // 이번 회차 밖의 출처에는 망각 규칙만 주고 문서는 주지 않는다: 기존 항목은 남기되, 망각 규칙에 걸리는 내용은 산출물에 남으면 안 된다(규칙 6).
   for (const state of kept) {
     if (state.forgetRules === undefined) continue;
     files.push({ fileName: `${state.sessionId}.rules.md`, markdown: state.forgetRules });
@@ -370,8 +370,8 @@ export function buildConsolidationWorkdirFiles(
 }
 
 /**
- * 本轮发布的基线：两份产物、本轮会话文档与 note。准入集合内、本轮之外且条目仍在新索引里的会话
- * 沿用上一版基线的文档副本；否则它以后进入预算且内容变化时，既不算 added 也不算 updated。
+ * 이번 발행의 기준선: 산출물 두 개, 이번 회차 세션 문서와 note. 채택 집합 안이면서 이번 회차 밖이고 항목이 새 색인에 남아 있는 세션은
+ * 이전 기준선의 문서 사본을 이어받는다. 그렇지 않으면 나중에 예산에 들어오고 내용이 바뀌어도 added도 updated도 아니게 된다.
  */
 export function buildBaselineFiles(
   artifacts: PublishableArtifacts,
@@ -390,7 +390,7 @@ export function buildBaselineFiles(
     const content = previous.get(fileName);
     return content === undefined ? [] : [{ fileName, content }];
   });
-  // 记录本轮交给模型的遗忘规则，规则之后再变化时才重新交给模型。
+  // 이번에 모델에 넘긴 망각 규칙을 기록해, 이후 규칙이 다시 바뀔 때만 모델에 새로 넘긴다.
   const keptRules = kept.flatMap(({ sessionId, forgetRules }) =>
     forgetRules === undefined
       ? []
@@ -424,30 +424,30 @@ function renderChangesMarkdown(
   protectedLines: ReadonlySet<string>,
   kept: readonly SessionStateRow[],
 ): string {
-  const lines = ['# 变更清单', ''];
+  const lines = ['# 변경 목록', ''];
   const groups: readonly [string, readonly string[]][] = [
     ['added', input.addedSessionIds.map((id) => `${id}.md`)],
     ['updated', input.updatedSessionIds.map((id) => `${id}.md`)],
-    ['removed（普通会话条目已移除）', input.removedSessionIds.map((id) => `${id}.md`)],
+    ['removed (일반 세션 항목은 제거됨)', input.removedSessionIds.map((id) => `${id}.md`)],
     ['note added', input.addedNotePaths],
     ['note updated', input.updatedNotePaths],
     ['note removed', input.removedNotePaths],
   ];
   for (const [name, paths] of groups)
     lines.push(`## ${name}`, ...paths.map((path) => `- ${path}`), '');
-  // 预算外但仍在准入集合的会话不进本轮材料，已有条目由模型原样保留；遗忘规则命中的内容照常移除。
+  // 예산 밖이지만 채택 집합에 남은 세션은 이번 회차 자료에 넣지 않고 기존 항목을 모델이 그대로 남긴다. 망각 규칙에 걸리는 내용은 평소대로 제거한다.
   lines.push(
-    '## 本轮之外的来源（已有条目保持原样）',
+    '## 이번 회차 밖의 출처 (기존 항목은 그대로 유지)',
     ...kept.map(({ sessionId, forgetRules }) => {
       if (forgetRules === undefined) return `- ${sessionId}`;
-      const updated = input.forgetRuleSourceIds.includes(sessionId) ? '有更新' : '';
-      return `- ${sessionId}（遗忘规则${updated}：${sessionId}.rules.md）`;
+      const updated = input.forgetRuleSourceIds.includes(sessionId) ? ' 갱신됨' : '';
+      return `- ${sessionId} (망각 규칙${updated}: ${sessionId}.rules.md)`;
     }),
     '',
   );
-  // 手改行一旦进入基线就不再出现在 diff 中；逐轮列出，由能看到遗忘规则的整理模型负责保留（规则 8）。
-  lines.push('## 受保护的摘要手改行', ...[...protectedLines].map((line) => `    ${line}`), '');
-  lines.push(`产物存在外部修改：${input.artifactsModified ? '是' : '否'}`, '');
+  // 수동 편집 줄은 기준선에 들어가면 diff에 다시 나타나지 않는다. 회차마다 나열해, 망각 규칙을 볼 수 있는 정리 모델이 보존을 책임지게 한다(규칙 8).
+  lines.push('## 보호되는 요약 수동 편집 줄', ...[...protectedLines].map((line) => `    ${line}`), '');
+  lines.push(`산출물에 외부 수정 있음: ${input.artifactsModified ? '예' : '아니요'}`, '');
   let remaining = MAX_CHANGES_BYTES;
   let diffBody = '';
   for (const diff of input.diffs) {
@@ -472,7 +472,7 @@ export function finalizeArtifacts(
   { config, admitted, notes }: ConsolidationJob,
   protectedLines: ReadonlySet<string>,
 ): PublishableArtifacts | undefined {
-  // 日期取准入集合（含本轮选集）与 note 的采集时间：本轮之外来源的条目与程序补回的条目同样按采集记录渲染。
+  // 날짜는 채택 집합(이번 회차 선택 집합 포함)과 note의 수집 시간을 쓴다: 이번 회차 밖 출처의 항목과 프로그램이 보충한 항목도 똑같이 수집 기록에 따라 렌더링한다.
   const timestamps = new Map<string, number>();
   for (const source of [...admitted, ...notes]) {
     if (source.capturedAtMs !== undefined) timestamps.set(source.sessionId, source.capturedAtMs);
@@ -484,7 +484,7 @@ export function finalizeArtifacts(
   const summaryMarkdown = pruneUnverifiedSummaryPreferences({
     summaryMarkdown: normalize(rawSummary),
     indexMarkdown,
-    // 本轮之外来源的条目也保留在索引里，其摘要偏好行按准入集合的当前文档核对原话。
+    // 이번 회차 밖 출처의 항목도 색인에 남으므로, 그 요약 선호 줄은 채택 집합의 현재 문서로 원문을 검증한다.
     sessionDocs: new Map(admitted.map((state) => [state.sessionId, renderStateMirror(state)])),
     noteDocs: new Map(notes.map((note) => [note.sessionId, renderStateMirror(note)])),
     protectedLines,

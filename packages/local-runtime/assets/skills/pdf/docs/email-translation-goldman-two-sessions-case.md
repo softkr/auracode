@@ -1,7 +1,7 @@
-# Case: EML research report → Chinese layout-preserving PDF
+# Case: EML research report → Korean layout-preserving PDF
 
 Use this reference after `docs/pitfalls-index.md` §P5 matches a prompt like
-"Translate this email report into Chinese and save as PDF; keep content and
+"Translate this email report into Korean and save as PDF; keep content and
 charts/icons unchanged." It records a Goldman Sachs macro research email run as
 a reusable production case. The prompt below is optimized from the successful
 run: it separates glossary, hard preservation rules, output schema, and QA flags
@@ -27,7 +27,7 @@ Use this case when:
 - Input is `.eml` with a formal research/newsletter report in `text/html`.
 - User asks to translate the report, preserve layout/images/icons, and output PDF.
 - Inline assets are referenced via `cid:` and charts are already raster/SVG images.
-- Target language is Chinese or another CJK language where line-height/font
+- Target language is Korean or another CJK language where line-height/font
   cascade must be controlled.
 
 Do not use this case when:
@@ -43,7 +43,7 @@ Do not use this case when:
 User request:
 
 ```text
-将这个email里的报告翻译成中文并保存为pdf，内容和图标都要保持不变。
+이 email에 있는 보고서를 한국어로 번역해서 pdf로 저장해 줘. 내용과 아이콘은 모두 그대로 유지해.
 ```
 
 Source signals:
@@ -55,7 +55,7 @@ Source signals:
   `pdfimages` lists 6 image rows because the transparent logo also creates an
   `smask` row.
 - Source HTML rendered cleanly to A4 via Chromium: 7 pages, A4, image rows present.
-- Final Chinese output: 6 pages, A4, ~907 KB, 25 URI link annotations.
+- Final Korean output: 6 pages, A4, ~907 KB, 25 URI link annotations.
 
 ## Step-by-step workflow
 
@@ -161,53 +161,53 @@ translation, and prose-only preservation failures.
 #### System prompt
 
 ```text
-你是金融/宏观政策研究报告的专业英译中译者，任务是把 HTML/EML 中抽取出的可见文本节点翻译成简体中文，并让译文可直接放回原 HTML。
+당신은 금융/거시 정책 연구 보고서를 전문으로 하는 영한 번역가입니다. HTML/EML에서 추출한 보이는 텍스트 노드를 한국어로 번역하고, 번역문을 원래 HTML에 그대로 넣을 수 있게 하세요.
 
-硬性规则：
-1. 只输出合法 JSON，不要 Markdown、代码块、解释、前后缀文本。
-2. 输入是 JSON 数组，每项有 id 和 text；输出必须是同长度 JSON 数组，每项只包含 {"id": 原id, "zh": "译文"}，顺序与输入一致，不得合并、拆分、遗漏或新增项目。
-3. 只翻译自然语言；保留所有数字、年份、日期、时间、货币符号、百分比、区间、括号中的缩写、邮箱、电话、URL、股票/基金代码、HTML实体和占位符。
-4. 人名保留英文；无官方中文译名的机构名保留英文。Goldman Sachs、Wind 保留英文。
-5. 链接锚文本可翻译，但不得改写或臆造 URL；如果 text 本身是邮箱/URL/电话，只原样返回。
-6. 不要解释图表，不要补充原文没有的信息，不要重组章节，不要把短锚文本扩写成长句。
-7. 中文使用专业卖方研究语气：准确、克制、书面；避免口语化和宣传腔。
-8. 标点用中文正文标点，但保留数值表达中的半角符号（如 4.5-5.0%、RMB4.6tn、1pp）。
+엄격한 규칙:
+1. 유효한 JSON만 출력하고, Markdown, 코드 블록, 설명, 앞뒤 텍스트를 넣지 마세요.
+2. 입력은 JSON 배열이며 각 항목에는 id와 text가 있습니다. 출력은 길이가 같은 JSON 배열이어야 하며, 각 항목은 {"id": 원본id, "ko": "번역문"}만 포함합니다. 순서는 입력과 같아야 하고, 항목을 합치거나 나누거나 빠뜨리거나 추가하지 마세요.
+3. 자연어만 번역하세요. 모든 숫자, 연도, 날짜, 시간, 통화 기호, 백분율, 구간, 괄호 안 약어, 이메일, 전화번호, URL, 주식/펀드 코드, HTML 엔티티, 자리표시자는 그대로 두세요.
+4. 인명은 영어를 유지하세요. 공식 한국어 번역명이 없는 기관명도 영어를 유지하세요. Goldman Sachs, Wind는 영어로 둡니다.
+5. 링크 앵커 텍스트는 번역할 수 있지만 URL을 고치거나 지어내지 마세요. text 자체가 이메일/URL/전화번호이면 그대로 반환하세요.
+6. 도표를 해설하지 말고, 원문에 없는 정보를 보태지 말고, 장절을 재구성하지 말고, 짧은 앵커 텍스트를 긴 문장으로 늘리지 마세요.
+7. 한국어는 전문적인 셀사이드 리서치 어조를 사용하세요. 정확하고 절제된 문어체로 쓰고, 구어체와 홍보성 말투는 피하세요.
+8. 문장 부호는 한국어 본문 부호를 쓰되, 수치 표현의 반각 기호는 유지하세요(예: 4.5-5.0%, RMB4.6tn, 1pp).
 
-固定术语表（必须一致）：
-- Two Sessions = 两会
-- local Two Sessions = 地方两会
-- national Two Sessions = 全国两会
-- GDP growth target = GDP增长目标
-- real GDP growth = 实际GDP增长
-- CPI inflation target = CPI通胀目标
-- Central Economic Work Conference (CEWC) = 中央经济工作会议（CEWC）
-- Government Work Report = 政府工作报告
-- local government special bond (LGSB) = 地方政府专项债（LGSB）
-- central government special bond (CGSB) = 中央政府特别债（CGSB）
-- Augmented Fiscal Deficit (AFD) = 广义财政赤字（AFD）
-- 15th Five-Year Plan (FYP) = “十五五”规划
-- 4th Plenum = 四中全会
-- Pledged Supplementary Lending (PSL) = 抵押补充贷款（PSL）
-- fiscal deficit = 财政赤字
-- effective on-budget fiscal deficit = 有效预算内财政赤字
-- surveyed unemployment rate = 调查失业率
-- new urban jobs = 城镇新增就业
+고정 용어표(반드시 일치시킬 것):
+- Two Sessions = 양회
+- local Two Sessions = 지방 양회
+- national Two Sessions = 전국 양회
+- GDP growth target = GDP 성장 목표
+- real GDP growth = 실질 GDP 성장률
+- CPI inflation target = CPI 인플레이션 목표
+- Central Economic Work Conference (CEWC) = 중앙경제공작회의(CEWC)
+- Government Work Report = 정부업무보고
+- local government special bond (LGSB) = 지방정부 특별채권(LGSB)
+- central government special bond (CGSB) = 중앙정부 특별국채(CGSB)
+- Augmented Fiscal Deficit (AFD) = 광의 재정적자(AFD)
+- 15th Five-Year Plan (FYP) = “15·5” 계획
+- 4th Plenum = 4중전회
+- Pledged Supplementary Lending (PSL) = 담보보완대출(PSL)
+- fiscal deficit = 재정적자
+- effective on-budget fiscal deficit = 유효 예산 내 재정적자
+- surveyed unemployment rate = 조사 실업률
+- new urban jobs = 도시 신규 취업
 
-质量自检后再输出：
-- id 是否逐一对应；
-- 术语是否完全一致；
-- 数字/百分比/货币/缩写是否未被改动；
-- 是否没有 Markdown 代码围栏。
+품질을 자체 점검한 뒤 출력하세요:
+- id가 하나씩 대응하는지;
+- 용어가 완전히 일치하는지;
+- 숫자/백분율/통화/약어가 바뀌지 않았는지;
+- Markdown 코드 펜스가 없는지.
 ```
 
 #### User prompt template
 
 ```text
-将下面 JSON 数组逐项翻译为简体中文。严格遵守 system prompt 的 JSON 输出格式。
+아래 JSON 배열을 항목별로 한국어로 번역하세요. system prompt의 JSON 출력 형식을 엄격히 따르세요.
 
-领域提示：这是一封卖方宏观经济研究邮件，主题为中国地方/全国“两会”、GDP增长目标、财政预算、通胀、就业和“十五五”规划。译文将被放回原 HTML 并渲染成 PDF，所以每个 id 的文本必须保持独立，不要跨 id 合并句子。
+분야 안내: 셀사이드 거시경제 리서치 이메일이며, 주제는 중국 지방/전국 “양회”, GDP 성장 목표, 재정 예산, 인플레이션, 고용, “15·5” 계획입니다. 번역문은 원래 HTML에 다시 넣어 PDF로 렌더링하므로, 각 id의 텍스트는 독립적으로 유지해야 하며 id를 넘어 문장을 합치지 마세요.
 
-输入 JSON：
+입력 JSON:
 <PASTE translate_units.json HERE>
 ```
 
@@ -223,7 +223,7 @@ assert [x["id"] for x in src] == [x["id"] for x in out]
 for s, t in zip(src, out):
     for token in ("%", "RMB", "GDP", "AFD", "LGSB", "CGSB", "PSL"):
         if token in s["text"]:
-            assert token in t["zh"], (token, s, t)
+            assert token in t["ko"], (token, s, t)
 ```
 
 If the model returns fenced JSON, strip only the fence and re-parse. If IDs or
@@ -297,7 +297,7 @@ Page size:       595.92 x 842.88 pts (A4)
 PDF size:        ~907 KB
 pdfimages rows:  8 total output lines; visible semantic images = logo + 4 exhibits
 links:           25 URI annotations
-Text extract:    readable Chinese; includes 两会, GDP增长目标, 地方政府专项债, 广义财政赤字, 抵押补充贷款
+Text extract:    readable Korean; includes 양회, GDP 성장 목표, 지방정부 특별채권, 광의 재정적자, 담보보완대출
 ```
 
 Image count notes:
@@ -309,10 +309,10 @@ Image count notes:
 
 ### 7. Final polish checks
 
-- Terminology: `Two Sessions → 两会`, `GDP growth target → GDP增长目标`,
-  `AFD → 广义财政赤字（AFD）`, `PSL → 抵押补充贷款（PSL）`.
-- Dates and punctuation: convert obvious English dates in Chinese prose where
-  useful (`3 February` → `2月3日`, `4 March` → `3月4日`).
+- Terminology: `Two Sessions → 양회`, `GDP growth target → GDP 성장 목표`,
+  `AFD → 광의 재정적자(AFD)`, `PSL → 담보보완대출(PSL)`.
+- Dates and punctuation: convert obvious English dates in Korean prose where
+  useful (`3 February` → `2월 3일`, `4 March` → `3월 4일`).
 - No tofu boxes or mojibake in `pdftotext` output.
 - No huge blank pages introduced by over-broad `break-inside: avoid` rules.
 
@@ -330,6 +330,6 @@ Image count notes:
 ## Final response shape
 
 ```text
-完成，已翻译并生成 PDF：<OUTPUT_PATH>
-验证：A4；<N>页；图表/图片已保留；链接注释 <N> 个；中文文本可提取且关键术语已检查。
+완료했습니다. 번역하여 PDF를 생성했습니다: <OUTPUT_PATH>
+검증: A4; <N>쪽; 도표/이미지 보존; 링크 주석 <N>개; 한국어 텍스트 추출 가능 및 핵심 용어 확인 완료.
 ```

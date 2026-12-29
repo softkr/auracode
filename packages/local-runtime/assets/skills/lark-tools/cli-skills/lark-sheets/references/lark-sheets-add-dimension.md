@@ -1,51 +1,51 @@
 
-# sheets +add-dimension（增加行列）
+# sheets +add-dimension(행/열 추가)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-本 skill 对应 shortcut：`lark-cli sheets +add-dimension`。
+이 skill에 대응하는 shortcut: `lark-cli sheets +add-dimension`.
 
-在工作表末尾追加空行或空列，不影响已有数据。
+워크시트 끝에 빈 행이나 빈 열을 추가하며 기존 데이터에는 영향이 없다.
 
 > [!CAUTION]
-> 这是**写入操作** —— 执行前必须确认用户意图。可以先用 `--dry-run` 预览。
+> 이것은 **쓰기 작업**입니다. 실행 전에 반드시 사용자 의도를 확인하세요. `--dry-run`으로 먼저 미리 볼 수 있습니다.
 
-## 命令
+## 명령
 
 ```bash
-# 在末尾追加 10 行
+# 끝에 10행 추가
 lark-cli sheets +add-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension ROWS --length 10
 
-# 在末尾追加 3 列
+# 끝에 3열 추가
 lark-cli sheets +add-dimension --url "https://example.larksuite.com/sheets/shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension COLUMNS --length 3
 
-# 仅预览参数（不发请求）
+# 파라미터만 미리보기(요청을 보내지 않음)
 lark-cli sheets +add-dimension --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --dimension ROWS --length 5 --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--url <url>` | 否 | 电子表格 URL（与 `--spreadsheet-token` 二选一） |
-| `--spreadsheet-token <token>` | 否 | 表格 token（与 `--url` 二选一） |
-| `--sheet-id <id>` | 是 | 工作表 ID |
-| `--dimension <ROWS\|COLUMNS>` | 是 | 操作维度：`ROWS` 或 `COLUMNS` |
-| `--length <n>` | 是 | 追加数量（1-5000） |
-| `--dry-run` | 否 | 仅打印参数，不执行请求 |
+| `--url <url>` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나) |
+| `--spreadsheet-token <token>` | 아니요 | 시트 token(`--url`과 둘 중 하나) |
+| `--sheet-id <id>` | 예 | 워크시트 ID |
+| `--dimension <ROWS\|COLUMNS>` | 예 | 작업 방향: `ROWS` 또는 `COLUMNS` |
+| `--length <n>` | 예 | 추가할 개수(1-5000) |
+| `--dry-run` | 아니요 | 파라미터만 출력하고 요청은 실행하지 않음 |
 
-## 输出
+## 출력
 
-JSON，包含：
+JSON, 포함 항목:
 
-- `addCount`：实际追加的行/列数
-- `majorDimension`：`ROWS` 或 `COLUMNS`
+- `addCount`: 실제로 추가된 행/열 수
+- `majorDimension`: `ROWS` 또는 `COLUMNS`
 
-## 参考
+## 참고
 
-- [lark-sheets-info](lark-sheets-info.md) — 查看当前行列数
-- [lark-sheets-delete-dimension](lark-sheets-delete-dimension.md) — 删除行列
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-sheets-info](lark-sheets-info.md) — 현재 행/열 수 확인
+- [lark-sheets-delete-dimension](lark-sheets-delete-dimension.md) — 행/열 삭제
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

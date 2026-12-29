@@ -1,129 +1,129 @@
 
 # base +data-query
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-对多维表格数据进行聚合查询（分组、过滤、排序、聚合计算），基于以下语法的 JSON DSL：
+다음 문법의 JSON DSL로 Base 데이터를 집계 조회(그룹화, 필터, 정렬, 집계 계산)한다:
 
-## 限制
+## 제한
 
-- **权限要求**：调用者必须是目标多维表格的管理员，它才能拥有目标多维表格的 **FA（Full Access / 完全访问权限）**，否则返回权限错误
-- **支持的字段类型**（白名单，仅以下类型可用于 dimensions / measures / filters / sort）：
-  文本、邮箱、条码、数字、进度、货币、评分、单选、多选、日期、复选框、人员、超链接
-- **不支持的字段类型**：公式、查找引用、附件、时长、阶段、创建时间、修改时间、创建人、修改人、群组、电话号码、自动编号、地理位置、关联、双向关联 —— 不可用于 dimensions / measures / filters / sort，使用会返回校验错误
+- **권한 요구 사항**: 호출자는 대상 Base의 관리자여야 대상 Base의 **FA(Full Access / 전체 접근 권한)**를 가질 수 있으며, 그렇지 않으면 권한 오류가 반환된다
+- **지원하는 필드 유형**(화이트리스트, 다음 유형만 dimensions / measures / filters / sort에 사용 가능):
+  텍스트, 이메일, 바코드, 숫자, 진행률, 통화, 평점, 단일 선택, 다중 선택, 날짜, 체크박스, 사용자, 하이퍼링크
+- **지원하지 않는 필드 유형**: 수식, 조회 참조, 첨부 파일, 기간, 단계, 생성 시각, 수정 시각, 생성자, 수정자, 그룹, 전화번호, 자동 번호, 지리 위치, 연결, 양방향 연결 — dimensions / measures / filters / sort에 사용할 수 없으며, 사용하면 검사 오류가 반환된다
 
-## 推荐命令
+## 권장 명령
 
 ```bash
-# 按字段分组计数
+# 필드별 그룹화 개수 세기
 lark-cli base +data-query \
   --base-token MAGObxxxxx \
   --dsl '{
     "datasource": {"type": "table", "table": {"tableId": "tblxxxxxxxx"}},
-    "dimensions": [{"field_name": "城市", "alias": "dim_city"}],
-    "measures": [{"field_name": "城市", "aggregation": "count", "alias": "count"}],
+    "dimensions": [{"field_name": "도시", "alias": "dim_city"}],
+    "measures": [{"field_name": "도시", "aggregation": "count", "alias": "count"}],
     "shaper": {"format": "flat"}
   }'
 
-# 带过滤条件 + 排序 + 限制条数
+# 필터 조건 + 정렬 + 행 수 제한
 lark-cli base +data-query \
   --base-token MAGObxxxxx \
   --dsl '{
     "datasource": {"type": "table", "table": {"tableId": "tblxxxxxxxx"}},
-    "dimensions": [{"field_name": "城市", "alias": "dim_city"}],
-    "measures": [{"field_name": "金额", "aggregation": "sum", "alias": "total_amount"}],
+    "dimensions": [{"field_name": "도시", "alias": "dim_city"}],
+    "measures": [{"field_name": "금액", "aggregation": "sum", "alias": "total_amount"}],
     "filters": {
       "type": 1,
       "conjunction": "and",
-      "conditions": [{"field_name": "城市", "operator": "isNot", "value": [""]}]
+      "conditions": [{"field_name": "도시", "operator": "isNot", "value": [""]}]
     },
     "sort": [{"field_name": "total_amount", "order": "desc"}],
     "pagination": {"limit": 100},
     "shaper": {"format": "flat"}
   }'
 
-# 使用 tableName（表名）代替 tableId
+# tableId 대신 tableName(테이블 이름) 사용
 lark-cli base +data-query \
   --base-token MAGObxxxxx \
   --dsl '{
-    "datasource": {"type": "table", "table": {"tableName": "销售数据"}},
-    "measures": [{"field_name": "金额", "aggregation": "sum", "alias": "total"}],
+    "datasource": {"type": "table", "table": {"tableName": "매출 데이터"}},
+    "measures": [{"field_name": "금액", "aggregation": "sum", "alias": "total"}],
     "shaper": {"format": "flat"}
   }'
 ```
 
-## 参数
+## 파라미터
 
-| 参数                     | 必填 | 说明 |
+| 파라미터                 | 필수 | 설명 |
 |------------------------|------|------|
-| `--base-token <token>` | 是 | 多维表格 App Token（base_token） |
-| `--dsl <json>`         | 是 | LiteQuery Protocol JSON DSL 查询语句 |
+| `--base-token <token>` | 예 | Base App Token(base_token) |
+| `--dsl <json>`         | 예 | LiteQuery Protocol JSON DSL 조회문 |
 
-## 如何从链接中提取参数
+## 링크에서 파라미터를 추출하는 방법
 
-用户通常会提供如下 URL：
+사용자는 보통 다음과 같은 URL을 제공한다:
 
 ```
 https://example.feishu.cn/base/<app_token>?table=<table_id>
 ```
 
-- `--base-token`：取 `/base/` 后面的字符串
-- DSL 中的 `tableId`：取 `table=` 后面的值
+- `--base-token`: `/base/` 뒤의 문자열
+- DSL의 `tableId`: `table=` 뒤의 값
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 POST /open-apis/base/v3/bases/:base_token/data/query
 ```
 
-**Path 参数：**
+**Path 파라미터:**
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `base_token` | 是 | 多维表格 App Token |
+| `base_token` | 예 | Base App Token |
 
-**Request Body — DSL 结构：**
+**Request Body — DSL 구조:**
 
-| 字段 | 类型 | 必填 | 说明 |
+| 필드 | 유형 | 필수 | 설명 |
 |------|------|------|------|
-| `datasource` | object | 是 | 数据源，包含 `type`（固定 `"table"`）和 `table` 对象 |
-| `datasource.table.tableId` | string | 二选一 | 目标数据表 ID |
-| `datasource.table.tableName` | string | 二选一 | 目标数据表名称 |
-| `dimensions` | Dimension[] | 否* | 分组维度字段（GROUP BY） |
-| `measures` | Measure[] | 否* | 聚合度量字段 |
-| `filters` | FilterGroup | 否 | 过滤条件（WHERE） |
-| `sort` | Sort[] | 否 | 排序规则 |
-| `pagination` | object | 否 | 限制返回行数，`{limit: N}`，最大 5000 |
-| `shaper` | object | 否 | 结果格式，固定 `{format: "flat"}` |
+| `datasource` | object | 예 | 데이터 소스, `type`(`"table"` 고정)과 `table` 객체 포함 |
+| `datasource.table.tableId` | string | 택일 | 대상 테이블 ID |
+| `datasource.table.tableName` | string | 택일 | 대상 테이블 이름 |
+| `dimensions` | Dimension[] | 아니요* | 그룹 차원 필드(GROUP BY) |
+| `measures` | Measure[] | 아니요* | 집계 측정 필드 |
+| `filters` | FilterGroup | 아니요 | 필터 조건(WHERE) |
+| `sort` | Sort[] | 아니요 | 정렬 규칙 |
+| `pagination` | object | 아니요 | 반환 행 수 제한, `{limit: N}`, 최대 5000 |
+| `shaper` | object | 아니요 | 결과 형식, `{format: "flat"}` 고정 |
 
-> \* `dimensions` 和 `measures` 至少填写一个。
+> \* `dimensions`와 `measures` 중 최소 하나는 채워야 한다.
 
-**Dimension 字段：**
+**Dimension 필드:**
 
-| 字段 | 类型 | 必填 | 说明 |
+| 필드 | 유형 | 필수 | 설명 |
 |------|------|------|------|
-| `field_name` | string | 是 | 字段名称 |
-| `alias` | string | 否 | 输出列别名，需全局唯一 |
+| `field_name` | string | 예 | 필드 이름 |
+| `alias` | string | 아니요 | 출력 열 별칭, 전역에서 고유해야 함 |
 
-**Measure 字段：**
+**Measure 필드:**
 
-| 字段 | 类型 | 必填 | 说明 |
+| 필드 | 유형 | 필수 | 설명 |
 |------|------|------|------|
-| `field_name` | string | 是 | 字段名称 |
-| `aggregation` | string | 是 | 聚合函数：`sum`、`avg`、`min`、`max`、`count`、`count_all`、`distinct_count` |
-| `alias` | string | 否 | 输出列别名，需全局唯一 |
+| `field_name` | string | 예 | 필드 이름 |
+| `aggregation` | string | 예 | 집계 함수: `sum`, `avg`, `min`, `max`, `count`, `count_all`, `distinct_count` |
+| `alias` | string | 아니요 | 출력 열 별칭, 전역에서 고유해야 함 |
 
-**聚合函数适用字段类型：**
+**집계 함수별 적용 필드 유형:**
 
-| 聚合函数 | 适用字段类型 |
+| 집계 함수 | 적용 필드 유형 |
 |----------|-------------|
-| `sum` / `avg` | 数字、进度、货币、评分（不含复选框） |
-| `min` / `max` | 数字、进度、货币、评分、日期 |
-| `count` | 白名单内所有类型，计数非空值 |
-| `count_all` | 白名单内所有类型，计数所有行 |
-| `distinct_count` | 白名单内所有类型 |
+| `sum` / `avg` | 숫자, 진행률, 통화, 평점(체크박스 제외) |
+| `min` / `max` | 숫자, 진행률, 통화, 평점, 날짜 |
+| `count` | 화이트리스트의 모든 유형, 비어 있지 않은 값을 셈 |
+| `count_all` | 화이트리스트의 모든 유형, 모든 행을 셈 |
+| `distinct_count` | 화이트리스트의 모든 유형 |
 
 **FilterGroup：**
 
@@ -133,185 +133,185 @@ POST /open-apis/base/v3/bases/:base_token/data/query
     "type": 1,
     "conjunction": "and",
     "conditions": [
-      {"field_name": "城市", "operator": "is", "value": ["北京"]}
+      {"field_name": "도시", "operator": "is", "value": ["서울"]}
     ]
   }
 }
 ```
 
-| 字段 | 类型 | 必填 | 说明 |
+| 필드 | 유형 | 필수 | 설명 |
 |------|------|------|------|
-| `type` | int | 是 | 固定填 `1` |
-| `conjunction` | string | 否 | 条件组合逻辑：`"and"` 或 `"or"`，默认 `"and"` |
-| `conditions` | Condition[] | 否 | 条件列表 |
+| `type` | int | 예 | `1`로 고정 입력 |
+| `conjunction` | string | 아니요 | 조건 결합 논리: `"and"` 또는 `"or"`, 기본 `"and"` |
+| `conditions` | Condition[] | 아니요 | 조건 목록 |
 
 **Condition：**
 
-| 字段 | 类型 | 必填 | 说明 |
+| 필드 | 유형 | 필수 | 설명 |
 |------|------|------|------|
-| `field_name` | string | 是 | 字段名称（必须与表中字段名精确匹配） |
-| `operator` | string | 是 | 运算符（见下方运算符表） |
-| `value` | string[] | 是 | 条件值数组；`isEmpty`/`isNotEmpty` 时**必须**传空数组 `[]` |
+| `field_name` | string | 예 | 필드 이름(테이블의 필드 이름과 정확히 일치해야 함) |
+| `operator` | string | 예 | 연산자(아래 연산자 표 참고) |
+| `value` | string[] | 예 | 조건 값 배열. `isEmpty`/`isNotEmpty`일 때는 **반드시** 빈 배열 `[]` 전달 |
 
-**运算符：**
+**연산자:**
 
-| 运算符 | 说明 |
+| 연산자 | 설명 |
 |--------|------|
-| `is` | 等于 |
-| `isNot` | 不等于 |
-| `contains` | 包含 |
-| `doesNotContain` | 不包含 |
-| `isEmpty` | 为空 |
-| `isNotEmpty` | 不为空 |
-| `isGreater` | 大于 |
-| `isGreaterEqual` | 大于等于 |
-| `isLess` | 小于 |
-| `isLessEqual` | 小于等于 |
+| `is` | 같음 |
+| `isNot` | 같지 않음 |
+| `contains` | 포함 |
+| `doesNotContain` | 포함하지 않음 |
+| `isEmpty` | 비어 있음 |
+| `isNotEmpty` | 비어 있지 않음 |
+| `isGreater` | 초과 |
+| `isGreaterEqual` | 이상 |
+| `isLess` | 미만 |
+| `isLessEqual` | 이하 |
 
-> 各运算符的适用字段类型见下方「按各字段类型筛选时 value 格式详解」。
+> 각 연산자의 적용 필드 유형은 아래 「필드 유형별 필터 value 형식 상세」를 참고한다.
 
-**按各字段类型筛选时 value 格式详解：**
+**필드 유형별 필터 value 형식 상세:**
 
-*文本 / 邮箱 / 条码*
+*텍스트 / 이메일 / 바코드*
 
-| 运算符 | value 格式 | 元素个数 | 示例 |
+| 연산자 | value 형식 | 요소 수 | 예시 |
 |--------|-----------|---------|------|
-| `is` / `isNot` / `contains` / `doesNotContain` | `["文本内容"]` | 仅 1 个 | `["Hello"]` |
-| `isEmpty` / `isNotEmpty` | `[]` | 0 个 | `[]` |
+| `is` / `isNot` / `contains` / `doesNotContain` | `["텍스트 내용"]` | 1개만 | `["Hello"]` |
+| `isEmpty` / `isNotEmpty` | `[]` | 0개 | `[]` |
 
-*数字 / 货币*
+*숫자 / 통화*
 
-| 运算符 | value 格式 | 元素个数 | 示例 |
+| 연산자 | value 형식 | 요소 수 | 예시 |
 |--------|-----------|---------|------|
-| `is` / `isNot` / `isGreater` / `isGreaterEqual` / `isLess` / `isLessEqual` | `["数字字符串"]` | 仅 1 个 | `["23.4"]`、`["-100"]` |
-| `isEmpty` / `isNotEmpty` | `[]` | 0 个 | `[]` |
+| `is` / `isNot` / `isGreater` / `isGreaterEqual` / `isLess` / `isLessEqual` | `["숫자 문자열"]` | 1개만 | `["23.4"]`, `["-100"]` |
+| `isEmpty` / `isNotEmpty` | `[]` | 0개 | `[]` |
 
-> value 必须为合法数字的字符串形式。
+> value는 유효한 숫자의 문자열 형태여야 한다.
 
-*进度*
+*진행률*
 
-| 运算符 | value 格式 | 元素个数 | 示例 |
+| 연산자 | value 형식 | 요소 수 | 예시 |
 |--------|-----------|---------|------|
-| `is` / `isNot` / `isGreater` / `isGreaterEqual` / `isLess` / `isLessEqual` | `["小数字符串"]` | 仅 1 个 | `["0.34"]`（= 34%） |
-| `isEmpty` / `isNotEmpty` | `[]` | 0 个 | `[]` |
+| `is` / `isNot` / `isGreater` / `isGreaterEqual` / `isLess` / `isLessEqual` | `["소수 문자열"]` | 1개만 | `["0.34"]`(= 34%) |
+| `isEmpty` / `isNotEmpty` | `[]` | 0개 | `[]` |
 
-> **用小数表示百分比**：`["0.34"]` 表示 34%，不是 `["34"]`。
+> **백분율은 소수로 표현**: `["0.34"]`가 34%이며 `["34"]`가 아니다.
 
-*评分*
+*평점*
 
-| 运算符 | value 格式 | 元素个数 | 示例 |
+| 연산자 | value 형식 | 요소 수 | 예시 |
 |--------|-----------|---------|------|
-| `is` / `isNot` / `isGreater` / `isGreaterEqual` / `isLess` / `isLessEqual` | `["数字字符串"]` | 仅 1 个 | `["4"]` |
-| `isEmpty` / `isNotEmpty` | `[]` | 0 个 | `[]` |
+| `is` / `isNot` / `isGreater` / `isGreaterEqual` / `isLess` / `isLessEqual` | `["숫자 문자열"]` | 1개만 | `["4"]` |
+| `isEmpty` / `isNotEmpty` | `[]` | 0개 | `[]` |
 
-*单选 / 多选*
+*단일 선택 / 다중 선택*
 
-| 运算符 | value 格式 | 元素个数 | 示例 |
+| 연산자 | value 형식 | 요소 수 | 예시 |
 |--------|-----------|---------|------|
-| `is` / `isNot` | `["选项名"]` | **仅 1 个** | `["选项A"]` |
-| `contains` / `doesNotContain` | `["选项A", "选项B"]` | 可多个 | `["选项A", "选项B"]` |
-| `isEmpty` / `isNotEmpty` | `[]` | 0 个 | `[]` |
+| `is` / `isNot` | `["선택지 이름"]` | **1개만** | `["선택지A"]` |
+| `contains` / `doesNotContain` | `["선택지A", "선택지B"]` | 여러 개 가능 | `["선택지A", "선택지B"]` |
+| `isEmpty` / `isNotEmpty` | `[]` | 0개 | `[]` |
 
-*人员*
+*사용자*
 
-| 运算符 | value 格式 | 元素个数 | 示例                     |
+| 연산자 | value 형식 | 요소 수 | 예시                     |
 |--------|-----------|---------|------------------------|
-| `is` / `isNot` | `["用户ID"]` | **仅 1 个** | `["ou_aaa"]`           |
-| `contains` / `doesNotContain` | `["用户ID1", "用户ID2"]` | 可多个 | `["ou_aaa", "ou_bbb"]` |
-| `isEmpty` / `isNotEmpty` | `[]` | 0 个 | `[]`                   |
+| `is` / `isNot` | `["사용자ID"]` | **1개만** | `["ou_aaa"]`           |
+| `contains` / `doesNotContain` | `["사용자ID1", "사용자ID2"]` | 여러 개 가능 | `["ou_aaa", "ou_bbb"]` |
+| `isEmpty` / `isNotEmpty` | `[]` | 0개 | `[]`                   |
 
-> 用户 ID 使用 `open_id`（`ou_` 前缀），接口层会自动做 ID 转换。
+> 사용자 ID는 `open_id`(`ou_` 접두사)를 사용하며, 인터페이스 계층이 ID를 자동 변환한다.
 
-*超链接*
+*하이퍼링크*
 
-| 运算符 | value 格式 | 元素个数 | 示例 |
+| 연산자 | value 형식 | 요소 수 | 예시 |
 |--------|-----------|---------|------|
-| `is` / `isNot` / `contains` / `doesNotContain` | `["链接显示名称"]` | 仅 1 个 | `["点击查看"]` |
-| `isEmpty` / `isNotEmpty` | `[]` | 0 个 | `[]` |
+| `is` / `isNot` / `contains` / `doesNotContain` | `["링크 표시 이름"]` | 1개만 | `["눌러서 보기"]` |
+| `isEmpty` / `isNotEmpty` | `[]` | 0개 | `[]` |
 
-> **按显示名称筛选**，不是按 URL 本身。
+> URL 자체가 아니라 **표시 이름으로 필터**한다.
 
-*复选框*
+*체크박스*
 
-| 运算符 | value 格式 | 元素个数 | 示例 |
+| 연산자 | value 형식 | 요소 수 | 예시 |
 |--------|-----------|---------|------|
-| `is` | `["true"]` 或 `["false"]` | 仅 1 个 | `["true"]` |
+| `is` | `["true"]` 또는 `["false"]` | 1개만 | `["true"]` |
 
-> 仅支持 `is` 运算符，不支持其他运算符。
+> `is` 연산자만 지원하며 다른 연산자는 지원하지 않는다.
 
-*日期*
+*날짜*
 
-日期字段仅支持 `is`、`isEmpty`、`isNotEmpty`、`isGreater`、`isLess` 五种运算符。
+날짜 필드는 `is`, `isEmpty`, `isNotEmpty`, `isGreater`, `isLess` 다섯 가지 연산자만 지원한다.
 
-value 使用预定义关键字机制，第一个元素为字符串常量名称：
+value는 미리 정의된 키워드 방식을 사용하며, 첫 번째 요소는 문자열 상수 이름이다:
 
-| 关键字 | 说明 | value 格式 | 支持的运算符 |
+| 키워드 | 설명 | value 형식 | 지원 연산자 |
 |--------|------|-----------|-------------|
-| `ExactDate` | 精确日期 | `["ExactDate", "1773187200000"]`（毫秒时间戳） | `is`、`isGreater`、`isLess` |
-| `Today` | 今天 | `["Today"]` | `is`、`isGreater`、`isLess` |
-| `Tomorrow` | 明天 | `["Tomorrow"]` | `is`、`isGreater`、`isLess` |
-| `Yesterday` | 昨天 | `["Yesterday"]` | `is`、`isGreater`、`isLess` |
-| `CurrentWeek` | 本周 | `["CurrentWeek"]` | 仅 `is` |
-| `LastWeek` | 上周 | `["LastWeek"]` | 仅 `is` |
-| `CurrentMonth` | 本月 | `["CurrentMonth"]` | 仅 `is` |
-| `LastMonth` | 上月 | `["LastMonth"]` | 仅 `is` |
-| `TheLastWeek` | 过去七天 | `["TheLastWeek"]` | 仅 `is` |
-| `TheNextWeek` | 未来七天 | `["TheNextWeek"]` | 仅 `is` |
-| `TheLastMonth` | 过去三十天 | `["TheLastMonth"]` | 仅 `is` |
-| `TheNextMonth` | 未来三十天 | `["TheNextMonth"]` | 仅 `is` |
+| `ExactDate` | 정확한 날짜 | `["ExactDate", "1773187200000"]`(밀리초 타임스탬프) | `is`, `isGreater`, `isLess` |
+| `Today` | 오늘 | `["Today"]` | `is`, `isGreater`, `isLess` |
+| `Tomorrow` | 내일 | `["Tomorrow"]` | `is`, `isGreater`, `isLess` |
+| `Yesterday` | 어제 | `["Yesterday"]` | `is`, `isGreater`, `isLess` |
+| `CurrentWeek` | 이번 주 | `["CurrentWeek"]` | `is`만 |
+| `LastWeek` | 지난주 | `["LastWeek"]` | `is`만 |
+| `CurrentMonth` | 이번 달 | `["CurrentMonth"]` | `is`만 |
+| `LastMonth` | 지난달 | `["LastMonth"]` | `is`만 |
+| `TheLastWeek` | 지난 7일 | `["TheLastWeek"]` | `is`만 |
+| `TheNextWeek` | 앞으로 7일 | `["TheNextWeek"]` | `is`만 |
+| `TheLastMonth` | 지난 30일 | `["TheLastMonth"]` | `is`만 |
+| `TheNextMonth` | 앞으로 30일 | `["TheNextMonth"]` | `is`만 |
 
-> - **ExactDate 时区行为**：毫秒时间戳在实际筛选时会被转为**文档时区当天零点**，跨时区场景需注意日期可能偏移一天。
-> - **范围型关键字**（`CurrentWeek`、`LastWeek`、`CurrentMonth`、`LastMonth`、`TheLastWeek`、`TheNextWeek`、`TheLastMonth`、`TheNextMonth`）仅支持 `is` 运算符。
-> - **关键字大小写敏感**：`ExactDate`、`Today`、`CurrentWeek` 等首字母大写，写错大小写会导致校验失败。
+> - **ExactDate 시간대 동작**: 밀리초 타임스탬프는 실제 필터 시 **문서 시간대의 해당일 0시**로 변환된다. 시간대를 넘나드는 상황에서는 날짜가 하루 어긋날 수 있음에 주의한다.
+> - **범위형 키워드**(`CurrentWeek`, `LastWeek`, `CurrentMonth`, `LastMonth`, `TheLastWeek`, `TheNextWeek`, `TheLastMonth`, `TheNextMonth`)는 `is` 연산자만 지원한다.
+> - **키워드는 대소문자 구분**: `ExactDate`, `Today`, `CurrentWeek` 등은 첫 글자가 대문자이며, 대소문자를 틀리면 검사에 실패한다.
 
-**Sort 字段：**
+**Sort 필드:**
 
-| 字段 | 类型 | 必填 | 说明 |
+| 필드 | 유형 | 필수 | 설명 |
 |------|------|------|------|
-| `field_name` | string | 是 | 字段名称或 alias |
-| `order` | string | 否 | `"asc"`（默认）或 `"desc"` |
+| `field_name` | string | 예 | 필드 이름 또는 alias |
+| `order` | string | 아니요 | `"asc"`(기본) 또는 `"desc"` |
 
-**Pagination 字段：**
+**Pagination 필드:**
 
-| 字段 | 类型 | 必填 | 说明 |
+| 필드 | 유형 | 필수 | 설명 |
 |------|------|------|------|
-| `limit` | int | 否 | 返回记录数上限，必须为正整数，最大 5000；不填时使用系统默认值。不支持 offset |
+| `limit` | int | 아니요 | 반환 레코드 수 상한, 양의 정수여야 하며 최대 5000. 생략하면 시스템 기본값 사용. offset은 지원하지 않음 |
 
-**Shaper 字段：**
+**Shaper 필드:**
 
-| 字段 | 类型 | 必填 | 说明 |
+| 필드 | 유형 | 필수 | 설명 |
 |------|------|------|------|
-| `format` | string | 是 | 固定为 `"flat"`，表示返回扁平化的对象数组 |
+| `format` | string | 예 | `"flat"`으로 고정, 평탄화된 객체 배열을 반환함을 의미 |
 
-## API 出参详情
+## API 출력 파라미터 상세
 
-**成功时：**
+**성공 시:**
 
 ```json
-{"code": 0, "data": {"main_data": [{"dim_city": {"value": "北京"}, "total_amount": {"value": 12345.00}}, ...]}, "msg": ""}
+{"code": 0, "data": {"main_data": [{"dim_city": {"value": "서울"}, "total_amount": {"value": 12345.00}}, ...]}, "msg": ""}
 ```
 
-**失败时：**
+**실패 시:**
 
 ```json
 {"code": 800004006, "data": {"error": {"code": 800004006, ...}}, "msg": "DSL validation failed"}
 ```
 
-**Response 字段：**
+**Response 필드:**
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `code` | int | 状态码，0 为成功 |
-| `msg` | string | 错误信息 |
-| `data.main_data` | []object | 查询结果数组，每个元素为一行数据 |
-| `data.error` | object | 失败时的错误详情 |
+| `code` | int | 상태 코드, 0은 성공 |
+| `msg` | string | 오류 메시지 |
+| `data.main_data` | []object | 조회 결과 배열, 각 요소는 데이터 한 행 |
+| `data.error` | object | 실패 시 오류 상세 |
 
-每行数据的字段值封装在 CellValue 中：
+각 행의 필드 값은 CellValue에 담긴다:
 
 ```json
 {
   "dim_city": {
-    "value": "北京"
+    "value": "서울"
   },
   "total_amount": {
     "value": 12345.00
@@ -319,57 +319,57 @@ value 使用预定义关键字机制，第一个元素为字符串常量名称�
 }
 ```
 
-- `value`：展示值（人员名称、选项名称、格式化日期等）
+- `value`: 표시 값(사용자 이름, 선택지 이름, 서식이 적용된 날짜 등)
 
-## 返回值
+## 반환값
 
-命令成功后输出 `data` 字段的内容：
+명령이 성공하면 `data` 필드의 내용을 출력한다:
 
 ```json
 {
   "main_data": [
     {
-      "dim_city": {"value": "直营"},
+      "dim_city": {"value": "직영"},
       "measure_count": {"value": 1}
     },
     {
-      "dim_city": {"value": "加盟"},
+      "dim_city": {"value": "가맹"},
       "measure_count": {"value": 2}
     }
   ]
 }
 ```
 
-## 工作流
+## 워크플로
 
-1. 确认 base-token 和 table-id
-2. **先查表结构**：执行 `lark-cli base app.table.fields list --params '{"app_token":"<token>","table_id":"<id>"}'`
-3. 从返回的字段列表中：
-   - 获取 field_name（DSL 中使用的字段名称）
-   - 仅选择白名单内的字段类型（见「限制」章节），排除公式、查找引用、附件等不支持的字段
-4. 根据字段信息构造 DSL JSON
-5. 执行 +data-query
-6. 解读返回结果：
-   - 结果在 `data.main_data` 数组中，每个元素代表一行
-   - 每行对象的 key 为 DSL 中指定的 `alias`；未指定 alias 时，key 为自动生成的列名
-   - 每个 value 是 CellValue 对象，实际值在 `value` 字段中，如 `{"value": "北京"}` 或 `{"value": 12345.00}`
-   - 失败时结果在 `data.error` 中，包含具体错误码和信息
+1. base-token과 table-id 확인
+2. **테이블 구조를 먼저 조회**: `lark-cli base app.table.fields list --params '{"app_token":"<token>","table_id":"<id>"}'` 실행
+3. 반환된 필드 목록에서:
+   - field_name(DSL에서 사용하는 필드 이름) 획득
+   - 화이트리스트의 필드 유형만 선택하고(「제한」 절 참고), 수식, 조회 참조, 첨부 파일 등 지원하지 않는 필드는 제외
+4. 필드 정보를 바탕으로 DSL JSON 구성
+5. +data-query 실행
+6. 반환 결과 해석:
+   - 결과는 `data.main_data` 배열에 있으며 각 요소가 한 행
+   - 각 행 객체의 key는 DSL에서 지정한 `alias`. alias를 지정하지 않으면 key는 자동 생성된 열 이름
+   - 각 value는 CellValue 객체이며 실제 값은 `value` 필드에 있음. 예: `{"value": "서울"}` 또는 `{"value": 12345.00}`
+   - 실패하면 결과는 `data.error`에 있으며 구체적인 오류 코드와 메시지를 포함
 
-## 坑点
+## 함정
 
-- ⚠️ **必须先查表结构**：DSL 的 `field_name` 必须与表中字段名称精确匹配（区分大小写），不能凭猜测构造。先用 `base app.table.fields list` 获取真实字段名
-- ⚠️ **权限要求 FA**：调用者必须是目标多维表格的管理员，它才能拥有目标多维表格的 **FA（Full Access / 完全访问权限）**，否则返回权限错误
-- ⚠️ **alias 不支持中文**：dimensions 和 measures 的 alias 必须使用英文（如 `dim_city`、`total_amount`），中文 alias 会导致错误
-- ⚠️ **API 路径是 `base/v3`**：本接口路径为 `/open-apis/base/v3/bases/:base_token/data/query`，不是 `bitable/v1`。两者完全不同，用错版本号会返回 `[2200] Internal Error`
-- ⚠️ **`dimensions` 和 `measures` 至少填一个**：两个都不填会返回 DSL 校验错误
-- ⚠️ **`shaper` 必须为 `{"format": "flat"}`**：不填或填其他值会导致结果格式不可预期，建议始终显式指定
-- ⚠️ **数据表标识 `tableId` vs `tableName`**：datasource 中可以用 `tableId`（如 `tblXXX`）或 `tableName`（数据表的用户自定义显示名称），二选一，不要混用
-- ⚠️ **`pagination.limit` 最大 5000**：超过会报错，且不支持 offset，只支持 limit
-- ⚠️ **所有 alias 必须全局唯一**：dimensions 和 measures 之间的 alias 也不能重名
+- ⚠️ **테이블 구조를 반드시 먼저 조회**: DSL의 `field_name`은 테이블의 필드 이름과 정확히 일치해야 하며(대소문자 구분) 추측으로 구성할 수 없다. 먼저 `base app.table.fields list`로 실제 필드 이름을 가져온다
+- ⚠️ **FA 권한 필요**: 호출자는 대상 Base의 관리자여야 대상 Base의 **FA(Full Access / 전체 접근 권한)**를 가질 수 있으며, 그렇지 않으면 권한 오류가 반환된다
+- ⚠️ **alias는 중국어를 지원하지 않음**: dimensions와 measures의 alias는 반드시 영문(예: `dim_city`, `total_amount`)을 사용해야 하며, 중국어 alias는 오류를 일으킨다
+- ⚠️ **API 경로는 `base/v3`**: 이 인터페이스 경로는 `/open-apis/base/v3/bases/:base_token/data/query`이며 `bitable/v1`이 아니다. 둘은 완전히 다르며, 버전 번호를 잘못 쓰면 `[2200] Internal Error`가 반환된다
+- ⚠️ **`dimensions`와 `measures` 중 최소 하나 입력**: 둘 다 비우면 DSL 검사 오류가 반환된다
+- ⚠️ **`shaper`는 반드시 `{"format": "flat"}`**: 생략하거나 다른 값을 넣으면 결과 형식을 예측할 수 없으므로 항상 명시하는 것을 권장
+- ⚠️ **테이블 식별자 `tableId` vs `tableName`**: datasource에는 `tableId`(예: `tblXXX`) 또는 `tableName`(사용자가 지정한 테이블 표시 이름) 중 하나를 사용하며 섞어 쓰지 않는다
+- ⚠️ **`pagination.limit` 최대 5000**: 초과하면 오류가 나며, offset은 지원하지 않고 limit만 지원
+- ⚠️ **모든 alias는 전역에서 고유해야 함**: dimensions와 measures 사이에서도 alias가 겹치면 안 된다
 
-## 参考
+## 참고
 
-- [lark-base](../SKILL.md) — 多维表格全部命令
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
-- [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md) — shortcut 字段值格式规范
-- [lark-base-shortcut-field-properties.md](lark-base-shortcut-field-properties.md) — shortcut 字段类型与 JSON 结构
+- [lark-base](../SKILL.md) — Base 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md) — shortcut 필드 값 형식 규격
+- [lark-base-shortcut-field-properties.md](lark-base-shortcut-field-properties.md) — shortcut 필드 유형과 JSON 구조

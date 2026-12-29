@@ -1,84 +1,84 @@
 # base +dashboard-block-update
 
-> **前置条件：** 先阅读 [lark-base-dashboard.md](lark-base-dashboard.md) 了解整体工作流
-> **关键：** 更新前必须阅读 [dashboard-block-data-config.md](dashboard-block-data-config.md) 了解 data_config 结构和更新规则
+> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요
+> **핵심:** 업데이트 전에 반드시 [dashboard-block-data-config.md](dashboard-block-data-config.md)를 읽고 data_config 구조와 업데이트 규칙을 파악하세요
 
-更新仪表盘中组件的名称或数据配置。
+대시보드 컴포넌트의 이름이나 데이터 설정을 업데이트한다.
 
-## 关键约束
+## 핵심 제약
 
-- **不可修改 `type` 和 `layout`** — 只能更新 `name` 和 `data_config`。
-- **`data_config` 顶层按 key merge** — 只需传入要修改的顶层字段，未传的字段保留原值；但每个字段内部是全量替换（如传新 `filter` 会完整覆盖旧 `filter`）。
-- **`series` 与 `count_all` 二选一** — 且至少提供其一。
-- **表名用 name，不是 ID** — `table_name` 对应的是表名称（如「订单表」），不是 `table_id`。
-- **`user_id_type`** 仅在 filter 涉及人员字段时有意义。
+- **`type`과 `layout`은 수정 불가** — `name`과 `data_config`만 업데이트할 수 있다.
+- **`data_config`는 최상위 key 단위로 merge** — 수정할 최상위 필드만 전달하면 되고, 전달하지 않은 필드는 원래 값이 유지된다. 단, 각 필드 내부는 전체 교체다(예: 새 `filter`를 전달하면 옛 `filter`를 완전히 덮어씀).
+- **`series`와 `count_all`은 택일** — 최소 하나는 제공해야 한다.
+- **테이블은 ID가 아니라 name 사용** — `table_name`은 테이블 이름(예: “주문 테이블”)에 해당하며 `table_id`가 아니다.
+- **`user_id_type`**은 filter에 사용자 필드가 관련될 때만 의미가 있다.
 
 > [!TIP]
-> CLI 默认会对 `data_config` 做轻量校验与规范化；如需兼容特殊场景，可加 `--no-validate` 跳过。
+> CLI는 기본으로 `data_config`를 가볍게 검사하고 정규화한다. 특수한 상황에 맞춰야 하면 `--no-validate`를 붙여 건너뛸 수 있다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
-# 示例 1：更新组件名称
+# 예시 1: 컴포넌트 이름 업데이트
 lark-cli base +dashboard-block-update \
   --base-token xxx \
   --dashboard-id blk_xxx \
   --block-id chtxxxxxxxx \
-  --name "新名称"
+  --name "새 이름"
 
-# 示例 2：更新数据配置（只传要改的字段，未传字段保留原值）
+# 예시 2: 데이터 설정 업데이트(바꿀 필드만 전달, 전달하지 않은 필드는 원래 값 유지)
 lark-cli base +dashboard-block-update \
   --base-token xxx \
   --dashboard-id blk_xxx \
   --block-id chtxxxxxxxx \
-  --data-config '{"filter":{"conjunction":"and","conditions":[{"field_name":"状态","operator":"is","value":"已完成"}]}}'
+  --data-config '{"filter":{"conjunction":"and","conditions":[{"field_name":"상태","operator":"is","value":"완료"}]}}'
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--dashboard-id <id>` | 是 | 仪表盘 ID |
-| `--block-id <id>` | 是 | Block ID |
-| `--name <name>` | 否 | 新名称 |
-| `--data-config <json>` | 否 | 数据配置 JSON。**结构随 block 的 `type` 变化**。**⚠️ 必须阅读 [dashboard-block-data-config.md](dashboard-block-data-config.md) 了解如何构造** |
-| `--user-id-type <type>` | 否 | 用户 ID 类型，filter 涉及人员字段时使用 |
-| `--no-validate` | 否 | 跳过 data_config 本地校验（用于兼容特殊场景） |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base Token |
+| `--dashboard-id <id>` | 예 | 대시보드 ID |
+| `--block-id <id>` | 예 | Block ID |
+| `--name <name>` | 아니요 | 새 이름 |
+| `--data-config <json>` | 아니요 | 데이터 설정 JSON. **구조는 block의 `type`에 따라 달라짐**. **⚠️ 구성 방법은 반드시 [dashboard-block-data-config.md](dashboard-block-data-config.md)를 읽고 파악할 것** |
+| `--user-id-type <type>` | 아니요 | 사용자 ID 유형, filter에 사용자 필드가 관련될 때 사용 |
+| `--no-validate` | 아니요 | data_config 로컬 검사를 건너뜀(특수한 상황 호환용) |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 返回示例
+## 반환 예시
 
 ```json
 {
   "block": {
     "block_id": "chtxxxxxxxx",
-    "name": "新名称",
+    "name": "새 이름",
     "type": "column",
     "data_config": {
-      "table_name": "订单表",
-      "series": [{"field_name": "金额", "rollup": "SUM"}],
-      "group_by": [{"field_name": "类别", "mode": "integrated"}]
+      "table_name": "주문 테이블",
+      "series": [{"field_name": "금액", "rollup": "SUM"}],
+      "group_by": [{"field_name": "카테고리", "mode": "integrated"}]
     }
   },
   "updated": true
 }
 ```
 
-## 返回重点
+## 반환 핵심
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `block.block_id` | 组件 ID |
-| `block.name` | 更新后的名称 |
-| `block.type` | 组件类型（不可修改）|
-| `block.data_config` | 更新后的数据配置 |
-| `updated` | 是否更新成功 |
+| `block.block_id` | 컴포넌트 ID |
+| `block.name` | 업데이트 후 이름 |
+| `block.type` | 컴포넌트 유형(수정 불가)|
+| `block.data_config` | 업데이트 후 데이터 설정 |
+| `updated` | 업데이트 성공 여부 |
 
 > [!CAUTION]
-> 这是**写入操作** — 执行前必须向用户确认。
+> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
 
-## 参考
+## 참고
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 模块指引
-- [dashboard-block-data-config.md](dashboard-block-data-config.md) — data_config 结构、图表类型、filter 规则
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내
+- [dashboard-block-data-config.md](dashboard-block-data-config.md) — data_config 구조, 차트 유형, filter 규칙

@@ -73,7 +73,7 @@ interface Row {
  * The task section of a delta block (spec 9.2-9.4). Each row is the task's
  * current state; a task leaving a state gets a row too. Without a baseline every
  * open task and every task that ended since the previous Turn is listed. More
- * than ten rows: the first ten by "等你处理 > 出错 > 刚结束 > 进行中", the rest
+ * than ten rows: the first ten by "사용자 처리 대기 > 오류 > 방금 종료됨 > 진행 중", the rest
  * counted by category and not delivered, so later blocks send them again.
  */
 export function renderTaskDelta(input: TaskDeltaInput): TaskDeltaResult {

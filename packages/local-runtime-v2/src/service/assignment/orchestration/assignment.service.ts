@@ -820,7 +820,7 @@ export class AssignmentService {
 
   /**
    * Bunny is still checking the round that finished or failed (the status
-   * table's 核对中): its report is on the way, a review of the finished round is
+   * table's 검증 중): its report is on the way, a review of the finished round is
    * open, or Bunny's Turn handles the failed round's error. Never once the task
    * is closed, queued, or its review gave up.
    */

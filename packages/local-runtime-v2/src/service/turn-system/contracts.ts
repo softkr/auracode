@@ -971,9 +971,9 @@ export interface InitializeTurnSystemOptions {
   readonly runtimeRecoveryRetryMs?: number;
   readonly resumeSessionDeletion?: (sessionId: string) => Promise<void>;
   /** Reconciles producer-owned tasks only after durable Turn recovery has committed. */
-  /** 启动或 Turn 恢复进展后扫描 Task；true 表示仍需观察外部 owner。 */
+  /** 시작하거나 Turn이 진행을 재개한 뒤 Task를 스캔한다. true면 외부 owner를 계속 관찰해야 한다는 뜻이다. */
   readonly onRuntimeRecovery?: (recoveredTurnIds: readonly string[]) => Promise<boolean | void>;
-  /** 无变化时只检查已观察的 owner/task，全部收敛后返回 false。 */
+  /** 변화가 없으면 이미 관찰한 owner/task만 검사하고, 모두 수렴하면 false를 반환한다. */
   readonly pollRuntimeRecovery?: () => Promise<boolean>;
   readonly onRuntimeRecoveryFailure?: (input: {
     readonly sessionId: string;

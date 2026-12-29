@@ -84,7 +84,7 @@ export class MemoryRecallService implements RecallService {
       const firstLine = markdown.split('\n')[0]?.trim();
       if (firstLine !== 'v2') return { status: 'empty' };
 
-      // 长度限制由生成阶段负责，读取侧返回当前完整正文。
+      // 길이 제한은 생성 단계가 책임지며, 읽는 쪽은 현재의 전체 본문을 반환한다.
       return { status: 'ready', markdown };
     } catch {
       return { status: 'unavailable', reason: 'store-unavailable' };
@@ -229,18 +229,18 @@ export class MemoryRecallService implements RecallService {
     for (const note of await this.deps.repository.listAdHocNotes(scope.scopeKey))
       files.set(noteFilePath(note.sessionId), renderStateMirror(note));
     if (scope.consolidatedDigest) {
-      // 发布文件损坏不影响 DB 中普通文档与请求的可读性。
+      // 발행 파일이 손상되어도 DB의 일반 문서와 요청을 읽는 데에는 영향이 없다.
       try {
         const index = await this.deps.fileStore.readMemoryIndex(scope.scopeKey);
         if (index?.trim()) files.set('MEMORY.md', index);
       } catch {
-        /* 文件由后台恢复。 */
+        /* 파일은 백그라운드가 복구한다. */
       }
       try {
         const summary = await this.deps.fileStore.readMemorySummary(scope.scopeKey);
         if (summary?.split('\n')[0]?.trim() === 'v2') files.set('memory_summary.md', summary);
       } catch {
-        /* 文件由后台恢复。 */
+        /* 파일은 백그라운드가 복구한다. */
       }
     }
     return new Map([...files].sort(([a], [b]) => comparePaths(a, b)));
@@ -252,8 +252,8 @@ export class MemoryRecallService implements RecallService {
   }): Promise<MemoryReadResult> {
     try {
       const resolved = await this.resolveScope(input.requestSessionId, 'manage');
-      // 尚未建立 scope 行等价于该 Session 没有可读记忆；MemoryReadResult 用 not-found
-      // 表达这一分支,没有 empty。
+      // 아직 scope 행이 없으면 해당 Session에 읽을 수 있는 기억이 없는 것과 같다. MemoryReadResult는 not-found로
+      // 이 분기를 표현하며 empty는 없다.
       if (resolved.status === 'empty') return { status: 'not-found' };
       if (resolved.status !== 'ok') return resolved;
 
@@ -264,7 +264,7 @@ export class MemoryRecallService implements RecallService {
         return { status: 'not-found' };
       }
 
-      // 详情从 content 拼装（§5.7），与镜像字节一致，不依赖镜像文件在场。
+      // 상세는 content에서 조립하며(§5.7) 미러와 바이트 단위로 같고, 미러 파일이 있어야 하는 것은 아니다.
       return {
         status: 'ok',
         markdown: renderMirror(state),
@@ -298,7 +298,7 @@ export class MemoryRecallService implements RecallService {
 
       const cursorState = input.cursor ? decodeCursor(input.cursor) : undefined;
       if (input.cursor && cursorState?.d !== pageRevision) {
-        // 整理完成后游标失效：返回空页，前端重新从首页拉取(§5.7)。
+        // 정리가 끝나면 커서가 무효가 된다: 빈 페이지를 반환하고 프런트엔드가 첫 페이지부터 다시 가져온다(§5.7).
         return { status: 'ok', sessions: [], nextCursor: undefined };
       }
 
@@ -339,7 +339,7 @@ export class MemoryRecallService implements RecallService {
       }
 
       const scope = resolved.scope;
-      // 存在且同 scope 的行推进，其余忽略并计数上报(§5.7 引用协议)。
+      // 존재하고 scope가 같은 행은 전진시키고, 나머지는 무시하고 개수를 보고한다(§5.7 인용 프로토콜).
       await this.deps.scopeMutation.withScopeMutation(scope.scopeKey, async () => {
         await this.deps.repository.recordUsage({
           scopeKey: scope.scopeKey,
@@ -427,7 +427,7 @@ function renderMirror(state: SessionStateRow): string {
   );
 }
 
-/** 基于选集顺序的游标分页；游标已在调用方按 consolidatedDigest 校验过（§5.7）。 */
+/** 선택 집합 순서 기반의 커서 페이지 나누기. 커서는 호출자가 consolidatedDigest로 이미 검증했다(§5.7). */
 function paginateSelection(
   rows: readonly SessionStateRow[],
   cursorState: CursorState | undefined,

@@ -169,8 +169,8 @@ export interface turnState<TCtx extends ToolExecutionContext = ToolExecutionCont
     restoredFailure?: ReplacedTurnFailure;
   };
   /**
-   * 网关 content_error 的单轮状态：本次调用已重发次数、等待重发 / 交给下一次请求的重发参数、
-   * 以及本轮的结束结果。
+   * 게이트웨이 content_error의 단일 턴 상태: 이번 호출의 재전송 횟수, 재전송 대기 중이거나 다음 요청에 넘길 재전송 파라미터,
+   * 그리고 이번 턴의 종료 결과.
    */
   contentReview: ContentReviewTurnState;
   nextEventId(kind: string): string;
@@ -182,7 +182,7 @@ export function newTurn<TCtx extends ToolExecutionContext>(
   deps: turnDeps,
 ): turnState<TCtx> {
   const resolved = input.llm;
-  // 先校验审核配置：给错直接让本轮在发出任何请求之前失败。
+  // 심사 설정을 먼저 검증한다: 잘못된 설정이면 어떤 요청도 보내기 전에 이번 턴을 바로 실패시킨다.
   const contentReview = newContentReviewTurnState(input.contentReview);
   const networkRecovery = input.llmRetry?.networkRecovery;
   const composedStreamFn = composeStreamFn(
@@ -357,7 +357,7 @@ export function newTurn<TCtx extends ToolExecutionContext>(
     hooks,
     tools,
     streamFn: withSyntheticResponse(
-      // 请求改写在 llm-retry 外层：同一次调用的物理重试复用同一份改写。
+      // 요청 재작성은 llm-retry 바깥에 있다: 같은 호출의 물리 재시도는 같은 재작성을 재사용한다.
       withLlmCallPreparedObservers(
         withContentReviewRequests(
           withTurnRequestPhase(

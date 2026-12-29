@@ -1,15 +1,15 @@
 /**
- * 在 compute 内跑 ripgrep：argv 逐个 shell-quote 拼成命令字符串交给 `process.exec`，
- * 不在 harness 主机上 spawn rg（cloud-sandbox 的文件只存在于 ComputePod）。
+ * compute 안에서 ripgrep 실행: argv를 하나씩 shell-quote해 명령 문자열로 이어 `process.exec`에 넘기며,
+ * harness 호스트에서 rg를 spawn하지 않는다(cloud-sandbox의 파일은 ComputePod에만 있음).
  *
- * 非流式 Compute（streamingOutput = false）执行带行正则上限的搜索（如 glob）时，
- * 若沙箱内存在 node，则在沙箱本地仅做「行正则匹配 + 计数/字节截断」提前终止 rg；
- * 保留目录排除通过负向 `--iglob=!/<rel>/**` 交给 rg（宿主侧仍保留 guard.isReserved 兜底），
- * 既不破坏 .gitignore 语义，也消除沙箱脚本与宿主侧的路径解析重复。
+ * 비스트리밍 Compute(streamingOutput = false)가 줄 정규식 상한이 있는 검색(glob 등)을 실행할 때,
+ * 샌드박스에 node가 있으면 샌드박스 로컬에서 「줄 정규식 일치 + 개수/바이트 자르기」만 해서 rg를 일찍 끝낸다.
+ * 보존 디렉터리 제외는 부정 `--iglob=!/<rel>/**`로 rg에 맡긴다(호스트 쪽의 guard.isReserved 폴백은 유지).
+ * .gitignore 의미를 깨지 않으면서 샌드박스 스크립트와 호스트 쪽의 경로 해석 중복도 없앤다.
  */
 import { shellQuote } from '@mavis/agent-tools/shell-quote';
 
-/** rg 在 compute 内的默认超时，对齐 v1 云端 sandbox-rg-runner。 */
+/** compute 안 rg의 기본 시간 초과. v1 클라우드 sandbox-rg-runner에 맞춘다. */
 export const RG_TIMEOUT_MS = 30_000;
 
 export const RG_STREAM_CFG_ENV = 'MAVIS_RG_STREAM_CFG';
@@ -22,12 +22,12 @@ export interface RgStreamFilterConfig {
   readonly maxBytes: number;
 }
 
-/** 与桌面 runRg 及沙箱流式脚本共用的行归一化：去掉末尾 CR，反斜杠转为正斜杠。 */
+/** 데스크톱 runRg와 샌드박스 스트리밍 스크립트가 함께 쓰는 줄 정규화: 끝의 CR을 없애고 백슬래시를 슬래시로 바꾼다. */
 export function normalizeRgMatchLine(line: string): string {
   return line.replace(/\r$/, '').replaceAll('\\', '/');
 }
 
-/** 剥离 g/y 等有状态正则标志，保证逐行 test 结果与调用次序无关。 */
+/** g/y 같은 상태를 가진 정규식 플래그를 벗겨, 줄별 test 결과가 호출 순서와 무관하게 한다. */
 export function statelessRegex(regex: RegExp): RegExp {
   const flags = regex.flags.replace(/[gy]/g, '');
   return flags === regex.flags ? regex : new RegExp(regex.source, flags);

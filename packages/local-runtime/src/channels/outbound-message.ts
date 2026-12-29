@@ -1,16 +1,16 @@
 import type { ChannelOutboundMessageInput } from './adapter.js';
 import { resolveLocalRuntimeLocale } from '../runtime/locale.js';
-import { isChineseLocale } from '../utils/locale.js';
+import { isKoreanLocale } from '../utils/locale.js';
 
 const ELECTRON_NET_FETCH_BYTESTRING_CODE = 'ELECTRON_NET_FETCH_BYTESTRING';
 const ELECTRON_NET_FETCH_BYTESTRING_MESSAGE = 'Electron network response header is not supported';
 
-const executionFailedZh =
-  '本次请求处理失败，请稍后重试。若持续失败，请在客户端查看任务详情或提交日志。';
+const executionFailedKo =
+  '요청을 처리하지 못했습니다. 잠시 후 다시 시도하세요. 계속 실패하면 클라이언트에서 작업 상세를 확인하거나 로그를 제출하세요.';
 const executionFailedEn =
   'This request could not be completed. Please try again later. If the issue persists, check the task details in the client or submit logs.';
-const unsupportedUpstreamResponseZh =
-  '上游服务返回了不兼容的响应，本次请求未完成，请稍后重试。若持续失败，请在客户端查看任务详情或提交日志。';
+const unsupportedUpstreamResponseKo =
+  '업스트림 서비스가 호환되지 않는 응답을 반환해 요청을 완료하지 못했습니다. 잠시 후 다시 시도하세요. 계속 실패하면 클라이언트에서 작업 상세를 확인하거나 로그를 제출하세요.';
 const unsupportedUpstreamResponseEn =
   'The upstream service returned an incompatible response. This request could not be completed. Please try again later. If the issue persists, check the task details in the client or submit logs.';
 
@@ -34,12 +34,12 @@ export function prepareChannelOutboundMessage(
 }
 
 function executionFailureReplyText(error: string): string {
-  const chinese = isChineseLocale(resolveLocalRuntimeLocale());
+  const korean = isKoreanLocale(resolveLocalRuntimeLocale());
   if (
     error.includes(ELECTRON_NET_FETCH_BYTESTRING_CODE) ||
     error.includes(ELECTRON_NET_FETCH_BYTESTRING_MESSAGE)
   ) {
-    return chinese ? unsupportedUpstreamResponseZh : unsupportedUpstreamResponseEn;
+    return korean ? unsupportedUpstreamResponseKo : unsupportedUpstreamResponseEn;
   }
-  return chinese ? executionFailedZh : executionFailedEn;
+  return korean ? executionFailedKo : executionFailedEn;
 }

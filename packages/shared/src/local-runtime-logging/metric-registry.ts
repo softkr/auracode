@@ -1011,8 +1011,8 @@ export const METRIC_DEFINITIONS = {
   session_title_review_total: {
     type: 'counter',
     unit: 'count',
-    help: '回复落库后的会话标题处理结果。mode=review 是自动标题的一次复核；mode=fallback 是对仍显示截断兜底标题的会话按首轮内容补命名，每个会话最多 3 轮。',
-    consumer: '会话标题维护者用于复核效果、补命名成功率与失败率排查',
+    help: '답변을 DB에 저장한 뒤의 세션 제목 처리 결과. mode=review는 자동 제목에 대한 한 번의 재검토이고, mode=fallback은 아직 잘린 폴백 제목이 보이는 세션에 첫 턴 내용으로 이름을 보충하는 것으로 세션마다 최대 3턴까지다.',
+    consumer: '세션 제목 관리자가 재검토 효과, 이름 보충 성공률, 실패율을 확인하는 데 사용',
     labels: {
       outcome: ['kept', 'updated', 'invalid_output', 'failed', 'skipped_race'],
       mode: ['review', 'fallback'],

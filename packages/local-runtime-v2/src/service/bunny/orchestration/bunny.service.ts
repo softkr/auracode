@@ -66,7 +66,7 @@ export class BunnyService {
     );
   }
 
-  /** Backups reset and restore wrote, newest first (spec 5.4 恢复备份). */
+  /** Backups reset and restore wrote, newest first (spec 5.4 백업 복원). */
   listBackups(): Promise<BunnyBackup[]> {
     return listBackups(this.options.dataDir);
   }
@@ -155,7 +155,7 @@ export class BunnyService {
         await this.options.validateTaskModel(model);
       } catch (error) {
         throw new BunnyTaskModelInvalidError(
-          `任务模型 ${model.providerId}/${model.modelId} 不可用，没有保存：${
+          `작업 모델 ${model.providerId}/${model.modelId}을(를) 사용할 수 없어 저장하지 않았습니다: ${
             error instanceof Error ? error.message : String(error)
           }`,
         );

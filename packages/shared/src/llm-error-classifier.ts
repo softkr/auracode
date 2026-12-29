@@ -358,13 +358,13 @@ const LLM_USAGE_LIMIT_UPSTREAM_STATUS_CODE_RE = /\b(?:2056|2067)\b/u;
 const LLM_TIMEOUT_UPSTREAM_STATUS_CODE = 2066;
 const LLM_TIMEOUT_UPSTREAM_STATUS_CODE_RE = /\b2066\b/u;
 /**
- * 已输出后可以安全重发的临时流中断证据，只用既有 signal，不新增宽松匹配：
- * - `stream_interval_timeout` — 上游「输出分片间隔超时」（715 known shape）；
- * - `stream_socket_closed` — 传输层 typed code `UND_ERR_SOCKET`（连接中途断开）；
- * - `network` — 明确的传输层中断（ECONNRESET / socket 错误 / fetch failed）；
- * - `incomplete_stream` — provider 流在没有 stop_reason 的情况下截断；
- * - `facts.timeout` — provider 或本地 watchdog 判定的流超时。
- * 普通 unknown 错误没有任何一条，保持 fail closed。
+ * 이미 출력한 뒤에도 안전하게 재전송할 수 있는 일시적 스트림 단절 증거. 기존 signal만 쓰고 느슨한 매칭은 추가하지 않는다:
+ * - `stream_interval_timeout` — 업스트림의 「출력 청크 간격 시간 초과」(715 known shape).
+ * - `stream_socket_closed` — 전송 계층 typed code `UND_ERR_SOCKET`(연결이 중간에 끊김).
+ * - `network` — 명확한 전송 계층 단절(ECONNRESET / socket 오류 / fetch failed).
+ * - `incomplete_stream` — provider 스트림이 stop_reason 없이 잘림.
+ * - `facts.timeout` — provider 또는 로컬 watchdog이 판정한 스트림 타임아웃.
+ * 일반 unknown 오류에는 이 중 어느 것도 없으며 fail closed를 유지한다.
  */
 const RECOVERABLE_STREAM_INTERRUPTION_SIGNALS = [
   'stream_interval_timeout',
@@ -374,7 +374,7 @@ const RECOVERABLE_STREAM_INTERRUPTION_SIGNALS = [
   'overloaded',
 ] as const satisfies readonly LLMErrorSignal[];
 
-/** 出现任一即视为确定性拒绝，断流恢复必须让位（额度/参数/大小/上下文/安全）。 */
+/** 하나라도 나타나면 확정적 거부로 보고 스트림 단절 복구가 물러나야 한다(한도/파라미터/크기/컨텍스트/안전). */
 const DETERMINISTIC_STREAM_RECOVERY_SIGNALS = [
   'usage_limit',
   'credits_exhausted',
@@ -388,21 +388,21 @@ const DETERMINISTIC_STREAM_RECOVERY_SIGNALS = [
 ] as const satisfies readonly LLMErrorSignal[];
 
 /**
- * 上游「输出分片间隔超时」：网关把 provider 的 715 包装成 `1000 unknown error,715`
- * 后再映射为 50113，文本里没有英文 timeout 关键字。只认这两种 known shape，
- * 不用裸 `\b715\b`——耗时、计数或其他错误码里出现的 715 不构成临时证据。
- * 该 signal 只供「已输出后的断流恢复」判断使用，不参与通用 retry/metric 分类，
- * 因此不会改变 cloud-runtime 等既有路径的行为。
+ * 업스트림의 「출력 청크 간격 시간 초과」: 게이트웨이가 provider의 715를 `1000 unknown error,715`로 감싼
+ * 뒤 50113으로 매핑하며, 텍스트에는 영어 timeout 키워드가 없다. 이 두 가지 known shape만 인정하고
+ * 단독 `\b715\b`는 쓰지 않는다 —— 소요 시간, 개수, 다른 오류 코드에 나온 715는 일시적 오류의 증거가 아니다.
+ * 이 signal은 「이미 출력한 뒤의 스트림 단절 복구」 판단에만 쓰이고 일반 retry/metric 분류에는 참여하지 않으므로
+ * cloud-runtime 등 기존 경로의 동작을 바꾸지 않는다.
  */
 const LLM_STREAM_INTERVAL_TIMEOUT_MESSAGE_RE =
   /\bunknown error,\s*715\b|\boutput chunk interval timeout\b/i;
 
 /**
- * 传输层「连接中途被关闭」的 typed code：undici 在 socket 被断开时给的是
- * `UND_ERR_SOCKET`，而正文只有 `terminated`，没有任何可用的英文关键字。
- * 只按 typed code 精确识别，不做裸 `terminated` 之类的宽泛匹配；
- * 该 signal 只供「已输出后的断流恢复」判定使用，不参与通用 retry/metric 分类，
- * 因此不会改变 cloud-runtime 等既有路径的行为。
+ * 전송 계층의 「연결이 중간에 닫힘」을 나타내는 typed code: socket이 끊기면 undici는
+ * `UND_ERR_SOCKET`을 주는데, 본문에는 `terminated`뿐이고 쓸 수 있는 영어 키워드가 없다.
+ * typed code로만 정확히 식별하며, 단독 `terminated` 같은 넓은 매칭은 하지 않는다.
+ * 이 signal은 「이미 출력한 뒤의 스트림 단절 복구」 판정에만 쓰이고 일반 retry/metric 분류에는 참여하지 않으며,
+ * cloud-runtime 등 기존 경로의 동작을 바꾸지 않는다.
  */
 const LLM_STREAM_SOCKET_CLOSED_CODES: ReadonlySet<string> = new Set(['UND_ERR_SOCKET']);
 
@@ -574,11 +574,11 @@ export function isLLMDeterministicRequestRejection(normalized: NormalizedLLMErro
 }
 
 /**
- * 已产生可见输出之后的断流是否可安全恢复：只认明确的上游流中断证据
- * （见 {@link RECOVERABLE_STREAM_INTERRUPTION_SIGNALS} 与 `facts.timeout`）。
+ * 이미 보이는 출력이 나온 뒤의 스트림 단절을 안전하게 복구할 수 있는지 여부: 명확한 업스트림 스트림 중단 증거만 인정한다
+ * ({@link RECOVERABLE_STREAM_INTERRUPTION_SIGNALS}와 `facts.timeout` 참고).
  *
- * abort 与确定性拒绝（鉴权、额度、请求/上下文超限、参数、安全拒绝）优先级更高，
- * 一律不恢复；普通 unknown 50113 不带任何证据时保持 fail closed。
+ * abort와 확정적 거부(인증, 한도, 요청/컨텍스트 초과, 파라미터, 안전 거부)가 더 우선하며
+ * 모두 복구하지 않는다. 증거가 없는 일반 unknown 50113은 fail closed를 유지한다.
  */
 export function isLLMRecoverableStreamInterruption(normalized: NormalizedLLMError): boolean {
   const { facts } = normalized;
@@ -589,31 +589,31 @@ export function isLLMRecoverableStreamInterruption(normalized: NormalizedLLMErro
     transientStatus ||
     RECOVERABLE_STREAM_INTERRUPTION_SIGNALS.some((signal) => facts.signals.has(signal));
   if (!transient) return false;
-  // abort 与用户取消优先级最高。
+  // abort와 사용자 취소의 우선순위가 가장 높다.
   if (facts.explicitAbort) return false;
   return !isLLMDeterministicStreamRefusal(normalized);
 }
 
 /**
- * 确定性拒绝：把同一个请求原样重发只会再被拒一次——鉴权、额度/余额、参数、
- * 请求过大、上下文超限、安全拒绝。
+ * 확정적 거부: 같은 요청을 그대로 재전송해도 다시 거부될 뿐이다 —— 인증, 한도/잔액, 파라미터,
+ * 요청 과대, 컨텍스트 초과, 안전 거부.
  *
- * abort 不在此列：那是用户意图，不是「被拒绝」。判定同时服务两处：断流恢复是否
- * 可以重发，以及恢复路径内后续 attempt 的重试决策。后者必须让确定性拒绝最终
- * 否决，否则正文里出现的临时单词（例如 `invalid_request_error: timeout
- * parameter must be positive`）会把 4xx 翻回可重试，白白再发一次请求。
+ * abort는 여기에 포함하지 않는다: 그것은 사용자 의도이지 「거부당함」이 아니다. 판정은 두 곳에 쓰인다: 스트림 단절 복구가
+ * 재전송해도 되는지, 그리고 복구 경로 안의 후속 attempt 재시도 결정. 후자에서는 확정적 거부가 최종적으로
+ * 거부권을 가져야 한다. 그러지 않으면 본문에 나온 일시적 오류 단어(예: `invalid_request_error: timeout
+ * parameter must be positive`)가 4xx를 재시도 가능으로 되돌려 요청을 헛되이 한 번 더 보내게 된다.
  *
- * 这里不复用 isLLMDeterministicRequestRejection：它只覆盖 image_limit / 超限 /
- * 400+invalid_request，鉴权与额度会漏。
+ * 여기서는 isLLMDeterministicRequestRejection을 재사용하지 않는다: 그것은 image_limit / 초과 /
+ * 400+invalid_request만 다루므로 인증과 한도를 놓친다.
  */
 export function isLLMDeterministicStreamRefusal(normalized: NormalizedLLMError): boolean {
   const { facts } = normalized;
   if (DETERMINISTIC_STREAM_RECOVERY_SIGNALS.some((signal) => facts.signals.has(signal))) {
     return true;
   }
-  // 鉴权与额度不一定带 message signal：网关可以把 typed code 放进 `errorCode`
-  // 而正文只有包装后的文本。只看 signals 会漏挡，必须按 typed code 判定。
-  // LLM_UPSTREAM_ERROR（=50113，本次事故码）不在此列，它是通用上游错误。
+  // 인증과 한도에는 message signal이 없을 수 있다: 게이트웨이가 typed code를 `errorCode`에 넣고
+  // 본문에는 감싼 텍스트만 둘 수 있다. signals만 보면 놓치므로 반드시 typed code로 판정한다.
+  // LLM_UPSTREAM_ERROR(=50113, 이번 사고 코드)는 여기에 포함하지 않는다. 일반적인 업스트림 오류이기 때문이다.
   switch (facts.existingProtocolCode) {
     case LLM_ERROR_CODES.USAGE_LIMIT_EXCEEDED:
     case LLM_ERROR_CODES.LLM_CREDITS_EXHAUSTED:
@@ -1213,19 +1213,19 @@ function extractErrorMessage(err: unknown): string | undefined {
 // LLM error → shared session-status status_code (cloud-runtime wire normalize)
 // ────────────────────────────────────────────────────────────────────────────
 //
-// 跟上面 `classifyLLMError` 的 bounded metric label 互补:这里产出的是
-// runtime numeric status_code,塞进 wire (BusEvent.errorCode /
-// ProtocolError.code),让前端 typed error-code 文案和状态分支命中。
-// 其中 42212 / 50110 / 50150 会进入 UI `ChatStatus.RunOutOfCredit`;
-// 50111 是短期请求限流，进入 output retry；50151 展示集群高负载错误文案。
+// 위 `classifyLLMError`의 bounded metric label과 상호 보완 관계다: 여기서 만드는 것은
+// runtime numeric status_code로, wire(BusEvent.errorCode /
+// ProtocolError.code)에 넣어 프런트엔드의 typed error-code 문구와 상태 분기가 적중하게 한다.
+// 이 중 42212 / 50110 / 50150은 UI `ChatStatus.RunOutOfCredit`으로 들어가고,
+// 50111은 단기 요청 속도 제한으로 output retry에 들어가며, 50151은 클러스터 과부하 오류 문구를 표시한다.
 //
-// 这些 code 是跨 runtime 共享 wire 常量。不能从某个宿主包反向 import,
-// 否则 cloud-runtime/local-runtime 会重新耦合到本地宿主实现。
+// 이 code들은 runtime 간에 공유하는 wire 상수다. 특정 호스트 패키지에서 역으로 import하면 안 된다.
+// 그러면 cloud-runtime/local-runtime이 로컬 호스트 구현에 다시 결합된다.
 
 export const LLM_ERROR_STATUS_CODES = {
-  /** USAGE_LIMIT_EXCEEDED — quota 满 / 用量到顶 */
+  /** USAGE_LIMIT_EXCEEDED — quota 소진 / 사용량 상한 도달 */
   USAGE_LIMIT_EXCEEDED: 42212,
-  /** LLM_CREDITS_EXHAUSTED — provider 报余额耗尽 / HTTP 402 */
+  /** LLM_CREDITS_EXHAUSTED — provider가 잔액 소진을 보고 / HTTP 402 */
   LLM_CREDITS_EXHAUSTED: 50110,
   /** daemon LLM_RATE_LIMITED — HTTP 429 */
   LLM_RATE_LIMITED: 50111,
@@ -1247,8 +1247,8 @@ export type LLMErrorStatusCode =
 export const LLM_ERROR_CODES = LLM_ERROR_STATUS_CODES;
 
 /**
- * 分类器能给出的错误码：模型错误码，加上 biz-gateway 模型代理写进 `errorCode` 的平台业务拒绝。
- * 桌面端本地会话请求平台模型时，这类拒绝沿模型调用失败的链路上来，只有这里能读到。
+ * 분류기가 낼 수 있는 오류 코드: 모델 오류 코드와, biz-gateway 모델 프록시가 `errorCode`에 쓰는 플랫폼 비즈니스 거부.
+ * 데스크톱 로컬 세션이 플랫폼 모델을 요청할 때 이런 거부는 모델 호출 실패 경로를 따라 올라오며, 여기서만 읽을 수 있다.
  */
 export type ClassifiedErrorStatusCode = LLMErrorStatusCode | typeof USER_SEND_RESTRICTED_ERROR_CODE;
 
@@ -1268,24 +1268,24 @@ export function isLLMTpmRateLimitMessage(message: string | undefined): boolean {
 }
 
 /**
- * 上游 MiniMax / OpenAI 风格 provider 的 status_code → daemon ErrorCode 映射。
- * 数值跟 daemon `local-proxy-handler.ts::UPSTREAM_CODE_MAP` 同源。
+ * 업스트림 MiniMax / OpenAI 스타일 provider의 status_code → daemon ErrorCode 매핑.
+ * 값은 daemon `local-proxy-handler.ts::UPSTREAM_CODE_MAP`과 출처가 같다.
  */
 export const UPSTREAM_STATUS_CODE_MAP: Record<number, LLMErrorStatusCode> = {
-  // MiniMax internal status: 余额不足 → 50110
+  // MiniMax internal status: 잔액 부족 → 50110
   1400010161: LLM_ERROR_CODES.LLM_CREDITS_EXHAUSTED,
-  // MiniMax internal status: 用量超限 → 42212
+  // MiniMax internal status: 사용량 초과 → 42212
   2056: LLM_ERROR_CODES.USAGE_LIMIT_EXCEEDED,
-  // Token Plan 已达限且积分自动消耗关闭 → 42212
+  // Token Plan이 상한에 도달했고 크레딧 자동 사용이 꺼져 있음 → 42212
   2067: LLM_ERROR_CODES.USAGE_LIMIT_EXCEEDED,
 };
 
 /**
- * 从未知 raw value 抠 `{ status_code, errorCode, code, message }` 信号 — 兼容
- * 多种 envelope 嵌套(`{error: {responseBody: '{"status_code":...}'}}` 这种
- * Vercel AI SDK / DOMException 包装)。
+ * 알 수 없는 raw value에서 `{ status_code, errorCode, code, message }` 신호를 뽑아낸다 — 여러
+ * envelope 중첩을 지원한다(`{error: {responseBody: '{"status_code":...}'}}` 같은
+ * Vercel AI SDK / DOMException 래핑).
  *
- * 递归 unwrap 三层:`err.responseBody` (JSON string) → `err.error` (nested obj)
+ * 세 단계를 재귀적으로 unwrap: `err.responseBody` (JSON string) → `err.error` (nested obj)
  * → `err.data` → `err.status`。
  */
 export function tryExtractFromPayload(raw: unknown): {
@@ -1442,8 +1442,8 @@ function extractFromMessageString(s: string): {
 }
 
 /**
- * HTTP status → daemon ErrorCode fallback(当无 typed errorCode / upstream
- * status_code 命中时)。
+ * HTTP status → daemon ErrorCode fallback(typed errorCode / upstream
+ * status_code가 적중하지 않았을 때).
  */
 export function mapUpstreamHttpError(httpStatus: number): LLMErrorStatusCode | undefined {
   if (httpStatus === 402) return LLM_ERROR_CODES.LLM_CREDITS_EXHAUSTED;
@@ -1455,23 +1455,23 @@ export function mapUpstreamHttpError(httpStatus: number): LLMErrorStatusCode | u
 }
 
 /**
- * 把 LLM 调用抛出的 raw err 归一化成 session-status status_code + sanitized message。
+ * LLM 호출이 던진 raw err를 session-status status_code + sanitized message로 정규화한다.
  *
- * 优先级:
- *   1. payload 里显式带的 `errorCode` / `code` (status_code enum) 直接用
- *   2. provider 流缺失 stop_reason(`stream ended without stop_reason`)→ LLM_UPSTREAM_ERROR(50113);
- *      其后诊断里的计数/毫秒数不参与下面的数字判定
- *   3. payload 里的上游 `status_code` 命中 UPSTREAM_STATUS_CODE_MAP(MiniMax 1400010161 / 2056 / 2067)
+ * 우선순위:
+ *   1. payload에 명시된 `errorCode` / `code` (status_code enum)를 그대로 사용
+ *   2. provider 스트림에 stop_reason이 없음(`stream ended without stop_reason`)→ LLM_UPSTREAM_ERROR(50113).
+ *      그 뒤 진단에 나오는 개수/밀리초 값은 아래 숫자 판정에 쓰지 않는다
+ *   3. payload의 업스트림 `status_code`가 UPSTREAM_STATUS_CODE_MAP에 적중(MiniMax 1400010161 / 2056 / 2067)
  *   4. message-only quota/credits signal, e.g. "usage limit exceeded (2056)"
  *   5. HTTP 429 + TPM provider message code → LLM_TPM_RATE_LIMITED(50150)
  *   6. LLM HTTP timeout signal → LLM_UPSTREAM_ERROR(50113)
  *   7. LLM transport network signal → LLM_UPSTREAM_ERROR(50113)
- *   8. payload / `err.statusCode` 是 HTTP status → mapUpstreamHttpError
+ *   8. payload / `err.statusCode`가 HTTP status → mapUpstreamHttpError
  *
- * 返 `null` 表示不识别(caller 走 fallback ProtocolErrorCode.INTERNAL_ERROR)。
+ * `null`을 반환하면 식별하지 못했다는 뜻이다(caller는 fallback ProtocolErrorCode.INTERNAL_ERROR로 처리).
  *
- * `message` 字段优先用 payload 里 sanitized message(string_message / message /
- * error 文本字段);err.message 兜底。
+ * `message` 필드는 payload의 sanitized message(string_message / message /
+ * error 텍스트 필드)를 우선 쓰고, err.message를 폴백으로 쓴다.
  */
 export function classifyLLMErrorToCode(
   err: unknown,

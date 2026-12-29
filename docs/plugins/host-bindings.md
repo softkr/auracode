@@ -1,10 +1,10 @@
-# Aura Code Plugin V1 — 可选 Host Binding 扩展
+# Aura Code Plugin V1 — 선택적 Host Binding 확장
 
-Host Binding 是 manifest V1 的可选属性，让 Plugin 声明“希望复用 Host 已提供的一项原生能力”。
-它只描述依赖和映射请求，不包含能力实现，不启动额外进程，也不绕过 Host 的版本、surface
-和安全策略。未声明该属性的插件行为不变。
+Host Binding은 manifest V1의 선택 속성으로, Plugin이 “Host가 이미 제공하는 네이티브 기능 하나를 재사용하고 싶다”고 선언할 수 있게 합니다.
+의존성과 매핑 요청만 기술할 뿐, 기능 구현을 담지 않고, 추가 프로세스를 시작하지 않으며, Host의 버전, surface
+및 보안 정책을 우회하지도 않는다. 이 속성을 선언하지 않은 플러그인의 동작은 바뀌지 않는다.
 
-## 1. 包结构
+## 1. 패키지 구조
 
 ```text
 <plugin-name>/
@@ -14,12 +14,12 @@ Host Binding 是 manifest V1 的可选属性，让 Plugin 声明“希望复用 
   <icon>
 ```
 
-manifest 用可选数组 `hostBindings` 引用 Binding 文件；省略或空数组都表示不声明。路径必须匹配
-`bindings/<name>.binding.json`，同一引用不能重复。
+manifest는 선택 배열 `hostBindings`로 Binding 파일을 참조한다. 생략하거나 빈 배열이면 선언하지 않은 것이다. 경로는 다음과 일치해야 한다.
+`bindings/<name>.binding.json`, 같은 참조를 중복할 수 없다.
 
 ## 2. Binding V1
 
-Binding 文件遵循 [`host-binding-v1.schema.json`](../../schemas/plugins/host-binding-v1.schema.json)：
+Binding 파일은 [`host-binding-v1.schema.json`](../../schemas/plugins/host-binding-v1.schema.json)을 따른다.
 
 ```json
 {
@@ -32,21 +32,21 @@ Binding 文件遵循 [`host-binding-v1.schema.json`](../../schemas/plugins/host-
 }
 ```
 
-- `bindingId`：包内稳定且唯一的 Binding 标识；运行时据此生成
-  `plugin:<plugin-name>:<bindingId>` 引用。
-- `logicalToolName`：包内的逻辑能力名，只在包内判重；不直接用作模型 `tools[]` 中的工具名。
-- `hostCapability`：Host 契约的 id 与整数版本；是否存在匹配的 Adapter 由 Host 决定。
-- `requiredSkills`：必须精确引用同一 manifest 已声明的 Skill name，区分大小写，匹配
-  `[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*`，最多 128 字符。这些 Skill 对当前 Turn 可用时
-  Binding 才能解析。
-- `allowedSurfaces`：V1 只允许 `interactive`，其他 surface 默认 fail closed。
+- `bindingId`: 패키지 안에서 안정적이고 고유한 Binding 식별자. 런타임은 이것으로
+  `plugin:<plugin-name>:<bindingId>` 참조를 생성한다.
+- `logicalToolName`: 패키지 안의 논리 기능 이름. 패키지 안에서만 중복을 판정하며, 모델 `tools[]`의 도구 이름으로 직접 쓰지 않는다.
+- `hostCapability`: Host 계약의 id와 정수 버전. 일치하는 Adapter의 존재 여부는 Host가 결정한다.
+- `requiredSkills`: 같은 manifest에 이미 선언된 Skill name을 정확히 참조해야 하며, 대소문자를 구분하고, 다음과 일치해야 한다.
+  `[a-z][a-z0-9]*(?:[._-][a-z0-9]+)*`, 최대 128자. 이 Skill들이 현재 Turn에서 사용 가능할 때에만
+  Binding이 해석된다.
+- `allowedSurfaces`: V1은 `interactive`만 허용하며, 다른 surface는 기본적으로 fail closed다.
 
-同一包的 `bindingId` 和 `logicalToolName` 分别唯一。未知字段、未知 surface、缺失 Skill 和
-重复值会让整个包被拒绝。
+같은 패키지의 `bindingId`와 `logicalToolName`은 각각 고유하다. 알 수 없는 필드, 알 수 없는 surface, 누락된 Skill,
+중복 값이 있으면 패키지 전체를 거부한다.
 
-## 3. 每次调用仍需通过安全检查
+## 3. 호출마다 여전히 안전 검사를 통과해야 한다
 
-当前 Host 没有匹配的 capability 时，Binding 不产生任何工具，包内其他能力照常工作。
-工具可见或插件已安装，都不等于当前动作已获授权：Host 针对真实目标工具名和真实参数执行
-PreToolUse、权限检查及调用来源记录，再调用 Adapter。未知引用返回失败，错误信息不列出
-内部注册表的其他工具。
+현재 Host에 일치하는 capability가 없으면 Binding은 어떤 도구도 만들지 않으며, 패키지의 다른 기능은 정상 동작한다.
+도구가 보이거나 플러그인이 설치되었다고 해서 현재 동작이 승인된 것은 아니다. Host는 실제 대상 도구 이름과 실제 인자에 대해
+PreToolUse, 권한 검사, 호출 출처 기록을 수행한 뒤 Adapter를 호출한다. 알 수 없는 참조는 실패를 반환하며, 오류 메시지는
+내부 레지스트리의 다른 도구를 나열하지 않는다.

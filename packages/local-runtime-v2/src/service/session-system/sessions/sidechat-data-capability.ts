@@ -267,7 +267,7 @@ function inheritedSettings(
 }
 
 function initialModelSnapshot(source: SessionRecord, model: QueueEnqueueInput['model']) {
-  // 首发已解析的完整模型组与入队输入一致，不能混入父会话的 effort/context/output cap。
+  // 첫 전송에서 해석이 끝난 전체 모델 묶음은 큐에 넣은 입력과 일치하며, 부모 세션의 effort/context/output cap을 섞으면 안 된다.
   if (model?.provider_id && model.model_id) {
     let variant = model.variant;
     if (model.reasoning !== undefined) variant = model.reasoning ? 'thinking' : '';
@@ -279,7 +279,7 @@ function initialModelSnapshot(source: SessionRecord, model: QueueEnqueueInput['m
       effectiveModelMaxOutputTokens: model.max_output_tokens,
     };
   }
-  // 没有显式模型组的队列转发维持既有父会话继承语义。
+  // 명시적 모델 묶음이 없는 큐 전달은 기존의 부모 세션 상속 의미를 유지한다.
   return {
     effectiveModel: source.effectiveModel,
     effectiveModelVariant: source.effectiveModelVariant,

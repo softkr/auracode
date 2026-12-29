@@ -106,7 +106,7 @@ export function buildQuestionnaireCard(
     formElements.push({ tag: 'markdown', content: questionLines.join('\n') });
 
     if (step.image?.src) {
-      const linkText = step.image.alt?.trim() || '配图';
+      const linkText = step.image.alt?.trim() || '이미지';
       formElements.push({
         tag: 'markdown',
         content: `[${linkText}](${step.image.src})`,
@@ -125,7 +125,7 @@ export function buildQuestionnaireCard(
         name: step.id,
         placeholder: {
           tag: 'plain_text',
-          content: step.selectionMode === 'multiple' ? '可多选' : '请选择',
+          content: step.selectionMode === 'multiple' ? '여러 개 선택 가능' : '선택하세요',
         },
         options,
       });
@@ -146,7 +146,7 @@ export function buildQuestionnaireCard(
   };
   formElements.push({
     tag: 'button',
-    text: { tag: 'plain_text', content: '提交' },
+    text: { tag: 'plain_text', content: '제출' },
     type: 'primary',
     form_action_type: 'submit',
     name: 'questionnaire_submit_btn',
@@ -162,7 +162,7 @@ export function buildQuestionnaireCard(
       subtitle: 'ask',
       template: 'turquoise',
       icon: 'chat_outlined',
-      tagText: '问卷',
+      tagText: '설문',
       tagColor: 'turquoise',
     }),
     body: {
@@ -198,14 +198,14 @@ export function buildQuestionnaireSubmittedCard(
       subtitle: 'ask',
       template: 'green',
       icon: 'succeed_outlined',
-      tagText: '已提交',
+      tagText: '제출됨',
       tagColor: 'green',
     }),
     body: {
       elements: [
         {
           tag: 'markdown',
-          content: '✅ **已提交**',
+          content: '✅ **제출됨**',
         },
       ],
     },
@@ -229,14 +229,14 @@ export function buildQuestionnaireExpiredCard(
       title: botName,
       subtitle: 'ask',
       template: 'grey',
-      tagText: '已过期',
+      tagText: '만료됨',
       tagColor: 'grey',
     }),
     body: {
       elements: [
         {
           tag: 'markdown',
-          content: `⌛ **该问卷已过期**${questionnaire.title ? ` — ${escapeMarkdownCode(questionnaire.title)}` : ''}`,
+          content: `⌛ **만료된 설문입니다**${questionnaire.title ? ` — ${escapeMarkdownCode(questionnaire.title)}` : ''}`,
         },
       ],
     },

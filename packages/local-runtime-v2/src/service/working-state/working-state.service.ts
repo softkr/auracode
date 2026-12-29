@@ -129,7 +129,7 @@ export class WorkingStateService {
   }
 
   /**
-   * Bunny's tool and the settings page's "近期约定" both write through here. Bunny's writes are
+   * Bunny's tool and the settings page's "최근 합의" both write through here. Bunny's writes are
    * reviewed first: `WriteReviewBlockedError`, and nothing written, when the review refuses the
    * text. The user's own writes (actor `user`) are not reviewed: the gate does not stop a
    * manual operation.
@@ -239,7 +239,7 @@ export class WorkingStateService {
     return entry;
   }
 
-  /** The user accepts an inferred entry as theirs: the "推断" mark goes, the content stays. */
+  /** The user accepts an inferred entry as theirs: the "추론" mark goes, the content stays. */
   confirm(id: string): WorkingStateEntry {
     return this.transaction((tx) => {
       const current = this.row(tx, id);
@@ -437,7 +437,7 @@ export class WorkingStateService {
     if (!gate || actor === 'user') return;
     await gate.assertAllWritable(
       (Object.entries(fields) as [ReviewedField, string | null][]).flatMap(([field, text]) =>
-        text?.trim() ? [{ text, label: `working_state ${action} 的 ${field}` }] : [],
+        text?.trim() ? [{ text, label: `working_state ${action}의 ${field}` }] : [],
       ),
     );
     signal?.throwIfAborted();

@@ -174,5 +174,5 @@ export function notifyChannelTurnFinished(deps: ChannelQueueDrainDeps, sessionId
  */
 export function formatQueuedNoticeText(ahead: number): string {
   const count = Math.max(1, ahead);
-  return `⏳ 已加入队列，前方还有 ${count} 条消息，请稍候...`;
+  return `⏳ 대기열에 추가했습니다. 앞에 메시지 ${count}개가 있습니다. 잠시만 기다려 주세요...`;
 }

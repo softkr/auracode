@@ -1,10 +1,10 @@
 # base +dashboard-block-list
 
-> **前置条件：** 先阅读 [lark-base-dashboard.md](lark-base-dashboard.md) 了解整体工作流。
+> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요.
 
-分页列出仪表盘中的所有组件（Block）。常用于：1) 查看仪表盘有哪些组件；2) 获取组件 ID 和类型用于后续编辑/删除。
+대시보드의 모든 컴포넌트(Block)를 페이지 단위로 나열한다. 주로 1) 대시보드에 어떤 컴포넌트가 있는지 확인, 2) 이후 편집/삭제에 쓸 컴포넌트 ID와 유형 획득에 쓴다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +dashboard-block-list \
@@ -12,42 +12,42 @@ lark-cli base +dashboard-block-list \
   --dashboard-id blkxxx
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--dashboard-id <id>` | 是 | 仪表盘 ID |
-| `--page-size <n>` | 否 | 每页数量，默认 20，最大 100 |
-| `--page-token <token>` | 否 | 分页标记 |
-| `--format <fmt>` | 否 | 输出格式：json / pretty / table / csv / ndjson |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base Token |
+| `--dashboard-id <id>` | 예 | 대시보드 ID |
+| `--page-size <n>` | 아니요 | 페이지당 개수, 기본 20, 최대 100 |
+| `--page-token <token>` | 아니요 | 페이지 마커 |
+| `--format <fmt>` | 아니요 | 출력 형식: json / pretty / table / csv / ndjson |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 返回示例
+## 반환 예시
 
 ```json
 {
   "items": [
-    {"block_id": "chtxxxxxxxx", "name": "图表", "type": "column"},
-    {"block_id": "chtxxxxxxxx", "name": "总利润", "type": "statistics"}
+    {"block_id": "chtxxxxxxxx", "name": "차트", "type": "column"},
+    {"block_id": "chtxxxxxxxx", "name": "총이익", "type": "statistics"}
   ],
   "total": 4,
   "has_more": false
 }
 ```
 
-## 返回重点
+## 반환 핵심
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `items` | 组件列表，每项包含 `block_id`（ID）、`name`（名称）、`type`（类型）|
-| `total` | 组件总数 |
-| `has_more` | 是否有更多组件（为 `true` 时需用 `page_token` 继续获取）|
+| `items` | 컴포넌트 목록, 각 항목은 `block_id`(ID), `name`(이름), `type`(유형) 포함|
+| `total` | 컴포넌트 총수 |
+| `has_more` | 컴포넌트가 더 있는지 여부(`true`이면 `page_token`으로 계속 조회)|
 
-## 坑点
+## 함정
 
-- `+dashboard-block-list` 禁止并发调用；批量执行时只能串行。
+- `+dashboard-block-list`는 동시 호출 금지. 일괄 실행할 때는 직렬로만 실행.
 
-## 参考
+## 참고
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 模块指引
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내

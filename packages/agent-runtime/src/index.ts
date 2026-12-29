@@ -1,16 +1,16 @@
 /**
  * `@mavis/agent-runtime` —— pluggable extension SPI + assembleTurn assembler.
  *
- * See design doc: 飞书 wiki《agent-runtime：agent-core 之上的可插拔扩展层》v1.0
+ * See design doc: Lark wiki 《agent-runtime: agent-core 위의 플러그형 확장 계층》 v1.0
  * (`.harness/docs/adr/agent-runtime-extension-layer.md` when ADR lands)
  *
  * Public surface:
- *   - `createAgentRuntime(opts)` —— host 入口
+ *   - `createAgentRuntime(opts)` —— host 진입점
  *   - `AgentRuntime` interface
  *   - `AgentExtension / ExtensionAPI / TurnAssemblyCtx / AssemblyResult` SPI types
- *   - `resolveExtensions()` —— 单元测试可直接调；host 通常无需直接使用
+ *   - `resolveExtensions()` —— 단위 테스트에서 직접 호출할 수 있다. host는 보통 직접 쓸 필요가 없다
  *
- * 内部实现 (`Registry`) 通过 named export 暴露给 test 使用，业务代码走 `createAgentRuntime`。
+ * 내부 구현(`Registry`)은 named export로 test에 노출하고, 비즈니스 코드는 `createAgentRuntime`을 거친다.
  */
 
 export { createAgentRuntime } from './api.js';

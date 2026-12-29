@@ -9,8 +9,8 @@ export function formatConfigIssueNotice(
 ): string | undefined {
   if (issues.length === 0) return undefined;
   const language =
-    getRuntimeLocaleLanguage(locale ?? Intl.DateTimeFormat().resolvedOptions().locale) === 'zh'
-      ? 'zh'
+    getRuntimeLocaleLanguage(locale ?? Intl.DateTimeFormat().resolvedOptions().locale) === 'ko'
+      ? 'ko'
       : 'en';
   const notice = describeConfigNotice(issues, language, configPath ?? 'config.yaml');
   return [notice.summary, ...notice.lines.map((line) => `- ${line}`), notice.footer].join('\n');

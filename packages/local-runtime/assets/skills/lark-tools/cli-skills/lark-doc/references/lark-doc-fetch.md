@@ -1,120 +1,120 @@
 
-# docs +fetch（获取飞书云文档）
+# docs +fetch (Lark 클라우드 문서 가져오기)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-## 命令
+## 명령
 
 ```bash
-# 获取文档内容（默认输出 Markdown 文本）
+# 문서 내용 가져오기(기본 출력은 Markdown 텍스트)
 lark-cli docs +fetch --doc "https://xxx.feishu.cn/docx/Z1FjxxxxxxxxxxxxxxxxxxxtnAc"
 
-# 直接传 token
+# token 직접 전달
 lark-cli docs +fetch --doc Z1FjxxxxxxxxxxxxxxxxxxxtnAc
 
-# 知识库 URL 也支持
+# 위키 URL도 지원
 lark-cli docs +fetch --doc "https://xxx.feishu.cn/wiki/Z1FjxxxxxxxxxxxxxxxxxxxtnAc"
 
-# 分页获取（大文档）
+# 페이지 단위로 가져오기(대용량 문서)
 lark-cli docs +fetch --doc Z1FjxxxxxxxxxxxxxxxxxxxtnAc --offset 0 --limit 50
 
-# 人类可读格式输出
+# 사람이 읽기 쉬운 형식으로 출력
 lark-cli docs +fetch --doc Z1FjxxxxxxxxxxxxxxxxxxxtnAc --format pretty
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--doc` | 是 | 文档 URL 或 token（支持 `/docx/` 和 `/wiki/` 链接，系统自动提取 token） |
-| `--offset` | 否 | 分页偏移 |
-| `--limit` | 否 | 分页大小 |
-| `--format` | 否 | 输出格式：json（默认，含 title、markdown、has_more 等字段） \| pretty |
+| `--doc` | 예 | 문서 URL 또는 token(`/docx/`, `/wiki/` 링크 지원, 시스템이 token을 자동 추출) |
+| `--offset` | 아니요 | 페이지 오프셋 |
+| `--limit` | 아니요 | 페이지 크기 |
+| `--format` | 아니요 | 출력 형식: json(기본값, title, markdown, has_more 등의 필드 포함) \| pretty |
 
-## 重要：图片、文件、画板的处理
+## 중요: 이미지, 파일, 화이트보드 처리
 
-**文档中的图片、文件、画板需要通过独立的 media shortcut 单独获取。**
+**문서 안의 이미지, 파일, 화이트보드는 별도의 media shortcut으로 따로 가져와야 합니다.**
 
-### 识别格式
+### 식별 형식
 
-返回的 Markdown 中，媒体文件以 HTML 标签形式出现：
+반환된 Markdown에서 미디어 파일은 HTML 태그 형태로 나타난다.
 
-- **图片**：
+- **이미지**:
   ```html
   <image token="Z1FjxxxxxxxxxxxxxxxxxxxtnAc" width="1833" height="2491" align="center"/>
   ```
 
-- **文件**：
+- **파일**:
   ```html
   <view type="1">
     <file token="Z1FjxxxxxxxxxxxxxxxxxxxtnAc" name="skills.zip"/>
   </view>
   ```
 
-- **画板**：
+- **화이트보드**:
   ```html
   <whiteboard token="Z1FjxxxxxxxxxxxxxxxxxxxtnAc"/>
   ```
-- 画板编辑：详见 [SKILL.md](../SKILL.md#重要说明画板编辑)
+- 화이트보드 편집: [SKILL.md](../SKILL.md#중요-안내-화이트보드-편집) 참고
 
-### 获取步骤
+### 가져오기 단계
 
-1. 从 HTML 标签中提取 `token` 属性值
-2. 如果目标是图片/文件素材，且用户只是想查看/预览，调用 [`lark-doc-media-preview`](lark-doc-media-preview.md)（`docs +media-preview`）：
+1. HTML 태그에서 `token` 속성 값 추출
+2. 대상이 이미지/파일 소재이고 사용자가 보거나 미리 보려는 것뿐이라면 [`lark-doc-media-preview`](lark-doc-media-preview.md)(`docs +media-preview`) 호출:
    ```bash
-   lark-cli docs +media-preview --token "提取的token" --output ./preview_media
+   lark-cli docs +media-preview --token "추출한 token" --output ./preview_media
    ```
-3. 如果用户明确要下载，或目标是 `<whiteboard token="..."/>`，调用 [`lark-doc-media-download`](lark-doc-media-download.md)（`docs +media-download`）：
+3. 사용자가 다운로드를 명확히 요청했거나 대상이 `<whiteboard token="..."/>`이면 [`lark-doc-media-download`](lark-doc-media-download.md)(`docs +media-download`) 호출:
    ```bash
-   lark-cli docs +media-download --token "提取的token" --output ./downloaded_media
+   lark-cli docs +media-download --token "추출한 token" --output ./downloaded_media
    ```
 
-## Wiki URL 处理策略
+## Wiki URL 처리 전략
 
-知识库链接（`/wiki/TOKEN`）背后可能是云文档、电子表格、多维表格等不同类型的文档。当不确定类型时，**不能直接假设是云文档**，必须先查询实际类型。
+위키 링크(`/wiki/TOKEN`) 뒤에는 클라우드 문서, 스프레드시트, Base 등 여러 유형의 문서가 있을 수 있다. 유형이 확실하지 않을 때는 **클라우드 문서라고 바로 가정하지 말고** 반드시 먼저 실제 유형을 조회하세요.
 
-### 处理流程
+### 처리 절차
 
-1. **先调用 lark-wiki 解析 wiki token**
-2. **从返回的 `node` 中获取 `obj_type`（实际文档类型）和 `obj_token`（实际文档 token）**
-3. **根据 `obj_type` 调用对应工具**：
+1. **먼저 lark-wiki를 호출해 wiki token 해석**
+2. **반환된 `node`에서 `obj_type`(실제 문서 유형)과 `obj_token`(실제 문서 token) 가져오기**
+3. **`obj_type`에 따라 해당 도구 호출**:
 
-| obj_type | 工具 | 说明 |
+| obj_type | 도구 | 설명 |
 |----------|------|------|
-| `docx` | `lark-doc-fetch` | 云文档 |
-| `sheet` | `lark-sheet` | 电子表格 |
-| `bitable` | `lark-base` | 多维表格 |
-| 其他 | 告知用户暂不支持 | — |
+| `docx` | `lark-doc-fetch` | 클라우드 문서 |
+| `sheet` | `lark-sheet` | 스프레드시트 |
+| `bitable` | `lark-base` | Base |
+| 기타 | 사용자에게 아직 지원하지 않는다고 안내 | — |
 
-## 重要：任务卡片（task 标签）
+## 중요: 작업 카드 (task 태그)
 
-`docs +fetch` 默认不会查询/展开文档中内嵌的任务详情（例如任务标题、状态、负责人等）。
-它会在返回的 Markdown 中保留任务引用，并返回任务 ID（GUID），例如：
+`docs +fetch`는 기본적으로 문서에 임베드된 작업의 세부 정보(작업 제목, 상태, 담당자 등)를 조회하거나 펼치지 않는다.
+반환되는 Markdown에 작업 참조를 남기고 작업 ID(GUID)를 반환한다. 예:
 
 ```html
 <task task-id="30597dc9-262e-4597-97f4-f8efcd1aeb95"></task>
 ```
 
-如果用户需要查看该任务的详情，需要用返回的 `task-id` 再调用任务 CLI 查询：
+사용자가 해당 작업의 세부 정보를 보려면 반환된 `task-id`로 작업 CLI를 다시 호출해 조회해야 한다.
 
 ```bash
 lark-cli task tasks get --as user --params '{"task_guid":"30597dc9-262e-4597-97f4-f8efcd1aeb95"}'
 ```
 
-## 工具组合
+## 도구 조합
 
-| 需求 | 工具 |
+| 필요 | 도구 |
 |------|------|
-| 获取文档文本 | `docs +fetch` |
-| 预览图片/文件素材 | `docs +media-preview` |
-| 下载图片/文件/画板 | `docs +media-download` |
-| 创建新文档 | `docs +create` |
-| 更新文档内容 | `docs +update` |
+| 문서 텍스트 가져오기 | `docs +fetch` |
+| 이미지/파일 소재 미리보기 | `docs +media-preview` |
+| 이미지/파일/화이트보드 다운로드 | `docs +media-download` |
+| 새 문서 생성 | `docs +create` |
+| 문서 내용 업데이트 | `docs +update` |
 
-## 参考
+## 참고
 
-- [lark-doc-create](lark-doc-create.md) — 创建文档
-- [lark-doc-update](lark-doc-update.md) — 更新文档
-- [lark-doc-media-preview](lark-doc-media-preview.md) — 预览素材
-- [lark-doc-media-download](lark-doc-media-download.md) — 下载素材/画板缩略图
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-doc-create](lark-doc-create.md) — 문서 생성
+- [lark-doc-update](lark-doc-update.md) — 문서 업데이트
+- [lark-doc-media-preview](lark-doc-media-preview.md) — 소재 미리보기
+- [lark-doc-media-download](lark-doc-media-download.md) — 소재/화이트보드 썸네일 다운로드
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

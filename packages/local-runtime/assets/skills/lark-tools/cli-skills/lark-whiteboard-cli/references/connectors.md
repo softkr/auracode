@@ -1,102 +1,102 @@
-# 连线系统
+# 연결선 시스템
 
-## 连线策略
+## 연결선 전략
 
-| 连线数 | 策略 |
+| 연결선 수 | 전략 |
 |--------|------|
-| ≤8 | 逐条画 |
-| 9-15 | 代表性连线（每层选 1-2 个节点连到下一层）|
-| >15 | 层到层连线，或回退精简分组 |
+| ≤8 | 하나씩 그림 |
+| 9-15 | 대표 연결선(계층마다 노드 1-2개를 골라 다음 계층에 연결)|
+| >15 | 계층 대 계층 연결, 또는 단순화된 그룹으로 후퇴 |
 
-一个节点有 3+ 条连线时：入线从 top，出线从 bottom，同侧多条线用不同方向分散。
+노드 하나에 연결선이 3개 이상이면: 들어오는 선은 top, 나가는 선은 bottom, 같은 쪽의 여러 선은 서로 다른 방향으로 분산.
 
 ---
 
-## connector 必须放根 nodes 数组
+## connector는 반드시 루트 nodes 배열에 둘 것
 
 ```typescript
-// 错误：connector 放在 frame children 里
+// 오류: connector를 frame children 안에 둠
 { type: 'frame', children: [
-  { type: 'connector', ... }  // 会导致 Schema 报错或无法连线！
+  { type: 'connector', ... }  // Schema 오류가 나거나 연결되지 않음!
 ]}
 
-// 正确：connector 放在根 nodes 数组
+// 올바름: connector를 루트 nodes 배열에 둠
 const doc: WBDocument = {
   version: 2,
   nodes: [
     { type: 'frame', id: 'box', ... },
-    { type: 'connector', ... },  // 必须和顶层 frame 平级
+    { type: 'connector', ... },  // 반드시 최상위 frame과 같은 레벨
   ],
 };
 ```
 
 ---
 
-## 箭头默认值
+## 화살표 기본값
 
-- `endArrow` 省略时默认为 `'arrow'`（即连线末端默认带箭头）。
-- `startArrow` 省略时默认为 `'none'`（即连线起始端默认无箭头）。
+- `endArrow`를 생략하면 기본값은 `'arrow'`(즉, 연결선 끝에 기본으로 화살표가 있음).
+- `startArrow`를 생략하면 기본값은 `'none'`(즉, 연결선 시작 쪽에는 기본으로 화살표가 없음).
 
 ---
 
-## 连线技巧
+## 연결선 요령
 
 ```typescript
-// 自动绕线（推荐）：仅需指定节点 id（引擎可自动推断最优出线方向），并使用 polyline 或 rightAngle 形状
-// 只要不传 waypoints，引擎会尝试自动避开障碍物并生成折线。
+// 자동 우회(권장): 노드 id만 지정하고(엔진이 최적의 출선 방향을 자동 추론) polyline 또는 rightAngle 형태를 사용
+// waypoints를 넘기지 않으면 엔진이 장애물을 자동으로 피해 꺾은선을 생성한다.
 { type: 'connector', connector: {
-  from: 'a', to: 'b', // fromAnchor 和 toAnchor 也可以省略，让引擎自己找最短路径
+  from: 'a', to: 'b', // fromAnchor와 toAnchor도 생략해 엔진이 최단 경로를 찾게 할 수 있음
   lineShape: 'polyline', lineColor: '#000000', lineWidth: 2, endArrow: 'arrow' }}
 
-// 精确坐标（做注解箭头）
+// 정확한 좌표(주석 화살표용)
 { type: 'connector', connector: {
   from: { x: 150, y: 200 }, to: 'b', toAnchor: 'left',
   lineShape: 'curve', lineColor: '#BBBFC4', lineWidth: 2,
   lineStyle: 'dashed', endArrow: 'triangle' }}
 
-// 手动控制路径点 waypoints（仅在需要强制固定路线、或者自动路由不符合预期时使用）
-// 注意：一旦提供了 waypoints，引擎将严格尊重这些点，不再进行自动避障。
+// 경로점 waypoints 수동 제어(고정 경로를 강제해야 하거나 자동 라우팅이 기대와 다를 때만 사용)
+// 주의: waypoints를 주면 엔진은 그 점을 엄격히 따르며 자동 장애물 회피를 하지 않는다.
 { type: 'connector', connector: {
   from: { x: 300, y: 140 }, to: { x: 300, y: 340 },
   waypoints: [{ x: 350, y: 140 }, { x: 350, y: 340 }],
   lineShape: 'polyline', lineColor: '#000000', lineWidth: 2, endArrow: 'arrow' }}
 
-// 绘制坐标轴/数轴（必须使用 straight，防止刻度文字触发自动避障导致线条弯曲）
+// 좌표축/수직선 그리기(반드시 straight 사용. 눈금 글자가 자동 회피를 일으켜 선이 휘는 것을 방지)
 { type: 'connector', connector: {
   from: { x: 100, y: 400 }, to: { x: 600, y: 400 },
   lineShape: 'straight', lineColor: '#000000', lineWidth: 2, endArrow: 'arrow' }}
 ```
 
 > [!IMPORTANT]
-> **1. 形状选用要求（核心）**，需明确 `lineShape` 类型：
-> - **`'polyline'`（圆角折线）**：**默认首选**。适用于流程图、架构图等绝大多数场景。支持引擎的**自动绕线与避障**功能（只需指定 `from` 和 `to`）。
-> - **`'rightAngle'`（直角折线）**：适用于明确要求“总线/直角规约”、树状层级严格对齐的场景，同样支持**自动绕线与避障**。
-> - **`'straight'`（直线）**：不受自动避障机制的影响，适用于**坐标轴、数轴、几何图形边框、直接指向关系**等要求线条绝对笔直、不允许出现任何绕行或弯曲的场景。
-> - **`'curve'`（曲线）**：适用于优雅的跨层连线（S型弯）、自由发散的脑图分支、或做注解箭头时。
-> - **注意**：你需要根据当前绘制的图表类型和上下文语境，选择最合适的 `lineShape`。不要盲目全部使用 `polyline`，例如在绘制坐标系时必须主动切换为 `straight`。
-> **2. 间距要求**：有 connector 连线的卡片间 gap 需 ≥ 40，否则箭头挤在缝里看不清。
-> **3. 顶层约束**：`connector` 必须直接放在 `WBDocument.nodes`，**严禁**嵌套在 `children` 内。建议在数据末尾统一声明连线。
+> **1. 형태 선택 요건(핵심)**, `lineShape` 유형을 명확히 해야 합니다:
+> - **`'polyline'`(둥근 꺾은선)**: **기본 우선 선택**. 순서도, 아키텍처 다이어그램 등 대부분의 장면에 적합. 엔진의 **자동 우회 및 장애물 회피** 기능을 지원(`from`과 `to`만 지정하면 됨).
+> - **`'rightAngle'`(직각 꺾은선)**: "버스/직각 규약"이 명시적으로 필요하거나 트리 계층을 엄격히 정렬해야 하는 장면에 적합. 마찬가지로 **자동 우회 및 회피**를 지원.
+> - **`'straight'`(직선)**: 자동 회피의 영향을 받지 않으며, **좌표축, 수직선, 기하 도형 테두리, 직접 가리키는 관계**처럼 선이 완전히 곧아야 하고 우회나 휨이 허용되지 않는 장면에 적합.
+> - **`'curve'`(곡선)**: 우아한 계층 간 연결(S자 곡선), 자유롭게 뻗는 마인드맵 가지, 주석 화살표에 적합.
+> - **주의**: 지금 그리는 차트 유형과 맥락에 따라 가장 알맞은 `lineShape`를 선택해야 합니다. 무작정 모두 `polyline`을 쓰지 말고, 예를 들어 좌표계를 그릴 때는 반드시 `straight`로 바꾸세요.
+> **2. 간격 요건**: connector로 연결한 카드 사이의 gap은 ≥ 40이어야 합니다. 그렇지 않으면 화살표가 틈에 끼어 잘 보이지 않습니다.
+> **3. 최상위 제약**: `connector`는 반드시 `WBDocument.nodes`에 직접 두어야 하며, `children` 안에 중첩하는 것은 **엄금**입니다. 데이터 끝에 연결선을 모아 선언하는 것을 권장합니다.
 >
 > [!TIP]
-> **自动绕线 vs 手动控制**
-> - **优先依赖自动绕线**：对于 `'polyline'` 和 `'rightAngle'`，引擎会自动规划路径并尝试避开障碍物（`fromAnchor` 和 `toAnchor` 也可省略，引擎会自动推断最优出线方向），这是最推荐的方式。
-> - **何时手动算 waypoints**：**仅在必要时**（例如自动路由不符合预期，或者必须强制走特定形状绕开特定元素时），才需要通过 `waypoints` 手动接管坐标序列。
+> **자동 우회 vs 수동 제어**
+> - **자동 우회를 우선 활용**: `'polyline'`과 `'rightAngle'`은 엔진이 경로를 자동 계획하고 장애물을 피합니다(`fromAnchor`와 `toAnchor`도 생략 가능하며, 엔진이 최적의 출선 방향을 추론). 가장 권장하는 방식입니다.
+> - **waypoints를 직접 계산할 때**: **꼭 필요할 때만**(예: 자동 라우팅이 기대와 다르거나, 특정 요소를 피해 특정 모양으로 지나가야 할 때) `waypoints`로 좌표열을 직접 지정합니다.
 >
-> **连线标签**
-> - **连线文字说明**：需要文字说明时，可用 `label` 标注。
+> **연결선 라벨**
+> - **연결선 설명 글**: 설명이 필요하면 `label`로 표기합니다.
 
 ---
 
-## 锚点方向规则
+## 앵커 방향 규칙
 
-锚点（top/right/bottom/left）表示连线从节点的哪个边出发，方向含义与 CSS border 四边相同。
+앵커(top/right/bottom/left)는 연결선이 노드의 어느 변에서 출발하는지를 나타내며, 방향의 의미는 CSS border의 네 변과 같다.
 
-**注意：由于目前自动绕线功能支持省略锚点让引擎自动推断，以下规则主要适用于你想强制控制出线方向，或者使用直线/曲线时的场景。**
+**주의: 지금은 자동 우회 기능이 앵커를 생략해도 엔진이 추론해 주므로, 아래 규칙은 주로 출선 방향을 강제하고 싶거나 직선/곡선을 쓰는 경우에 적용된다.**
 
-选择锚点时根据两个节点的相对位置：目标在下方用 `fromAnchor: 'bottom'` + `toAnchor: 'top'`，目标在右侧用 `fromAnchor: 'right'` + `toAnchor: 'left'`。如果手动指定了锚点，必须与节点的实际相对位置匹配，否则可能导致连线反向绕行。
+앵커는 두 노드의 상대 위치에 따라 고른다: 대상이 아래면 `fromAnchor: 'bottom'` + `toAnchor: 'top'`, 대상이 오른쪽이면 `fromAnchor: 'right'` + `toAnchor: 'left'`. 앵커를 직접 지정했다면 노드의 실제 상대 위치와 맞아야 하며, 그렇지 않으면 연결선이 반대 방향으로 돌아갈 수 있다.
 
-**锚点绑定的常见范式**：
-- **同层横向推进**（目标在正右）：`fromAnchor: "right"` -> `toAnchor: "left"`
-- **垂直下沉推进**（目标在正下）：`fromAnchor: "bottom"` -> `toAnchor: "top"`
-- **跨层斜切推进**（目标在左下或右下）：首选 **`fromAnchor: "bottom"` -> `toAnchor: "top"`**。由于线段自身带有重力倾向，从底部出线再弯曲进入下一层顶部，完美契合流水线的 S 型大弯，能画出最优雅顺滑的跨层曲线。**避免**使用左右锚点互相跨接。
-- **逆流回捞**（底部发散回指顶部原点）：首选 **`fromAnchor: "top"` -> `toAnchor: "bottom"`** 配合 `lineStyle: "dashed"`。
+**자주 쓰는 앵커 바인딩 패턴**:
+- **같은 계층의 가로 진행**(대상이 정오른쪽): `fromAnchor: "right"` -> `toAnchor: "left"`
+- **수직 하강 진행**(대상이 정아래): `fromAnchor: "bottom"` -> `toAnchor: "top"`
+- **계층을 건너는 사선 진행**(대상이 왼쪽 아래 또는 오른쪽 아래): 우선 선택은 **`fromAnchor: "bottom"` -> `toAnchor: "top"`**. 선분 자체에 중력 경향이 있어 아래에서 나와 다음 계층 위로 휘어 들어가면 파이프라인의 S자 곡선과 완벽히 맞아 가장 우아하고 매끄러운 계층 간 곡선이 그려진다. 좌우 앵커로 서로 건너 잇는 것은 **피한다**.
+- **역류 회수**(아래에서 퍼져 위의 원점을 다시 가리킴): 우선 선택은 **`fromAnchor: "top"` -> `toAnchor: "bottom"`**에 `lineStyle: "dashed"`를 함께 사용.

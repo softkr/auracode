@@ -101,6 +101,8 @@ export function hasExplicitInAppBrowserOperationIntent(userPrompt: string): bool
 
 const IN_APP_BROWSER_SURFACE_PATTERNS = [
   /(?:右侧|当前(?:会话)?|内置|内部|内嵌|嵌入式|应用内)\s*(?:的)?\s*(?:browser|浏览器)/iu,
+  /(?:오른쪽|현재(?: 세션)?|내장|내부|임베디드|앱 ?내)\s*(?:의)?\s*(?:browser|브라우저)/iu,
+  /(?:browser|브라우저)\s*(?:조작|제어)/iu,
   /(?:browser|浏览器)\s*(?:操控|控制)/iu,
   /(?:in[- ]?app|internal|embedded|right[- ]?side)\s+browser/iu,
   /current\s+browser(?:\s+(?:page|tab))?/iu,
@@ -108,11 +110,11 @@ const IN_APP_BROWSER_SURFACE_PATTERNS = [
 
 const BROWSER_USE_PRODUCT_PATTERN = /\bbrowser[- ]?use\b/iu;
 const BROWSER_FEATURE_ACTIVATION_PATTERN =
-  /(?:怎么|如何|怎样|想要|请)?\s*(?:开启|启用|使用|打开)|\b(?:how\s+to\s+)?(?:enable|activate|use|turn\s+on)\b/iu;
+  /(?:怎么|如何|怎样|想要|请)?\s*(?:开启|启用|使用|打开|켜|활성화|사용|열어)|\b(?:how\s+to\s+)?(?:enable|activate|use|turn\s+on)\b/iu;
 const BROWSER_CAPABILITY_INFORMATION_PATTERN =
-  /(?:是什么|什么意思|能做什么|可以做什么|支持(?:哪些|什么)(?:能力|功能)?|介绍(?:一下)?(?:能力|功能)?)|\b(?:what\s+is|what\s+can|capabilit(?:y|ies)|features?)\b/iu;
+  /(?:是什么|什么意思|能做什么|可以做什么|支持(?:哪些|什么)(?:能力|功能)?|介绍(?:一下)?(?:能力|功能)?|무엇|뭐야|뭔가요|무슨 뜻|할 수 있(?:어|나|는)|(?:기능|능력).{0,6}(?:소개|설명|알려))|\b(?:what\s+is|what\s+can|capabilit(?:y|ies)|features?)\b/iu;
 const BROWSER_OPERATION_PATTERN =
-  /(?:操作|使用|测试|试(?:一下|试)?|启动|开启|启用|打开|读取|查看|看(?:一下|下|看)|点击|填写|输入|截图|截取|访问|导航|刷新|切换|继续|关闭|上传|下载|选择|搜索)|\b(?:operate|use|test|try|launch|enable|open|read|inspect|click|fill|type|capture|screenshot|navigate|refresh|switch|continue|close|upload|download|select|search)\b/iu;
+  /(?:操作|使用|测试|试(?:一下|试)?|启动|开启|启用|打开|读取|查看|看(?:一下|下|看)|点击|填写|输入|截图|截取|访问|导航|刷新|切换|继续|关闭|上传|下载|选择|搜索|조작|사용|테스트|시험|시도|실행|시작|활성화|켜|열어|열기|읽|확인|클릭|눌러|입력|작성|캡처|스크린샷|방문|이동|접속|새로 ?고침|전환|계속|닫|업로드|다운로드|선택|검색)|\b(?:operate|use|test|try|launch|enable|open|read|inspect|click|fill|type|capture|screenshot|navigate|refresh|switch|continue|close|upload|download|select|search)\b/iu;
 
 /**
  * CLI/TUI (explicit-config) reads `beta.browserUseTooling` once at startup and

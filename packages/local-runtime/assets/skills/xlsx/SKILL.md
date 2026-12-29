@@ -5,8 +5,8 @@ description: >-
   Trigger when a spreadsheet file is the primary input or output: editing columns, formulas, formatting, charting, cleaning messy data, or creating new spreadsheets.
   Not for Word/HTML/PDF deliverables even if tabular data is involved.
 descriptions:
-  zh-Hans: "读取、编辑、创建和转换表格文件，支持 xlsx、xlsm、csv、tsv、公式、格式、图表和数据清洗。"
-license: MIT
+  ko: "xlsx, xlsm, csv, tsv 표 파일을 읽고 편집하고 만들고 변환하며, 수식, 서식, 차트, 데이터 정리를 지원합니다."
+license: MIT, except scripts/office (see its LICENSE)
 ---
 
 # xlsx

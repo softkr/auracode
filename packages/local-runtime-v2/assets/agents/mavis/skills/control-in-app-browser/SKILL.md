@@ -12,13 +12,13 @@ description: >-
   page, prefer that.
 requiresBeta: browserUseTooling
 descriptions:
-  zh-Hans:
-    '控制当前会话的内置 Browser provider，是本应用打开和操作网页的默认浏览器；Electron 可显示在右侧，
-    headless provider 没有可见面板。任务需要查看或操作网页时加载，除非用户指定了别的浏览器；用户明确要求
-    内置浏览器、右侧浏览器、当前浏览器或 browser use，或操作已安装 Mini App 的界面时必须加载。只需要拿数据、
-    不必打开页面时，优先匹配专用 Skill、Connector、 API 或 CLI。'
+  ko:
+    '현재 세션의 내장 Browser provider를 제어합니다. 이 앱에서 웹페이지를 열고 조작하는 기본 브라우저이며, Electron은 오른쪽에 표시할 수 있고
+    headless provider에는 보이는 패널이 없습니다. 작업에서 웹페이지를 보거나 조작해야 하면 로드하세요. 단, 사용자가 다른 브라우저를 지정한 경우는 제외합니다. 사용자가 명시적으로
+    내장 브라우저, 오른쪽 브라우저, 현재 브라우저 또는 browser use를 요구하거나 설치된 Mini App의 화면을 조작할 때는 반드시 로드해야 합니다. 데이터만 가져오면 되고
+    페이지를 열 필요가 없을 때는 전용 Skill, Connector, API 또는 CLI를 먼저 찾으세요.'
 displayNames:
-  zh-Hans: '控制内置浏览器'
+  ko: '내장 브라우저 제어'
 ---
 
 # Control In-App Browser
@@ -120,7 +120,7 @@ such as summarizing another Feishu document link, still goes to its dedicated sk
 ## The User's Own Chrome Or Edge
 
 The user's own signed-in Google Chrome or Microsoft Edge is a different surface from this Browser,
-provided by the `aura-browser` plugin (Browser Extension / 浏览器扩展). Choose between them
+provided by the `aura-browser` plugin (Browser Extension / 브라우저 확장 프로그램). Choose between them
 as follows:
 
 - Use the user's browser when the user asks for their own Chrome or Edge ("my Chrome", "my Edge",
@@ -258,7 +258,7 @@ turn starts with no controlled tab. Choose the tab first:
 - Pages you opened close when the turn ends unless the user used them or you mark them. Marks
   are separate from showing a page.
   - `mark_tab { tabId, retention: "deliverable" }` only when the live page itself is the
-    user-facing result: a page the user asked to look at themselves ("打开给我", "给我看看"),
+    user-facing result: a page the user asked to look at themselves ("열어 줘", "보여 줘"),
     something you created or edited (a document, a draft, a filled cart or checkout), a submitted
     form's result, or a page the user asked to keep open. It becomes the user's page.
   - `mark_tab { tabId, retention: "carryover" }` only when your work must continue from this live
@@ -277,12 +277,12 @@ turn starts with no controlled tab. Choose the tab first:
 - Electron only: Browser work stays in the background and the Browser panel does not open by itself.
   `list_tabs` reports `panelVisible` (whether the user can see this chat's Browser) and
   `visibleTabId`. Call `show_tab { tabId }` or `open_tab { url, show: true }` only when the request
-  is mainly to put that page in front of the user or let them watch ("show me X", "打开给我",
-  "给我看看"); the result's `shown` says whether it reached the screen. Do not show a page when it is
+  is mainly to put that page in front of the user or let them watch ("show me X", "열어 줘",
+  "보여 줘"); the result's `shown` says whether it reached the screen. Do not show a page when it is
   only a means to answer a question or verify something, and decide from the current request, not
   from earlier turns. A page the user asked to look at themselves is also marked `deliverable`
-  (see the marks above). Opening a page to read or check something in it ("用内置浏览器打开 X 看一下
-  标题") is a lookup: neither show nor keep it. If the user
+  (see the marks above). Opening a page to read or check something in it ("내장 브라우저로 X를 열어서
+  제목 좀 확인해 줘") is a lookup: neither show nor keep it. If the user
   is in another chat, the result says `pending: true` and the page opens when they come back; do not
   show it again.
 - Electron only: `release_tab` hands the page you control to the user for a step only they can do
@@ -304,8 +304,8 @@ did.
 
 With native headless Chrome, use fully qualified absolute HTTP(S) URLs and use `navigate` to replace
 the page of the tab you control by default; use `open_tab` only when the user explicitly requests
-another tab or the task requires preserving the current page. Explicit new-tab requests and Chinese
-cues such as `继续打开`、`再打开`、`另开` and `新开` always carry new-tab intent. Do not call
+another tab or the task requires preserving the current page. Explicit new-tab requests and Korean
+cues such as `계속 열어 줘`, `하나 더 열어 줘`, `따로 열어 줘` and `새로 열어 줘` always carry new-tab intent. Do not call
 `inspect` solely to choose between `navigate` and `open_tab`; use Browser state already present in
 the conversation or tool result. Inspect-first applies only when the user refers to a page that is
 already or currently open in this Browser.
@@ -723,7 +723,7 @@ presses stay on the single-step actions. To read page data, prefer `query` (`all
 The input is an async function body, either inline `code` or a saved active-workspace `.js` `path`
 (exactly one), with an optional `timeout` (1000-120000 ms, default 30000). Always pass `title`:
 a short phrase in the user's language that says what the script does, such as
-`按住方向键移动角色 3 秒`; the conversation shows it as the step name, so keep code terms out of it.
+`방향키를 3초 눌러 캐릭터 이동`; the conversation shows it as the step name, so keep code terms out of it.
 The script body runs in an isolated worker with no Node.js APIs, filesystem, network or `require`;
 `page.evaluate` runs inside the page with its globals and the user's login on that site; while it
 runs, requests to another site are blocked. In scope:

@@ -78,42 +78,42 @@ const safe = escapeAssignmentData;
 
 /** The materials line when the named round could not be located. */
 const UNLOCATED_MATERIALS_LINE =
-  '回传内容：不可用（未能定位该 report_key 对应的轮次；未注入任何其他轮次的回复或文件）';
+  '회신 내용: 사용할 수 없음(이 report_key에 해당하는 턴을 찾지 못함. 다른 어떤 턴의 답변이나 파일도 주입하지 않음)';
 
 /** The materials line when the round was found but its reply was refused by the write review. */
 const WITHHELD_MATERIALS_LINE =
-  '回传内容：部分不可用（最终回复没有通过写入前内容审核，未转交给你；目标、完成标准和交付的文件照常给出）';
+  '회신 내용: 일부 사용할 수 없음(최종 답변이 쓰기 전 내용 심사를 통과하지 못해 당신에게 전달되지 않음. 목표, 완료 기준, 전달된 파일은 평소대로 제공됨)';
 
 /** What the reviewer reads in place of a reply the write review refused. */
 const WITHHELD_REPLY_LINE =
-  '最终回复：没有转交给你，写入前内容审核未通过。原文只在被核对任务的会话里，你打不开。' +
-  '请只依据目标、完成标准和交付的文件核对；凭这些判断不了的部分，结论给 partial 并写明原因，' +
-  '不要猜测回复内容。';
+  '최종 답변：당신에게 전달되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못했습니다. 원문은 검증 대상 작업의 세션에만 있으며 당신은 열 수 없습니다. ' +
+  '목표, 완료 기준, 전달된 파일만 근거로 검증하세요. 이것만으로 판단할 수 없는 부분은 결론을 partial로 하고 이유를 밝히세요. ' +
+  '답변 내용을 추측하지 마세요.';
 
 /**
  * The block as the review task's first message carries it, or `''` for a target with nothing
  * recorded — a dispatch that names `reviewOf` always names a Session, so the ID is always there.
  */
 export function renderReviewTarget(target: ReviewTarget): string {
-  const lines: string[] = [REVIEW_TARGET_OPEN, `会话 ID：${safe(target.sessionId)}`];
-  appendScalar(lines, '回传 report_key', target.reportKey);
-  appendScalar(lines, '核对轮次 turn_id', target.roundTurnId);
+  const lines: string[] = [REVIEW_TARGET_OPEN, `세션 ID：${safe(target.sessionId)}`];
+  appendScalar(lines, '회신 report_key', target.reportKey);
+  appendScalar(lines, '검증 턴 turn_id', target.roundTurnId);
   if (target.materialsUnavailable)
     lines.push(target.replyWithheld ? WITHHELD_MATERIALS_LINE : UNLOCATED_MATERIALS_LINE);
-  appendScalar(lines, '目标', target.goal);
-  appendBlock(lines, '完成标准', criteriaLines(target.doneWhen));
-  appendBlock(lines, '最终回复', replyLines(target.finalReply));
+  appendScalar(lines, '목표', target.goal);
+  appendBlock(lines, '완료 기준', criteriaLines(target.doneWhen));
+  appendBlock(lines, '최종 답변', replyLines(target.finalReply));
   if (target.replyWithheld) lines.push(WITHHELD_REPLY_LINE);
   if (target.deliverables === undefined && target.evidence === undefined) {
-    appendBlock(lines, '交付的文件', fileLines(target.files));
+    appendBlock(lines, '전달된 파일', fileLines(target.files));
   } else {
-    appendBlock(lines, '交付物', fileLines(target.deliverables));
-    appendBlock(lines, '证据', fileLines(target.evidence));
-    appendBlock(lines, '未标角色', fileLines(target.files));
+    appendBlock(lines, '산출물', fileLines(target.deliverables));
+    appendBlock(lines, '증거', fileLines(target.evidence));
+    appendBlock(lines, '역할 미지정', fileLines(target.files));
   }
   appendBlock(
     lines,
-    '用户引用与选区（user_selection_refs）',
+    '사용자 인용 및 선택 영역(user_selection_refs)',
     selectionRefLines(target.userSelectionRefs),
   );
   lines.push(REVIEW_TARGET_CLOSE);
@@ -162,7 +162,7 @@ function renderSelectionRef(ref: ReviewSelectionRef): string {
   const parts: string[] = [];
   if (ref.messageId) parts.push(`message_id=${safe(ref.messageId)}`);
   if (ref.surface) parts.push(`surface=${safe(ref.surface)}`);
-  if (ref.summary) parts.push(`摘要=${safe(ref.summary)}`);
+  if (ref.summary) parts.push(`요약=${safe(ref.summary)}`);
   return parts.join(' ');
 }
 
@@ -184,23 +184,23 @@ function renderSelectionRef(ref: ReviewSelectionRef): string {
  * Only while `bunny.verdictGate` is on — see {@link reviewTargetSection}.
  */
 const REVIEW_VERDICT_CONTRACT = [
-  '核对结论的输出格式（这一轮的结案依据，必须遵守）：',
-  '这一轮回复的最后，用一段 ```json 代码块给出你的核对结论，字段如下。系统只从这段 JSON 读结论；',
-  '读不到就记成 partial 并标记「不是结构化结论」，你列的证据会全部丢失，等于没核对。',
+  '검증 결론의 출력 형식(이 턴을 종결하는 근거이며 반드시 지켜야 합니다):',
+  '이 턴 답변의 맨 끝에 ```json 코드 블록 하나로 검증 결론을 제시하세요. 필드는 다음과 같습니다. 시스템은 이 JSON에서만 결론을 읽습니다.',
+  '읽지 못하면 partial로 기록하고 「구조화된 결론이 아님」으로 표시합니다. 나열한 증거는 모두 사라져 검증하지 않은 것과 같아집니다.',
   '{',
   '  "outcome": "pass | fail | partial",',
-  '  "summary": "一句话结论",',
+  '  "summary": "한 문장 결론",',
   '  "evidence": [',
   '    {',
   '      "kind": "file | command | output | url | other",',
-  '      "ref": "路径:行号、你跑过的命令、URL 或输出位置",',
-  '      "detail": "你在那里看到了什么"',
+  '      "ref": "경로:줄 번호, 실행한 명령, URL 또는 출력 위치",',
+  '      "detail": "거기서 무엇을 보았는지"',
   '    }',
   '  ]',
   '}',
-  'outcome 的含义：pass=达到完成标准；fail=没达到，指名道姓说出差在哪；partial=材料不足或只核对了一部分，无法判断。',
-  'evidence 至少给一条你真的打开看过的东西，并写出位置；没有证据的 pass 不算核对通过。',
-  '这段 JSON 决定这个任务能不能关闭，所以只写你确实核对过的内容，不要把没看过的写成看过。',
+  'outcome의 의미: pass=완료 기준 충족. fail=충족하지 못함, 어디가 부족한지 콕 집어 밝힐 것. partial=자료가 부족하거나 일부만 검증해 판단할 수 없음.',
+  'evidence에는 실제로 열어 본 것을 최소 하나 제시하고 위치를 밝히세요. 증거 없는 pass는 검증 통과로 인정하지 않습니다.',
+  '이 JSON이 이 작업을 닫을 수 있는지를 결정하므로, 실제로 검증한 내용만 쓰고 보지 않은 것을 보았다고 쓰지 마세요.',
 ].join('\n');
 
 /**

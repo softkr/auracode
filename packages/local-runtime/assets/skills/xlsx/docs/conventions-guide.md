@@ -175,7 +175,7 @@ the checklist below before changing a single cell:
 - **Column widths** — note the existing widths; resizing for "tidiness"
   always breaks something downstream (a chart, a print layout, a
   conditional format range).
-- **Fonts** — if the template uses 宋体 / SimSun / a custom corporate
+- **Fonts** — if the template uses SimSun / a custom corporate
   font, do not switch to Calibri.
 - **Merged cells** — record every merged region before mutating the
   sheet (see [`create-edit-guide.md`](create-edit-guide.md) §9).

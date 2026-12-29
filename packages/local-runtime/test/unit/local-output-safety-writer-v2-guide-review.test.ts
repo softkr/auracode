@@ -119,7 +119,7 @@ describe('LocalOutputSafetyEventWriter — V2 guide review', () => {
     expect(writer.consumeGuidePrompt()).toBe(SENTINEL_GUIDE_PROMPT);
   });
 
-  it('reject without guide_prompt → 走原 block 路径', async () => {
+  it('reject without guide_prompt → 기존 block 경로로 처리', async () => {
     const checkText = vi.fn(
       async (): Promise<SafetyCheckResult> => ({
         pass: false,
@@ -138,7 +138,7 @@ describe('LocalOutputSafetyEventWriter — V2 guide review', () => {
     expect(writer.consumeGuidePrompt()).toBeUndefined();
   });
 
-  it('reject + 空字符串 guide_prompt → 当作缺失,走 block 路径(防御性)', async () => {
+  it('reject + 빈 문자열 guide_prompt → 누락으로 보고 block 경로로 처리(방어적)', async () => {
     const checkText = vi.fn(
       async (): Promise<SafetyCheckResult> => ({
         pass: false,
@@ -158,7 +158,7 @@ describe('LocalOutputSafetyEventWriter — V2 guide review', () => {
     expect(writer.guideReviewed).toBe(false);
   });
 
-  it('clean pass + 有 guide_prompt → 不动 guide state(guide_prompt 只在 reject 时有效)', async () => {
+  it('clean pass + guide_prompt 있음 → guide state를 건드리지 않음(guide_prompt는 reject일 때만 유효)', async () => {
     const checkText = vi.fn(
       async (): Promise<SafetyCheckResult> => ({
         pass: true,
@@ -176,7 +176,7 @@ describe('LocalOutputSafetyEventWriter — V2 guide review', () => {
     expect(writer.consumeGuidePrompt()).toBeUndefined();
   });
 
-  it('consumeGuidePrompt() 调用后清空状态(避免跨 attempt 残留)', async () => {
+  it('consumeGuidePrompt() 호출 후 상태를 비움(attempt 사이에 남지 않도록)', async () => {
     const checkText = vi.fn(
       async (): Promise<SafetyCheckResult> => ({
         pass: false,
@@ -198,7 +198,7 @@ describe('LocalOutputSafetyEventWriter — V2 guide review', () => {
     expect(writer.guideReviewed).toBe(false);
   });
 
-  it('resetGuideReview() 清空状态(host 每个 attempt 边界调一次)', async () => {
+  it('resetGuideReview()가 상태를 비움(host가 attempt 경계마다 한 번 호출)', async () => {
     const checkText = vi.fn(
       async (): Promise<SafetyCheckResult> => ({
         pass: false,
@@ -220,7 +220,7 @@ describe('LocalOutputSafetyEventWriter — V2 guide review', () => {
     expect(writer.consumeGuidePrompt()).toBeUndefined();
   });
 
-  it('CRITICAL: V2 guide_prompt 绝不出现在 final AgentMessage / user-visible 流事件里', async () => {
+  it('CRITICAL: V2 guide_prompt 는 final AgentMessage / user-visible 스트림 이벤트에 절대 나타나지 않음', async () => {
     const checkText = vi.fn(
       async (): Promise<SafetyCheckResult> => ({
         pass: false,
@@ -245,7 +245,7 @@ describe('LocalOutputSafetyEventWriter — V2 guide review', () => {
     expect(writer.consumeGuidePrompt()).toBe(SENTINEL_GUIDE_PROMPT);
   });
 
-  it('metrics: guide review 决策记 decision=guide_review, 不计 output_safety_block_total', async () => {
+  it('metrics: guide review 결정은 decision=guide_review로 기록하고 output_safety_block_total에는 넣지 않음', async () => {
     const checkText = vi.fn(
       async (): Promise<SafetyCheckResult> => ({
         pass: false,

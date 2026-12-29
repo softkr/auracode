@@ -2,7 +2,7 @@ import type { ShellFamily } from '@mavis/permission';
 
 /**
  * Distinguishes two flavours of local deny so the facade can honour
- * `bypassPermissions` ('始终允许'):
+ * `bypassPermissions` ('항상 허용'):
  *
  *   - `bypass-immune` — UNC/SMB share access + recursive deletion of root /
  *     home directories. Stays a deny across every askPolicy because no user

@@ -2,17 +2,17 @@
  * `@mavis/agent-runtime` — pluggable extension SPI + per-turn assembler
  * on top of `@mavis/agent-core`.
  *
- * 设计对齐 `packages/agent-runtime` 飞书设计文档 v1.0（吸收 review 后）。
- * 关键约束：
- *   - Extension 之间不允许相互 import；顺序仅由 host 装配加载顺序决定。
- *   - `assembleTurn(ctx)` 只做装配，不越界造 `RunTurnInput`——host 拿结果自己拼。
- *   - Registry 只做 in-memory 状态；持久化（例如 `extensionOverrides`）由 host 负责。
+ * 설계는 `packages/agent-runtime` Lark 설계 문서 v1.0(review 반영본)에 맞춘다.
+ * 핵심 제약:
+ *   - Extension끼리는 서로 import할 수 없다. 순서는 host의 조립·로드 순서로만 정해진다.
+ *   - `assembleTurn(ctx)`는 조립만 하고 선을 넘어 `RunTurnInput`을 만들지 않는다 —— host가 결과를 받아 직접 구성한다.
+ *   - Registry는 in-memory 상태만 다룬다. 영속화(예: `extensionOverrides`)는 host가 맡는다.
  *
- * 事件名沿用文档 §4.2 的新命名（含 `on_step_end` 对齐 pi 当前的 step completion 语义）；
- * `AssemblyResult.hooks` 映射到 `agent-core` 的 `PiTurnHooks.onStepEndHook`（§11.6
- * Step A 引入的首选名）。agent-core 侧仍兼容读取 deprecated per-step slot
- * `onTurnEndHook`，但 agent-runtime 单一写入语义明确的新字段——见 `registry.ts`
- * 的 `HOOK_MAPPINGS`。
+ * 이벤트 이름은 문서 §4.2의 새 명명을 따른다(pi의 현재 step completion 의미에 맞춘 `on_step_end` 포함).
+ * `AssemblyResult.hooks`는 `agent-core`의 `PiTurnHooks.onStepEndHook`에 매핑된다(§11.6
+ * Step A에서 도입한 권장 이름). agent-core 측은 deprecated된 per-step slot
+ * `onTurnEndHook`도 호환을 위해 읽지만, agent-runtime은 의미가 분명한 새 필드에만 쓴다 —— `registry.ts`
+ * 의 `HOOK_MAPPINGS` 참고.
  */
 
 import type {
@@ -50,12 +50,12 @@ export type MaybePromise<T> = T | Promise<T>;
 // ─────────────────────────── Turn assembly ctx ────────────────────────
 
 /**
- * Extension 端拿到的 per-turn 只读上下文。**故意不含 **`eventWriter`、
- * `llm`、`signal`、`toolContext`——这些是 host 所有物。字段最小集见文档 §6.2。
+ * Extension이 받는 per-turn 읽기 전용 컨텍스트. **의도적으로 제외한 것: **`eventWriter`,
+ * `llm`, `signal`, `toolContext` —— 모두 host 소유물이다. 최소 필드 집합은 문서 §6.2 참고.
  *
- * `agentConfig` / `model` 只声明为 `Readonly<unknown>` 是为了保持 agent-runtime
- * 对具体 host schema（local-runtime 的 `AgentConfigRecord`、cloud-runtime 的
- * `ResolvedModel`）中立——extension 需要具体字段时自行断言。
+ * `agentConfig` / `model`을 `Readonly<unknown>`으로만 선언한 것은 agent-runtime이
+ * 구체적인 host schema(local-runtime의 `AgentConfigRecord`, cloud-runtime의
+ * `ResolvedModel`)에 중립을 유지하게 하기 위해서다 —— extension이 특정 필드가 필요하면 직접 단언한다.
  */
 export interface UserMessageContribution {
   readonly text: string;
@@ -117,8 +117,8 @@ export interface ModelContextAssemblyCtx {
    * prompt behavior for hosts that have not opted into dynamic templates.
    */
   readonly promptRead?: PromptReadScope;
-  // Per-profile config lives on `ExtensionAPI.params`（文档 §4.4 line 281 + §5 line 749），
-  // 不放进 TurnAssemblyCtx——保持 §6.2 只读投影最小集。
+  // Per-profile config lives on `ExtensionAPI.params`(문서 §4.4 line 281 + §5 line 749),
+  // TurnAssemblyCtx에는 넣지 않는다 —— §6.2 읽기 전용 투영의 최소 집합을 유지한다.
 }
 
 export interface TurnAssemblyCtx extends ModelContextAssemblyCtx {
@@ -141,9 +141,9 @@ export interface TurnAssemblyCtx extends ModelContextAssemblyCtx {
 // ─────────────────────────── Tool contribution ────────────────────────
 
 /**
- * Per-turn 动态 tool 工厂——`registerTool(fn)` 的实现形态。
- * 返回 `null` 表示本 turn 不贡献 tool；返回数组用于一次贡献同一
- * domain catalog（例如本地 native + MCP progressive disclosure）。
+ * Per-turn 동적 tool 팩토리 —— `registerTool(fn)`의 구현 형태.
+ * `null`을 반환하면 이번 turn에 tool을 기여하지 않는다는 뜻이고, 배열을 반환하면 같은
+ * domain catalog를 한 번에 기여한다(예: 로컬 native + MCP progressive disclosure).
  */
 export type RuntimeToolFactory<
   S extends TSchema = TSchema,
@@ -200,13 +200,13 @@ export const HOOK_NAMES = [
 export type HookName = (typeof HOOK_NAMES)[number];
 
 export interface TurnStartEvent {
-  /** Host 判定的普通用户输入；自动续跑、恢复与重试为 false。 */
+  /** Host가 일반 사용자 입력으로 판정한 것. 자동 이어 실행, 복구, 재시도는 false. */
   readonly isOrdinaryInputTurn?: boolean;
   /**
-   * 本轮输入由用户本人撰写：`api`、`code_review`、`channel*`，以及编辑重发自己消息的
-   * `conversation-mutation`。其他 Agent 的 session send（`communication`）、`cron`、
-   * `background-task` 与 `questionnaire` 为 false——它们照常触发 `isOrdinaryInputTurn`，
-   * 但不应被当成用户的记忆写入授权。以 `api` 重排的问卷答复按 `api` 处理。
+   * 이번 턴의 입력을 사용자 본인이 작성했는지 여부: `api`, `code_review`, `channel*`, 그리고 자신의 메시지를 편집해 다시 보내는
+   * `conversation-mutation`. 다른 Agent의 session send(`communication`), `cron`,
+   * `background-task`, `questionnaire`는 false다 —— 이들도 평소처럼 `isOrdinaryInputTurn`을 발동하지만
+   * 사용자의 기억 쓰기 승인으로 간주하면 안 된다. `api`로 다시 배치된 설문 답변은 `api`로 처리한다.
    */
   readonly isUserAuthoredInput?: boolean;
   readonly sessionId: string;
@@ -236,8 +236,8 @@ export type TurnEndHandler = ExtensionHandler<TurnEndEvent, void>;
 export type HistoryChangedHandler = ExtensionHandler<PiHistoryChangedHookInput, void>;
 
 /**
- * Step-level handlers reuse `agent-core` 现有 hook input 类型——保持一份契约，
- * 避免 SPI 里再重复定义"pi 每 step 前会传什么"。
+ * Step-level handlers는 `agent-core`의 기존 hook input 타입을 reuse한다 —— 계약을 하나로 유지해
+ * SPI에서 "pi가 매 step 전에 무엇을 전달하는지"를 중복 정의하지 않는다.
  */
 export type BeforeLlmCallHandler = ExtensionHandler<
   PiBeforeLlmCallHookInput,
@@ -291,9 +291,9 @@ export type HandlerFor<K extends HookName> = HookHandlerMap[K];
 
 export interface ExtensionAPI {
   /**
-   * Per-profile params merged from `ProfileOverlay.param`（文档 §4.4 line 281 / §5 line 749
-   * "per-profile config，传给 extension init 时读"）。Extension 在 `init` 里读取，例如
-   * 决定内部行为或读取 host 传入的 flag。为空对象时表示当前 profile 无 overlay 或未定义 param。
+   * Per-profile params merged from `ProfileOverlay.param`(문서 §4.4 line 281 / §5 line 749
+   * "per-profile config, extension init에 전달할 때 읽음"). Extension은 `init`에서 읽어, 예를 들면
+   * 내부 동작을 정하거나 host가 전달한 flag를 읽는다. 빈 객체면 현재 profile에 overlay가 없거나 param이 정의되지 않은 것이다.
    */
   readonly params: Readonly<Record<string, unknown>>;
 
@@ -308,12 +308,12 @@ export interface ExtensionAPI {
   contributeUserPromptPrefix(fn: UserPromptContributor): void;
   registerReminderProvider(provider: ReminderProvider): void;
 
-  // Turn 级
+  // Turn 수준
   on(event: 'turn_start', handler: TurnStartHandler): void;
   on(event: 'turn_end', handler: TurnEndHandler): void;
   on(event: 'on_history_changed', handler: HistoryChangedHandler): void;
 
-  // Step 级
+  // Step 수준
   on(event: 'before_llm_call', handler: BeforeLlmCallHandler): void;
   on(event: 'on_llm_call_prepared', handler: LlmCallPreparedHandler): void;
   on(event: 'after_llm_call', handler: AfterLlmCallHandler): void;
@@ -355,9 +355,9 @@ export interface AssemblyDiagnostic {
 }
 
 /**
- * `PiTurnHooks` 覆盖 `agent-core` 已有的 step 级契约；turn lifecycle handlers
- * 作为 raw arrays 由 host 显式取用。这样 agent-runtime 不需要改动
- * `@mavis/agent-core` 就能落地（见文档 §11.6 迁移策略）。
+ * `PiTurnHooks`는 `agent-core`에 이미 있는 step 수준 계약을 다룬다. turn lifecycle handlers는
+ * raw arrays로 두고 host가 명시적으로 가져다 쓴다. 그래서 agent-runtime은
+ * `@mavis/agent-core`를 바꾸지 않고도 적용할 수 있다(문서 §11.6 마이그레이션 전략 참고).
  */
 export interface AssemblyResult<TCtx extends ToolExecutionContext = ToolExecutionContext> {
   readonly systemPromptPrefix: string;

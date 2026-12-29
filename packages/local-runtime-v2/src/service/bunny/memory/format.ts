@@ -21,8 +21,72 @@ import {
 
 /** Upper bound of the main memory: the whole `memory.md`, and the injected block. */
 export const MAX_MEMORY_TOKENS = 5000;
-export const EMPTY_MEMORY = '# Bunny 记得的事\n';
-export const EMPTY_FORGOTTEN = '# 用户删除的记忆\n';
+export const EMPTY_MEMORY = '# Bunny가 기억하는 것\n';
+export const EMPTY_FORGOTTEN = '# 사용자가 삭제한 기억\n';
+
+/** Fixed text of memory files written before the format moved from Chinese to Korean. */
+const LEGACY_MEMORY_LINES: Readonly<Record<string, string>> = {
+  '# Bunny 记得的事': '# Bunny가 기억하는 것',
+  '# 用户删除的记忆': '# 사용자가 삭제한 기억',
+  '# 超出上限移出的记忆': '# 한도를 넘어 옮긴 기억',
+  '## 画像': '## 프로필',
+  '## 倾向': '## 성향',
+  '## 做法': '## 방식',
+  '## 去处': '## 위치',
+  '## 记录': '## 기록',
+  '## 整理记录': '## 정리 기록',
+};
+const LEGACY_MEMORY_FIELDS: readonly (readonly [RegExp, string])[] = [
+  [/用户原话/gu, '사용자 원문'],
+  [/用户确认/gu, '사용자 확인'],
+  [/AI ?推断/gu, 'AI 추론'],
+  [/(?<=^|· )依据：/gu, '근거：'],
+  [/(?<=^|· )出处：/gu, '출처：'],
+  [/(?<=^|· )状态：/gu, '상태：'],
+  [/(?<=^|· )分类：/gu, '분류：'],
+  [/(?<=상태：)有效/gu, '유효'],
+  [/(?<=상태：)待整理/gu, '정리 대기'],
+  [/(?<=상태：)待确认/gu, '확인 대기'],
+  [/(?<=· )支持 (\d+) 次/gu, '지지 $1 회'],
+  [/(?<=· )支持 (?=m-)/gu, '지지 '],
+  [/(?<=· )反对 (?=m-)/gu, '반대 '],
+  [/(?<=· )已晋升 (?=m-)/gu, '승격됨 '],
+  [/(?<=· )待观察/gu, '관찰 중'],
+  [/(?<=· )不再成立/gu, '무효'],
+  [/(?<=· )首次 (?=\d)/gu, '최초 '],
+  [/(?<=· )更新 (?=\d)/gu, '갱신 '],
+  [/(?<=· )删除于 (?=\d)/gu, '삭제 '],
+  [/(?<=· )移出于 (?=\d)/gu, '제외 '],
+  [/(?<=\] )画像(?= · )/gu, '프로필'],
+  [/(?<=\] )倾向(?= · )/gu, '성향'],
+  [/(?<=\] )做法(?= · )/gu, '방식'],
+  [/(?<=\] )去处(?= · )/gu, '위치'],
+];
+const LEGACY_MEMORY_LABELS: readonly (readonly [string, string])[] = [
+  ['例：', '예：'],
+  ['现象：', '현상：'],
+  ['触发：', '계기：'],
+  ['期待：', '기대：'],
+];
+
+/** Rewrites the markers of a Chinese-format memory file; what the entries say is untouched. */
+export function upgradeLegacyMemory(text: string): string {
+  return text
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.trim();
+      const fixed = LEGACY_MEMORY_LINES[trimmed];
+      if (fixed) return fixed;
+      const indent = line.slice(0, line.length - line.trimStart().length);
+      const label = LEGACY_MEMORY_LABELS.find(([old]) => trimmed.startsWith(old));
+      if (label) return `${indent}${label[1]}${line.trimStart().slice(label[0].length)}`;
+      // Only a record's header and its field line hold markers; other lines are the user's words.
+      if (!/^(?:- \[d-\d{4}-\d+\] |依据：|出处：|分类：)/u.test(trimmed)) return line;
+      return `${indent}${LEGACY_MEMORY_FIELDS.reduce((value, [old, next]) => value.replace(old, next), line.trimStart())}`;
+    })
+    .join('\n');
+}
+
 const isMemoryFile = (name: string) =>
   name === 'MEMORY.md' || name === 'forgotten.md' || /^daily\/\d{4}-\d{2}-\d{2}\.md$/u.test(name);
 export const dateKey = (ms: number) => {
@@ -76,7 +140,7 @@ export function fitMemory(entries: readonly MemoryEntry[]): {
 }
 
 /**
- * Parses the main memory. A format error says, in Chinese, which line or entry is wrong and
+ * Parses the main memory. A format error says, in Korean, which line or entry is wrong and
  * how to fix it: every entry needs a type heading, an ID, a basis, a status and a source.
  */
 export function parseMemory(text: string): MemoryEntry[] {
@@ -91,9 +155,9 @@ export function parseMemory(text: string): MemoryEntry[] {
     const meta = current.meta;
     if (!type) throw new Error(MAIN_MEMORY_ERROR.noType(currentLine, id, TYPE_LIST));
     if (!meta) throw new Error(MAIN_MEMORY_ERROR.noMeta(currentLine, id));
-    const basis = meta.match(/^依据：(用户原话|用户确认|AI 推断)/u)?.[1] as MemoryEntry['basis'];
+    const basis = meta.match(/^근거：(사용자 원문|사용자 확인|AI 추론)/u)?.[1] as MemoryEntry['basis'];
     if (!basis) throw new Error(MAIN_MEMORY_ERROR.badBasis(currentLine, id));
-    const status = meta.match(/状态：(有效|待整理|待确认)/u)?.[1] as MemoryEntry['status'];
+    const status = meta.match(/상태：(유효|정리 대기|확인 대기)/u)?.[1] as MemoryEntry['status'];
     if (!status) throw new Error(MAIN_MEMORY_ERROR.noStatus(currentLine, id));
     const sources = sourcesIn(meta);
     if (!sources.length) throw new Error(MAIN_MEMORY_ERROR.noSource(currentLine, id));
@@ -105,19 +169,19 @@ export function parseMemory(text: string): MemoryEntry[] {
       basis,
       status,
       sources,
-      first: meta.match(/首次 ([\d-]+)/u)?.[1] ?? '',
-      updated: meta.match(/更新 ([\d-]+)/u)?.[1] ?? '',
+      first: meta.match(/최초 ([\d-]+)/u)?.[1] ?? '',
+      updated: meta.match(/갱신 ([\d-]+)/u)?.[1] ?? '',
     });
     current = undefined;
   };
   const continuation = (line: string, number: number) => {
     if (line.startsWith('- ')) throw new Error(MAIN_MEMORY_ERROR.noId(number, line));
     if (!current) throw new Error(MAIN_MEMORY_ERROR.orphan(number, line));
-    if (line.startsWith('例：')) {
+    if (line.startsWith('예：')) {
       if (current.example !== undefined)
         throw new Error(MAIN_MEMORY_ERROR.secondExample(number, line, current.id));
       current.example = line.slice(2);
-    } else if (line.startsWith('依据：')) {
+    } else if (line.startsWith('근거：')) {
       if (current.meta !== undefined)
         throw new Error(MAIN_MEMORY_ERROR.secondMeta(number, line, current.id));
       current.meta = line;
@@ -154,8 +218,8 @@ export function serializeMemory(entries: readonly MemoryEntry[]): string {
         .map((entry) =>
           [
             `- [${entry.id}] ${oneLine(entry.content)}\n`,
-            entry.example ? `  例：${oneLine(entry.example)}\n` : '',
-            `  依据：${entry.basis} · 出处：${entry.sources.join('；')} · 支持 ${entry.sources.length} 次 · 状态：${entry.status} · 首次 ${entry.first} · 更新 ${entry.updated}\n`,
+            entry.example ? `  예：${oneLine(entry.example)}\n` : '',
+            `  근거：${entry.basis} · 출처：${entry.sources.join('；')} · 지지 ${entry.sources.length} 회 · 상태：${entry.status} · 최초 ${entry.first} · 갱신 ${entry.updated}\n`,
           ].join(''),
         )
         .join('');
@@ -164,7 +228,7 @@ export function serializeMemory(entries: readonly MemoryEntry[]): string {
   );
 }
 
-const EMPTY_ARCHIVE = '# 超出上限移出的记忆\n';
+const EMPTY_ARCHIVE = '# 한도를 넘어 옮긴 기억\n';
 
 /**
  * The archive with these evicted entries appended as they were in the main memory (ID, text,
@@ -183,7 +247,7 @@ export function appendArchive(
     const lines = serializeMemory([entry]).split('\n');
     // The entry's own lines, without the file title and its type heading.
     const own = lines.slice(lines.findIndex((line) => line.startsWith('- [')));
-    return `${own.join('\n').trimEnd()}\n  分类：${entry.type} · 移出于 ${time}\n`;
+    return `${own.join('\n').trimEnd()}\n  분류：${entry.type} · 제외 ${time}\n`;
   });
   return `${(archive || EMPTY_ARCHIVE).trimEnd()}\n\n${records.join('')}`;
 }
@@ -196,7 +260,7 @@ export function archivedEntryNumbers(archive: string): number[] {
 /**
  * A memory file whose content cannot be parsed; the user can repair it from settings.
  * The message names the file as it is on disk, below Bunny's home (`memory/memory.md`),
- * and says in Chinese what is wrong and how to fix it.
+ * and says in Korean what is wrong and how to fix it.
  */
 export class BunnyMemoryFormatError extends Error {
   constructor(
@@ -229,8 +293,8 @@ export function validateFiles(files: MemoryFiles): void {
 }
 
 /**
- * Parses the deleted memories. Each is written like a main-memory entry: `- [m-02] 内容`,
- * then `  出处：<会话>/<消息> · 删除于 <日期>`. A format error says, in Chinese, which line
+ * Parses the deleted memories. Each is written like a main-memory entry: `- [m-02] 내용`,
+ * then `  출처：<세션>/<메시지> · 삭제 <날짜>`. A format error says, in Korean, which line
  * is wrong and how to fix it.
  */
 export function parseForgotten(text: string): ForgottenMemory[] {
@@ -247,7 +311,7 @@ export function parseForgotten(text: string): ForgottenMemory[] {
       id: current.id,
       content: current.content,
       sources,
-      deletedOn: current.source.match(/删除于 (\d{4}-\d{2}-\d{2})/u)?.[1] ?? '',
+      deletedOn: current.source.match(/삭제 (\d{4}-\d{2}-\d{2})/u)?.[1] ?? '',
     });
     current = undefined;
   };
@@ -263,7 +327,7 @@ export function parseForgotten(text: string): ForgottenMemory[] {
       throw new Error(FORGOTTEN_MEMORY_ERROR.badStart(number, line));
     else if (!current)
       throw new Error(FORGOTTEN_MEMORY_ERROR.orphan(number, line, EMPTY_FORGOTTEN.trim()));
-    else if (!line.startsWith('出处：'))
+    else if (!line.startsWith('출처：'))
       throw new Error(FORGOTTEN_MEMORY_ERROR.badLine(number, line));
     else if (current.source !== undefined)
       throw new Error(FORGOTTEN_MEMORY_ERROR.secondSource(number, line, current.id));
@@ -277,22 +341,22 @@ export function serializeForgotten(rules: readonly ForgottenMemory[]): string {
   if (!rules.length) return EMPTY_FORGOTTEN;
   const entries = rules.map(
     (rule) =>
-      `- [${rule.id}] ${oneLine(rule.content)}\n  出处：${rule.sources.join('；')}${rule.deletedOn ? ` · 删除于 ${rule.deletedOn}` : ''}\n`,
+      `- [${rule.id}] ${oneLine(rule.content)}\n  출처：${rule.sources.join('；')}${rule.deletedOn ? ` · 삭제 ${rule.deletedOn}` : ''}\n`,
   );
   return `${EMPTY_FORGOTTEN}\n${entries.join('')}`;
 }
 const DAILY_HEADER =
-  /^- \[(d-\d{4}-\d+)\] (画像|倾向|做法|去处) · (用户原话|用户确认|AI ?推断) · (待观察|(?:支持|反对|已晋升) m-\d+|不再成立)/u;
-const DAILY_FIELDS = ['现象：', '触发：', '期待：', '出处：'];
+  /^- \[(d-\d{4}-\d+)\] (프로필|성향|방식|위치) · (사용자 원문|사용자 확인|AI ?추론) · (관찰 중|(?:지지|반대|승격됨) m-\d+|무효)/u;
+const DAILY_FIELDS = ['현상：', '계기：', '기대：', '출처：'];
 
 /**
- * A daily record written with `AI推断` means `AI 推断`: header lines are written back with the
+ * A daily record written with `AI추론` means `AI 추론`: header lines are written back with the
  * space, the one form the memory files use.
  */
 export function normalizeDailyBasis(text: string): string {
   return text.replace(
-    /^(- \[d-\d{4}-\d+\] (?:画像|倾向|做法|去处) · )AI推断(?= · |$)/gmu,
-    '$1AI 推断',
+    /^(- \[d-\d{4}-\d+\] (?:프로필|성향|방식|위치) · )AI추론(?= · |$)/gmu,
+    '$1AI 추론',
   );
 }
 
@@ -304,9 +368,9 @@ function dailyHeaderError(line: number, header: string): string {
   const [type = '', basis = '', status = ''] = parts[2]!.split(' · ');
   if (!(MEMORY_TYPES as readonly string[]).includes(type))
     return DAILY_MEMORY_ERROR.badType(line, id, type);
-  if (!/^(?:用户原话|用户确认|AI ?推断)$/u.test(basis))
+  if (!/^(?:사용자 원문|사용자 확인|AI ?추론)$/u.test(basis))
     return DAILY_MEMORY_ERROR.badBasis(line, id, basis);
-  if (!/^(?:待观察|(?:支持|反对|已晋升) m-\d+|不再成立)/u.test(status))
+  if (!/^(?:관찰 중|(?:지지|반대|승격됨) m-\d+|무효)/u.test(status))
     return DAILY_MEMORY_ERROR.badStatus(line, id, status);
   return DAILY_MEMORY_ERROR.badStart(line, header);
 }
@@ -320,7 +384,7 @@ function validateDaily(name: string, text: string): void {
     const line = text.slice(0, offset).split('\n').length;
     offset += block.length;
     if (index === 0) continue;
-    const record = block.split('\n## 整理记录')[0]!;
+    const record = block.split('\n## 정리 기록')[0]!;
     const id = record.match(DAILY_HEADER)?.[1];
     if (!id) throw new Error(dailyHeaderError(line, record.split('\n')[0]!));
     if (ids.has(id)) throw new Error(DAILY_MEMORY_ERROR.duplicateId(line, id));
@@ -333,8 +397,8 @@ function validateDaily(name: string, text: string): void {
 
 export function appendDaily(files: MemoryFiles, date: string, record: string): void {
   const name = `daily/${date}.md`;
-  const current = files[name] ?? `# ${date}\n\n## 记录\n`;
-  const index = current.indexOf('\n## 整理记录');
+  const current = files[name] ?? `# ${date}\n\n## 기록\n`;
+  const index = current.indexOf('\n## 정리 기록');
   files[name] =
     index < 0
       ? `${current.trimEnd()}\n${record}\n`
@@ -343,13 +407,13 @@ export function appendDaily(files: MemoryFiles, date: string, record: string): v
 
 /**
  * The `<bunny-memory>` block. Only entries in effect are injected: an entry the recorder
- * added (待整理) or one with counter-evidence or unverified provenance (待确认) waits in
+ * added (정리 대기) or one with counter-evidence or unverified provenance (확인 대기) waits in
  * memory.md until the consolidator settles it, so a wrong note never reaches every Turn.
  * A block over the limit (memory.md changed outside the app) leaves out the oldest entries,
  * never the newest.
  */
 export function memoryInjection(all: readonly MemoryEntry[]): string {
-  let entries = all.filter((entry) => entry.status === '有效');
+  let entries = all.filter((entry) => entry.status === '유효');
   const queue = oldestFirst(entries);
   let block = renderInjection(entries);
   while (block && overMemoryLimit(block)) {
@@ -362,7 +426,7 @@ export function memoryInjection(all: readonly MemoryEntry[]): string {
 function renderInjection(entries: readonly MemoryEntry[]): string {
   if (!entries.length) return '';
   const groups: string[] = [];
-  for (const type of ['做法', '画像', '倾向', '去处'] as const) {
+  for (const type of ['방식', '프로필', '성향', '위치'] as const) {
     const lines = entries
       .filter((value) => value.type === type)
       .map((entry) =>

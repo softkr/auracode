@@ -418,7 +418,7 @@ describe('advisor tool review, accounting and call limit', () => {
 
       const result = await tool.impl.execute(ctx, {});
 
-      // 顾问请求不带重发：网关打回一次就结束，建议不交给主模型。
+      // 어드바이저 요청은 재전송하지 않는다. 게이트웨이가 한 번 반려하면 끝나고, 조언은 메인 모델에 전달하지 않는다.
       expect(provider.requests).toHaveLength(1);
       expect(result.details).toMatchObject({ outcome: 'withheld' });
       expect(result.isError).toBe(true);

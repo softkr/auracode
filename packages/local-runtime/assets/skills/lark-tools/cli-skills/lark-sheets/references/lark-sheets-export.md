@@ -1,51 +1,51 @@
 
-# sheets +export（导出表格）
+# sheets +export(시트 내보내기)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-本 skill 对应 shortcut：`lark-cli sheets +export`。
+이 skill에 대응하는 shortcut: `lark-cli sheets +export`.
 
-特性：
+특징:
 
-- 创建导出任务并轮询完成（默认最多约 30 秒）
-- 支持导出 `xlsx` 或 `csv`
-- 若提供 `--output-path`，会直接下载并保存到本地；否则输出 `file_token` 供后续处理
+- 내보내기 작업을 만들고 완료될 때까지 폴링(기본 최대 약 30초)
+- `xlsx` 또는 `csv` 내보내기 지원
+- `--output-path`를 주면 바로 다운로드해 로컬에 저장하고, 없으면 후속 처리용 `file_token`을 출력
 
-## 命令
+## 명령
 
 ```bash
-# 导出为 xlsx 并保存到本地
+# xlsx로 내보내 로컬에 저장
 lark-cli sheets +export --url "https://example.larksuite.com/sheets/shtxxxxxxxx" \
   --file-extension xlsx --output-path "./report.xlsx"
 
-# 导出为 csv（必须指定 sheet-id）
+# csv로 내보내기(sheet-id 지정 필수)
 lark-cli sheets +export --spreadsheet-token "shtxxxxxxxx" \
   --file-extension csv --sheet-id "<sheetId>" --output-path "./report.csv"
 
-# 不下载：只获取 file_token
+# 다운로드하지 않고 file_token만 가져오기
 lark-cli sheets +export --spreadsheet-token "shtxxxxxxxx" --file-extension xlsx
 
-# 仅预览参数（不发请求）
+# 파라미터만 미리보기(요청을 보내지 않음)
 lark-cli sheets +export --url "https://..." --file-extension xlsx --output-path "./report.xlsx" --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--url <url>` | 否 | 电子表格 URL（与 `--spreadsheet-token` 二选一；支持 wiki URL） |
-| `--spreadsheet-token <token>` | 否 | 表格 token（与 `--url` 二选一） |
-| `--file-extension <ext>` | 是 | `xlsx` 或 `csv` |
-| `--sheet-id <id>` | 否 | 工作表 ID（导出 `csv` 时必填；`xlsx` 可不填） |
-| `--output-path <path>` | 否 | 本地保存路径；提供则自动下载保存 |
-| `--dry-run` | 否 | 仅打印参数，不执行请求 |
+| `--url <url>` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나. wiki URL 지원) |
+| `--spreadsheet-token <token>` | 아니요 | 시트 token(`--url`과 둘 중 하나) |
+| `--file-extension <ext>` | 예 | `xlsx` 또는 `csv` |
+| `--sheet-id <id>` | 아니요 | 워크시트 ID(`csv`로 내보낼 때 필수. `xlsx`는 생략 가능) |
+| `--output-path <path>` | 아니요 | 로컬 저장 경로. 지정하면 자동으로 다운로드해 저장 |
+| `--dry-run` | 아니요 | 파라미터만 출력하고 요청은 실행하지 않음 |
 
-## 输出
+## 출력
 
-- 若提供 `--output-path`：输出 `file_path/file_name/file_size`
-- 否则：输出 `file_token/file_name/file_size`
+- `--output-path`를 준 경우: `file_path/file_name/file_size` 출력
+- 그 외: `file_token/file_name/file_size` 출력
 
-## 参考
+## 참고
 
-- [lark-sheets-info](lark-sheets-info.md) — 先获取 `sheet_id`
+- [lark-sheets-info](lark-sheets-info.md) — 먼저 `sheet_id` 확인
 - [lark-shared](../../lark-shared/SKILL.md)

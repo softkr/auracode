@@ -976,14 +976,14 @@ function describeFeishuQuotedContent(snapshot: FeishuMessageSnapshot): string {
   if (text) return text;
   switch (snapshot.messageType) {
     case 'image':
-      return '[图片]';
+      return '[이미지]';
     case 'audio':
-      return '[语音]';
+      return '[음성]';
     case 'media':
     case 'video':
-      return '[视频]';
+      return '[동영상]';
     case 'file':
-      return '[文件]';
+      return '[파일]';
     default:
       return '';
   }
@@ -1050,7 +1050,7 @@ function extractNestedFeishuText(value: unknown): string {
     const nested = extractNestedFeishuText(value.elements);
     if (nested) return nested;
   }
-  if (readFirstString(value, ['tag']) === 'img') return '[图片]';
+  if (readFirstString(value, ['tag']) === 'img') return '[이미지]';
   return '';
 }
 

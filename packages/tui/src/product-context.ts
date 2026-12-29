@@ -1,5 +1,5 @@
 export const AURA_CODE_DEFAULT_AGENT_NAME = 'mavis';
-/** Bunny 产品 Agent；交互式 TUI 通过 --bunny 或 AURA_TUI_DEFAULT_AGENT=bunny 显式 opt-in。 */
+/** Bunny 제품 Agent. 대화형 TUI는 --bunny 또는 AURA_TUI_DEFAULT_AGENT=bunny로 명시적으로 opt-in한다. */
 export const BUNNY_TUI_AGENT_NAME = 'bunny';
 
 export interface TuiProductContext {

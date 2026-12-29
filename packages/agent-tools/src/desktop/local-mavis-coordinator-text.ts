@@ -115,7 +115,7 @@ export const BUNNY_TOOL_NOT_AVAILABLE =
 
 /** The space memory fields `space update` no longer takes; they live in context.md's `<summary>`. */
 export const RETIRED_SPACE_UPDATE_FIELD_ERROR =
-  'instructions、decisions、next_steps 已取消，请用 bunny_task_space_context_write 改写 context.md 的 <summary>';
+  'instructions, decisions, next_steps는 없어졌습니다. bunny_task_space_context_write로 context.md의 <summary>를 수정하세요';
 
 const TURN_ONLY_REMINDER =
   'This reminder applies only to the current Turn. Do not save or generalize it.';
@@ -152,7 +152,7 @@ export const TEXT_BEFORE_SEND_TO_USER_RETRY = [
 export function plainTextEndingFollowUpAfterDelivery(delivered: number): string {
   return [
     '<system-reminder>',
-    `Your last reply was plain text. You can see it; the user cannot. The user has received ${delivered} message${delivered === 1 ? '' : 's'} through send_to_user this turn. Compare the plain-text reply with that delivered message. If it contains anything new for the user, pass the entire reply to send_to_user as written, including the task link, status, location and any question. There is no need to look up the same result again. Set end_turn=true on the last delivery. If you have already told the user everything and no work remains, call send_to_user with end_turn=true and omit content to end the turn silently (do not send “无”). Carry out any work you still owe.`,
+    `Your last reply was plain text. You can see it; the user cannot. The user has received ${delivered} message${delivered === 1 ? '' : 's'} through send_to_user this turn. Compare the plain-text reply with that delivered message. If it contains anything new for the user, pass the entire reply to send_to_user as written, including the task link, status, location and any question. There is no need to look up the same result again. Set end_turn=true on the last delivery. If you have already told the user everything and no work remains, call send_to_user with end_turn=true and omit content to end the turn silently (do not send “없음”). Carry out any work you still owe.`,
     TURN_ONLY_REMINDER,
     '</system-reminder>',
   ].join('\n');
@@ -164,7 +164,7 @@ export function plainTextEndingFollowUpAfterDelivery(delivered: number): string 
  */
 export function emptyEndingFollowUp(delivered: number): string {
   const body = delivered
-    ? `Your last reply was empty and used no tools. The turn is still open. You already delivered ${delivered} messages. If the work and all deliveries are complete, call send_to_user with end_turn=true and omit content to end silently (do not send “无”). If anything remains, such as dispatching after an opening message or delivering a conclusion, finish it and use send_to_user for the result. Set end_turn=true on the final delivery.`
+    ? `Your last reply was empty and used no tools. The turn is still open. You already delivered ${delivered} messages. If the work and all deliveries are complete, call send_to_user with end_turn=true and omit content to end silently (do not send “없음”). If anything remains, such as dispatching after an opening message or delivering a conclusion, finish it and use send_to_user for the result. Set end_turn=true on the final delivery.`
     : 'Your last reply was empty and used no tools. The latest user input still needs a reply. Finish the work and call send_to_user with non-empty content, setting end_turn=true on the final delivery.';
   return ['<system-reminder>', body, TURN_ONLY_REMINDER, '</system-reminder>'].join('\n');
 }

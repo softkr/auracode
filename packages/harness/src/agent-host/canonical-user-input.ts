@@ -17,14 +17,14 @@ import { captureSemanticSnapshot } from './history/semantic-identity.js';
 const USER_MESSAGE_ID_RE = /^msg-user-v1-[A-Za-z0-9_-]+$/u;
 
 /**
- * 投递来源是否由用户本人撰写。它决定 genuine user query text 与 AskUser 等待是否结束。
+ * 전달 출처를 사용자 본인이 작성했는지 여부. genuine user query text와 AskUser 대기가 끝나는지를 결정한다.
  *
- * `communication` 被刻意排除：它是另一个 Agent 的 session send，不是本人；`cron`、
- * `background-task` 与 `questionnaire` 同样不是（2026-09-24 与产品确认）。
+ * `communication`은 의도적으로 제외한다: 다른 Agent의 session send이지 본인이 아니다. `cron`,
+ * `background-task`, `questionnaire`도 마찬가지다(2026-09-24 제품팀과 확인).
  *
- * 与 `isUserQueueInput` 的差别：后者在这一条之外还排除问卷答复的 origin，那是 AskUser
- * 等待专用——避免一句还没被消费的答复提前结束等待。答复正文确实是本人写的，所以按来源
- * 判定时它算本人输入；以 `api` 重排的问卷答复同理。
+ * `isUserQueueInput`과의 차이: 후자는 이 조건에 더해 설문 답변의 origin도 제외하는데, 이는 AskUser
+ * 대기 전용이다. 아직 소비되지 않은 답변 한 줄이 대기를 일찍 끝내지 않게 한다. 답변 본문은 분명 본인이 쓴 것이므로 출처
+ * 기준으로 판정할 때는 본인 입력으로 친다. `api`로 다시 대기열에 넣은 설문 답변도 같다.
  */
 export function isUserAuthoredSource(source: string): boolean {
   return (
@@ -36,11 +36,11 @@ export function isUserAuthoredSource(source: string): boolean {
 }
 
 /**
- * 这个来源发起的 Turn 是否可以授权写入用户自己的产物（目前是记忆摘要的请求行）。
+ * 이 출처가 시작한 Turn이 사용자 자신의 산출물(현재는 기억 요약의 요청 줄) 쓰기를 승인할 수 있는지 여부.
  *
- * 在 `isUserAuthoredSource` 之外把 `conversation-mutation` 也算进来：用户编辑并重发自己
- * 的消息走的就是这个来源，内容仍然是本人写的。`turn-execution` 的 `isForegroundTurn`
- * 用的是同一口径。
+ * `isUserAuthoredSource`에 더해 `conversation-mutation`도 포함한다: 사용자가 자신의 메시지를 편집해 다시
+ * 보내면 이 출처를 거치며, 내용은 여전히 본인이 쓴 것이다. `turn-execution`의 `isForegroundTurn`도
+ * 같은 기준을 쓴다.
  */
 export function isUserAuthoredTurnSource(source: string): boolean {
   return source === 'conversation-mutation' || isUserAuthoredSource(source);

@@ -2336,8 +2336,8 @@ function failureResult(
   // the whole backoff window. The deterministic check excludes anything that
   // also looks transient (timeout, network, 408/429/5xx). A context overflow,
   // by tokens or by request bytes, is left to context management as in Pi.
-  // 网关 content_error 是确定的审核结论，重发同一请求只会重复结论、重复计费；
-  // 要不要带引导词重发由 runner 按 action 决定，这里一律不重试（BYOK 也一样）。
+  // 게이트웨이 content_error는 확정된 심사 결론이다. 같은 요청을 재전송하면 같은 결론과 중복 과금만 생긴다.
+  // 유도 문구를 붙여 재전송할지는 runner가 action에 따라 결정하며, 여기서는 일절 재시도하지 않는다(BYOK도 동일).
   const contentReviewed =
     parseContentReviewError(input.final) !== undefined ||
     parseContentReviewError(input.thrown) !== undefined;

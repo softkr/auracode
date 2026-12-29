@@ -380,7 +380,7 @@ body {
 - **Don't fake superscripts with HTML entities.** `3nm⊃2;` (intent: `3nm²`)
   prints the literal `⊃2;`. Paste real unicode: `²` `³` `⁺` `⁻` `™` `°` `µ`.
 - **Never use full-width / CJK quotes in HTML or CSS syntax.** Editors that
-  default to 中文标点 will silently turn `"` into `“ ”` and `'` into `‘ ’`,
+  default to 중국어 문장 부호 will silently turn `"` into `“ ”` and `'` into `‘ ’`,
   producing invalid markup that Chromium parses as a malformed attribute /
   selector. Symptoms: attributes get dropped (`class=` becomes inert),
   `font-family` falls back, charts won't render. Always type ASCII
@@ -391,7 +391,7 @@ body {
   - JS string literals: `'use strict'` — never `‘use strict’`
   - JSON / template literals
   Full-width quotes are fine in **body prose** between tags, e.g.
-  `<p>他说"你好"</p>`. The rule is structural-syntax-only.
+  `<p>그는 "안녕"이라고 말했다</p>`. The rule is structural-syntax-only.
 - **Other CJK punctuation also breaks syntax.** Watch for `；`(；vs `;`),
   `：`(：vs `:`), `，`(，vs `,`), `（）`(（）vs `()`), and `——`(em-dash
   used as JS minus). Same rule: full-width OK in prose, ASCII-only in code.

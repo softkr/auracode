@@ -195,7 +195,7 @@ function looksLikeLoginPage(status: number, content: string): boolean {
   if (status !== 401) return false;
   const text = visibleText(content);
   return (
-    /\b(?:authentication|sign[ -]?in|log[ -]?in)\s+(?:is\s+)?required\b|\bplease\s+(?:sign|log)\s+in\s+to\s+continue\b|(?:请|需要|必须)登录|登录后(?:查看|继续)/iu.test(
+    /\b(?:authentication|sign[ -]?in|log[ -]?in)\s+(?:is\s+)?required\b|\bplease\s+(?:sign|log)\s+in\s+to\s+continue\b|(?:请|需要|必须)登录|登录后(?:查看|继续)|로그인(?:이 필요|해 ?주세요|해야|하세요| 후 (?:이용|확인|계속))/iu.test(
       text,
     ) && !hasSubstantiveReadableContent(content)
   );
@@ -243,7 +243,7 @@ function looksLikeDynamicHtmlShell(content: string): boolean {
   const bodyText = visibleText(body);
   const hasOnlyShellText =
     bodyText.length === 0 ||
-    /^(?:loading(?:\.{0,3})?|please wait(?:\.{0,3})?|加载中(?:\.{0,3}|…)?|请稍候(?:\.{0,3}|…)?)$/iu.test(
+    /^(?:loading(?:\.{0,3})?|please wait(?:\.{0,3})?|加载中(?:\.{0,3}|…)?|请稍候(?:\.{0,3}|…)?|(?:로딩 ?중|불러오는 중|잠시만 기다려 ?주세요)(?:\.{0,3}|…)?)$/iu.test(
       bodyText,
     );
   if (!hasOnlyShellText) return false;

@@ -134,7 +134,7 @@ export interface PtcRunCodeToolOptions {
   /**
    * This Turn's top-level tools that run_code does not offer (the direct-only
    * list of local-turn-tool-ptc-policy.ts and any other direct tool). Calling
-   * one as tools.<name> fails with "<name> 只能直接调用，不能在 run_code 里调用"
+   * one as tools.<name> fails with "<name> 직접 호출만 가능, run_code 안에서는 호출할 수 없음"
    * instead of "not a function"; run_code itself is always one of them.
    */
   readonly directToolNames?: readonly string[];
@@ -781,7 +781,7 @@ function childToolNames(result: PtcExecutionResult): ReadonlyMap<string, string>
 const MAX_LISTED_COMPLETED_CHILDREN = 30;
 
 /** Product wording the model reads next to each completed child of a failed program. */
-const COMPLETED_DO_NOT_REDO = '已完成，不要重做';
+const COMPLETED_DO_NOT_REDO = '완료됨, 다시 하지 마세요';
 
 /**
  * A failed program (guest error, thrown exception, budget, wall clock,

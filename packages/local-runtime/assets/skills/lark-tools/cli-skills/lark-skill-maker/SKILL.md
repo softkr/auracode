@@ -1,7 +1,7 @@
 ---
 name: lark-skill-maker
 version: 1.0.0
-description: "创建 lark-cli 的自定义 Skill。当用户需要把飞书 API 操作封装成可复用的 Skill（包装原子 API 或编排多步流程）时使用。"
+description: "lark-cli의 사용자 지정 Skill 만들기. 사용자가 Lark API 작업을 재사용 가능한 Skill로 감싸야 할 때(원자 API 래핑 또는 여러 단계 절차 편성) 사용한다."
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -9,77 +9,77 @@ metadata:
 
 # Skill Maker
 
-基于 lark-cli 创建新 Skill。Skill = 一份 `SKILL.md`，教 AI 用 CLI 命令完成任务。
+lark-cli 기반으로 새 Skill을 만든다. Skill = AI에게 CLI 명령으로 작업을 완료하는 법을 가르치는 `SKILL.md` 한 개.
 
-## CLI 核心能力
+## CLI 핵심 기능
 
 ```bash
-lark-cli <service> <resource> <method>          # 已注册 API
-lark-cli <service> +<verb>                      # Shortcut（高级封装）
-lark-cli api <METHOD> <path> [--data/--params]  # 任意飞书 OpenAPI
-lark-cli schema <service.resource.method>       # 查参数定义
+lark-cli <service> <resource> <method>          # 등록된 API
+lark-cli <service> +<verb>                      # Shortcut(고수준 래퍼)
+lark-cli api <METHOD> <path> [--data/--params]  # 임의의 Lark OpenAPI
+lark-cli schema <service.resource.method>       # 파라미터 정의 조회
 ```
 
-优先级：Shortcut > 已注册 API > `api` 裸调。
+우선순위: Shortcut > 등록된 API > `api` 직접 호출.
 
-## 调研 API
+## API 조사
 
 ```bash
-# 1. 查看已有的 API 资源和 Shortcut
+# 1. 이미 있는 API 리소스와 Shortcut 확인
 lark-cli <service> --help
 
-# 2. 查参数定义
+# 2. 파라미터 정의 조회
 lark-cli schema <service.resource.method>
 
-# 3. 未注册的 API，用 api 直接调用
+# 3. 등록되지 않은 API는 api로 직접 호출
 lark-cli api GET /open-apis/vc/v1/rooms --params '{"page_size":"50"}'
 lark-cli api POST /open-apis/vc/v1/rooms/search --data '{"query":"5F"}'
 ```
 
-如果以上命令无法覆盖需求（CLI 没有对应的已注册 API 或 Shortcut），使用 [lark-openapi-explorer](../lark-openapi-explorer/SKILL.md) 从飞书官方文档库逐层挖掘原生 OpenAPI 接口，获取完整的方法、路径、参数和权限信息，再通过 `lark-cli api` 裸调完成任务。
+위 명령으로 요구를 충족할 수 없으면(CLI에 대응하는 등록 API나 Shortcut이 없음), [lark-openapi-explorer](../lark-openapi-explorer/SKILL.md)로 Lark 공식 문서 저장소에서 네이티브 OpenAPI 엔드포인트를 단계별로 찾아 전체 메서드, 경로, 파라미터, 권한 정보를 얻은 뒤 `lark-cli api` 직접 호출로 작업을 완료하세요.
 
-通过以上流程确定需要哪些 API、参数和 scope。
+위 절차로 필요한 API, 파라미터, scope를 확정하세요.
 
-## SKILL.md 模板
+## SKILL.md 템플릿
 
-文件放在 `skills/lark-<name>/SKILL.md`：
+파일 위치는 `skills/lark-<name>/SKILL.md`:
 
 ```markdown
 ---
 name: lark-<name>
 version: 1.0.0
-description: "<功能描述>。当用户需要<触发场景>时使用。"
+description: "<기능 설명>. 사용자가 <트리거 상황>이 필요할 때 사용한다."
 metadata:
   requires:
     bins: ["lark-cli"]
 ---
 
 
-# <标题>
+# <제목>
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요.
 
-## 命令
+## 명령
 
 \```bash
-# 单步操作
+# 단일 단계 작업
 lark-cli api POST /open-apis/xxx --data '{...}'
 
-# 多步编排：说明步骤间数据传递
-# Step 1: ...（记录返回的 xxx_id）
-# Step 2: 使用 Step 1 的 xxx_id
+# 여러 단계 편성: 단계 간 데이터 전달 설명
+# Step 1: ...(반환된 xxx_id 기록)
+# Step 2: Step 1의 xxx_id 사용
 \```
 
-## 权限
+## 권한
 
-| 操作 | 所需 scope |
+| 작업 | 필요한 scope |
 |------|-----------|
 | xxx | `scope:name` |
 ```
 
-## 关键原则
+## 핵심 원칙
 
-- **description 决定触发** — 包含功能关键词 + "当用户需要...时使用"
-- **认证** — 列出所需 scope。缺权限时让 agent 按 `cli-skills/lark-shared/SKILL.md` §Agent 代理发起认证 canonical 模板补：缺基础 scope 跑 `--recommend`，缺推荐之外的高敏感 scope 跑 `--scope <name>`，两者都通过 agent 自己 `--no-wait --json` + 后台 `--device-code`。文档里**指向 canonical 模板**，不要重复贴整条 `lark-cli auth login` 命令，也不要再教 `--domain`。
-- **安全** — 写入操作前确认用户意图，建议 `--dry-run` 预览
-- **编排** — 说明数据传递、失败回滚、可并行步骤
+- **description이 트리거를 결정** — 기능 키워드 + "사용자가 ...이 필요할 때 사용"을 포함
+- **인증** — 필요한 scope를 나열한다. 권한이 없으면 agent가 `cli-skills/lark-shared/SKILL.md` §Agent가 대신 인증 시작의 canonical 템플릿대로 보충하게 한다: 기본 scope가 없으면 `--recommend`, 권장 외의 민감도 높은 scope가 없으면 `--scope <name>`을 실행하며, 둘 다 agent가 직접 `--no-wait --json` + 백그라운드 `--device-code`로 처리한다. 문서에서는 **canonical 템플릿을 가리키기만** 하고 `lark-cli auth login` 명령 전체를 반복해 붙이지 말며 `--domain`도 더 이상 가르치지 않는다.
+- **보안** — 쓰기 작업 전에 사용자 의도를 확인하고 `--dry-run` 미리 보기를 권장
+- **편성** — 데이터 전달, 실패 시 롤백, 병렬 가능한 단계를 설명

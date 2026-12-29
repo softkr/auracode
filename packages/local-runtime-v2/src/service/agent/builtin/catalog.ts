@@ -501,7 +501,7 @@ export class BuiltinAgentCatalog {
     locale = defaultLocale(),
     promptReadContext?: BuiltinPromptReadScope,
   ): Promise<string> {
-    const localized = locale.toLowerCase().startsWith('zh') ? 'greeting-zh.md' : 'greeting.md';
+    const localized = locale.toLowerCase().startsWith('ko') ? 'greeting-ko.md' : 'greeting.md';
     return (
       (await this.readPromptAssetFile(promptReadContext, localized)) ??
       (await this.readPromptAssetFile(promptReadContext, 'greeting.md')) ??
@@ -639,7 +639,7 @@ export class BuiltinAgentCatalog {
   ): Promise<string | undefined> {
     const lang = locale.trim().toLowerCase().split(/[-_]/u)[0] || 'en';
     const candidates = [
-      lang.startsWith('zh') ? `PERSONA-zh${suffix}` : `PERSONA-${lang}${suffix}`,
+      `PERSONA-${lang}${suffix}`,
       `PERSONA${suffix}`,
       'PERSONA.md',
     ];
@@ -654,7 +654,7 @@ export class BuiltinAgentCatalog {
   ): Promise<string | undefined> {
     const lang = locale.trim().toLowerCase().split(/[-_]/u)[0] || 'en';
     const candidates = [
-      lang.startsWith('zh') ? `PERSONA-zh${suffix}` : `PERSONA-${lang}${suffix}`,
+      `PERSONA-${lang}${suffix}`,
       `PERSONA${suffix}`,
       'PERSONA.md',
     ].map((name) => posix.join(relativeDir, name));

@@ -1978,7 +1978,7 @@ describe('LocalRuntimeTurnExecutor runtime contracts', () => {
 
 describe('LocalRuntimeTurnExecutor Agent reference canonical history', () => {
   const unavailableInternalAgent = (displayName: string) =>
-    `这是当前不可调用的内部 Agent 引用，显示名为 ${JSON.stringify(`@${displayName}`)}。不要将其视为联系人或外部 @ 提及。`;
+    `지금은 호출할 수 없는 내부 Agent 참조이며 표시 이름은 ${JSON.stringify(`@${displayName}`)}입니다. 연락처나 외부 @ 멘션으로 보지 마세요.`;
 
   const mainProfile = {
     agent_role: 'orchestrator',
@@ -2014,7 +2014,7 @@ describe('LocalRuntimeTurnExecutor Agent reference canonical history', () => {
 
     await expect(executor.execute(input)).resolves.toEqual({ status: 'completed' });
 
-    const projectedCurrent = '通过 Task tool 调用 agent:coder Agent fix current';
+    const projectedCurrent = 'Task tool로 agent:coder Agent 호출 fix current';
     expect(captured?.userMessage.text).toBe(projectedCurrent);
     expect(captured?.history?.[0]).toMatchObject({
       role: 'user',
@@ -4372,7 +4372,7 @@ describe('LocalRuntimeTurnExecutor content review routing', () => {
 });
 
 describe('LocalRuntimeTurnExecutor user-typed turn', () => {
-  // 网关模式输出被打回、撤完什么都不剩时能不能整轮撤回，由执行器按本轮的触发输入算好告诉 runner。
+  // 게이트웨이 모드에서 출력이 반려되어 철회 후 아무것도 남지 않을 때 턴 전체를 철회할 수 있는지는, 실행기가 이번 턴의 트리거 입력으로 계산해 runner에 알려 준다.
   it.each([
     ['a composer message', { source: 'api', routingFingerprint: 'api:1' }, true],
     ['a questionnaire answer', { source: 'questionnaire', routingFingerprint: 'q:1' }, true],

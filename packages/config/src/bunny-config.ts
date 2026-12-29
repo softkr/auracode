@@ -231,6 +231,8 @@ export function parseBunnyRemotePolicy(
   if (Array.isArray(presets)) {
     policy.modelPresets = [];
     for (const entry of presets) {
+      // Presets written before the Chinese locale was replaced carry only a `zh-Hans` label.
+      const koreanLabel: unknown = entry?.labels?.ko ?? entry?.labels?.['zh-Hans'];
       if (
         !entry ||
         typeof entry.id !== 'string' ||
@@ -238,8 +240,8 @@ export function parseBunnyRemotePolicy(
         policy.modelPresets.some((p) => p.id === entry.id) ||
         typeof entry.labels?.en !== 'string' ||
         !entry.labels.en.trim() ||
-        typeof entry.labels?.['zh-Hans'] !== 'string' ||
-        !entry.labels['zh-Hans'].trim()
+        typeof koreanLabel !== 'string' ||
+        !koreanLabel.trim()
       ) {
         warn('Invalid or duplicate Bunny model preset; ignoring it');
         continue;
@@ -258,7 +260,7 @@ export function parseBunnyRemotePolicy(
       if (valid && coordinator && task) {
         policy.modelPresets.push({
           id: entry.id,
-          labels: { en: entry.labels.en, 'zh-Hans': entry.labels['zh-Hans'] },
+          labels: { en: entry.labels.en, ko: koreanLabel },
           coordinator: resolvePresetModelId(coordinator, record.model_id_overrides, warn),
           task: resolvePresetModelId(task, record.model_id_overrides, warn),
         });

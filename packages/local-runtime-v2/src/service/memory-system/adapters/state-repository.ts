@@ -193,7 +193,7 @@ export class MemoryStateRepositoryImpl implements MemoryStateRepository {
             updatedAtMs: now,
           })
           .run();
-        // 显式记忆请求不走治理版本：绕过成功冷却会让每条 note 都立刻触发一轮整理(§5.6)。
+        // 명시적 기억 요청은 거버넌스 버전을 거치지 않는다. 성공 냉각을 우회하면 note 하나마다 곧바로 정리 한 회차가 실행된다(§5.6).
         return 'committed';
       },
       { behavior: 'immediate' },
@@ -308,7 +308,7 @@ export class MemoryStateRepositoryImpl implements MemoryStateRepository {
           .where(eq(memoryV2Scopes.scopeKey, input.scopeKey))
           .get();
         if (!scope || scope.resetEpoch !== input.expectedResetEpoch) return 'stale-input';
-        // 续跑发布的输入冻结在保存草稿时，只要求期间没有治理变更；否则核对选集仍是当前状态。
+        // 이어 실행에서 발행하는 입력은 초안 저장 시점에 고정되므로, 그동안 거버넌스 변경이 없기만 하면 된다. 그렇지 않으면 선택 집합이 여전히 현재 상태인지 검증한다.
         const current =
           input.frozenGovernanceRevision !== undefined
             ? scope.governanceRevision === input.frozenGovernanceRevision
@@ -749,7 +749,7 @@ export class MemoryStateRepositoryImpl implements MemoryStateRepository {
   }
 }
 
-/** commitCapture 写入的行载荷；update 与 insert 共用，undefined 统一落 NULL。 */
+/** commitCapture가 기록하는 행 페이로드. update와 insert가 함께 쓰며 undefined는 모두 NULL로 저장한다. */
 function captureStatePayload(input: CaptureCommitInput) {
   return {
     sessionCreatedAtMs: input.sessionCreatedAtMs,
@@ -765,7 +765,7 @@ function captureStatePayload(input: CaptureCommitInput) {
   };
 }
 
-/** commitCapture 的条件检查：任一不满足即 stale-input（§5.12），不区分冲突原因。 */
+/** commitCapture의 조건 검사: 하나라도 충족하지 못하면 stale-input이며(§5.12) 충돌 원인은 구분하지 않는다. */
 function captureCommitConflict(
   scope: { readonly resetEpoch: number; readonly resetAtMs: number } | undefined,
   current: { readonly exclusionReason: string | null; readonly sourceRevision: string } | undefined,
@@ -780,7 +780,7 @@ function captureCommitConflict(
   return input.expectedSourceRevision !== undefined;
 }
 
-/** 规则只追加不改写；无既有规则时新规则即全文（§5.8）。 */
+/** 규칙은 추가만 하고 고쳐 쓰지 않는다. 기존 규칙이 없으면 새 규칙이 곧 전문이다(§5.8). */
 function mergeForgetRules(existing: string | null, appended: string | undefined): string | null {
   if (appended === undefined) return existing;
   return existing === null ? appended : `${existing}\n${appended}`;
@@ -795,7 +795,7 @@ function scopeNeedsConsolidation(
   if (scope.consolidatedDigest === null) return true;
   if (scope.lastConsolidatedAtMs === null) return false;
 
-  // 同一毫秒内发布后新增的 note 仍需进入下一轮；基线成员关系独立于时钟。
+  // 같은 밀리초 안에서 발행 후에 추가된 note도 다음 회차에 들어가야 한다. 기준선 소속 관계는 시계와 무관하다.
   const newNote = db
     .select({ n: sql<number>`1` })
     .from(memoryV2SessionStates)
@@ -890,7 +890,7 @@ function changes(result: unknown): number {
   return (result as { changes: number }).changes;
 }
 
-/** 整理开始时的选集与 note 仍与当前状态一致：note 集合完全相同，每个来源的输出指纹未变。 */
+/** 정리 시작 시점의 선택 집합과 note가 현재 상태와 여전히 일치한다: note 집합이 완전히 같고 각 출처의 출력 지문이 변하지 않았다. */
 function selectionIsCurrent(
   db: AppDb,
   input: Pick<ConsolidationCommitInput, 'scopeKey' | 'expectedSelection'>,
@@ -939,7 +939,7 @@ function selectionIsCurrent(
   });
 }
 
-/** 治理版本与事实变更同事务推进，普通采集和使用记账保持原水位。 */
+/** 거버넌스 버전은 사실 변경과 같은 트랜잭션에서 올라간다. 일반 수집과 사용 장부 기록은 기존 수위를 유지한다. */
 function markGovernanceChange(db: AppDb, scopeKey: ScopeKey): void {
   db.update(memoryV2Scopes)
     .set({ governanceRevision: sql`${memoryV2Scopes.governanceRevision} + 1` })

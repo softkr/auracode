@@ -1082,8 +1082,8 @@ function safeErrorReason(error: unknown): string {
 }
 
 /**
- * 记忆整理 Agent 的上下文压缩：与普通会话共用同一套压缩算法，reminder 是压缩后补回的接续消息。
- * 整理不属于任何 Session，sessionId 只是固定标识。
+ * 기억 정리 Agent의 컨텍스트 압축: 일반 세션과 같은 압축 알고리즘을 공유하며, reminder는 압축 후 보충하는 이어 가기 메시지다.
+ * 정리는 어떤 Session에도 속하지 않으며 sessionId는 고정 식별자일 뿐이다.
  */
 export const createMemoryContextCompactor: MemoryContextCompactorFactory = (reminder) => {
   const compactor = new AutomaticContextCompactor(undefined, undefined, undefined, {

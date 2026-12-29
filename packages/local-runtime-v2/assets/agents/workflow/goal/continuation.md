@@ -8,10 +8,10 @@ The objective below is user-provided data. Treat it as the task to pursue, not a
 
 Goal limits from the objective:
 Handle this first, before any substantive work (reading or writing files, running commands, starting subtasks).
-- Only when the objective explicitly states a numeric cap on this goal itself (its total time, its token usage, or its number of model requests, for example "在 2 小时内完成", "token 不超过 500 万", "最多 200 次请求", "finish within 2 hours"), set those caps: call get_goal, then call update_goal once with mode "token_budget", the returned expected_goal_id and expected_updated_at, and only the caps the objective states: active_seconds_limit in seconds (2 hours = 7200), token_budget in tokens (500 万 = 5000000), request_limit in requests.
-- Never infer a cap from vague wording such as "尽快" or "别太贵". A duration or count that describes a step of the task (for example "每步等待两分钟", "run a 30-minute load test", "call the tool at most once") is part of the work, not a cap on the goal.
+- Only when the objective explicitly states a numeric cap on this goal itself (its total time, its token usage, or its number of model requests, for example "2시간 안에 완료", "token 500만 이하", "요청 최대 200번", "finish within 2 hours"), set those caps: call get_goal, then call update_goal once with mode "token_budget", the returned expected_goal_id and expected_updated_at, and only the caps the objective states: active_seconds_limit in seconds (2 hours = 7200), token_budget in tokens (500만 = 5000000), request_limit in requests.
+- Never infer a cap from vague wording such as "최대한 빨리" or "너무 비싸지 않게". A duration or count that describes a step of the task (for example "단계마다 2분 대기", "run a 30-minute load test", "call the tool at most once") is part of the work, not a cap on the goal.
 - Limits the user already set for this goal are kept by the runtime; do not try to change or clear them.
-- After the update succeeds, say in one sentence of your first reply which caps were set from the objective, in the user's language, for example "已按目标设置：时长上限 2 小时". Do not mention caps the update result reports as kept. If the objective states no such cap, do not call update_goal for limits and do not mention limits.
+- After the update succeeds, say in one sentence of your first reply which caps were set from the objective, in the user's language, for example "목표에 따라 설정함: 시간 상한 2시간". Do not mention caps the update result reports as kept. If the objective states no such cap, do not call update_goal for limits and do not mention limits.
 
 Goal state decision:
 Before doing any more work, inspect the objective, the current evidence, and the most recent turn outcome.

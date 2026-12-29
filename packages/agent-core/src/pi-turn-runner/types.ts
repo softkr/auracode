@@ -340,9 +340,9 @@ export interface RunTurnInput<TCtx extends ToolExecutionContext = ToolExecutionC
   /** Host opt-in for framework transport retry. Omitted hosts keep legacy behavior. */
   llmRetry?: Omit<LLMRetryOptions, 'sessionId' | 'turnId' | 'scope'>;
   /**
-   * 服务端内容审核（网关 content_error）的本轮处理：action=4 的单次重发、打回通知。
-   * 缺省时不重发、不改请求；content_error 仍会被识别、换成中性文案，
-   * 并以 {@link RunTurnResult.contentReview} 结束本轮。
+   * 서버 측 콘텐츠 심사(게이트웨이 content_error)의 이번 턴 처리: action=4의 단일 재전송, 반려 알림.
+   * 생략하면 재전송하지 않고 요청도 바꾸지 않는다. 그래도 content_error는 식별해 중립 문구로 바꾸고
+   * {@link RunTurnResult.contentReview}로 이번 턴을 끝낸다.
    */
   contentReview?: ContentReviewTurnOptions;
   /** Host opt-in for cancelling the provider call in flight. Omitted hosts never preempt. */
@@ -428,11 +428,11 @@ export interface RunTurnInput<TCtx extends ToolExecutionContext = ToolExecutionC
   resumeAssistantMessageId?: string;
 }
 
-/** `PiTurnRunner.runTurn` 的返回值。 */
+/** `PiTurnRunner.runTurn`의 반환값. */
 export interface RunTurnResult {
   /**
-   * 本轮因网关 content_error 结束（撤回整轮、固答、审核不可用、重发次数用完）时的结构化结果；
-   * 正常结束、重发后成功或因其他原因结束时缺省。
+   * 이번 턴이 게이트웨이 content_error로 끝났을 때(턴 전체 회수, 고정 답변, 심사 사용 불가, 재전송 횟수 소진)의 구조화 결과.
+   * 정상 종료, 재전송 후 성공, 다른 이유로 종료된 경우에는 생략된다.
    */
   readonly contentReview?: ContentReviewOutcome;
 }

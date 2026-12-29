@@ -1,6 +1,6 @@
 /**
  * `applyAskGate` — single chokepoint that enforces the
- * `bypassPermissions` ("始终允许") product invariant:
+ * `bypassPermissions` ("항상 허용") product invariant:
  *
  *   **bypassPermissions = the UI never surfaces a permission card.**
  *   There is no exception to that, not even for an ask a checker marked
@@ -60,13 +60,13 @@ import type { LocalPermissionCheckResult } from '../contracts.js';
 
 /**
  * Reason text rendered into the downgraded allow verdict. Kept
- * neutral so it reads correctly in both English and Chinese log
+ * neutral so it reads correctly in both English and Korean log
  * surfaces — the facade owns localised renderings of explicit asks,
  * but a "bypassPermissions waived this" event is by definition
  * untranslated user policy.
  */
 const BYPASS_ALLOW_REASON =
-  'Allowed under bypassPermissions ("始终允许"): per-call review was waived by the user.';
+  'Allowed under bypassPermissions ("항상 허용"): per-call review was waived by the user.';
 
 export function applyAskGate(
   verdict: LocalPermissionCheckResult,

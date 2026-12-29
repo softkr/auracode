@@ -182,7 +182,7 @@ describe('runtime default parameter sanitization', () => {
   });
 });
 
-// 要求显式强度的一级（换了模型的 task）：模型有可选强度却没给就报错，不替它选默认值。
+// 강도를 명시해야 하는 단계(모델을 바꾼 task). 모델에 선택 가능한 강도가 있는데 지정하지 않으면 기본값을 대신 고르지 않고 오류를 낸다.
 function registerExplicitEffortTests(): void {
   const select = (selection: AgentModelSelectionInput, runtimeConfig = config) =>
     resolveAgentModelSelection({

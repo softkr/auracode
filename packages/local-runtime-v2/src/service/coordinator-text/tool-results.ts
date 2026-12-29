@@ -10,50 +10,50 @@
 // Assignment tools (assignment/orchestration/assignment.service.ts).
 
 export const ASSIGNMENT_ERROR = {
-  sendQueued: '这个任务还在排队，等它开始后再补充；要改内容就先 assignment_cancel 再重新派',
+  sendQueued: '이 작업은 아직 대기 중입니다. 시작한 뒤에 보충하세요. 내용을 바꾸려면 먼저 assignment_cancel을 호출한 다음 다시 배정하세요',
   sendCancelled:
-    '这个任务已取消，不能续派。要接着做，用 assignment_create 新派一个任务，把原任务做到哪、留下的文件和结论写进任务说明',
-  cancelPending: '任务还在停止中，请稍后再取消',
-  takeoverNotOwned: 'takes_over 只能接手 Bunny 自己派的任务',
-  takeoverPending: '原任务还在停止中，请稍后再接手',
-  stopNotOwned: '只能停止 Bunny 自己派的任务',
-  stopClosed: '这个任务已经结束，不用停止',
-  stopQueued: '这个任务还在排队，没有在执行；不要它了就用 assignment_cancel',
-  stopNotRunning: '这个任务现在没有在执行，不用停止',
+    '이 작업은 이미 취소되어 이어서 배정할 수 없습니다. 계속하려면 assignment_create로 새 작업을 배정하고, 원래 작업이 어디까지 했는지와 남긴 파일과 결론을 작업 설명에 쓰세요',
+  cancelPending: '작업을 아직 중지하는 중입니다. 잠시 뒤에 취소하세요',
+  takeoverNotOwned: 'takes_over는 Bunny 자신이 배정한 작업만 인수할 수 있습니다',
+  takeoverPending: '원래 작업을 아직 중지하는 중입니다. 잠시 뒤에 인수하세요',
+  stopNotOwned: 'Bunny 자신이 배정한 작업만 중지할 수 있습니다',
+  stopClosed: '이 작업은 이미 종료되어 중지할 필요가 없습니다',
+  stopQueued: '이 작업은 아직 대기 중이며 실행되고 있지 않습니다. 더 필요 없으면 assignment_cancel을 쓰세요',
+  stopNotRunning: '이 작업은 지금 실행되고 있지 않아 중지할 필요가 없습니다',
   projectPathNotFound:
-    '路径不是已登记项目或其下的现有目录，请从候选项目中选择，或传候选项目下的目录。',
-  projectNotMatched: '项目未唯一匹配，请从候选项目中选择名称或路径。',
+    '경로가 등록된 프로젝트나 그 아래의 기존 디렉터리가 아닙니다. 후보 프로젝트에서 고르거나, 후보 프로젝트 아래의 디렉터리를 전달하세요.',
+  projectNotMatched: '프로젝트가 하나로 일치하지 않습니다. 후보 프로젝트에서 이름이나 경로를 고르세요.',
 } as const;
 
 export function assignmentTakenOver(successorSessionId: string | undefined): string {
-  return `这个任务已被新任务（${successorSessionId ?? '未知'}）接手，不能续派；要补充就发给接手的任务`;
+  return `이 작업은 새 작업(${successorSessionId ?? '알 수 없음'})이 이미 인수하여 이어서 배정할 수 없습니다. 보충할 내용은 인수한 작업에 보내세요`;
 }
 
 /** A completed task carries on through assignment_send; a cancelled or taken-over one cannot. */
 export function takeoverClosed(state: 'completed' | 'cancelled' | 'taken_over'): string {
   return state === 'completed'
-    ? '原任务已完成，不用接手；要接着做，直接用 assignment_send 发给它'
-    : '原任务已取消或已被接手，不用接手；直接新派任务，把它的结论写进说明';
+    ? '원래 작업은 이미 완료되어 인수할 필요가 없습니다. 계속하려면 assignment_send로 바로 보내세요'
+    : '원래 작업은 이미 취소되었거나 인수되어 인수할 필요가 없습니다. 바로 새 작업을 배정하고, 원래 작업의 결론을 설명에 쓰세요';
 }
 
 export function assignmentModelUnavailable(modelKey: string, reason: string): string {
-  return `任务模型 ${modelKey} 不可用，没有创建任务：${reason}`;
+  return `작업 모델 ${modelKey}을(를) 사용할 수 없어 작업을 만들지 않았습니다: ${reason}`;
 }
 
 type SpaceChoice = { readonly id: string; readonly name: string };
 
 function spaceChoices(spaces: readonly SpaceChoice[]): string {
   return spaces.length
-    ? `已有事项：${spaces.map((item) => `${item.name}（${item.id}）`).join('、')}。`
-    : '还没有事项。';
+    ? `이미 있는 업무: ${spaces.map((item) => `${item.name}(${item.id})`).join(', ')}.`
+    : '아직 업무가 없습니다.';
 }
 
 export function assignmentSpaceNotFound(wanted: string, spaces: readonly SpaceChoice[]): string {
-  return `找不到事项「${wanted}」，任务没有派出。${spaceChoices(spaces)}都不相符就先用 bunny_task_space_create 新建事项，再派任务。`;
+  return `업무 「${wanted}」을(를) 찾을 수 없어 작업을 배정하지 않았습니다. ${spaceChoices(spaces)} 맞는 업무가 없으면 먼저 bunny_task_space_create로 새 업무를 만든 다음 작업을 배정하세요.`;
 }
 
 export function assignmentSpaceRequired(spaces: readonly SpaceChoice[]): string {
-  return `没有填 space，任务没有派出。${spaceChoices(spaces)}space 填这个任务推进的事项 ID；都不相符就先用 bunny_task_space_create 新建事项，再派任务。`;
+  return `space를 채우지 않아 작업을 배정하지 않았습니다. ${spaceChoices(spaces)} space에는 이 작업이 진전시키는 업무의 ID를 쓰세요. 맞는 업무가 없으면 먼저 bunny_task_space_create로 새 업무를 만든 다음 작업을 배정하세요.`;
 }
 
 /** Where a task runs, as the create result and its reports name it. */
@@ -61,19 +61,19 @@ export function executionLocationText(location: {
   readonly project?: string;
   readonly worktree: boolean;
 }): string {
-  if (location.project === undefined) return '事项目录';
-  return `${location.project}${location.worktree ? '（工作树）' : ''}`;
+  if (location.project === undefined) return '업무 디렉터리';
+  return `${location.project}${location.worktree ? '(워크트리)' : ''}`;
 }
 
 /** A project sub-directory the task's new worktree does not have yet. */
 export function worktreeSubPathMissing(subPath: string): string {
-  return `${subPath} 在工作树里不存在（可能还没提交），任务从工作树根目录开始`;
+  return `${subPath}이(가) 워크트리에 없습니다(아직 커밋하지 않았을 수 있음). 작업은 워크트리 루트 디렉터리에서 시작합니다`;
 }
 
 // Space commands (application/session/bunny-composition.ts).
 
 export const SPACE_CONTEXT_NOTICE_HINT =
-  'context.md 已更新，但宿主不会替你通知。请对 openTasks 里每个受这次改动影响的任务调用 assignment_send，reason 填 decision';
+  'context.md가 갱신되었지만 호스트가 대신 알려 주지는 않습니다. openTasks에서 이번 변경의 영향을 받는 작업마다 assignment_send를 호출하고, reason은 decision으로 채우세요';
 
 // context.md writes (session-system/files/library/space-context.ts).
 
@@ -82,7 +82,7 @@ export const SPACE_CONTEXT_NOTICE_HINT =
  * revision is a hash of the summary, never the summary itself.
  */
 export function spaceContextRevisionEcho(revision: string): string {
-  return revision.length > 64 ? `${revision.slice(0, 64)}…（已截断）` : revision;
+  return revision.length > 64 ? `${revision.slice(0, 64)}…(잘림)` : revision;
 }
 
 /**
@@ -94,75 +94,75 @@ export function spaceContextRevisionEcho(revision: string): string {
  */
 export function spaceContextConflict(providedRevision: string, currentRevision: string): string {
   return (
-    `context.md 已被改过，这次没有写入：你传的 revision 是 ${spaceContextRevisionEcho(providedRevision)}，` +
-    `当前 revision 是 ${currentRevision}。把你要改的那部分现在的内容里的改动并进这次要写的内容，` +
-    `用当前 revision 再写一次。`
+    `context.md가 이미 수정되어 이번에는 쓰지 않았습니다. 당신이 전달한 revision은 ${spaceContextRevisionEcho(providedRevision)}이고, ` +
+    `현재 revision은 ${currentRevision}입니다. 고치려는 부분의 현재 내용에 들어 있는 변경을 이번에 쓸 내용에 합친 뒤, ` +
+    `현재 revision으로 다시 한 번 쓰세요.`
   );
 }
 
 /** The write as it would land: `current` is the summary before the write, when it was read. */
 export function spaceContextTooLong(length: number, limit: number, current?: number): string {
-  const now = current === undefined ? '' : `（当前 ${current} 个字符）`;
-  return `summary 改完会变成 ${length} 个字符${now}，上限 ${limit}，至少要删掉 ${length - limit} 个字符`;
+  const now = current === undefined ? '' : `(현재 ${current}자)`;
+  return `summary를 수정하면 ${length}자가 됩니다${now}. 상한은 ${limit}이며, 최소 ${length - limit}자를 삭제해야 합니다`;
 }
 
 /** A background tidy may not touch a section whose entries only Bunny or the user retires. */
 export function spaceContextLockedSectionChanged(heading: string): string {
-  return `整理不能改「${heading}」这一节：只有 Bunny 能删改里面的条目，整理只压缩「已定事项」「进展」「下一步」`;
+  return `정리할 때 「${heading}」 절은 바꿀 수 없습니다. 그 안의 항목은 Bunny만 지우거나 고칠 수 있고, 정리는 「결정 사항」「진행 상황」「다음 단계」만 압축합니다`;
 }
 
 /** A background tidy that did not shrink the summary leaves it as it was. */
 export function spaceContextTidyDidNotShrink(before: number, after: number): string {
-  return `整理后的 summary 有 ${after} 个字符，不比原来的 ${before} 个字符短，保留原文`;
+  return `정리한 summary는 ${after}자로 원래의 ${before}자보다 짧지 않아 원문을 유지합니다`;
 }
 
-export const SPACE_CONTEXT_SUMMARY_TAG = 'summary 里不能出现 </summary> 标签';
+export const SPACE_CONTEXT_SUMMARY_TAG = 'summary에는 </summary> 태그가 나올 수 없습니다';
 
 // Session commands (session-system/session-send/mavis-tool-adapters.ts).
 
 export const SESSION_FOREIGN_TARGET =
-  'Bunny 只能停止、修改或发消息给自己派出的任务；其他对话只读。要接着做，用 assignment_create 派一个新任务，把它的进展写进任务说明。';
+  'Bunny는 자신이 배정한 작업만 중지하거나 수정하거나 메시지를 보낼 수 있습니다. 다른 대화는 읽기 전용입니다. 계속하려면 assignment_create로 새 작업을 배정하고, 그 대화의 진행 상황을 작업 설명에 쓰세요.';
 
 /**
- * 影子 Bunny（轻分叉）里，分叉前就有的任务属于用户真实的对话，不归这次对比。
- * 见 service/bunny-shadow/pre-fork-tasks.ts。
+ * 섀도 Bunny(가벼운 분기)에서 분기 전부터 있던 작업은 사용자의 실제 대화에 속하며 이번 비교 대상이 아니다.
+ * service/bunny-shadow/pre-fork-tasks.ts를 참고한다.
  */
 export const SHADOW_PRE_FORK_TASK =
-  '这个任务在分叉前就有了，属于用户真实的对话，不在这次影子对比里：这里不能停止、取消、修改或接手它，可以读。';
+  '이 작업은 분기 전부터 있던 것으로 사용자의 실제 대화에 속하며, 이번 섀도 비교에 포함되지 않습니다. 여기서는 중지, 취소, 수정, 인수를 할 수 없고 읽을 수만 있습니다.';
 
 // File writes the permission layer refuses (assignment/permission/).
 
 export const PERMISSION_RUNTIME_DIRECTORY =
-  '这里用不了：Bunny 的数据库目录 data/ 和回收站 .trash/ 只由运行时维护，不能直接写或删。';
+  '여기서는 사용할 수 없습니다: Bunny의 데이터베이스 디렉터리 data/와 휴지통 .trash/는 런타임만 관리하며, 직접 쓰거나 삭제할 수 없습니다.';
 
 export const PERMISSION_SPACE_CONTEXT_ARCHIVE =
-  '这里用不了：事项的 context-archive.md 是系统整理 context.md 时留下的原文存档，只能读，不能写或删。要找回整理掉的内容，读出来再用 bunny_task_space_context_write 写回 context.md。';
+  '여기서는 사용할 수 없습니다: 업무의 context-archive.md는 시스템이 context.md를 정리할 때 남긴 원문 보관본으로, 읽기만 할 수 있고 쓰거나 삭제할 수 없습니다. 정리되어 빠진 내용을 되찾으려면, 읽어 낸 다음 bunny_task_space_context_write로 context.md에 다시 쓰세요.';
 
 export const PERMISSION_SPACE_CONTEXT_FILE =
-  '这里用不了：事项的 context.md 不能用文件工具或 bash 直接写。改简报用 bunny_task_space_context_write（先 bunny_task_space_context_read 拿 revision），改目标用 bunny_task_space_update 的 goal。';
+  '여기서는 사용할 수 없습니다: 업무의 context.md는 파일 도구나 bash로 직접 쓸 수 없습니다. 브리프를 수정하려면 bunny_task_space_context_write를 쓰고(먼저 bunny_task_space_context_read로 revision을 얻으세요), 목표를 바꾸려면 bunny_task_space_update의 goal을 쓰세요.';
 
 /** Asks the user instead of passing automatically: the task owning the session is unknown. */
 export const PERMISSION_UNKNOWN_OWNER =
-  '读不到这个会话的任务归属，不能按自动通过处理，这一次请你确认';
+  '이 세션이 어떤 작업에 속하는지 읽을 수 없어 자동 통과로 처리할 수 없습니다. 이번에는 직접 확인해 주세요';
 
 // Conversation search (bunny/conversation-search/, session-system/messages/search-index/).
 
 export const SEARCH_ERROR = {
-  scope: '原文检索只用于 Bunny 当前的主对话',
-  cursor: 'cursor 与这次的 query 和过滤条件不匹配；换了条件请不带 cursor 重新查询',
+  scope: '원문 검색은 Bunny의 현재 메인 대화에만 쓸 수 있습니다',
+  cursor: 'cursor가 이번 query 및 필터 조건과 맞지 않습니다. 조건을 바꿨으면 cursor 없이 다시 조회하세요',
 } as const;
 
 export function searchDateInvalid(key: string): string {
-  return `${key} 要用 ISO 日期或时间，例如 2026-10-01`;
+  return `${key}에는 ISO 날짜나 시간을 쓰세요. 예: 2026-10-01`;
 }
 
 export function searchMessageNotFound(messageId: string): string {
-  return `没有找到这条消息：${messageId}。message_id 用 conversation_search 结果里的值`;
+  return `이 메시지를 찾을 수 없습니다: ${messageId}. message_id에는 conversation_search 결과의 값을 쓰세요`;
 }
 
 // The command-line runtime (session-handoff/hosted/hosted-agent-capability-restrictions.ts).
 
 export const CLI_REFUSAL = {
-  cron: '这里用不了：命令行版暂不支持定时任务，请在桌面端设置。',
-  miniapp: '这里用不了：命令行版暂不支持 Mini App，请在桌面端打开。',
+  cron: '여기서는 사용할 수 없습니다: 명령줄 버전은 아직 예약 작업을 지원하지 않습니다. 데스크톱 앱에서 설정하세요.',
+  miniapp: '여기서는 사용할 수 없습니다: 명령줄 버전은 아직 Mini App을 지원하지 않습니다. 데스크톱 앱에서 여세요.',
 } as const;

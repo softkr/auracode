@@ -1,60 +1,60 @@
-# 折线图
+# 꺾은선 차트
 
-## Content 约束
+## Content 제약
 
-- 数据点 ≤ 15
-- Y 轴必须有单位标注（如 "万元"、"%"）
-- 折线系列 ≤ 3（超过太密看不清）
+- 데이터 점 ≤ 15
+- Y축에는 반드시 단위 표기(예: "만 원", "%")
+- 꺾은선 계열 ≤ 3(넘으면 너무 빽빽해 알아보기 어려움)
 
-## Layout 选型
+## Layout 선택
 
-- **脚本生成坐标**（推荐）：用 .js 脚本计算数据点坐标和折线路径，脚本输出 JSON 文件后调用 `npx -y @larksuite/whiteboard-cli@^0.2.0` 渲染
+- **스크립트로 좌표 생성**(권장): .js 스크립트로 데이터 점 좌표와 꺾은선 경로를 계산하고, 스크립트가 JSON 파일을 출력하면 `npx -y @larksuite/whiteboard-cli@^0.2.0`을 호출해 렌더링
 
-## Layout 规则
+## Layout 규칙
 
-- 白板坐标系 Y 轴向下为正，图表"底部原点"拥有最大 Y 值，数据点向上分布时 Y 减小
-- 数据点用小 ellipse 标记（width: 12, height: 12）
-- 折线用 connector straight 连接相邻数据点，endArrow: "none"
-- 坐标轴用 connector 直线，末端带箭头（endArrow: "arrow"）
-- 格线用虚线 connector（lineStyle: "dashed"，endArrow: "none"）
-- 刻度线短横线 connector（endArrow: "none"）
-- 数值标注放在数据点上方
-- 类别标签放在 X 轴下方，居中对齐数据点
+- 화이트보드 좌표계는 Y축 아래 방향이 양수이므로, 차트의 "바닥 원점"이 가장 큰 Y값을 가지며 데이터 점이 위에 분포할수록 Y가 감소
+- 데이터 점은 작은 ellipse로 표시(width: 12, height: 12)
+- 꺾은선은 connector straight로 인접 데이터 점을 연결, endArrow: "none"
+- 좌표축은 connector 직선, 끝에 화살표(endArrow: "arrow")
+- 눈금선은 점선 connector(lineStyle: "dashed", endArrow: "none")
+- 눈금 표시의 짧은 가로선 connector(endArrow: "none")
+- 값 표기는 데이터 점 위에 배치
+- 범주 라벨은 X축 아래에 데이터 점 가운데에 맞춰 배치
 
-## 坐标与尺寸计算指南
+## 좌표와 크기 계산 가이드
 
-白板坐标系中，**X 轴向右为正，Y 轴向下为正**。图表的"底部原点"拥有最大的 Y 坐标，数据点向上分布时 Y 坐标减小。
+화이트보드 좌표계는 **X축 오른쪽이 양수, Y축 아래가 양수**다. 차트의 "바닥 원점"이 가장 큰 Y좌표를 가지며, 데이터 점이 위에 분포할수록 Y좌표는 감소한다.
 
-1. **确定图表区域**：
-   - 设定图表区高度 `chartHeight` 和宽度 `chartWidth`
-   - 设定左下角坐标原点 `(originX, originY)`
-   - 示例：originX=80, originY=480, chartWidth=900, chartHeight=400
-2. **Y 轴范围自适应**：
-   - 找出数据最小值 `dataMin` 和最大值 `dataMax`
-   - yMin 不一定为 0：若数据集中在 80-120，Y 轴从 0 开始会让折线挤在顶部一小段区域
-   - 推荐：yMin = 向下取整到合适刻度（如 dataMin=82 → yMin=80），yMax = 向上取整（如 dataMax=118 → yMax=120）
-   - 当数据波动极小时（如 98-102），适当扩大范围避免折线过于平坦
-3. **数据点坐标计算**：
-   - X 坐标：在可用宽度内均匀分布。`pointX = originX + (i / (pointCount - 1)) * chartWidth`
-   - Y 坐标：按比例映射到高度。`pointY = originY - ((value - yMin) / (yMax - yMin)) * chartHeight`
-   - ellipse 定位：`ellipseX = pointX - 6, ellipseY = pointY - 6`（圆心对齐数据点）
-4. **连线逻辑**：
-   - 用 connector straight 将相邻数据点连接
-   - `from` = 点[i] 的 (pointX, pointY)，`to` = 点[i+1] 的 (pointX, pointY)
+1. **차트 영역 결정**:
+   - 차트 영역의 높이 `chartHeight`와 너비 `chartWidth` 설정
+   - 왼쪽 아래 원점 `(originX, originY)` 설정
+   - 예: originX=80, originY=480, chartWidth=900, chartHeight=400
+2. **Y축 범위 자동 맞춤**:
+   - 데이터의 최솟값 `dataMin`과 최댓값 `dataMax` 찾기
+   - yMin이 꼭 0일 필요는 없음: 데이터가 80-120에 몰려 있으면 Y축을 0부터 시작할 때 꺾은선이 위쪽 좁은 영역에 몰림
+   - 권장: yMin = 적절한 눈금으로 내림(예: dataMin=82 → yMin=80), yMax = 올림(예: dataMax=118 → yMax=120)
+   - 데이터 변동이 아주 작으면(예: 98-102), 꺾은선이 너무 평평하지 않도록 범위를 적절히 넓힘
+3. **데이터 점 좌표 계산**:
+   - X좌표: 사용 가능한 너비 안에 균등 분포. `pointX = originX + (i / (pointCount - 1)) * chartWidth`
+   - Y좌표: 비례로 높이에 매핑. `pointY = originY - ((value - yMin) / (yMax - yMin)) * chartHeight`
+   - ellipse 배치: `ellipseX = pointX - 6, ellipseY = pointY - 6`(원 중심을 데이터 점에 맞춤)
+4. **연결 로직**:
+   - connector straight로 인접 데이터 점 연결
+   - `from` = 점[i]의 (pointX, pointY), `to` = 점[i+1]의 (pointX, pointY)
    - startArrow: "none", endArrow: "none"
-5. **Y 轴刻度计算**：
-   - 将 yMin 到 yMax 等分为 4-5 个刻度
-   - 每个刻度的 Y 坐标：`gridY = originY - ((tickValue - yMin) / (yMax - yMin)) * chartHeight`
+5. **Y축 눈금 계산**:
+   - yMin부터 yMax까지를 4-5개 눈금으로 균등 분할
+   - 각 눈금의 Y좌표: `gridY = originY - ((tickValue - yMin) / (yMax - yMin)) * chartHeight`
 
-## 完整 JSON 示例
+## 전체 JSON 예시
 
-以下示例：4 个数据点，数据 [120, 200, 150, 180]，yMin=100, yMax=220，originX=80, originY=480, chartWidth=900, chartHeight=400。
+아래 예시: 데이터 점 4개, 데이터 [120, 200, 150, 180], yMin=100, yMax=220, originX=80, originY=480, chartWidth=900, chartHeight=400.
 
-- 刻度：100, 130, 160, 190, 220（每 30 一格）
-- 点0 (120): pointX=80, pointY=480-((120-100)/120)*400=480-66.7=413
-- 点1 (200): pointX=80+300=380, pointY=480-((200-100)/120)*400=480-333.3=147
-- 点2 (150): pointX=80+600=680, pointY=480-((150-100)/120)*400=480-166.7=313
-- 点3 (180): pointX=80+900=980, pointY=480-((180-100)/120)*400=480-266.7=213
+- 눈금: 100, 130, 160, 190, 220(30마다 한 칸)
+- 점0 (120): pointX=80, pointY=480-((120-100)/120)*400=480-66.7=413
+- 점1 (200): pointX=80+300=380, pointY=480-((200-100)/120)*400=480-333.3=147
+- 점2 (150): pointX=80+600=680, pointY=480-((150-100)/120)*400=480-166.7=313
+- 점3 (180): pointX=80+900=980, pointY=480-((180-100)/120)*400=480-266.7=213
 
 ```json
 {
@@ -63,10 +63,10 @@
     { "type": "rect", "x": 0, "y": 0, "width": 1100, "height": 580 },
 
     { "type": "text", "x": 80, "y": 10, "width": 900, "height": "fit-content",
-      "text": "季度销售额趋势", "fontSize": 24, "textAlign": "center" },
+      "text": "분기별 매출액 추세", "fontSize": 24, "textAlign": "center" },
 
     { "type": "text", "x": 10, "y": 40, "width": 60, "height": "fit-content",
-      "text": "万元", "fontSize": 12, "textAlign": "center" },
+      "text": "만 원", "fontSize": 12, "textAlign": "center" },
 
     { "type": "connector", "connector": {
       "from": { "x": 80, "y": 480 }, "to": { "x": 80, "y": 55 },
@@ -192,17 +192,17 @@
 }
 ```
 
-坐标推导验证：
-- 点0 (Q1, 120): pointX = 80 + (0/3)*900 = 80, pointY = 480 - ((120-100)/120)*400 = 413
-- 点1 (Q2, 200): pointX = 80 + (1/3)*900 = 380, pointY = 480 - ((200-100)/120)*400 = 147
-- 点2 (Q3, 150): pointX = 80 + (2/3)*900 = 680, pointY = 480 - ((150-100)/120)*400 = 313
-- 点3 (Q4, 180): pointX = 80 + (3/3)*900 = 980, pointY = 480 - ((180-100)/120)*400 = 213
-- ellipse 定位：ellipseX = pointX - 6, ellipseY = pointY - 6
+좌표 유도 검증:
+- 점0 (Q1, 120): pointX = 80 + (0/3)*900 = 80, pointY = 480 - ((120-100)/120)*400 = 413
+- 점1 (Q2, 200): pointX = 80 + (1/3)*900 = 380, pointY = 480 - ((200-100)/120)*400 = 147
+- 점2 (Q3, 150): pointX = 80 + (2/3)*900 = 680, pointY = 480 - ((150-100)/120)*400 = 313
+- 점3 (Q4, 180): pointX = 80 + (3/3)*900 = 980, pointY = 480 - ((180-100)/120)*400 = 213
+- ellipse 배치: ellipseX = pointX - 6, ellipseY = pointY - 6
 
-## 陷阱
+## 함정
 
-- Y 轴范围不合理：若数据集中在 80-120，Y 轴从 0 到 120 会让折线挤在顶部一小段区域，应设 yMin 接近数据最小值
-- 缺 Y 轴单位标注，读者无法理解数值含义
-- 数据点太密时标注互相遮挡（超过 10 个点考虑隔一个标注一次）
-- 折线段忘记设 endArrow: "none"，默认带箭头
-- 多系列时折线颜色相近难以区分，应使用对比度高的不同色系
+- Y축 범위가 부적절: 데이터가 80-120에 몰려 있는데 Y축을 0~120으로 두면 꺾은선이 위쪽 좁은 영역에 몰리므로, yMin을 데이터 최솟값 가까이 설정해야 함
+- Y축 단위 표기가 없어 읽는 사람이 값의 의미를 이해할 수 없음
+- 데이터 점이 너무 빽빽하면 표기가 서로 가림(10개를 넘으면 하나 걸러 표기 검토)
+- 꺾은선 구간에 endArrow: "none" 설정을 잊으면 기본으로 화살표가 붙음
+- 다중 계열에서 꺾은선 색이 비슷해 구분하기 어려움. 대비가 큰 다른 색 계열을 써야 함

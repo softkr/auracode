@@ -12,7 +12,7 @@ export interface BrowserHoverSemanticEffect {
 }
 
 function isCountOnly(value: string): boolean {
-  return Boolean(value) && /^[\s\d.,+万亿千百kKmMwW]+$/u.test(value);
+  return Boolean(value) && /^[\s\d.,+万亿千百만억천백kKmMwW]+$/u.test(value);
 }
 
 /**

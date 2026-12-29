@@ -1,41 +1,41 @@
-# base shortcut field JSON 规范（lark-base-shortcut-field-properties）
+# base shortcut field JSON 규격(lark-base-shortcut-field-properties)
 
-> 适用命令：`lark-cli base +field-create`、`lark-cli base +field-update`
+> 적용 명령: `lark-cli base +field-create`, `lark-cli base +field-update`
 
-本文件定义 **shortcut 写字段** 时 `--json` 的推荐格式，避免 AI 混用旧版 `type=数字 + field_name + property` 结构。
+이 문서는 AI가 구버전 `type=숫자 + field_name + property` 구조를 섞어 쓰지 않도록, **shortcut으로 필드를 쓸 때** 권장하는 `--json` 형식을 정의한다.
 
-## 1. 顶层规则（必须遵守）
+## 1. 최상위 규칙(반드시 준수)
 
-- `--json` 必须是 JSON 对象。
-- 顶层统一使用：`type` + `name` + 类型特有字段。
-- 如需字段说明，直接传 `description`；支持纯文本，也支持 Markdown 链接。
-- 不要使用旧结构：`field_name`、`property`、`ui_type`、数字枚举 `type`。
-- `+field-update` 是 `PUT` 语义，建议先 `+field-get` 再全量提交目标字段配置。
-- `type=formula` 或 `type=lookup` 创建时，必须先读对应 guide。
+- `--json`은(는) 반드시 JSON 객체여야 한다.
+- 최상위는 `type` + `name` + 유형별 고유 필드로 통일한다.
+- 필드 설명이 필요하면 `description`을 바로 전달한다. 일반 텍스트와 Markdown 링크를 지원한다.
+- 구버전 구조를 사용하지 않는다: `field_name`, `property`, `ui_type`, 숫자 열거형 `type`.
+- `+field-update`은(는) `PUT` 의미이므로, 먼저 `+field-get`을(를) 한 뒤 대상 필드 구성 전체를 제출하는 것을 권장한다.
+- `type=formula` 또는 `type=lookup`을(를) 생성할 때는 해당 guide를 반드시 먼저 읽는다.
 
 ```json
 {
   "type": "text",
-  "name": "需求背景",
-  "description": "记录需求背景与已知约束；填写口径可参考[说明模板](https://example.com/spec)"
+  "name": "요구 배경",
+  "description": "요구 배경과 알려진 제약을 기록한다. 작성 기준은 [설명 템플릿](https://example.com/spec) 참고"
 }
 ```
 
-## 2. 各类型格式与示例
+## 2. 유형별 형식과 예시
 
 ### 2.1 text
 
-**要求**：`name` 必填；可选传 `description`；`style.type` 可选，默认 `plain`。
+**요건**: `name` 필수. `description`은 선택. `style.type`은 선택이며 기본값은 `plain`.
 
 ```json
 {
   "type": "text",
-  "name": "标题",
+  "name": "제목",
   "style": { "type": "plain" }
 }
 ```
 
-`style.type` 常用值：`plain`、`phone`、`url`、`email`、`barcode`。
+`style.type` 자주 쓰는 값: `plain`, `phone`, `url`, `email`, `barcode`.
 
 **Schema**
 
@@ -64,12 +64,12 @@
 
 ### 2.2 number
 
-**要求**：`name` 必填；`style.type` 常用 `plain/currency/progress/rating`。
+**요건**: `name` 필수. `style.type`은 주로 `plain/currency/progress/rating`.
 
 ```json
 {
   "type": "number",
-  "name": "工时",
+  "name": "작업 시간",
   "style": {
     "type": "plain",
     "precision": 2,
@@ -82,7 +82,7 @@
 ```json
 {
   "type": "number",
-  "name": "预算",
+  "name": "예산",
   "style": { "type": "currency", "precision": 2, "currency_code": "CNY" }
 }
 ```
@@ -90,7 +90,7 @@
 ```json
 {
   "type": "number",
-  "name": "完成度",
+  "name": "완성도",
   "style": { "type": "progress", "percentage": true, "color": "Blue" }
 }
 ```
@@ -98,7 +98,7 @@
 ```json
 {
   "type": "number",
-  "name": "评分",
+  "name": "평점",
   "style": { "type": "rating", "icon": "star", "min": 1, "max": 5 }
 }
 ```
@@ -181,14 +181,14 @@
 }
 ```
 
-### 2.3 select（单选/多选）
+### 2.3 select(단일 선택/다중 선택)
 
-**要求**：`name` 必填；`multiple` 控制单/多选；`options` 为对象数组。
+**요건**: `name` 필수. `multiple`로 단일/다중 선택을 제어한다. `options`는 객체 배열.
 
 ```json
 {
   "type": "select",
-  "name": "状态",
+  "name": "상태",
   "multiple": false,
   "options": [
     { "name": "Todo", "hue": "Blue", "lightness": "Lighter" },
@@ -197,8 +197,8 @@
 }
 ```
 
-- `options[].name` 必填。
-- `options` 不要传 `id`（创建场景由后端生成）。
+- `options[].name` 필수.
+- `options`에 `id`를 전달하지 않는다(생성 시에는 백엔드가 만든다).
 
 **Schema**
 
@@ -236,22 +236,22 @@
 
 ### 2.4 datetime / created_at / updated_at
 
-**要求**：`name` 必填；`style.format` 可选。
+**요건**: `name` 필수. `style.format`은 선택.
 
 ```json
 {
   "type": "datetime",
-  "name": "截止时间",
+  "name": "마감 시간",
   "style": { "format": "yyyy-MM-dd HH:mm" }
 }
 ```
 
 ```json
-{ "type": "created_at", "name": "创建时间", "style": { "format": "yyyy/MM/dd" } }
+{ "type": "created_at", "name": "생성 시간", "style": { "format": "yyyy/MM/dd" } }
 ```
 
 ```json
-{ "type": "updated_at", "name": "更新时间", "style": { "format": "yyyy/MM/dd HH:mm" } }
+{ "type": "updated_at", "name": "수정 시간", "style": { "format": "yyyy/MM/dd HH:mm" } }
 ```
 
 **Schema - datetime**
@@ -329,15 +329,15 @@
 ### 2.5 user / created_by / updated_by
 
 ```json
-{ "type": "user", "name": "负责人", "multiple": true }
+{ "type": "user", "name": "담당자", "multiple": true }
 ```
 
 ```json
-{ "type": "created_by", "name": "创建人" }
+{ "type": "created_by", "name": "생성자" }
 ```
 
 ```json
-{ "type": "updated_by", "name": "更新人" }
+{ "type": "updated_by", "name": "수정자" }
 ```
 
 **Schema - user**
@@ -381,15 +381,15 @@
 
 ### 2.6 link
 
-**要求**：`link_table` 必填；`bidirectional` 默认 `false`。
+**요건**: `link_table` 필수. `bidirectional`의 기본값은 `false`.
 
 ```json
 {
   "type": "link",
-  "name": "关联任务",
-  "link_table": "任务表",
+  "name": "연결 작업",
+  "link_table": "작업 테이블",
   "bidirectional": true,
-  "bidirectional_link_field_name": "反向关联"
+  "bidirectional_link_field_name": "역방향 연결"
 }
 ```
 
@@ -415,12 +415,12 @@
 
 ### 2.7 formula
 
-**要求**：`expression` 必填。
+**요건**: `expression` 필수.
 
 ```json
 {
   "type": "formula",
-  "name": "合计",
+  "name": "합계",
   "expression": "1+1"
 }
 ```
@@ -440,19 +440,19 @@
 
 ### 2.8 lookup
 
-**要求**：`from`、`select`、`where` 必填；`aggregate` 可选。`where.logic` 仅支持 `and/or`，`conditions` 每项必须是三元组 `[field, op, value]`。
+**요건**: `from`, `select`, `where` 필수. `aggregate`는 선택. `where.logic`은 `and/or`만 지원하며, `conditions`의 각 항목은 반드시 3요소 튜플 `[field, op, value]`이어야 한다.
 
 ```json
 {
   "type": "lookup",
-  "name": "状态汇总",
-  "from": "任务表",
-  "select": "状态",
+  "name": "상태 요약",
+  "from": "작업 테이블",
+  "select": "상태",
   "where": {
     "logic": "and",
     "conditions": [
-      ["负责人", "==", { "type": "field_ref", "field": "当前负责人" }],
-      ["状态", "non_empty", null]
+      ["담당자", "==", { "type": "field_ref", "field": "현재 담당자" }],
+      ["상태", "non_empty", null]
     ]
   },
   "aggregate": "raw_value"
@@ -544,7 +544,7 @@
 ```json
 {
   "type": "auto_number",
-  "name": "编号",
+  "name": "번호",
   "style": {
     "rules": [
       { "type": "text", "text": "TASK-" },
@@ -622,15 +622,15 @@
 ### 2.10 attachment / location / checkbox
 
 ```json
-{ "type": "attachment", "name": "附件" }
+{ "type": "attachment", "name": "첨부 파일" }
 ```
 
 ```json
-{ "type": "location", "name": "位置" }
+{ "type": "location", "name": "위치" }
 ```
 
 ```json
-{ "type": "checkbox", "name": "完成" }
+{ "type": "checkbox", "name": "완료" }
 ```
 
 **Schema - attachment**
@@ -672,8 +672,8 @@
 }
 ```
 
-## 3. 推荐工作流
+## 3. 권장 워크플로
 
-1. `+field-list` / `+field-get` 先拿当前字段结构。
-2. 按本规范构造 `--json`。
-3. `type=formula/lookup` 时先读对应 guide，再创建。
+1. `+field-list` / `+field-get`(으)로 현재 필드 구조를 먼저 가져온다.
+2. 이 규격에 따라 `--json`을(를) 구성한다.
+3. `type=formula/lookup`일 때는 해당 guide를 먼저 읽고 생성한다.

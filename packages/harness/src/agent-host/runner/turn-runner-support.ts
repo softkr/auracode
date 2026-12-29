@@ -1,6 +1,6 @@
 /**
- * 本地送审和网关模式两条 runner 路径共用的辅助函数：Pi 输入映射、终态事件、侧事件上报、
- * 撤回与中止落库。从 `local-agent-turn-runner.ts` 原样移出，行为不变。
+ * 로컬 심사와 게이트웨이 모드 두 runner 경로가 함께 쓰는 보조 함수: Pi 입력 매핑, 종료 상태 이벤트, 부수 이벤트 보고,
+ * 철회와 중단 DB 저장. `local-agent-turn-runner.ts`에서 그대로 옮겼으며 동작은 같다.
  */
 import {
   agentKindField,
@@ -27,7 +27,7 @@ import { forwardAbortSignals, type ForwardedAbortSignal } from '../turn-yield/ab
 import { deriveLocalTurnRuntimeOutcome } from './turn-outcome.js';
 
 export interface LocalPiTurnRunner {
-  /** PiTurnRunner 返回网关打回结果；本地送审路径不读它。 */
+  /** PiTurnRunner가 게이트웨이 반려 결과를 반환한다. 로컬 심사 경로는 읽지 않는다. */
   runTurn(input: RunTurnInput<LocalRuntimeTurnToolContext>): Promise<RunTurnResult | void>;
 }
 
@@ -35,12 +35,12 @@ export interface LocalAgentTurnRunnerResult extends LocalRuntimeTurnRunnerResult
   readonly events: LocalRuntimeTurnRunnerInput['eventWriter']['events'];
   readonly retracted: boolean;
   readonly networkStopped: boolean;
-  /** 网关模式下输出被拦，只删了被拦的那一条回复；只在为 true 时出现。 */
+  /** 게이트웨이 모드에서 출력이 차단되어 차단된 답변 한 건만 삭제함. true일 때만 나타난다. */
   readonly replyWithdrawn?: true;
   readonly outcome: NonNullable<LocalRuntimeTurnRunnerResult['outcome']>;
 }
 
-/** 事件 id 与 runtime 序号的生成器，两条路径的 runner 状态都带着。 */
+/** 이벤트 id와 runtime 순번 생성기. 두 경로의 runner 상태가 모두 가지고 있다. */
 interface TurnEventIdentity {
   readonly eventIdGenerator: NonNullable<LocalRuntimeTurnRunnerInput['eventIdGenerator']>;
   readonly runtimeSeqGenerator: NonNullable<LocalRuntimeTurnRunnerInput['runtimeSeqGenerator']>;

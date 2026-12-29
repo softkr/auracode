@@ -325,7 +325,7 @@ describe('Bunny assignment space with the real permission engine', () => {
     const otherProfileSpace = path.join(root, '.aura', 'profiles', 'other', 'bunny', 'spaces');
     const files = {
       report: writeFile(path.join(defaultTask, 'report.md')),
-      spaceNotes: writeFile(path.join(namedSpace, 'artifacts', '上下文', 'notes.md')),
+      spaceNotes: writeFile(path.join(namedSpace, 'artifacts', '컨텍스트', 'notes.md')),
       bunnyState: writeFile(path.join(dataDir, 'bunny', 'state.json')),
       token: writeFile(path.join(dataDir, 'auth', 'token.json')),
       otherProfile: writeFile(path.join(otherProfileSpace, 'default', 'x', 'secret.md')),

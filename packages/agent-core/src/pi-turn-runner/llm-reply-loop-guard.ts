@@ -237,7 +237,7 @@ function hasWordOrEmoji(s: string): boolean {
   return hasWord(s) || PICTOGRAPH.test(s);
 }
 
-/** A run of letters with no digit in it (Now, Writing, 好), not 0x00, v2 or a hash. */
+/** A run of letters with no digit in it (Now, Writing, 네), not 0x00, v2 or a hash. */
 function hasWord(s: string): boolean {
   let letters = false;
   let digits = false;

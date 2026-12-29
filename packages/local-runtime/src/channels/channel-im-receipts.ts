@@ -2,7 +2,7 @@ import type { ChannelPlatform } from './route-api.js';
 import { LocalChannelRootlessError } from './rootless-route-resolver.js';
 import { imLogger as logger } from '../common/im-logger.js';
 import { resolveLocalRuntimeLocale } from '../runtime/locale.js';
-import { isChineseLocale } from '../utils/locale.js';
+import { isKoreanLocale } from '../utils/locale.js';
 
 /** Internal identifiers for a V2 IM Connection route; never a legacy Binding. */
 export interface LocalImRouteMetadata {
@@ -30,30 +30,30 @@ export interface LocalChannelImReceipt {
 // Connection receipts use the Desktop runtime locale so all transports match
 // the product language. Copy is aligned with archon_server's im-guard flow.
 
-const channelRouteAgentGoneZH =
-  '你绑定的 Agent 已被删除或绑定已失效，无法继续对话。请在 App 中重新绑定后再试。';
+const channelRouteAgentGoneKO =
+  '연결된 Agent가 삭제되었거나 연결이 해제되어 대화를 계속할 수 없습니다. App에서 다시 연결한 뒤 시도하세요.';
 const channelRouteAgentGoneEN =
   'The Agent bound to this chat has been deleted or the binding is stale. Please rebind it in the App and try again.';
-const channelRouteSessionGoneZH = '当前绑定的会话已失效。请在 App 中重新绑定后再试。';
+const channelRouteSessionGoneKO = '현재 연결된 세션이 더 이상 유효하지 않습니다. App에서 다시 연결한 뒤 시도하세요.';
 const channelRouteSessionGoneEN =
   'The bound conversation is no longer valid. Please rebind it in the App and try again.';
-const channelRouteGenericZH = '渠道消息处理失败，请稍后再试，或在 App 中检查绑定。';
+const channelRouteGenericKO = '채널 메시지를 처리하지 못했습니다. 잠시 후 다시 시도하거나 App에서 연결 상태를 확인하세요.';
 const channelRouteGenericEN =
   'The channel message could not be processed. Please retry later or check the binding in the App.';
-const channelImSessionDeletedZH = '当前绑定的会话已删除，请发送 /new 创建新会话后继续。';
+const channelImSessionDeletedKO = '현재 연결된 세션이 삭제되었습니다. /new를 보내 새 세션을 만든 뒤 계속하세요.';
 const channelImSessionDeletedEN =
   'This conversation has been deleted. Send /new to start a new conversation and continue.';
-const channelImNewCreatedZH = '已创建新会话，请继续发送消息。';
+const channelImNewCreatedKO = '새 세션을 만들었습니다. 계속해서 메시지를 보내세요.';
 const channelImNewCreatedEN = 'A new conversation has been created. Send a message to continue.';
 
 /** Maps a LocalChannelRootlessError code to the localized receipt text. */
 export function channelRouteBrokenReceiptText(platform: string, code: string): string {
-  const chineseLocale = isChineseLocale(resolveLocalRuntimeLocale());
+  const koreanLocale = isKoreanLocale(resolveLocalRuntimeLocale());
   if (code === 'CHANNEL_IM_AGENT_UNAVAILABLE') {
-    return chineseLocale ? channelRouteAgentGoneZH : channelRouteAgentGoneEN;
+    return koreanLocale ? channelRouteAgentGoneKO : channelRouteAgentGoneEN;
   }
   if (code === 'CHANNEL_IM_SESSION_DELETED') {
-    return chineseLocale ? channelImSessionDeletedZH : channelImSessionDeletedEN;
+    return koreanLocale ? channelImSessionDeletedKO : channelImSessionDeletedEN;
   }
   const en = platform === 'telegram';
   switch (code) {
@@ -63,17 +63,17 @@ export function channelRouteBrokenReceiptText(platform: string, code: string): s
     case 'CHANNEL_ROUTE_OWNER_STALE':
     case 'CHANNEL_BINDING_OWNER_CHANGE_REQUIRES_REBIND':
     case 'CHANNEL_BINDING_PROFILE_DIVERGED':
-      return en ? channelRouteAgentGoneEN : channelRouteAgentGoneZH;
+      return en ? channelRouteAgentGoneEN : channelRouteAgentGoneKO;
     case 'CHANNEL_SESSION_VALIDATION_FAILED':
-      return en ? channelRouteSessionGoneEN : channelRouteSessionGoneZH;
+      return en ? channelRouteSessionGoneEN : channelRouteSessionGoneKO;
     default:
-      return en ? channelRouteGenericEN : channelRouteGenericZH;
+      return en ? channelRouteGenericEN : channelRouteGenericKO;
   }
 }
 
 export function channelImNewCreatedReceiptText(): string {
-  return isChineseLocale(resolveLocalRuntimeLocale())
-    ? channelImNewCreatedZH
+  return isKoreanLocale(resolveLocalRuntimeLocale())
+    ? channelImNewCreatedKO
     : channelImNewCreatedEN;
 }
 

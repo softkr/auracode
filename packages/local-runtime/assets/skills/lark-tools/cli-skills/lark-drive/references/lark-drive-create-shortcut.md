@@ -1,32 +1,32 @@
 
 # drive +create-shortcut
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-在目标文件夹中为一个现有 Drive 文件创建快捷方式。
+대상 폴더에 기존 Drive 파일의 바로가기를 만든다.
 
-## 命令
+## 명령
 
 ```bash
-# 为普通文件创建快捷方式
+# 일반 파일의 바로가기 생성
 lark-cli drive +create-shortcut \
   --folder-token <TARGET_FOLDER_TOKEN> \
   --file-token <FILE_TOKEN> \
   --type file
 
-# 为新版文档创建快捷方式
+# 새 버전 문서의 바로가기 생성
 lark-cli drive +create-shortcut \
   --folder-token <TARGET_FOLDER_TOKEN> \
   --file-token <DOCX_TOKEN> \
   --type docx
 
-# 为电子表格创建快捷方式
+# 스프레드시트의 바로가기 생성
 lark-cli drive +create-shortcut \
   --folder-token <TARGET_FOLDER_TOKEN> \
   --file-token <SHEET_TOKEN> \
   --type sheet
 
-# 仅预览即将发起的请求，不真正执行
+# 보낼 요청을 미리 보기만 하고 실제로 실행하지 않음
 lark-cli drive +create-shortcut \
   --folder-token <TARGET_FOLDER_TOKEN> \
   --file-token <DOCX_TOKEN> \
@@ -34,70 +34,70 @@ lark-cli drive +create-shortcut \
   --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--folder-token` | 是 | 目标父文件夹 token |
-| `--file-token` | 是 | 源文件 token，表示被引用的原始文件 |
-| `--type` | 是 | 源文件类型，推荐值：`file`、`docx`、`doc`、`sheet`、`bitable`、`mindnote`、`slides` |
+| `--folder-token` | 예 | 대상 상위 폴더 token |
+| `--file-token` | 예 | 원본 파일 token. 참조되는 원래 파일 |
+| `--type` | 예 | 원본 파일 유형. 권장 값: `file`, `docx`, `doc`, `sheet`, `bitable`, `mindnote`, `slides` |
 
-## 输入规则
+## 입력 규칙
 
-- 该 shortcut 的最小输入是 `--folder-token` + `--file-token` + `--type`
-- CLI 层会把 `--file-token` 和 `--type` 组装为底层 API 所需的 `refer_entity`
-- `--file-token` 必须是 Drive 文件 token，不要直接传 wiki 节点 token
-- 如果来源是 `/wiki/...` 链接，必须先按 [`lark-drive`](../SKILL.md) 中的 wiki 解析流程拿到真实 `obj_token`，再创建快捷方式
-- 目标位置必须是云空间文件夹；这个 shortcut 不是“复制文件内容”，而是“在另一个文件夹里挂一个引用入口”
+- 이 shortcut의 최소 입력은 `--folder-token` + `--file-token` + `--type`이다
+- CLI 계층이 `--file-token`과 `--type`을 내부 API에 필요한 `refer_entity`로 조립한다
+- `--file-token`은 반드시 Drive 파일 token이어야 하며, wiki 노드 token을 직접 전달하지 않는다
+- 원본이 `/wiki/...` 링크면 반드시 먼저 [`lark-drive`](../SKILL.md)의 wiki 해석 절차로 실제 `obj_token`을 얻은 뒤 바로가기를 만든다
+- 대상 위치는 반드시 Drive 폴더여야 한다. 이 shortcut은 "파일 내용 복사"가 아니라 "다른 폴더에 참조 진입점을 거는 것"이다
 
-## 类型说明
+## 유형 설명
 
-| 类型 | 说明 |
+| 유형 | 설명 |
 |------|------|
-| `file` | 普通文件 |
-| `docx` | 新版云文档 |
-| `doc` | 旧版云文档 |
-| `sheet` | 电子表格 |
-| `bitable` | 多维表格 |
-| `mindnote` | 思维笔记 |
-| `slides` | 幻灯片 |
+| `file` | 일반 파일 |
+| `docx` | 새 버전 클라우드 문서 |
+| `doc` | 구버전 클라우드 문서 |
+| `sheet` | 스프레드시트 |
+| `bitable` | Base |
+| `mindnote` | 마인드 노트 |
+| `slides` | 슬라이드 |
 
-## 行为说明
+## 동작 설명
 
-- 成功时会调用 `POST /open-apis/drive/v1/files/create_shortcut`
-- 该 shortcut 继承通用能力，可配合 `--as user|bot|auto`、`--format`、`--jq`、`--dry-run` 使用
-- `--dry-run` 只输出请求方法、路径、身份和请求体预览，不会真正创建快捷方式
-- 这是写入操作；执行前应确认目标文件夹和源文件都准确无误
+- 성공 시 `POST /open-apis/drive/v1/files/create_shortcut`을 호출한다
+- 이 shortcut은 공통 기능을 상속하며, `--as user|bot|auto`, `--format`, `--jq`, `--dry-run`과 함께 쓸 수 있다
+- `--dry-run`은 요청 메서드, 경로, 신원, 요청 본문 미리 보기만 출력하며 실제로 바로가기를 만들지 않는다
+- 이것은 쓰기 작업이다. 실행 전에 대상 폴더와 원본 파일이 모두 정확한지 확인해야 한다
 
-## 限制
+## 제한
 
-- 该接口不支持并发调用
-- 调用频率上限为 5 QPS，且 10000 次/天
-- 不支持跨租户、跨地域创建快捷方式
-- 不支持跨品牌创建快捷方式
-- 如果目标父文件夹单层挂载数量超过限制，会返回 `1062507`
+- 이 API는 동시 호출을 지원하지 않는다
+- 호출 빈도 상한은 5 QPS이고 하루 10000회다
+- 테넌트 간, 리전 간 바로가기 생성은 지원하지 않는다
+- 브랜드 간 바로가기 생성은 지원하지 않는다
+- 대상 상위 폴더의 한 계층에 걸린 항목 수가 한도를 넘으면 `1062507`을 반환한다
 
-## 权限要求
+## 권한 요건
 
-- 当前调用身份需要能访问源文件
-- 当前调用身份需要对目标文件夹有编辑权限
-- 如果权限不足，常见表现为 `1061004 forbidden`
+- 현재 호출 신원이 원본 파일에 접근할 수 있어야 한다
+- 현재 호출 신원에 대상 폴더의 편집 권한이 있어야 한다
+- 권한이 부족하면 흔히 `1061004 forbidden`이 나타난다
 
-## 常见错误
+## 흔한 오류
 
-| 错误码 / 错误信息 | 原因 | 处理建议 |
+| 오류 코드 / 오류 메시지 | 원인 | 처리 방법 |
 |------|------|------|
-| `1061002 params error` | 缺少必填参数，或 `--file-token` / `--type` 组合无法构成有效源文件信息 | 检查 `--file-token`、`--type` 是否完整且匹配；如显式传了 `--folder-token`，再确认其值有效 |
-| `1061003 not found` | 源文件或目标文件夹不存在 | 重新确认 token 是否正确、资源是否已删除 |
-| `1061004 forbidden` | 对源文件没有访问权限，或对目标文件夹没有编辑权限 | 切换到有权限的身份，或先授予文档 / 文件夹权限 |
-| `1061005 auth failed` | 身份类型或 access token 不正确 | 检查 `--as` 使用的身份及当前登录态 |
-| `1061007 file has been delete` | 源文件已删除 | 确认原文件仍存在，再重新执行 |
-| `1062507 parent node out of sibling num` | 目标文件夹单层挂载数超过上限 | 清理目标目录，或换一个父文件夹 |
-| `1061045 resource contention occurred, please retry` | 平台内部资源争抢 | 稍后重试，不要并发重复调用 |
-| `1064510 cross tenant and unit not support` | 跨租户或跨地域请求 | 改为在同租户、同地域范围内操作 |
-| `1064511 cross brand not support` | 跨品牌请求 | 改为在同品牌环境内操作 |
+| `1061002 params error` | 필수 파라미터가 빠졌거나 `--file-token` / `--type` 조합으로 유효한 원본 파일 정보를 구성할 수 없음 | `--file-token`, `--type`이 모두 있고 서로 맞는지 확인한다. `--folder-token`을 명시적으로 전달했다면 값이 유효한지도 확인 |
+| `1061003 not found` | 원본 파일이나 대상 폴더가 없음 | token이 정확한지, 리소스가 삭제되지 않았는지 다시 확인 |
+| `1061004 forbidden` | 원본 파일에 접근 권한이 없거나 대상 폴더에 편집 권한이 없음 | 권한 있는 신원으로 바꾸거나, 먼저 문서 / 폴더 권한을 부여 |
+| `1061005 auth failed` | 신원 유형이나 access token이 올바르지 않음 | `--as`에 쓴 신원과 현재 로그인 상태를 확인 |
+| `1061007 file has been delete` | 원본 파일이 삭제됨 | 원본 파일이 아직 있는지 확인한 뒤 다시 실행 |
+| `1062507 parent node out of sibling num` | 대상 폴더 한 계층의 항목 수가 상한을 초과 | 대상 디렉터리를 정리하거나 다른 상위 폴더 사용 |
+| `1061045 resource contention occurred, please retry` | 플랫폼 내부의 리소스 경합 | 잠시 후 다시 시도하고, 동시에 중복 호출하지 않는다 |
+| `1064510 cross tenant and unit not support` | 테넌트 간 또는 리전 간 요청 | 같은 테넌트, 같은 리전 범위 안에서 작업하도록 변경 |
+| `1064511 cross brand not support` | 브랜드 간 요청 | 같은 브랜드 환경 안에서 작업하도록 변경 |
 
-## 参考
+## 참고
 
-- [lark-drive](../SKILL.md) -- 云空间全部命令
-- [lark-shared](../../lark-shared/SKILL.md) -- 认证和全局参数
+- [lark-drive](../SKILL.md) -- Drive 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터

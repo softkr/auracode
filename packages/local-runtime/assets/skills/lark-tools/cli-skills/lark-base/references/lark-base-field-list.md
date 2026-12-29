@@ -1,10 +1,10 @@
 # base +field-list
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-分页列出一张表下的字段。
+테이블 하나의 필드를 페이지 단위로 나열한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +field-list \
@@ -14,31 +14,31 @@ lark-cli base +field-list \
   --limit 100
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--offset <n>` | 否 | 分页偏移，默认 `0` |
-| `--limit <n>` | 否 | 分页大小，默认 `100`，范围 `1-200` |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--offset <n>` | 아니요 | 페이지 오프셋, 기본 `0` |
+| `--limit <n>` | 아니요 | 페이지 크기, 기본 `100`, 범위 `1-200` |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/tables/:table_id/fields
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回字段列表及 `offset / limit / count / total`。
+- 필드 목록과 `offset / limit / count / total`을 반환한다.
 
-## 坑点
+## 함정
 
-- ⚠️ `+field-list` 禁止并发调用；批量列多个表字段时只能串行。
+- ⚠️ `+field-list`는 동시 호출 금지. 여러 테이블의 필드를 일괄 조회할 때는 직렬로만 실행.
 
-## 参考
+## 참고
 
-- [lark-base-field.md](lark-base-field.md) — field 索引页
+- [lark-base-field.md](lark-base-field.md) — field 색인 페이지

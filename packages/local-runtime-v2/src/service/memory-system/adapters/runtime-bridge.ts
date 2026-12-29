@@ -1,9 +1,9 @@
 /**
- * Memory V2 与 Agent 运行时之间的桥接。
+ * Memory V2와 Agent 런타임 사이의 브리지.
  *
- * 设计契约（§5.14、§5.10）定义的是记忆内部的 port：`MemoryAgentContribution` 只知道
- * developer block 与工具，`MemoryTurnObserver` 只知道 Turn 的启动事实。运行时
- * 消费的却是自己的 `AgentExtension`。这一层做双向翻译，使两侧都不必知道对方的形状。
+ * 설계 계약(§5.14, §5.10)이 정의하는 것은 기억 내부의 port다. `MemoryAgentContribution`은
+ * developer block과 도구만 알고, `MemoryTurnObserver`는 Turn의 시작 사실만 안다. 반면 런타임이
+ * 소비하는 것은 자체 `AgentExtension`이다. 이 계층이 양방향 변환을 맡아 어느 쪽도 상대의 형태를 알 필요가 없게 한다.
  */
 import {
   defineRuntimeTool,
@@ -24,13 +24,13 @@ import type {
 } from '../contracts.js';
 
 /**
- * 同一 Turn 内重复装配上下文时复用同一次 prepare，避免重复读取与重复注入。
+ * 같은 Turn에서 컨텍스트를 반복 조립하면 같은 prepare를 재사용해 중복 읽기와 중복 주입을 피한다.
  *
- * 唤醒（§5.10）与引用记账（§5.7）也在这里接线：
- * - `turn_start` 是运行时装配一个真实 Turn 的事实：steer 汇入在途 Turn 不触发，
- *   恢复重放由 turnId 去重挡住；Host 提供普通用户输入事实，自动续跑不触发唤醒。
- * - `after_llm_call` 在完成消息交付前解析并剥离 `<memory-used/>` 标记：下游（UI 与
- *   历史）只见净文本，来源会话交给 recordTurnUsage 记账。
+ * 깨우기(§5.10)와 인용 장부 기록(§5.7)도 여기에서 연결한다.
+ * - `turn_start`는 런타임이 실제 Turn 하나를 조립한다는 사실이다. 진행 중인 Turn에 합류하는 steer는 발생시키지 않고,
+ *   복구 재생은 turnId 중복 제거로 막는다. Host가 일반 사용자 입력이라는 사실을 제공하며, 자동 이어 실행은 깨우기를 일으키지 않는다.
+ * - `after_llm_call`은 완성된 메시지를 전달하기 전에 `<memory-used/>` 마커를 해석해 제거한다. 하류(UI와
+ *   기록)는 순수 텍스트만 보고, 출처 세션은 recordTurnUsage로 넘겨 장부에 남긴다.
  */
 export function createMemoryAgentExtension(
   contribution: MemoryAgentContribution,
@@ -57,7 +57,7 @@ export function createMemoryAgentExtension(
       );
       api.registerTool(async (context) => (await prepare(context)).tools.map(toRuntimeTool));
       api.on('turn_start', async (event) => {
-        // best-effort：记忆链路的失败不得影响 Turn 执行（§5.10）。
+        // best-effort: 기억 경로의 실패가 Turn 실행에 영향을 주면 안 된다(§5.10).
         try {
           await observer?.observeTurnStart({
             sessionId: event.sessionId,
@@ -67,7 +67,7 @@ export function createMemoryAgentExtension(
             startedAtMs: nowMs(),
           });
         } catch {
-          // 忽略：唤醒丢失由下一轮 Turn 补上。
+          // 무시: 놓친 깨우기는 다음 Turn이 보충한다.
         }
       });
       api.on('after_llm_call', async (input) => {
@@ -83,21 +83,21 @@ export function createMemoryAgentExtension(
               completedAtMs: nowMs(),
             });
           }
-          // 无论记账是否有内容，标记都不进入交付文本（§5.7 引用协议）。
+          // 장부에 남길 내용이 있든 없든 마커는 전달 텍스트에 들어가지 않는다(§5.7 인용 프로토콜).
           return { type: 'replaceText' as const, text: cleanText };
         } catch {
           return undefined;
         }
       });
       api.on('turn_end', (event) => {
-        // 只释放本 Turn 的缓存；§5.7 的读取不持有快照，无需额外 release。
+        // 이번 Turn의 캐시만 해제한다. §5.7의 읽기는 스냅샷을 잡지 않으므로 추가 release가 필요 없다.
         turns.delete(turnKey(event.sessionId, event.turnId));
       });
     },
   };
 }
 
-/** 拼接回答里的可见文本块；thinking 与 toolCall 不参与引用协议。 */
+/** 답변의 표시 텍스트 블록을 이어 붙인다. thinking과 toolCall은 인용 프로토콜에 참여하지 않는다. */
 function assistantText(message: {
   readonly content: readonly { readonly type: string; readonly text?: string }[];
 }): string {
@@ -108,11 +108,11 @@ function assistantText(message: {
 }
 
 /**
- * Session 删除钩子。
+ * Session 삭제 훅.
  *
- * `onSessionDeleted` 只收 `requestSessionId` 并自行解析作用域，因此必须在会话行仍然
- * 存在时调用；解析完再执行真正的删除。记忆侧失败不阻断会话删除——用户的删除意图优先，
- * 残留状态由 Reconciler 收敛。
+ * `onSessionDeleted`는 `requestSessionId`만 받아 범위를 직접 해석하므로, 세션 행이 아직
+ * 남아 있을 때 호출해야 한다. 해석을 마친 뒤 실제 삭제를 실행한다. 기억 쪽 실패는 세션 삭제를 막지 않는다. 사용자의 삭제 의도가 우선이며,
+ * 남은 상태는 Reconciler가 수렴시킨다.
  */
 export function createMemorySessionDeletionHook(governance: GovernanceService): {
   deleteSession(input: {
@@ -126,7 +126,7 @@ export function createMemorySessionDeletionHook(governance: GovernanceService): 
       try {
         await governance.onSessionDeleted({ requestSessionId: input.sessionId });
       } catch {
-        // 忽略：记忆状态清理失败不应阻止用户删除会话。
+        // 무시: 기억 상태 정리 실패가 사용자의 세션 삭제를 막아서는 안 된다.
       }
       await input.deleteOwnedSession();
       return undefined;
@@ -157,7 +157,7 @@ function toRuntimeTool(tool: MemoryAgentTool): RuntimeTool {
   });
 }
 
-/** 工具名固定枚举，schema 静态绑定，不开放动态注册（§5.14、§5.18）。 */
+/** 도구 이름은 고정 열거이고 schema는 정적으로 바인딩한다. 동적 등록은 열지 않는다(§5.14, §5.18). */
 const TOOL_SCHEMAS = {
   memories_search: Type.Object(
     { query: Type.String(), path: Type.Optional(Type.String()) },

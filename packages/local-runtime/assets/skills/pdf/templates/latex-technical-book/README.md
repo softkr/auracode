@@ -1,6 +1,6 @@
 # LaTeX Technical Book Template
 
-Use this template when the user wants a Chinese technical book / engineering monograph / source-code
+Use this template when the user wants a Korean technical book / engineering monograph / source-code
 reading book / algorithm or systems book in a polished LaTeX book format rather than a short HTML
 report.
 
@@ -8,11 +8,11 @@ report.
 
 Trigger examples:
 
-- “把这些 HTML/Markdown 章节做成一本技术书”
-- “中文技术书 LaTeX 模板”
-- “源码解析书 / 工程实践书 / 算法书排版”
-- “B5/16 开，目录、页眉页脚、代码块、引文框、结构图”
-- “O'Reilly 风格封面 / 动物封面 / 技术出版读物”
+- “이 HTML/Markdown 장들을 기술서 한 권으로 만들어 줘”
+- “한국어 기술서 LaTeX 템플릿”
+- “소스 코드 해설서 / 실무 엔지니어링서 / 알고리즘서 조판”
+- “B5/16절, 목차, 머리말·꼬리말, 코드 블록, 인용 상자, 구조도”
+- “O'Reilly 스타일 표지 / 동물 표지 / 기술 출판물”
 
 Do **not** use this for academic thesis formatting; use `templates/latex-academic-thesis/` and
 `docs/latex-academic-thesis-guide.md` instead.
@@ -28,7 +28,7 @@ Do **not** use this for academic thesis formatting; use `templates/latex-academi
 
 The scaffold includes:
 
-- B5 / 16 开 page size: `176mm × 250mm`.
+- B5 / 16절 page size: `176mm × 250mm`.
 - O'Reilly-like framed cover with top/bottom red bars, optional animal illustration, publisher mark,
   and old-cover fallback command `\maketechbooktitleClassic` that is not used by default.
 - Clickable `hyperref` table of contents with black text and red number/page accents.
@@ -38,7 +38,7 @@ The scaffold includes:
 - Inline code/path support through `xurl` / `\path|...|` to prevent long API paths from overflowing.
 - `insightbox`, `pullquotebox`, `diagramBox`, `warningbox`, theorem/definition/example boxes,
   exercises.
-- `\fancydropcap{首}{段剩余文字}` for chapter/section opening paragraphs.
+- `\fancydropcap{첫}{문단의 나머지 글}` for chapter/section opening paragraphs.
 - `tabularx` ragged columns (`Y`) for robust technical tables.
 
 ## Copy-and-fill workflow
@@ -70,7 +70,7 @@ When source content is structured HTML pages:
 - Inspect representative pages first: cover, TOC, first section, code-heavy page, table-heavy page,
   diagram-heavy page.
 - Preserve semantic blocks, not CSS literally:
-  - `p.dropcap` or leading `<span class="dropcap">` → `\fancydropcap{...}{...}` for Chinese prose
+  - `p.dropcap` or leading `<span class="dropcap">` → `\fancydropcap{...}{...}` for Korean prose
     only; avoid ASCII/digit drop caps.
   - `div.pullquote`, `blockquote`, `.pull-quote` → `pullquotebox`.
   - `ul.timeline` / `.year` spans → `diagramBox + description`.
@@ -117,7 +117,7 @@ Expected:
 
 - Page size is B5-like `176mm × 250mm` unless the user requested A4.
 - No fatal LaTeX errors or undefined control sequences.
-- Chinese text extracts correctly.
+- Korean text extracts correctly.
 - TOC entries are clickable when opened in a PDF viewer.
 
 ## Common warnings

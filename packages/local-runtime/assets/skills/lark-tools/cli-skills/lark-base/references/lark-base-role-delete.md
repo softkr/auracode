@@ -1,12 +1,12 @@
 # base +role-delete
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 >
-> **前置条件：** 需要base开启了高级权限，如果调用这个接口返回没有开启高级权限，可以参考 [`lark-base-advperm-enable.md`](lark-base-advperm-enable.md) 了解高级权限启用规则。
+> **전제 조건:** base에 고급 권한이 켜져 있어야 한다. 이 API를 호출했을 때 고급 권한이 켜져 있지 않다는 응답이 오면 [`lark-base-advperm-enable.md`](lark-base-advperm-enable.md)에서 고급 권한 활성화 규칙을 확인한다.
 
-删除指定的自定义角色。系统角色（editor / reader）不可删除。
+지정한 커스텀 역할을 삭제한다. 시스템 역할(editor / reader)은 삭제할 수 없다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +role-delete \
@@ -14,43 +14,43 @@ lark-cli base +role-delete \
   --role-id rolxxxxxx4
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token，27 位字母数字字符串 |
-| `--role-id <id>` | 是 | 角色 ID，格式 `rol` + 8 位字母数字 |
+| `--base-token <token>` | 예 | Base Token, 27자 영숫자 문자열 |
+| `--role-id <id>` | 예 | 역할 ID. 형식은 `rol` + 영문·숫자 8자리 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 DELETE /open-apis/base/v3/bases/:base_token/roles/:role_id
 ```
 
-**Path 参数：**
+**Path 파라미터:**
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `base_token` | 是 | Base 的唯一标识 |
-| `role_id` | 是 | 角色 ID |
+| `base_token` | 예 | Base의 고유 식별자 |
+| `role_id` | 예 | 역할 ID |
 
-无 Query 参数，无 Request Body。
+Query 파라미터와 Request Body는 없다.
 
-## API 出参详情
+## API 출력 파라미터 상세
 
 **Response：**
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `code` | int32 | 错误码，0 表示成功 |
-| `message` | string | 错误信息 |
-| `data` | string | 删除成功时为空 |
+| `code` | int32 | 오류 코드, 0은 성공 |
+| `message` | string | 오류 메시지 |
+| `data` | string | 삭제에 성공하면 비어 있음 |
 
-## 返回值
+## 반환값
 
-命令成功后输出 JSON：
+명령이 성공하면 JSON을 출력한다:
 
 ```json
 {
@@ -61,23 +61,23 @@ DELETE /open-apis/base/v3/bases/:base_token/roles/:role_id
 }
 ```
 
-## 工作流
+## 워크플로
 
 > [!CAUTION]
-> 这是**高风险不可逆操作** — 删除后无法恢复，执行前必须向用户二次确认。
+> 이는 **되돌릴 수 없는 고위험 작업**이다. 삭제 후에는 복구할 수 없으므로 실행 전에 반드시 사용자에게 재확인받는다.
 
-1. 建议先用 `+role-list` 确认角色存在
-2. 向用户确认 `--base-token` 和 `--role-id`
-3. 执行命令
-4. 确认返回 `code: 0`
+1. 먼저 `+role-list`(으)로 역할이 있는지 확인하는 것을 권장한다
+2. 사용자에게 `--base-token`과(와) `--role-id`을(를) 확인받는다
+3. 명령 실행
+4. `code: 0` 반환을 확인한다
 
-## 坑点
+## 함정
 
-- ⚠️ **仅支持删除自定义角色**：系统角色（editor / reader）不可删除，会报业务错误
-- ⚠️ **不可逆操作**：删除后角色及其关联的成员配置无法恢复
-- ⚠️ **role_id 来源**：可通过 `+role-list` 获取，格式为 `rol` + 8 位字母数字
+- ⚠️ **커스텀 역할만 삭제 가능**: 시스템 역할(editor / reader)은 삭제할 수 없으며 비즈니스 오류가 난다
+- ⚠️ **되돌릴 수 없는 작업**: 삭제하면 역할과 연결된 멤버 구성을 복구할 수 없다
+- ⚠️ **role_id 출처**: `+role-list`(으)로 가져올 수 있으며 형식은 `rol` + 영문·숫자 8자리이다
 
-## 参考
+## 참고
 
-- [lark-base](../SKILL.md) — 多维表格全部命令
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-base](../SKILL.md) — Base 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
