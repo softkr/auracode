@@ -129,6 +129,46 @@ describe("TuiProviderManager", () => {
     expect(onRefresh).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["the sign-in row", 0],
+    ["the row with its models", 1],
+  ])("signs out of ChatGPT from %s only after y", async (_row, moves) => {
+    const connected: AuraProviderSnapshot = {
+      providers: [
+        { ...snapshot.providers[0]!, status: { state: "connected" } },
+        {
+          ...snapshot.providers[1]!,
+          providerId: "custom_provider:openai-codex",
+          name: "OpenAI Codex",
+          readOnly: true,
+        },
+      ],
+    };
+    const onDelete = vi.fn(async () => undefined);
+    const manager = createManager({
+      snapshot: connected,
+      onDelete,
+      onRefresh: vi.fn(async () => snapshot),
+    });
+    manager.handleInput("\u001b[A");
+    expect(stripAnsi(manager.render(90).join("\n"))).toContain("Connected · d to sign out");
+    for (let move = 0; move < moves; move += 1) manager.handleInput("\u001b[B");
+
+    manager.handleInput("d");
+    const confirmation = stripAnsi(manager.render(90).join("\n"));
+    expect(confirmation).toContain("Sign out of ChatGPT?");
+    expect(confirmation).not.toContain("API Key");
+    manager.handleInput("\r");
+    expect(onDelete).not.toHaveBeenCalled();
+
+    manager.handleInput("d");
+    manager.handleInput("y");
+    await vi.waitFor(() =>
+      expect(stripAnsi(manager.render(90).join("\n"))).toContain("Signed out of ChatGPT."),
+    );
+    expect(onDelete).toHaveBeenCalledExactlyOnceWith("custom_provider:openai-codex");
+  });
+
   it("deletes a custom connection only after y and cancels on any other key", async () => {
     const onDelete = vi.fn(async () => undefined);
     const remaining: AuraProviderSnapshot = {

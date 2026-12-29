@@ -198,20 +198,26 @@ export class TuiProviderManager implements Component, Focusable {
 
   private renderDeleteConfirmation(provider: AuraProviderView, width: number): string[] {
     const count = provider.models.length;
+    const signOut = isChatGptConnection(provider);
     return [
       frameTop(width),
       frameRow(
-        chalk.bold.hex(colors.warning)(`Delete ${sanitizeTerminalText(provider.name)}?`),
+        chalk.bold.hex(colors.warning)(
+          signOut ? 'Sign out of ChatGPT?' : `Delete ${sanitizeTerminalText(provider.name)}?`,
+        ),
         width,
       ),
       frameRow(
         chalk.hex(colors.muted)(
-          `This removes its saved API Key and all ${count} configured model${count === 1 ? '' : 's'}.`,
+          `This removes its saved ${signOut ? 'sign-in' : 'API Key'} and all ${count} configured model${count === 1 ? '' : 's'}.`,
         ),
         width,
       ),
       frameDivider(width),
-      frameRow(renderTuiActionHint('y delete · any other key cancel'), width),
+      frameRow(
+        renderTuiActionHint(`y ${signOut ? 'sign out' : 'delete'} · any other key cancel`),
+        width,
+      ),
       frameBottom(width),
     ];
   }
@@ -311,9 +317,12 @@ export class TuiProviderManager implements Component, Focusable {
   }
 
   private armDelete(): void {
-    const provider = this.selectedProvider();
-    if (!provider) return;
-    if (provider.kind !== 'custom' || provider.readOnly) {
+    const selected = this.selectedProvider();
+    if (!selected) return;
+    // The sign-in row has no models of its own; its saved connection holds the credentials.
+    const provider =
+      selected.kind === 'codex-oauth' ? this.providers().find(isChatGptConnection) : selected;
+    if (provider?.kind !== 'custom') {
       this.setStatus('Only custom connections can be deleted.', 'info');
       return;
     }
@@ -331,6 +340,8 @@ export class TuiProviderManager implements Component, Focusable {
     this.mode = { kind: 'list' };
     if (!onDelete) return;
     const count = provider.models.length;
+    const signOut = isChatGptConnection(provider);
+    const done = signOut ? 'Signed out of ChatGPT' : `Deleted ${provider.name}`;
     let deleted = false;
     await this.perform(
       async () => {
@@ -338,7 +349,7 @@ export class TuiProviderManager implements Component, Focusable {
         deleted = true;
       },
       {
-        summary: `Couldn't delete ${provider.name}.`,
+        summary: signOut ? "Couldn't sign out of ChatGPT." : `Couldn't delete ${provider.name}.`,
         nextStep: 'The connection and its models are unchanged.',
       },
     );
@@ -347,9 +358,11 @@ export class TuiProviderManager implements Component, Focusable {
     // models are already gone, only the list is stale.
     await this.perform(
       () =>
-        this.refresh(`Deleted ${provider.name} and its ${count} model${count === 1 ? '' : 's'}.`),
+        this.refresh(
+          signOut ? `${done}.` : `${done} and its ${count} model${count === 1 ? '' : 's'}.`,
+        ),
       {
-        summary: `Deleted ${provider.name}, but the list could not refresh.`,
+        summary: `${done}, but the list could not refresh.`,
         nextStep: 'Reopen /provider.',
       },
     );
@@ -456,6 +469,11 @@ export class TuiProviderManager implements Component, Focusable {
   }
 }
 
+/** Only OAuth connections are read-only, and ChatGPT is the only OAuth provider. */
+function isChatGptConnection(provider: AuraProviderView): boolean {
+  return provider.kind === 'custom' && provider.readOnly;
+}
+
 function markerFor(provider: AuraProviderView): string {
   if (provider.kind === 'codex-oauth') {
     return provider.status?.state === 'connected' ? '✓' : '○';
@@ -472,7 +490,7 @@ function providerModelList(provider: AuraProviderView): string | undefined {
 
 function providerDetail(provider: AuraProviderView): string {
   if (provider.kind === 'codex-oauth') {
-    if (provider.status?.state === 'connected') return 'Connected with OpenAI OAuth';
+    if (provider.status?.state === 'connected') return 'Connected · d to sign out';
     if (provider.status?.state === 'pending') {
       return 'Sign-in pending · Enter or Space to continue';
     }
