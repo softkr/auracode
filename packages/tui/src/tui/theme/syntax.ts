@@ -1,77 +1,43 @@
 import type { ChalkInstance } from 'chalk';
 import type { Theme } from 'cli-highlight';
-import { type TuiThemeSyntaxTones, type TuiResolvedAppearance } from './contracts.js';
+import type { TuiResolvedAppearance, TuiThemeColors, TuiThemeSyntaxTones } from './contracts.js';
 
 export type SyntaxTone = keyof TuiThemeSyntaxTones;
 
-export const CATPPUCCIN_SYNTAX_TONES: Readonly<Record<TuiResolvedAppearance, TuiThemeSyntaxTones>> =
-  Object.freeze({
-    dark: Object.freeze({
-      blue: '#89B4FA',
-      flamingo: '#F2CDCD',
-      green: '#A6E3A1',
-      mauve: '#CBA6F7',
-      overlay2: '#9399B2',
-      peach: '#FAB387',
-      pink: '#F5C2E7',
-      red: '#F38BA8',
-      sapphire: '#74C7EC',
-      subtext0: '#A6ADC8',
-      teal: '#94E2D5',
-      text: '#CDD6F4',
-      yellow: '#F9E2AF',
-    }),
-    light: Object.freeze({
-      blue: '#1E66F5',
-      flamingo: '#DD7878',
-      green: '#40A02B',
-      mauve: '#8839EF',
-      overlay2: '#7C7F93',
-      peach: '#FE640B',
-      pink: '#EA76CB',
-      red: '#D20F39',
-      sapphire: '#209FB5',
-      subtext0: '#6C6F85',
-      teal: '#179299',
-      text: '#4C4F69',
-      yellow: '#DF8E1D',
-    }),
-  });
-
 /**
- * Pastel RGB colors collapse to white when Chalk approximates them to ANSI16.
- * Keep token families distinct using the terminal's own semantic palette.
+ * Pale RGB colors collapse to white when Chalk approximates them to ANSI16, so
+ * greens and greys are named explicitly.
  */
 const ANSI16_SYNTAX_STYLES = {
   dark: {
-    blue: 'blueBright',
-    flamingo: 'magentaBright',
-    green: 'greenBright',
-    mauve: 'magentaBright',
+    blue: 'whiteBright',
+    flamingo: 'white',
+    green: 'green',
+    mauve: 'greenBright',
     overlay2: 'whiteBright',
-    peach: 'yellowBright',
-    pink: 'magentaBright',
-    red: 'redBright',
-    sapphire: 'cyanBright',
+    peach: 'whiteBright',
+    pink: 'green',
+    red: 'green',
+    sapphire: 'greenBright',
     subtext0: 'white',
-    teal: 'cyanBright',
+    teal: 'green',
     text: 'white',
-    yellow: 'yellowBright',
+    yellow: 'whiteBright',
   },
   light: {
-    blue: 'blue',
-    flamingo: 'magenta',
+    blue: 'black',
+    flamingo: 'black',
     green: 'green',
-    mauve: 'magenta',
+    mauve: 'green',
     overlay2: 'gray',
-    peach: 'yellow',
-    pink: 'magenta',
-    red: 'red',
-    sapphire: 'cyan',
+    peach: 'green',
+    pink: 'green',
+    red: 'green',
+    sapphire: 'green',
     subtext0: 'black',
-    teal: 'cyan',
+    teal: 'green',
     text: 'black',
-    yellow: 'yellow',
+    yellow: 'black',
   },
 } as const satisfies Record<TuiResolvedAppearance, Record<SyntaxTone, keyof ChalkInstance>>;
 
@@ -84,6 +50,7 @@ export function createSyntaxHighlightTheme(
   chalk: ChalkInstance,
   tones: () => TuiThemeSyntaxTones,
   appearance: () => TuiResolvedAppearance,
+  status: Pick<TuiThemeColors, 'success' | 'error'>,
 ): Theme {
   const color = (tone: SyntaxTone) => (text: string) => {
     const mode = appearance();
@@ -137,7 +104,7 @@ export function createSyntaxHighlightTheme(
     'selector-pseudo': color('teal'),
     'template-tag': color('flamingo'),
     'template-variable': color('flamingo'),
-    addition: color('green'),
-    deletion: color('red'),
+    addition: (text) => chalk.hex(status.success)(text),
+    deletion: (text) => chalk.hex(status.error)(text),
   };
 }

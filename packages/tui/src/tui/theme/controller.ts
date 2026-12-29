@@ -31,7 +31,7 @@ export interface TuiThemeControllerOptions {
   readonly queryTimeoutMs?: number;
   /** dataDir enables custom theme discovery and hot reload. */
   readonly dataDir?: string;
-  /** Persisted or CLI-supplied selection, e.g. `aurora` or `aurora/dark`. */
+  /** Persisted or CLI-supplied selection, e.g. `my-theme` or `my-theme/dark`. */
   readonly theme?: string;
   readonly onDetection?: (detection: TuiThemeSnapshot) => void;
   readonly onThemesChanged?: (themes: readonly TuiThemeDefinition[]) => void;

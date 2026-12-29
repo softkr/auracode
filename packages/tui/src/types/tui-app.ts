@@ -47,7 +47,7 @@ export interface CreateTuiAppOptions {
   /** Rebuild terminal history when restoring a Session at process startup. */
   clearScrollbackOnStart?: boolean;
   persistTuiMode?: (mode: TuiMode) => void;
-  /** Saved theme selection, e.g. `aurora` or `aurora/dark`. */
+  /** Saved theme selection, e.g. `my-theme` or `my-theme/dark`. */
   theme?: string;
   persistTheme?: (theme: string) => void;
   runtimeLogDirectory?: string;

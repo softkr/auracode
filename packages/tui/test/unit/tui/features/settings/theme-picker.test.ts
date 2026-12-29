@@ -14,7 +14,9 @@ const CUSTOM: TuiThemeDefinition = {
   light: BUILT_IN_THEMES[0]!.light,
 };
 
-const THEMES = [...BUILT_IN_THEMES, CUSTOM];
+const OTHER: TuiThemeDefinition = { ...CUSTOM, id: 'other', label: 'Other' };
+
+const THEMES = [...BUILT_IN_THEMES, OTHER, CUSTOM];
 
 function build(overrides: Partial<ConstructorParameters<typeof TuiThemePicker>[0]> = {}) {
   const preview = vi.fn();
@@ -45,8 +47,7 @@ describe('TuiThemePicker', () => {
 
     expect(rendered).toContain('Theme');
     expect(rendered).toContain('Aura Code');
-    expect(rendered).toContain('Midnight');
-    expect(rendered).toContain('Aurora');
+    expect(rendered).toContain('Other');
     expect(rendered).toContain('Mine');
     expect(rendered).toContain('current');
     // The cursor starts on the theme that is already active.
@@ -57,7 +58,7 @@ describe('TuiThemePicker', () => {
     const { picker, preview, requestRender } = build();
 
     picker.handleInput('\u001b[B');
-    expect(preview).toHaveBeenLastCalledWith(BUILT_IN_THEMES[1]!.id);
+    expect(preview).toHaveBeenLastCalledWith(OTHER.id);
     expect(requestRender).toHaveBeenCalled();
 
     picker.handleInput('\u001b[A');
@@ -107,7 +108,7 @@ describe('TuiThemePicker', () => {
     picker.handleInput('\r');
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
 
-    expect(save).toHaveBeenCalledWith(BUILT_IN_THEMES[1]!.id, 'auto');
+    expect(save).toHaveBeenCalledWith(OTHER.id, 'auto');
   });
 
   it('saves a pinned appearance alongside the theme', async () => {
@@ -118,7 +119,7 @@ describe('TuiThemePicker', () => {
     picker.handleInput('\r');
     await vi.waitFor(() => expect(onClose).toHaveBeenCalled());
 
-    expect(save).toHaveBeenCalledWith(BUILT_IN_THEMES[1]!.id, 'light');
+    expect(save).toHaveBeenCalledWith(OTHER.id, 'light');
   });
 
   it('closes without saving when nothing changed', async () => {
