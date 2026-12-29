@@ -1,4 +1,5 @@
 import { stripAnsi, visibleWidth } from '../../src/tui/rendering/text.js';
+import { Chalk } from 'chalk';
 import { describe, expect, it, vi } from 'vitest';
 import {
   TuiActivityLine,
@@ -33,7 +34,7 @@ describe('TuiActivityLine', () => {
   });
 
   it.each([
-    [{ phase: 'loading', runId: 'turn-1', startedAtMs: 8_000 }, 'Loading'],
+    [{ phase: 'loading', runId: 'turn-1', startedAtMs: 8_000 }, 'Thinking'],
     [{ phase: 'loading', loadingTarget: 'session', startedAtMs: 8_000 }, 'Loading session'],
     [{ phase: 'running', runId: 'turn-1', startedAtMs: 8_000 }, 'Running'],
     [{ phase: 'reconnecting', runId: 'turn-1', startedAtMs: 8_000 }, 'Reconnecting'],
@@ -63,7 +64,7 @@ describe('TuiActivityLine', () => {
       startedAtMs: 10_000 - elapsedMs,
       controls: ['guide', 'details', 'interrupt'],
     };
-    expect(render(state, 120)).toContain(`Loading ${expected}`);
+    expect(render(state, 120)).toContain(`Thinking ${expected}`);
     for (const width of [16, 24, 40, 80]) {
       expect(visibleWidth(render(state, width))).toBeLessThanOrEqual(width);
     }
@@ -197,10 +198,10 @@ describe('TuiActivityLine', () => {
     );
 
     now = 2_499;
-    expect(component.render(80).join('\n')).toContain('Loading');
+    expect(component.render(80).join('\n')).toContain('Thinking');
     expect(component.render(80).join('\n')).not.toContain('0s');
     now = 2_500;
-    expect(component.render(80).join('\n')).toContain('Loading 1s');
+    expect(component.render(80).join('\n')).toContain('Thinking 1s');
   });
 
   it('keeps one turn clock across loading, running, reconnecting, and stopping', () => {
@@ -310,6 +311,51 @@ describe('TuiActivityLine', () => {
       vi.useRealTimers();
     }
   });
+
+  it.each([1, 2, 3] as const)(
+    'sweeps a highlight across the label at color level %s without changing its text',
+    (level) => {
+      vi.useFakeTimers();
+      try {
+        const component = new TuiActivityLine(
+          { phase: 'running', runId: 'turn-1', startedAtMs: 10_000, label: 'Editing' },
+          { now: () => 10_000, chalk: new Chalk({ level }) },
+        );
+        const labels = new Set<string>();
+        for (let frame = 0; frame < 40; frame += 1) {
+          const line = component.render(80).join('\n');
+          expect(stripAnsi(line)).toMatch(/^ {2}[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] Editing$/u);
+          labels.add(line.replace(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/u, ''));
+          vi.advanceTimersByTime(80);
+        }
+        // One resting label, plus one per step of a three-letter highlight over seven letters.
+        expect(labels.size).toBe(10);
+        component.dispose();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
+
+  it.each(['retrying', 'reconnecting', 'stopping'] as const)(
+    'keeps the %s label still while its spinner turns',
+    (phase) => {
+      vi.useFakeTimers();
+      try {
+        const component = new TuiActivityLine(
+          { phase, runId: 'turn-1', startedAtMs: 10_000 },
+          { now: () => 10_000, chalk: new Chalk({ level: 2 }) },
+        );
+        const frame = () => component.render(80).join('\n').replace(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/u, '');
+        const first = frame();
+        vi.advanceTimersByTime(80 * 4);
+        expect(frame()).toBe(first);
+        component.dispose();
+      } finally {
+        vi.useRealTimers();
+      }
+    },
+  );
 
   it('releases the animation timer when idle', () => {
     vi.useFakeTimers();

@@ -225,7 +225,7 @@ describe("visible presentation selector", () => {
     ).toBe(0.8);
   });
 
-  it("shows one aggregate Loading line before the first concrete Turn activity", () => {
+  it("shows one aggregate loading line before the first concrete Turn activity", () => {
     const presentation = resolve({
       snapshot: { ...idleChat, status: "starting", activeTurnId: "turn-1" },
       currentLiveRunId: "turn-1",
@@ -335,7 +335,7 @@ describe("visible presentation selector", () => {
     },
   );
 
-  it("collapses Thinking, Tool, and response details into one Running line", () => {
+  it("names the running Tool without repeating its target", () => {
     const presentation = resolve({
       currentLiveRunId: "turn-1",
       transcript: new TranscriptStore([
@@ -354,10 +354,43 @@ describe("visible presentation selector", () => {
     expect(presentation.activity).toEqual({
       phase: "running",
       runId: "turn-1",
+      label: "Reading",
       controls: ["guide", "details", "interrupt"],
       draftLabel: defaultQueueLabel,
     });
     expect(JSON.stringify(presentation.activity)).not.toContain("src/app.ts");
+  });
+
+  it.each([
+    [{ kind: "thinking", content: "Checking" }, "Thinking"],
+    [{ kind: "tool", title: "edit" }, "Editing"],
+    [{ kind: "tool", title: "write" }, "Writing"],
+    [{ kind: "tool", title: "bash" }, "Running"],
+    [{ kind: "tool", title: "mcp__docs__find" }, "Calling"],
+    [{ kind: "tool", title: "custom_tool" }, "Running"],
+    [{ kind: "assistant", content: "Done" }, "Responding"],
+    [{ kind: "assistant-preamble", content: "First" }, "Responding"],
+  ] as const)("names the current step %o", (step, label) => {
+    const cell = (id: string, status: "running" | "succeeded", source: object) =>
+      createTranscriptCell({
+        id,
+        status,
+        kind: "tool",
+        title: "grep",
+        content: "",
+        turnId: "turn-1",
+        createdAtMs: 1,
+        ...source,
+      });
+    // The latest open step wins over an earlier open one and a later settled one.
+    const transcript = new TranscriptStore([
+      cell("open", "running", {}),
+      cell("current", "running", step),
+      cell("settled", "succeeded", {}),
+    ]);
+    expect(
+      resolve({ currentLiveRunId: "turn-1", transcript }).activity,
+    ).toMatchObject({ phase: "running", label });
   });
 
   it("projects current-turn output throughput into the active line", () => {
