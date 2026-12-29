@@ -2507,6 +2507,99 @@ describe("createTuiApp", () => {
     await app.stop();
   });
 
+  it("shows folder, branch, steps and changed files in one fullscreen pane", async () => {
+    const terminal = new FakeTerminal();
+    terminal.columns = 100;
+    terminal.rows = 30;
+    const runtime = createRuntime();
+    vi.mocked(runtime.getWorkspaceGitMetadata).mockResolvedValue({
+      isGitRepo: true,
+      branch: "fix/timeout",
+      detached: false,
+      isWorktree: false,
+    });
+    runtime.getWorkspaceChanges = vi.fn(async () => [
+      { path: "src/session.ts", status: "modified" as const, additions: 7, deletions: 2 },
+    ]);
+    const app = createTuiApp({
+      runtime,
+      terminal,
+      version: "0.2.0",
+      workspaceDir: "/workspace",
+      tuiMode: "fullscreen",
+    });
+    const screen = () => renderTerminalViewport(app, terminal).split("\n");
+    const click = (text: string) => {
+      const row = screen().findIndex((line) => line.includes(text));
+      expect(row, text).toBeGreaterThanOrEqual(0);
+      terminal.input?.(`\x1b[<0;8;${String(row + 1)}M`);
+      terminal.input?.(`\x1b[<0;8;${String(row + 1)}m`);
+    };
+
+    try {
+      app.start();
+      await app.ready;
+      await app.submit("Extend the timeout");
+      app.transcript.upsert({
+        id: "step",
+        kind: "tool",
+        title: "bash",
+        content: JSON.stringify({ command: "bun test session" }),
+        detail: Array.from({ length: 40 }, (_, index) => `result ${String(index + 1)}`).join("\n"),
+        status: "succeeded",
+        turnId: "turn-1",
+        createdAtMs: 1,
+        updatedAtMs: 1,
+      });
+      await vi.waitFor(() => expect(screen().join("\n")).toContain("1 file changed  +7 -2"));
+
+      const closed = screen();
+      expect(closed[0]).toMatch(/^ {2}workspace {2}fix\/timeout/u);
+      expect(closed.some((line) => /● .*bun test session .*40 output lines/u.test(line))).toBe(true);
+      expect(closed.at(-1)).toMatch(/^ {2}╰─+╯/u);
+      expect(closed.at(-2)).toMatch(/│ .*(?:Auto|auto).* │/u);
+      expect(closed.join("\n")).not.toContain("result 1");
+
+      click("bun test session");
+      const open = screen();
+      // The step was the last visible row, so the pane scrolls to show what opened.
+      expect(open[1]).toContain("bun test session");
+      expect(open.join("\n")).toContain("result 20");
+      expect((app.tui as TuiAltScreen).isFollowingOutput).toBe(false);
+
+      click("bun test session");
+      expect(screen()).toEqual(closed);
+      expect((app.tui as TuiAltScreen).isFollowingOutput).toBe(true);
+
+      click("1 file changed");
+      expect(screen().join("\n")).toMatch(/M {2}src\/session\.ts .*\+7 -2/u);
+    } finally {
+      await app.stop();
+    }
+  });
+
+  it("starts and stops reading changed files with the fullscreen mode", async () => {
+    const runtime = createRuntime();
+    runtime.getWorkspaceChanges = vi.fn(async () => []);
+    const app = createTuiApp({
+      runtime,
+      terminal: new FakeTerminal(),
+      version: "0.2.0",
+      workspaceDir: "/workspace",
+    });
+    try {
+      app.start();
+      await app.ready;
+      expect(runtime.getWorkspaceChanges).not.toHaveBeenCalled();
+      app.surfaceHost.setChatMode("fullscreen");
+      expect(runtime.getWorkspaceChanges).toHaveBeenCalledTimes(1);
+      app.surfaceHost.setChatMode("regular");
+      expect(app.tui.render(80).join("\n")).toContain("/workspace │ ");
+    } finally {
+      await app.stop();
+    }
+  });
+
   it("stops the terminal without waiting for a stalled Desktop event stream", async () => {
     const terminal = new FakeTerminal();
     const runtime = createRuntime();

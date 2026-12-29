@@ -2,6 +2,7 @@ import {
   TUI_REVIEW_STATUSES,
   type TuiReviewLink,
   type TuiReviewStatus,
+  type TuiWorkspaceChangedFile,
   type TuiWorkspaceFileCandidate,
   type TuiWorkspaceFileEntry,
   type TuiWorkspaceGitMetadata,
@@ -57,6 +58,13 @@ export class TuiWorkspaceAccess {
     } catch {
       return undefined;
     }
+  }
+
+  async getWorkspaceChanges(workspaceDir: string): Promise<TuiWorkspaceChangedFile[]> {
+    const changes = await this.context
+      .service('workspace.git.changes')
+      .getWorkspaceChanges(workspaceDir);
+    return normalizeChangedFiles(changes?.files);
   }
 
   async listWorkspaceFileTree(
@@ -153,6 +161,32 @@ function normalizeFileTreeEntries(entries: readonly unknown[]): TuiWorkspaceFile
       },
     ];
   });
+}
+
+/** A file with both staged and unstaged edits arrives once per scope; show it once. */
+function normalizeChangedFiles(value: unknown): TuiWorkspaceChangedFile[] {
+  if (!Array.isArray(value)) return [];
+  const byPath = new Map<string, TuiWorkspaceChangedFile>();
+  for (const candidate of value as readonly unknown[]) {
+    if (!candidate || typeof candidate !== 'object') continue;
+    const { path, status, additions, deletions } = candidate as Record<string, unknown>;
+    if (typeof path !== 'string' || !path) continue;
+    if (status !== 'added' && status !== 'deleted' && status !== 'modified') continue;
+    const file = byPath.get(path);
+    const statuses = [file?.status ?? status, status];
+    byPath.set(path, {
+      path,
+      status:
+        statuses[0] === statuses[1]
+          ? status
+          : statuses.includes('deleted')
+            ? 'modified'
+            : 'added',
+      additions: (file?.additions ?? 0) + (typeof additions === 'number' ? additions : 0),
+      deletions: (file?.deletions ?? 0) + (typeof deletions === 'number' ? deletions : 0),
+    });
+  }
+  return [...byPath.values()];
 }
 
 /**

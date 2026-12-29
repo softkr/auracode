@@ -243,6 +243,7 @@ export interface LocalRuntimeApplication {
         workspaceDir: string,
         branch: string,
       ): Promise<Record<string, unknown> | undefined>;
+      getChanges?(workspaceDir: string): Promise<Record<string, unknown>>;
     };
     listFileTree?(input: {
       workspaceDir: string;

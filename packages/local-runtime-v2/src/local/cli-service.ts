@@ -630,6 +630,15 @@ export class CliService {
     return git.getReviewLink(workspaceDir, branch);
   }
 
+  /** Resolves to `undefined` when the runtime predates the capability. */
+  getWorkspaceChanges(
+    workspaceDir: string,
+  ): Promise<Record<string, unknown> | undefined> {
+    const git = this.requireCapability("workspace", "Workspace").git;
+    if (!git.getChanges) return Promise.resolve(undefined);
+    return git.getChanges(workspaceDir);
+  }
+
   listWorkspaceFileTree(
     input: Parameters<
       NonNullable<

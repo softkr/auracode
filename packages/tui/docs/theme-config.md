@@ -105,10 +105,10 @@ Aura Code 从运行时数据目录下的 `tui/themes/*.json` 读取用户主题�
 
 ### 可用字段
 
-`colors` 支持以下 21 个键：
+`colors` 支持以下 22 个键：
 
 `brand`、`wordmarkHighlight`、`wordmarkShadow`、`signal`、`orbit`、`accent`、`markdownHeading`、
-`markdownCode`、`markdownLink`、`userMessageBg`、`diffAddedBg`、`diffRemovedBg`、`text`、`muted`、
+`markdownCode`、`markdownLink`、`userMessageBg`、`surfaceBg`、`diffAddedBg`、`diffRemovedBg`、`text`、`muted`、
 `dim`、`border`、`line`、`success`、`warning`、`error`。
 
 `syntax` 支持以下 13 个色调：

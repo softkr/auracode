@@ -27,6 +27,14 @@ export interface TuiChatLayoutParts {
   tasks?: Component;
   composer: Component;
   status: Component;
+  /** Single-pane fullscreen layout; terminals too small for it keep the plain one. */
+  singlePane?: {
+    readonly active: () => boolean;
+    /** One row above the conversation, drawn at the full width. */
+    readonly header: Component;
+    /** Directly above the activity line and composer. */
+    readonly changes: Component;
+  };
 }
 
 interface HeightAwareComponent extends Component {
@@ -81,6 +89,10 @@ export class TuiChatLayout implements Component {
   private fullscreenBodyMouseTarget: Component | undefined;
   private fullscreenBodyHorizontalPadding = 0;
   private fullscreenBodyMouseRange: ChatFrameRange | undefined;
+  private fullscreenTranscriptStart = 0;
+  private fullscreenBodyRows = 0;
+  /** Body row of a step that is about to change height. */
+  private toggledRow: number | undefined;
 
   constructor(
     private readonly terminal: Terminal,
@@ -99,9 +111,10 @@ export class TuiChatLayout implements Component {
     const goalSection = this.createFullscreenFooterSection(0);
     const followUpSection = this.createFullscreenFooterSection(1);
     const tasksSection = this.createFullscreenFooterSection(2);
-    const activitySection = this.createFullscreenFooterSection(3);
-    const composerSection = this.createFullscreenFooterSection(4);
-    const statusSection = this.createFullscreenFooterSection(5);
+    const changesSection = this.createFullscreenFooterSection(3, this.parts.singlePane?.changes);
+    const activitySection = this.createFullscreenFooterSection(4);
+    const composerSection = this.createFullscreenFooterSection(5);
+    const statusSection = this.createFullscreenFooterSection(6);
     const footerLayout = new VStack([
       {
         component: goalSection,
@@ -117,6 +130,12 @@ export class TuiChatLayout implements Component {
       },
       {
         component: tasksSection,
+        basis: 'auto',
+        shrink: 1,
+        minSize: 0,
+      },
+      {
+        component: changesSection,
         basis: 'auto',
         shrink: 1,
         minSize: 0,
@@ -139,6 +158,7 @@ export class TuiChatLayout implements Component {
         basis: 'auto',
         shrink: 1,
         minSize: 1,
+        visible: () => !this.isSinglePane() || this.parts.status.render(1).length > 0,
       },
     ]);
     const footer = {
@@ -156,7 +176,11 @@ export class TuiChatLayout implements Component {
       scrollbar: 'always',
       scrollbarGutter: 3,
     });
+    const header = this.parts.singlePane?.header;
     this.fullscreenLayoutRoot = new VStack([
+      ...(header
+        ? [{ component: header, basis: 1, shrink: 0, visible: () => this.isSinglePane() }]
+        : []),
       {
         component: this.fullscreenBodyViewport,
         basis: 0,
@@ -176,6 +200,34 @@ export class TuiChatLayout implements Component {
 
   forceFollowBottom(): void {
     this.fullscreenBodyViewport.scrollToEnd();
+  }
+
+  /** The next frame keeps this transcript row in place and shows what opens below it. */
+  anchorToggledStep(transcriptRow: number): void {
+    this.toggledRow = this.fullscreenTranscriptStart + transcriptRow;
+  }
+
+  private settleToggledStep(bodyRows: number): void {
+    const row = this.toggledRow;
+    const opened = bodyRows - this.fullscreenBodyRows;
+    this.fullscreenBodyRows = bodyRows;
+    if (row === undefined) return;
+    this.toggledRow = undefined;
+    const viewport = this.fullscreenBodyViewport;
+    const { scrollTop, viewportHeight } = viewport;
+    const topShowingStep = Math.min(row, row + 1 + opened - viewportHeight);
+    // Scroll limits must know the new height; the layout pass repeats this call itself.
+    viewport.updateLayout(bodyRows, viewportHeight, () => undefined);
+    viewport.scrollTo(opened > 0 ? Math.max(scrollTop, topShowingStep) : scrollTop);
+  }
+
+  private isSinglePane(): boolean {
+    return this.viewport() === 'fixed' && this.parts.singlePane?.active() === true;
+  }
+
+  /** Terminal rows left for the conversation and footer. */
+  private frameRows(): number {
+    return (this.terminal.rows || 24) - (this.isSinglePane() ? 1 : 0);
   }
 
   invalidate(): void {
@@ -405,6 +457,8 @@ export class TuiChatLayout implements Component {
     this.fullscreenBodyMouseTarget = frame.bodyMouseTarget;
     this.fullscreenBodyHorizontalPadding = frame.horizontalPadding;
     this.fullscreenBodyMouseRange = frame.bodyMouseRange;
+    this.fullscreenTranscriptStart = frame.bodyMouseRange?.start ?? 0;
+    this.settleToggledStep(frame.body.length);
     return [...frame.body];
   }
 
@@ -420,8 +474,11 @@ export class TuiChatLayout implements Component {
     });
   }
 
-  private createFullscreenFooterSection(index: number): Component {
+  private createFullscreenFooterSection(index: number, mouseTarget?: Component): Component {
     return {
+      ...(mouseTarget && isMouseAwareComponent(mouseTarget)
+        ? { handleMouse: (event: TuiMouseEvent) => mouseTarget.handleMouse(event) }
+        : {}),
       render: (width) => {
         const frame =
           this.fullscreenFooterFrame?.width === width
@@ -487,21 +544,22 @@ export class TuiChatLayout implements Component {
         ? insetLines(
             viewportInteraction.renderViewport(
               frame.contentWidth,
-              Math.max(1, (this.terminal.rows || 24) - activity.length - status.length),
+              Math.max(1, this.frameRows() - activity.length - status.length),
             ),
             frame.horizontalPadding,
           )
         : fullInteraction;
-      const welcome = renderPart(this.parts.welcome);
+      const welcome = this.renderConversationWelcome(renderPart);
       const transcript = renderPart(this.parts.transcript);
       const welcomeAndTranscript = joinWelcomeAndTranscript(welcome, transcript);
       const prelude = [
+        ...this.paneTopGap(),
         ...welcomeAndTranscript,
         ...(transcript.length > 0 && interaction.length > 0 ? [''] : []),
       ];
       return {
         body: [...prelude, ...interaction],
-        footerSections: [[], [], [], activity, [], status],
+        footerSections: [[], [], [], [], activity, [], status],
         bodyMouseTarget: this.parts.interaction,
         bodyMouseRange: { start: prelude.length, end: prelude.length + interaction.length },
         horizontalPadding: frame.horizontalPadding,
@@ -512,25 +570,22 @@ export class TuiChatLayout implements Component {
     const followUp = renderPart(this.parts.followUp);
     const composer = renderPart(this.parts.composer);
     const notice = surface === 'welcome' && this.parts.notice ? renderPart(this.parts.notice) : [];
-    const status = this.renderStatus(
-      frame,
-      goal.length + followUp.length + activity.length + composer.length + notice.length + 1,
-    );
+    const changes =
+      surface === 'conversation' && this.isSinglePane() && this.parts.singlePane
+        ? renderPart(this.parts.singlePane.changes)
+        : [];
+    const inputRows =
+      goal.length + followUp.length + changes.length + activity.length + composer.length;
+    const status = this.renderStatus(frame, inputRows + notice.length + 1);
     const tasks = this.renderTasks(
       frame,
-      goal.length + followUp.length + activity.length + composer.length + status.length,
+      inputRows + status.length,
       surface === 'conversation' ? 1 : Math.max(1, notice.length + 1),
     );
     if (surface === 'welcome') {
       const availableRows = Math.max(
         1,
-        (this.terminal.rows || 24) -
-          goal.length -
-          followUp.length -
-          tasks.length -
-          activity.length -
-          composer.length -
-          status.length,
+        this.frameRows() - inputRows - tasks.length - status.length,
       );
       const welcome = isHeightAwareComponent(this.parts.welcome)
         ? insetLines(
@@ -540,21 +595,43 @@ export class TuiChatLayout implements Component {
         : renderPart(this.parts.welcome);
       return {
         body: [...welcome, ...notice],
-        footerSections: [goal, followUp, tasks, activity, composer, status],
+        footerSections: [goal, followUp, tasks, changes, activity, composer, status],
         horizontalPadding: frame.horizontalPadding,
       };
     }
 
-    const welcome = renderPart(this.parts.welcome);
+    const welcome = this.renderConversationWelcome(renderPart);
     const transcript = renderPart(this.parts.transcript);
+    const prelude = [...this.paneTopGap(), ...joinWelcomeAndTranscript(welcome, transcript)];
     return {
-      body: [
-        ...joinWelcomeAndTranscript(welcome, transcript),
-        ...(transcript.length > 0 ? [''] : []),
-      ],
-      footerSections: [goal, followUp, tasks, activity, composer, status],
+      body: [...prelude, ...(transcript.length > 0 ? [''] : [])],
+      footerSections: [goal, followUp, tasks, changes, activity, composer, status],
+      ...(this.isSinglePane()
+        ? {
+            bodyMouseTarget: this.parts.transcript,
+            bodyMouseRange: {
+              start: prelude.length - transcript.length,
+              end: prelude.length,
+            },
+          }
+        : {}),
       horizontalPadding: frame.horizontalPadding,
     };
+  }
+
+  /** The single pane names the workspace in its header, so only account notices stay on top. */
+  private renderConversationWelcome(renderPart: (component: Component) => string[]): string[] {
+    const { welcome } = this.parts;
+    if (!this.isSinglePane() || !isPreludeAwareComponent(welcome)) return renderPart(welcome);
+    return renderPart({
+      render: (width) => welcome.renderPreludeNotice(width),
+      invalidate: () => undefined,
+    });
+  }
+
+  /** Blank row between the header and the first message. */
+  private paneTopGap(): string[] {
+    return this.isSinglePane() ? [''] : [];
   }
 
   private renderStatus(frame: ChatFrameLayout, reservedRows: number): string[] {
@@ -562,7 +639,7 @@ export class TuiChatLayout implements Component {
     const lines = isHeightAwareComponent(status)
       ? status.renderViewport(
           frame.contentWidth,
-          Math.max(0, (this.terminal.rows || 24) - reservedRows),
+          Math.max(0, this.frameRows() - reservedRows),
         )
       : status.render(frame.contentWidth);
     return [...insetLines(lines, frame.horizontalPadding)];
@@ -579,7 +656,7 @@ export class TuiChatLayout implements Component {
       this.viewport() === 'fixed' && isHeightAwareComponent(tasks)
         ? tasks.renderViewport(
             frame.contentWidth,
-            Math.max(0, (this.terminal.rows || 24) - reservedRows - minimumBodyRows),
+            Math.max(0, this.frameRows() - reservedRows - minimumBodyRows),
           )
         : tasks.render(frame.contentWidth);
     return [...insetLines(lines, frame.horizontalPadding)];

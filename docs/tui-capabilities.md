@@ -16,6 +16,24 @@ Messages without generation timing are excluded. Values below 10 tok/s use one d
 place; higher values are rounded to integers. Batched provider events measure the
 observed generation window, not server hardware throughput.
 
+## Fullscreen layout
+
+`aura --tui-mode fullscreen`, or the terminal mode in `/settings`, shows everything in
+one pane. The regular mode is unchanged.
+
+- The header names the workspace folder, the Git branch and the session title.
+- Each tool call is one row. Click it to open its diff or output in place, and click it
+  again to close it. Opened steps show 30 rows first; click the last row for the rest.
+  Ctrl+O still opens or closes the details of every step.
+- `N files changed` above the composer counts uncommitted files, including ones that
+  Aura Code did not touch. Click it for the list.
+- The composer footer shows the approval mode, the model and the context budget. If
+  `tui.statusLine` is configured, that line stays below the composer instead.
+
+Terminals narrower than 48 columns or shorter than 12 rows keep the plain fullscreen
+layout. Git data is read locally and refreshed after each turn and every 10 seconds,
+less often when a repository is slow to scan.
+
 ## Terminal titles and notifications
 
 The interactive TUI also reports [OSC 7501 program status](https://www.superlogical.com/rex/docs/build/program-status)

@@ -1,6 +1,6 @@
 import { TranscriptReplayCache, type TranscriptRenderedUnit } from './replay-cache.js';
 import { formatTokensPerSecond } from '../rendering/output-rate.js';
-import { Markdown, Text } from '../engine/public.js';
+import { Markdown, Text, type TuiMouseEvent } from '../engine/public.js';
 import { projectAssistantContentForTerminal } from '../../application/assistant-content.js';
 import { formatTuiDuration } from '../rendering/duration.js';
 import type { Component } from '../rendering/component.js';
@@ -13,6 +13,7 @@ import {
   TranscriptPresentationController,
   type TranscriptDisplayModeResolver,
   type TranscriptMainMode,
+  type TranscriptStepChoice,
 } from './presentation/state.js';
 import {
   TranscriptProjectionWindow,
@@ -39,6 +40,15 @@ import {
 } from '../theme/runtime.js';
 import { highlightTuiShellCommand } from '../theme/shell-command.js';
 import { renderShellBlock } from './shell-block.js';
+import {
+  renderLineCounts,
+  renderTimelineRail,
+  renderTimelineStep,
+  renderTimelineToolHeader,
+  splitTimelineNote,
+  timelineChangeCounts,
+  timelineMoreRow,
+} from './timeline.js';
 import {
   StreamingPresentationPacer,
   type StreamingPresentationClock,
@@ -84,9 +94,14 @@ export class TranscriptView implements Component {
         sourceRevision?: number;
         presentationRevision: number;
         appendOnly: boolean;
+        timeline: boolean;
         stableRows: number;
       }
     | undefined;
+  /** Clickable step rows of the latest timeline frame. */
+  private stepRows: ReadonlyMap<number, { cell: TranscriptCell; action: 'toggle' | 'full' }> =
+    new Map();
+  private pressedRow: number | undefined;
   private performanceSnapshot = {
     sourceUnits: 0,
     projectedCells: 0,
@@ -107,6 +122,8 @@ export class TranscriptView implements Component {
   private readonly displayModes: TranscriptDisplayModeResolver;
   private readonly workspaceDir: string;
   private readonly appendOnly: () => boolean;
+  private readonly timeline: () => boolean;
+  private readonly onStepToggle: ((row: number) => void) | undefined;
   private readonly retainedRows: { readonly high: number; readonly low: number };
   private stableRows = 0;
   /** First cell kept after trimming final rows in append-only mode. */
@@ -143,6 +160,10 @@ export class TranscriptView implements Component {
        * cannot be edited. Its projection must only grow at the end.
        */
       appendOnly?: () => boolean;
+      /** Single-pane fullscreen layout: steps are dots that open in place on a click. */
+      timeline?: () => boolean;
+      /** Runs with the clicked row before its step changes height. */
+      onStepToggle?: (row: number) => void;
       /** Final-row bounds for trimming append-only output; defaults suit a terminal session. */
       retainedRows?: { readonly high: number; readonly low: number };
       /**
@@ -159,6 +180,8 @@ export class TranscriptView implements Component {
       ? new StreamingPresentationPacer(options.requestRender, options.streamingPresentationClock)
       : undefined;
     this.appendOnly = options.appendOnly ?? (() => false);
+    this.timeline = options.timeline ?? (() => false);
+    this.onStepToggle = options.onStepToggle;
     this.retainedRows = options.retainedRows ?? APPEND_ONLY_RETAINED_ROWS;
     this.displayModes = options.displayModes ?? new TranscriptPresentationController();
     this.workspaceDir = options.workspaceDir ?? process.cwd();
@@ -224,6 +247,7 @@ export class TranscriptView implements Component {
     }
     const presentationRevision = this.displayModes.revision;
     const appendOnly = this.appendOnly();
+    const timeline = !appendOnly && this.timeline();
     const canTrimPreviouslyRendered =
       appendOnly &&
       this.previousAppendOnly &&
@@ -238,6 +262,7 @@ export class TranscriptView implements Component {
       this.frameCache.sourceRevision === sourceRevision &&
       this.frameCache.presentationRevision === presentationRevision &&
       this.frameCache.appendOnly === appendOnly &&
+      this.frameCache.timeline === timeline &&
       this.frameCache.width === normalizedWidth &&
       !canTrimPreviouslyRendered
     ) {
@@ -262,7 +287,7 @@ export class TranscriptView implements Component {
     const unitSignatures = units.map((unit) => renderUnitSignature(unit, source));
     const frameSignature = `${presentationRevision}\u001C${
       projection.hiddenTurns
-    }\u001C${appendOnly ? 'append' : 'window'}\u001C${
+    }\u001C${appendOnly ? 'append' : timeline ? 'timeline' : 'window'}\u001C${
       this.trimmedBeforeCellId ?? ''
     }\u001C${unitSignatures.join('\u001F')}`;
     if (
@@ -292,17 +317,33 @@ export class TranscriptView implements Component {
     let frontierOpen = true;
     let blockStart = lines.length;
     const unitRowStarts: number[] = [];
+    const stepRows = new Map<number, { cell: TranscriptCell; action: 'toggle' | 'full' }>();
     const stableUnits: { key: string; signature: string }[] = [];
     units.forEach((unit, index) => {
       const next = units[index + 1];
       const key = renderUnitKey(unit);
       activeUnitKeys.add(key);
-      const rendered = this.renderUnit(unit, next, normalizedWidth, unitSignatures[index] ?? '');
+      const rendered = this.renderUnit(
+        unit,
+        next,
+        normalizedWidth,
+        unitSignatures[index] ?? '',
+        timeline,
+      );
       const connectedToNext = isConnectedRenderUnit(unit, next);
       const unitFrameSignature = `${unitSignatures[index] ?? ''}\u001E${connectedToNext ? 'connected' : 'closed'}`;
       const rowsStart = lines.length;
       unitRowStarts.push(rowsStart);
       lines.push(...rendered);
+      const step = timeline ? expandableStepCell(unit) : undefined;
+      if (step && rendered.length > 0) {
+        stepRows.set(rowsStart, { cell: step, action: 'toggle' });
+        const moreRow = timelineMoreRow(
+          rendered.length,
+          this.displayModes.stepChoice?.(step) !== 'open',
+        );
+        if (moreRow !== undefined) stepRows.set(rowsStart + moreRow, { cell: step, action: 'full' });
+      }
       if (frontierOpen) {
         const finalRows = this.finalRowCount(unit, next, rendered.length);
         if (finalRows >= rendered.length) {
@@ -317,8 +358,11 @@ export class TranscriptView implements Component {
       blockStart = lines.length;
       if (next && rendered.length > 0 && !connectedToNext && !isPendingSteerUnit(next)) {
         lines.push(' ');
+      } else if (timeline && connectedToNext && rendered.length > 0) {
+        lines.push(renderTimelineRail());
       }
     });
+    this.stepRows = stepRows;
 
     // A current frame may make a large batch of rows stable at once. Only the
     // prefix that was already fully stable in the previous frame is eligible;
@@ -383,6 +427,7 @@ export class TranscriptView implements Component {
           sourceRevision,
           presentationRevision,
           appendOnly,
+          timeline,
           stableRows,
         };
     this.previousStableUnits = appendOnly ? renderedStableUnits : [];
@@ -476,16 +521,41 @@ export class TranscriptView implements Component {
     return mode;
   }
 
+  /**
+   * Opens or closes the clicked step. Always reports the event as unhandled, so
+   * dragging over the transcript still selects text.
+   */
+  handleMouse(event: TuiMouseEvent): boolean {
+    const pressedRow = this.pressedRow;
+    this.pressedRow =
+      event.action === 'press' && event.button === 'primary' ? event.y : undefined;
+    if (event.action !== 'release' || pressedRow !== event.y) return false;
+    const step = this.stepRows.get(event.y);
+    if (!step || !this.displayModes.setStepChoice) return false;
+    this.onStepToggle?.(event.y);
+    this.displayModes.setStepChoice(
+      step.cell,
+      step.action === 'full'
+        ? 'full'
+        : this.resolveDisplayMode(step.cell) === 'expanded'
+          ? 'closed'
+          : 'open',
+    );
+    return false;
+  }
+
   private renderUnit(
     unit: TranscriptRenderUnit,
     next: TranscriptRenderUnit | undefined,
     width: number,
     dataSignature: string,
+    timeline: boolean,
   ): readonly string[] {
-    const connectedToNext = isConnectedRenderUnit(unit, next);
+    // Timeline rows never change with their neighbor; the rail row between them does.
+    const connectedToNext = !timeline && isConnectedRenderUnit(unit, next);
     const key = renderUnitKey(unit);
     const presentationSignature = this.presentationSignature(unit);
-    const signature = `${presentationSignature}:${dataSignature}:${
+    const signature = `${timeline ? 'timeline:' : ''}${presentationSignature}:${dataSignature}:${
       connectedToNext ? 'connected' : 'closed'
     }`;
     const cached = this.unitCache.get(key) ?? this.replayCache.take(key);
@@ -499,7 +569,7 @@ export class TranscriptView implements Component {
       unit.kind === 'cell' &&
       (unit.cell.kind === 'assistant' || unit.cell.kind === 'assistant-preamble')
     ) {
-      const assistant = this.renderAssistant(unit.cell, width);
+      const assistant = this.renderAssistant(unit.cell, width, timeline);
       if (assistant.held) {
         // Earlier lines do not match this signature; never serve them from cache.
         this.unitCache.delete(key);
@@ -509,10 +579,13 @@ export class TranscriptView implements Component {
       }
       return assistant.lines;
     }
+    const step = timeline ? expandableStepCell(unit) : undefined;
+    const choice = step && this.displayModes.stepChoice?.(step);
     const content =
       unit.kind === 'read-group'
         ? renderReadGroup(unit.cells, width, connectedToNext, (cell) =>
-            this.resolveDisplayMode(cell),
+            // A click opens the group as one step.
+            this.resolveDisplayMode(step ?? cell),
           )
         : unit.kind === 'ptc-group'
           ? renderPtcGroup(
@@ -528,8 +601,15 @@ export class TranscriptView implements Component {
               connectedToNext,
               (cell) => this.resolveDisplayMode(cell),
               this.workspaceDir,
+              timeline ? { choice } : undefined,
             );
-    const rendered = content;
+    const rendered =
+      timeline && isTimelineStep(unit)
+        ? renderTimelineStep(content, width, {
+            open: step !== undefined && this.resolveDisplayMode(step) === 'expanded',
+            limited: choice === 'open',
+          })
+        : content;
     this.unitCache.set(key, {
       signature,
       width,
@@ -541,6 +621,7 @@ export class TranscriptView implements Component {
   private renderAssistant(
     cell: TranscriptCell,
     width: number,
+    timeline: boolean,
   ): { lines: readonly string[]; held: boolean } {
     const key = `cell:${cell.id}`;
     const streaming = isMutableCell(cell);
@@ -551,7 +632,7 @@ export class TranscriptView implements Component {
     const heldLines = streaming ? pacer?.held(key, normalizedWidth) : undefined;
     if (heldLines) return { lines: heldLines, held: true };
     const startedAtMs = pacer?.now() ?? 0;
-    const lines = this.renderAssistantLines(cell, key, normalizedWidth);
+    const lines = this.renderAssistantLines(cell, key, normalizedWidth, timeline);
     if (streaming && pacer) {
       pacer.commit(key, normalizedWidth, lines, pacer.now() - startedAtMs);
     }
@@ -562,6 +643,7 @@ export class TranscriptView implements Component {
     cell: TranscriptCell,
     key: string,
     normalizedWidth: number,
+    timeline: boolean,
   ): readonly string[] {
     const theme = isMutableCell(cell) ? streamingMarkdownTheme : markdownTheme;
     const content = projectAssistantContentForTerminal(cell.content);
@@ -577,14 +659,15 @@ export class TranscriptView implements Component {
     } else {
       markdown.setText(content.text);
     }
-    const contentWidth = Math.max(1, normalizedWidth - ASSISTANT_ANCHOR_WIDTH);
+    const contentWidth = timeline
+      ? normalizedWidth
+      : Math.max(1, normalizedWidth - ASSISTANT_ANCHOR_WIDTH);
     const prose = markdown.render(contentWidth);
     const assets = renderDeliveredAssets(content.assets, contentWidth, this.workspaceDir);
+    const lines =
+      prose.length > 0 && assets.length > 0 ? [...prose, '', ...assets] : [...prose, ...assets];
     return wrapSemanticMessageZone(
-      anchorAssistantLines(
-        prose.length > 0 && assets.length > 0 ? [...prose, '', ...assets] : [...prose, ...assets],
-        normalizedWidth,
-      ),
+      timeline ? lines : anchorAssistantLines(lines, normalizedWidth),
     );
   }
 
@@ -598,7 +681,9 @@ export class TranscriptView implements Component {
 
   private presentationSignature(unit: TranscriptRenderUnit): string {
     const cells = renderUnitCells(unit);
-    return cells.map((cell) => this.resolveDisplayMode(cell)).join(':');
+    return cells
+      .map((cell) => `${this.resolveDisplayMode(cell)}${this.displayModes.stepChoice?.(cell) ?? ''}`)
+      .join(':');
   }
 
   private resetFrameCacheMetrics(): void {
@@ -634,6 +719,19 @@ function renderUnitCells(unit: TranscriptRenderUnit): readonly TranscriptCell[] 
   if (unit.kind === 'cell') return [unit.cell];
   if (unit.kind === 'ptc-group') return [unit.cell, ...unit.children];
   return unit.cells;
+}
+
+/** The cell whose click state opens this unit, for steps that have something to open. */
+function expandableStepCell(unit: TranscriptRenderUnit): TranscriptCell | undefined {
+  const cell = renderUnitCells(unit)[0];
+  return cell?.kind === 'tool' || cell?.kind === 'thinking' ? cell : undefined;
+}
+
+function isTimelineStep(unit: TranscriptRenderUnit): boolean {
+  const cell = renderUnitCells(unit)[0];
+  return Boolean(
+    cell && (isExecutionCell(cell) || cell.kind === 'compaction' || cell.kind === 'delegation'),
+  );
 }
 
 function renderUnitKey(unit: TranscriptRenderUnit): string {
@@ -1277,13 +1375,14 @@ function renderCell(
   connectedToNext: boolean,
   resolveDisplayMode: (cell: TranscriptCell) => ReturnType<typeof resolveTranscriptCellDisplayMode>,
   workspaceDir: string,
+  timeline?: { readonly choice: TranscriptStepChoice | undefined },
 ): string[] {
   if (cell.kind === 'shell') return renderShellBlock(cell, width);
   if (cell.kind === 'user') {
     return wrapSemanticMessageZone(
       cell.userPresentation === 'pending-steer'
         ? renderPendingSteerMessage(cell, width)
-        : renderUserMessage(cell, width),
+        : renderUserMessage(cell, width, timeline !== undefined),
     );
   }
 
@@ -1358,7 +1457,7 @@ function renderCell(
       ? ` · ⚡ ${cell.outputTokensPerSecondEstimated === true ? '~' : ''}${formatTokensPerSecond(cell.outputTokensPerSecond)} tok/s`
       : '';
     const summary = chalk.hex(colors.muted)(
-      `  └ ${label} ${formatTuiDuration((cell.durationMs ?? 0) / 1_000)}${outputRate}`,
+      `${timeline ? '' : '  └ '}${label} ${formatTuiDuration((cell.durationMs ?? 0) / 1_000)}${outputRate}`,
     );
     return [truncateToWidth(summary, Math.max(0, width), chalk.hex(colors.muted)('…'))];
   }
@@ -1414,6 +1513,7 @@ function renderCell(
       width,
       prefix: detailPrefix,
       displayMode,
+      outputRail: timeline === undefined,
     });
     const backgroundBash = isBackgroundBashTranscriptCell(cell);
     const title = styleToolAction(
@@ -1441,12 +1541,16 @@ function renderCell(
           )
       : '';
     const summary = `${marker} ${title}${target}`;
-    const lines = renderToolRow(connectedToNext ? '├' : '└', summary, width);
+    const lines = timeline
+      ? [renderTimelineToolRow(cell, marker, toolSummary ?? '', evidence, displayMode, width)]
+      : renderToolRow(connectedToNext ? '├' : '└', summary, width);
     if (displayMode !== 'collapsed' && cell.structuredPreview) {
       lines.push(
         ...renderTuiStructuredPreview(cell.structuredPreview, width, {
           prefix: connectedToNext ? '│ ' : '  ',
-          maxBodyLines: displayMode === 'expanded' ? 30 : 3,
+          // The timeline limits opened steps itself, behind a row that shows the rest.
+          maxBodyLines: timeline?.choice ? Infinity : displayMode === 'expanded' ? 30 : 3,
+          bare: timeline !== undefined,
         }),
       );
     }
@@ -1510,6 +1614,43 @@ function renderCell(
   }
 
   return [...new Text(cell.content, 2, 0).render(width)];
+}
+
+function renderTimelineToolRow(
+  cell: TranscriptCell,
+  marker: string,
+  summary: string,
+  evidence: ReturnType<typeof presentTranscriptToolEvidence>,
+  displayMode: ReturnType<typeof resolveTranscriptCellDisplayMode>,
+  width: number,
+): string {
+  const background = isBackgroundBashTranscriptCell(cell);
+  const action = background
+    ? formatBackgroundBashAction(cell.status)
+    : formatToolAction(cell.title, cell.status, cell.content, cell.toolErrorCode);
+  const actionStyle =
+    cell.status === 'failed'
+      ? chalk.bold.hex(colors.error)
+      : displayMode === 'expanded'
+        ? chalk.bold.hex(colors.accent)
+        : chalk.hex(colors.muted);
+  const { subject, note } = splitTimelineNote(summary);
+  const changes = timelineChangeCounts(cell);
+  const styleTarget =
+    resolveTranscriptToolDefinition(cell.title)?.family === 'shell' &&
+    !background &&
+    evidence.summaryKind !== 'description'
+      ? highlightTuiShellCommand
+      : chalk.hex(colors.text);
+  return renderTimelineToolHeader({
+    marker,
+    action: actionStyle(action),
+    target: subject ? styleTarget(subject) : '',
+    note: changes
+      ? renderLineCounts(changes)
+      : chalk.hex(colors.muted)(note || splitTimelineNote(evidence.summary ?? '').note),
+    width,
+  });
 }
 
 function anchorAssistantLines(lines: readonly string[], width: number): string[] {
@@ -1589,9 +1730,13 @@ function sanitizeDelegationLabel(value: string | undefined, fallback: string): s
  * Render the user's own prompt as literal text inside the user band.
  * See `wrapLiteralUserText` for why prompts never go through Markdown.
  */
-function renderUserIntent(content: string, width: number): string[] {
+function renderUserIntent(content: string, width: number, timeline: boolean): string[] {
   const normalizedWidth = Math.max(0, Math.floor(width));
   if (normalizedWidth === 0) return [];
+  if (timeline) {
+    const rows = wrapLiteralUserText(content, Math.max(1, normalizedWidth - 2));
+    return rows.map((line) => renderUserBandLine(` ${line}`, normalizedWidth));
+  }
   const verticalPadding = renderUserBandLine('', normalizedWidth);
   const bodyWidth = Math.max(1, normalizedWidth - 4);
   const body = wrapLiteralUserText(content, bodyWidth);
@@ -1614,9 +1759,9 @@ function renderUserIntent(content: string, width: number): string[] {
   ];
 }
 
-function renderUserMessage(cell: TranscriptCell, width: number): string[] {
+function renderUserMessage(cell: TranscriptCell, width: number, timeline: boolean): string[] {
   const attachments = renderUserAttachments(cell, width);
-  const body = cell.content.trim() ? renderUserIntent(cell.content, width) : [];
+  const body = cell.content.trim() ? renderUserIntent(cell.content, width, timeline) : [];
   const rows =
     attachments.length > 0 && body.length > 0
       ? [...attachments, ' ', ...body]

@@ -34,6 +34,7 @@ describe('built-in TUI themes', () => {
       markdownCode: '#A6E3A1',
       markdownLink: '#68C0FF',
       userMessageBg: '#262626',
+      surfaceBg: '#1C2530',
       diffAddedBg: '#213A2B',
       diffRemovedBg: '#4A221D',
       text: '#D6D6D6',

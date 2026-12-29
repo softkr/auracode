@@ -11,6 +11,8 @@ export interface TranscriptToolEvidenceOptions {
   readonly width: number;
   readonly prefix: string;
   readonly displayMode: TranscriptDisplayMode;
+  /** `false` when the caller already draws a rail beside the output. */
+  readonly outputRail?: boolean;
 }
 
 export interface TranscriptToolEvidence {
@@ -211,7 +213,7 @@ function presentShellEvidence(
           lines.push(toolLine(chalk.hex(colors.muted)(entry.label), options));
           return;
         }
-        const rail = chalk.hex(colors.dim)('│ ');
+        const rail = outputRail(options);
         const outputLine =
           cell.status === 'failed'
             ? chalk.hex(colors.error)(entry.value)
@@ -304,7 +306,7 @@ function presentSearchEvidence(
   if (options.displayMode !== 'collapsed') {
     const limit = options.displayMode === 'expanded' ? results.length : 3;
     results.slice(0, limit).forEach((result) => {
-      lines.push(toolLine(`${chalk.hex(colors.dim)('│')} ${colorSearchResult(result)}`, options));
+      lines.push(toolLine(`${outputRail(options)}${colorSearchResult(result)}`, options));
     });
     if (results.length > limit) {
       const remaining = results.length - limit;
@@ -338,7 +340,7 @@ function presentGenericEvidence(
     options.displayMode === 'expanded' ? source.length : cell.status === 'failed' ? 8 : 3;
   const highlighted = highlightSyntaxLines(source.slice(0, limit).join('\n'), 'json');
   const lines = highlighted.map((line) =>
-    toolLine(`${chalk.hex(colors.dim)('│')} ${line}`, options),
+    toolLine(`${outputRail(options)}${line}`, options),
   );
   if (source.length > limit) {
     lines.push(toolLine(chalk.hex(colors.muted)(`… ${source.length - limit} more lines`), options));
@@ -448,6 +450,10 @@ function normalizeJson(value: string): string | undefined {
   } catch {
     return undefined;
   }
+}
+
+function outputRail(options: TranscriptToolEvidenceOptions): string {
+  return options.outputRail === false ? '' : `${chalk.hex(colors.dim)('│')} `;
 }
 
 function toolLine(value: string, options: TranscriptToolEvidenceOptions): string {

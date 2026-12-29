@@ -9,6 +9,7 @@ import {
   createTuiApplicationSessionActions,
   createTuiApplicationSurface,
   createTuiApplicationWidgets,
+  createTuiSinglePaneModes,
   createTuiChatControllerComposition,
   createTuiRunIdentity,
   resolveTuiInteractionMaxRows,
@@ -91,6 +92,11 @@ export function createTuiApp(options: CreateTuiAppOptions): TuiApp {
     displayModes: new TranscriptPresentationController(),
     workspaceDir: options.workspaceDir,
     appendOnly: () => renderer.mode === 'regular',
+    timeline: createTuiSinglePaneModes(terminal, () => renderer.mode).active,
+    onStepToggle: (row) => {
+      anchorToggledStep(row);
+      tui.requestRender();
+    },
     // Trailing frame for a streaming reply whose presentation is being paced.
     requestRender: () => (started && !stopped ? tui.requestRender() : undefined),
   });
@@ -106,6 +112,7 @@ export function createTuiApp(options: CreateTuiAppOptions): TuiApp {
   let abortLiveTurn: () => Promise<boolean>;
   let goalFlow: TuiGoalFlow | undefined;
   let followChatBottom = (): void => undefined;
+  let anchorToggledStep = (_row: number): void => undefined;
   let started = false;
   let stopped = false;
   let suspended = false;
@@ -114,6 +121,7 @@ export function createTuiApp(options: CreateTuiAppOptions): TuiApp {
     tui,
     terminal,
     editor,
+    mode: () => renderer.mode,
     requestRender: () => (started && !stopped ? tui.requestRender() : undefined),
   });
   const { welcome, status, activity, composer, interaction, followUp, goal, tasks } =
@@ -218,10 +226,15 @@ export function createTuiApp(options: CreateTuiAppOptions): TuiApp {
       isActive: isTuiActive,
       requestInteractionRender,
       mode: () => renderer.mode,
-      switchMode: (mode) => renderer.switchMode(mode),
+      switchMode: (mode) => {
+        const switched = renderer.switchMode(mode);
+        status.syncSources();
+        return switched;
+      },
       chatMode: options.tuiMode ?? 'regular',
     });
   followChatBottom = () => layout.followBottom();
+  anchorToggledStep = (row) => layout.anchorToggledStep(row);
   renderer.setFullscreenLayoutRoot(fullscreenLayout);
   let openBunnyLibrarySession: ((sessionId: string) => Promise<void>) | undefined;
   const bunnyLibraryFlow = bunnyPort
