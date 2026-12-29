@@ -263,6 +263,7 @@ const tuiHighlightTheme = createSyntaxHighlightTheme(
   tuiChalk,
   () => activeSyntax,
   () => renderThemeSnapshot.appearance,
+  tuiColors,
 );
 
 /**

@@ -21,32 +21,16 @@ const ALL_PALETTES = BUILT_IN_THEMES.flatMap((theme) => [
 ]);
 
 describe('built-in TUI themes', () => {
-  it('keeps the default Aura Code palette byte-identical to the pre-theme implementation', () => {
-    // The default theme is what every existing user sees, so it must not move.
-    expect(AURA_CODE_DARK_THEME.colors).toEqual({
-      brand: '#68C0FF',
-      wordmarkHighlight: '#93D2FF',
-      wordmarkShadow: '#3DAEFF',
-      signal: '#68C0FF',
-      orbit: '#1CCDD2',
-      accent: '#68C0FF',
-      markdownHeading: '#CBA6F7',
-      markdownCode: '#A6E3A1',
-      markdownLink: '#68C0FF',
-      userMessageBg: '#262626',
-      surfaceBg: '#1C2530',
-      diffAddedBg: '#213A2B',
-      diffRemovedBg: '#4A221D',
-      text: '#D6D6D6',
-      muted: '#ADADAD',
-      dim: '#666666',
-      border: '#303030',
-      line: '#666666',
-      success: '#28C567',
-      warning: '#FFC340',
-      error: '#FF5E6C',
-    });
-    expect(AURA_CODE_LIGHT_THEME.colors.text).toBe('#303030');
+  it('ships one theme: greys, one green, and separate warning and error colors', () => {
+    expect(BUILT_IN_THEMES.map((theme) => theme.id)).toEqual(['aura']);
+    for (const { colors } of [AURA_CODE_DARK_THEME, AURA_CODE_LIGHT_THEME]) {
+      expect(new Set([colors.brand, colors.signal, colors.accent, colors.success]).size).toBe(1);
+      expect(new Set([colors.brand, colors.warning, colors.error]).size).toBe(3);
+      for (const grey of [colors.text, colors.muted, colors.dim, colors.border, colors.line]) {
+        expect(new Set(grey.slice(1).match(/../gu)).size, grey).toBe(1);
+      }
+    }
+    expect(AURA_CODE_DARK_THEME.colors.brand).toBe('#3FEF7F');
     expect(DEFAULT_THEME_ID).toBe('aura');
   });
 

@@ -1,5 +1,8 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import { stripVTControlCharacters } from 'node:util';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   AURA_CODE_DARK_THEME,
   AURA_CODE_LIGHT_THEME,
@@ -66,9 +69,9 @@ describe('Aura Code terminal theme palettes', () => {
       expect(tuiChalk.hex(tuiColors.text)('text')).toBe('text');
       expect(tuiChalk.bold.hex(tuiColors.text)('strong')).toContain('\u001B[1m');
       expect(tuiChalk.hex(tuiColors.muted)('muted')).toContain('\u001B[2m');
-      expect(tuiChalk.hex(tuiColors.brand)('brand')).toContain('\u001B[36m');
-      expect(tuiChalk.hex(tuiColors.signal)('signal')).toContain('\u001B[36m');
-      expect(tuiChalk.hex(tuiColors.accent)('accent')).toContain('\u001B[36m');
+      expect(tuiChalk.hex(tuiColors.brand)('brand')).toContain('\u001B[92m');
+      expect(tuiChalk.hex(tuiColors.signal)('signal')).toContain('\u001B[92m');
+      expect(tuiChalk.hex(tuiColors.accent)('accent')).toContain('\u001B[92m');
       expect(tuiChalk.hex(tuiColors.line)('line')).toContain('\u001B[90m');
       expect(tuiChalk.hex(tuiColors.warning)('warning')).toContain('\u001B[93m');
       expect(tuiChalk.hex(tuiColors.error)('error')).toContain('\u001B[91m');
@@ -85,7 +88,7 @@ describe('Aura Code terminal theme palettes', () => {
       expect(tuiChalk.hex(tuiColors.signal)('signal')).toContain('\u001B[38;2;');
 
       applyTuiRenderTheme(AURA_CODE_LIGHT_THEME, 1);
-      expect(tuiChalk.bold.hex(tuiColors.signal)('signal')).toContain('\u001B[94m');
+      expect(tuiChalk.bold.hex(tuiColors.signal)('signal')).toContain('\u001B[32m');
       expect(tuiChalk.hex(tuiColors.line)('line')).toContain('\u001B[90m');
       expect(tuiChalk.hex(tuiColors.warning)('warning')).toContain('\u001B[33m');
       expect(tuiChalk.hex(tuiColors.error)('error')).toContain('\u001B[31m');
@@ -124,7 +127,22 @@ describe('Aura Code terminal theme palettes', () => {
     }
   });
 
-  it('uses adaptive Catppuccin syntax colors for settled and streaming code', () => {
+  it.each([3, 1] as const)('marks diff lines with the status colors at color level %i', (level) => {
+    const original = getTuiThemeSnapshot();
+    try {
+      applyTuiRenderTheme(AURA_CODE_DARK_THEME, level);
+      const [removed, added] = highlightTuiCode('- old\n+ new', 'diff');
+      expect(removed).toContain(tuiChalk.hex(tuiColors.error)('- old'));
+      expect(added).toContain(tuiChalk.hex(tuiColors.success)('+ new'));
+    } finally {
+      applyTuiRenderTheme(
+        original.appearance === 'light' ? AURA_CODE_LIGHT_THEME : AURA_CODE_DARK_THEME,
+        original.colorLevel,
+      );
+    }
+  });
+
+  it('uses adaptive syntax colors for settled and streaming code', () => {
     const original = getTuiThemeSnapshot();
     const originalPalette =
       original.appearance === 'light' ? AURA_CODE_LIGHT_THEME : AURA_CODE_DARK_THEME;
@@ -216,7 +234,7 @@ describe('TuiThemeController', () => {
     expect(controller.snapshot()).toMatchObject({ appearance: 'light', source: 'colorfgbg' });
     expect(getTuiThemeSnapshot()).toMatchObject({ appearance: 'light' });
     expect(tuiColors.text).toBe(AURA_CODE_LIGHT_THEME.colors.text);
-    expect(tuiChalk.hex(tuiColors.text)('body')).toContain('38;2;48;48;48');
+    expect(tuiChalk.hex(tuiColors.text)('body')).toContain('38;2;31;31;31');
     controller.dispose();
   });
 
@@ -420,18 +438,36 @@ describe('TuiThemeController theme selection', () => {
     );
   };
 
+  let seaDataDir: string;
+  beforeEach(() => {
+    seaDataDir = mkdtempSync(path.join(os.tmpdir(), 'aura-theme-runtime-'));
+    mkdirSync(path.join(seaDataDir, 'tui', 'themes'), { recursive: true });
+    for (const [file, theme] of Object.entries({
+      'sea.json': {
+        appearance: 'dark',
+        colors: { brand: '#5CC8E8' },
+        syntax: { mauve: '#8FC9D9' },
+      },
+      'sea-light.json': { appearance: 'light', colors: { text: '#1E2B31' } },
+    })) {
+      writeFileSync(path.join(seaDataDir, 'tui', 'themes', file), JSON.stringify({ name: 'sea', ...theme }));
+    }
+  });
+  afterEach(() => rmSync(seaDataDir, { recursive: true, force: true }));
+
   it('applies the saved theme selection at construction', () => {
     const ui = new ThemeUi();
     const controller = new TuiThemeController({
       ui,
       colorLevel: 3,
       env: { COLORFGBG: '15;0' },
-      theme: 'aurora',
+      dataDir: seaDataDir,
+      theme: 'sea',
     });
 
-    expect(controller.selectedThemeId()).toBe('aurora');
-    expect(controller.snapshot().themeId).toBe('aurora');
-    expect(getTuiThemeSnapshot()).toMatchObject({ name: 'aurora', appearance: 'dark' });
+    expect(controller.selectedThemeId()).toBe('sea');
+    expect(controller.snapshot().themeId).toBe('sea');
+    expect(getTuiThemeSnapshot()).toMatchObject({ name: 'sea', appearance: 'dark' });
     expect(tuiColors.brand).toBe('#5CC8E8');
     controller.dispose();
     restoreTheme();
@@ -453,17 +489,22 @@ describe('TuiThemeController theme selection', () => {
 
   it('switches the live palette and notifies listeners on setTheme', () => {
     const ui = new ThemeUi();
-    const controller = new TuiThemeController({ ui, colorLevel: 3, env: { COLORFGBG: '15;0' } });
+    const controller = new TuiThemeController({
+      ui,
+      colorLevel: 3,
+      env: { COLORFGBG: '15;0' },
+      dataDir: seaDataDir,
+    });
     const onChange = vi.fn();
     controller.onChange(onChange);
     const before = tuiColors.brand;
 
-    const applied = controller.setTheme('midnight');
+    const applied = controller.setTheme('sea');
 
-    expect(applied?.id).toBe('midnight');
-    expect(controller.selectedThemeId()).toBe('midnight');
+    expect(applied?.id).toBe('sea');
+    expect(controller.selectedThemeId()).toBe('sea');
     expect(tuiColors.brand).not.toBe(before);
-    expect(tuiColors.brand).toBe('#5AB9FF');
+    expect(tuiColors.brand).toBe('#5CC8E8');
     expect(onChange).toHaveBeenCalled();
     controller.dispose();
     restoreTheme();
@@ -471,13 +512,18 @@ describe('TuiThemeController theme selection', () => {
 
   it('keeps the current theme when an unknown id is requested', () => {
     const ui = new ThemeUi();
-    const controller = new TuiThemeController({ ui, colorLevel: 3, env: { COLORFGBG: '15;0' } });
-    controller.setTheme('graphite');
+    const controller = new TuiThemeController({
+      ui,
+      colorLevel: 3,
+      env: { COLORFGBG: '15;0' },
+      dataDir: seaDataDir,
+    });
+    controller.setTheme('sea');
     const brand = tuiColors.brand;
 
     expect(controller.setTheme('nope')).toBeUndefined();
 
-    expect(controller.selectedThemeId()).toBe('graphite');
+    expect(controller.selectedThemeId()).toBe('sea');
     expect(tuiColors.brand).toBe(brand);
     controller.dispose();
     restoreTheme();
@@ -485,11 +531,16 @@ describe('TuiThemeController theme selection', () => {
 
   it('previews a theme without losing the previous selection on restore', () => {
     const ui = new ThemeUi();
-    const controller = new TuiThemeController({ ui, colorLevel: 3, env: { COLORFGBG: '15;0' } });
+    const controller = new TuiThemeController({
+      ui,
+      colorLevel: 3,
+      env: { COLORFGBG: '15;0' },
+      dataDir: seaDataDir,
+    });
     const original = tuiColors.brand;
 
-    controller.previewTheme('aurora');
-    expect(getTuiThemeSnapshot().name).toBe('aurora');
+    controller.previewTheme('sea');
+    expect(getTuiThemeSnapshot().name).toBe('sea');
 
     controller.previewTheme('aura');
     expect(tuiColors.brand).toBe(original);
@@ -499,15 +550,20 @@ describe('TuiThemeController theme selection', () => {
 
   it('repaints code blocks with the active theme syntax tones', () => {
     const ui = new ThemeUi();
-    const controller = new TuiThemeController({ ui, colorLevel: 3, env: { COLORFGBG: '15;0' } });
+    const controller = new TuiThemeController({
+      ui,
+      colorLevel: 3,
+      env: { COLORFGBG: '15;0' },
+      dataDir: seaDataDir,
+    });
     const code = "const retries = 3; // keep streaming\nreturn 'ready';";
     const auraCode = createTuiMarkdownTheme().highlightCode?.(code, 'ts').join('\n');
 
-    controller.setTheme('midnight');
-    const midnightCode = createTuiMarkdownTheme().highlightCode?.(code, 'ts').join('\n');
+    controller.setTheme('sea');
+    const seaCode = createTuiMarkdownTheme().highlightCode?.(code, 'ts').join('\n');
 
-    expect(midnightCode).not.toBe(auraCode);
-    expect(stripVTControlCharacters(midnightCode ?? '')).toBe(code);
+    expect(seaCode).not.toBe(auraCode);
+    expect(stripVTControlCharacters(seaCode ?? '')).toBe(code);
     controller.dispose();
     restoreTheme();
   });
@@ -515,7 +571,12 @@ describe('TuiThemeController theme selection', () => {
   it('pins the appearance so terminal evidence cannot override it', async () => {
     const ui = new ThemeUi();
     ui.nextBackground = { r: 0, g: 0, b: 0 };
-    const controller = new TuiThemeController({ ui, colorLevel: 3, env: { COLORFGBG: '15;0' } });
+    const controller = new TuiThemeController({
+      ui,
+      colorLevel: 3,
+      env: { COLORFGBG: '15;0' },
+      dataDir: seaDataDir,
+    });
 
     controller.setAppearanceOverride('light');
     await controller.start();
@@ -531,7 +592,12 @@ describe('TuiThemeController theme selection', () => {
   it('restores terminal-driven appearance when the pin is cleared', async () => {
     const ui = new ThemeUi();
     ui.nextBackground = { r: 255, g: 255, b: 255 };
-    const controller = new TuiThemeController({ ui, colorLevel: 3, env: { COLORFGBG: '15;0' } });
+    const controller = new TuiThemeController({
+      ui,
+      colorLevel: 3,
+      env: { COLORFGBG: '15;0' },
+      dataDir: seaDataDir,
+    });
     await controller.start();
 
     controller.setAppearanceOverride('dark');
@@ -552,7 +618,12 @@ describe('TuiThemeController theme selection', () => {
   it('restores a dark terminal verdict when clearing a light pin', async () => {
     const ui = new ThemeUi();
     ui.nextBackground = { r: 0, g: 0, b: 0 };
-    const controller = new TuiThemeController({ ui, colorLevel: 3, env: { COLORFGBG: '15;0' } });
+    const controller = new TuiThemeController({
+      ui,
+      colorLevel: 3,
+      env: { COLORFGBG: '15;0' },
+      dataDir: seaDataDir,
+    });
     await controller.start();
     expect(controller.snapshot().appearance).toBe('dark');
 
@@ -663,10 +734,11 @@ describe('TuiThemeController theme selection', () => {
       ui,
       colorLevel: 3,
       env: { COLORFGBG: '15;0' },
-      theme: 'aurora/light',
+      dataDir: seaDataDir,
+      theme: 'sea/light',
     });
 
-    expect(controller.selectedThemeId()).toBe('aurora');
+    expect(controller.selectedThemeId()).toBe('sea');
     expect(controller.appearanceOverrideValue()).toBe('light');
     expect(controller.snapshot().appearance).toBe('light');
     expect(tuiColors.text).toBe('#1E2B31');

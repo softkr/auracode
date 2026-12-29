@@ -272,22 +272,22 @@ describe('TuiThemeRegistry', () => {
   });
 
   it('rejects an unknown selection instead of clearing the current theme', async () => {
-    const registry = new TuiThemeRegistry();
-    registry.select('midnight');
+    const registry = await registryWithSea();
+    registry.select('sea');
 
     expect(registry.select('does-not-exist')).toBeUndefined();
-    expect(registry.selectedIdValue()).toBe('midnight');
+    expect(registry.selectedIdValue()).toBe('sea');
   });
 
-  it('resolves a pinned light/dark selection against the current theme', () => {
-    const registry = new TuiThemeRegistry();
+  it('resolves a pinned light/dark selection against the current theme', async () => {
+    const registry = await registryWithSea();
 
-    expect(registry.resolveSelection('aurora/dark')).toEqual({
-      themeId: 'aurora',
+    expect(registry.resolveSelection('sea/dark')).toEqual({
+      themeId: 'sea',
       appearanceOverride: 'dark',
     });
-    expect(registry.resolveSelection('AURORA/LIGHT')).toEqual({
-      themeId: 'aurora',
+    expect(registry.resolveSelection('SEA/LIGHT')).toEqual({
+      themeId: 'sea',
       appearanceOverride: 'light',
     });
     // A pinned appearance for an unknown theme still resolves to the default.
@@ -295,17 +295,31 @@ describe('TuiThemeRegistry', () => {
     expect(registry.resolveSelection(undefined)).toEqual({ themeId: DEFAULT_THEME_ID });
   });
 
-  it('picks the palette matching the requested appearance', () => {
-    const registry = new TuiThemeRegistry();
-    registry.select('midnight');
+  it('picks the palette matching the requested appearance', async () => {
+    const registry = await registryWithSea();
+    registry.select('sea');
 
-    expect(registry.paletteFor('dark').id).toBe('midnight');
-    expect(registry.paletteFor('light').id).toBe('midnight');
+    expect(registry.paletteFor('dark').id).toBe('sea');
+    expect(registry.paletteFor('light').id).toBe('sea');
     expect(registry.paletteFor('dark').colors.brand).not.toBe(
       registry.paletteFor('light').colors.brand,
     );
   });
 });
+
+async function registryWithSea(): Promise<TuiThemeRegistry> {
+  const registry = new TuiThemeRegistry();
+  const sea = { name: 'sea', appearance: 'dark', colors: { brand: '#5CC8E8' } };
+  registry.applyLoadResult(
+    loadCustomThemes(
+      await themesDataDir({
+        'sea.json': sea,
+        'sea-light.json': { ...sea, appearance: 'light', colors: { brand: '#0A6E8C' } },
+      }),
+    ),
+  );
+  return registry;
+}
 
 describe('custom theme documentation', () => {
   const docPath = new URL('../../../../docs/theme-config.md', import.meta.url);

@@ -173,8 +173,8 @@ function readThemeFile(filePath: string): CustomThemeDocument | Error {
 /**
  * Load every `*.json` under `<dataDir>/tui/themes`.
  *
- * A theme is assembled from one file per appearance: `aurora.json` plus
- * `aurora-light.json` form a single selectable `aurora` theme. Any appearance a
+ * A theme is assembled from one file per appearance: `sea.json` plus
+ * `sea-light.json` form a single selectable `sea` theme. Any appearance a
  * custom theme does not provide falls back to the default palette so selecting
  * the theme never breaks rendering on a terminal of the other appearance.
  * Built-in ids always win over a same-named file so a stray file cannot shadow
