@@ -1,79 +1,79 @@
 
 # drive +delete
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Drive의 파일이나 폴더를 삭제한다. 삭제한 리소스는 휴지통으로 들어간다.
+Deletes a file or folder in Drive. Deleted resources go to the recycle bin.
 
 > [!CAUTION]
-> 이것은 **고위험 쓰기 작업**이다. CLI 계층은 `--yes` 명시를 요구한다. 사용자가 이미 삭제를 명확히 요청했고 대상이 분명하면 `--yes`를 붙여 바로 실행한다.
+> This is a **high-risk write operation**. The CLI layer requires `--yes` to be passed explicitly. If the user has already explicitly asked for deletion and the target is clear, run it directly with `--yes`.
 
-## 명령
+## Commands
 
 ```bash
-# 일반 파일 삭제
+# Delete a regular file
 lark-cli drive +delete \
   --file-token <FILE_TOKEN> \
   --type file \
   --yes
 
-# 온라인 문서 삭제
+# Delete an online document
 lark-cli drive +delete \
   --file-token <DOCX_TOKEN> \
   --type docx \
   --yes
 
-# 폴더 삭제(비동기 작업이며 작업 상태를 자동으로 제한 폴링)
+# Delete a folder (asynchronous operation; the task status is automatically polled a limited number of times)
 lark-cli drive +delete \
   --file-token <FOLDER_TOKEN> \
   --type folder \
   --yes
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--file-token` | 예 | 삭제할 파일이나 폴더의 token |
-| `--type` | 예 | 파일 유형. 선택 값: `file`, `docx`, `bitable`, `doc`, `sheet`, `mindnote`, `folder`, `shortcut`, `slides` |
-| `--yes` | 예 | 고위험 삭제 작업 실행 확인 |
+| `--file-token` | Yes | Token of the file or folder to delete |
+| `--type` | Yes | File type. Allowed values: `file`, `docx`, `bitable`, `doc`, `sheet`, `mindnote`, `folder`, `shortcut`, `slides` |
+| `--yes` | Yes | Confirms execution of the high-risk delete operation |
 
-## 동작 설명
+## Behavior
 
-- **일반 파일 삭제**: 동기 작업이며, 성공하면 바로 `deleted=true`를 반환한다
-- **폴더 삭제**: 비동기 작업이며 API가 `task_id`를 반환한다. shortcut은 먼저 제한 폴링을 하고, 폴링 시간 안에 완료되면 바로 성공 결과를 반환한다
-- **폴링 시간 초과는 실패가 아니다**: 폴더 삭제는 2초 간격으로 최대 30회 폴링한다. 폴링이 끝나도 작업이 완료되지 않으면 `task_id`, `status`, `ready=false`, `timed_out=true`, `next_command`를 반환한다
-- **계속 조회**: `next_command`가 보이면 `lark-cli drive +task_result --scenario task_check --task-id <TASK_ID>`로 계속 조회한다
-- **상태 값**: `task_check`의 서버 상태는 보통 `success`, `fail`, `process`다
+- **Deleting a regular file**: synchronous; on success it returns `deleted=true` immediately
+- **Deleting a folder**: asynchronous; the API returns a `task_id`. The shortcut first polls a limited number of times, and if the task completes within the polling window it returns a success result directly
+- **A polling timeout is not a failure**: folder deletion polls at most 30 times at 2-second intervals. If the task is still not complete when polling ends, it returns `task_id`, `status`, `ready=false`, `timed_out=true` and `next_command`
+- **Continuing to query**: when you see `next_command`, continue with `lark-cli drive +task_result --scenario task_check --task-id <TASK_ID>`
+- **Status values**: the server status of `task_check` is usually `success`, `fail` or `process`
 
-## 권장 이어서 실행 방법
+## Recommended way to resume
 
 ```bash
-# 1단계: 먼저 폴더를 바로 삭제
+# Step 1: delete the folder directly first
 lark-cli drive +delete \
   --file-token <FOLDER_TOKEN> \
   --type folder \
   --yes
 
-# ready=false / timed_out=true가 반환되면 계속 조회
+# If ready=false / timed_out=true is returned, keep querying
 lark-cli drive +task_result \
   --scenario task_check \
   --task-id <TASK_ID>
 ```
 
-## 제한
+## Limitations
 
-- 이 shortcut은 Drive 파일이나 폴더만 지원하며 wiki 문서는 지원하지 않는다
-- 이 API는 동시 호출을 지원하지 않는다
-- 호출 빈도 상한은 5 QPS이고 하루 10000회다
+- This shortcut supports only Drive files or folders, not wiki documents
+- This API does not support concurrent calls
+- The call rate limit is 5 QPS and 10000 per day
 
-## 권한 요건
+## Permission requirements
 
-- 파일을 삭제하려면 호출 신원이 다음 중 하나를 만족해야 한다:
-- 파일 소유자이며 해당 파일이 있는 상위 폴더의 편집 권한이 있음
-- 파일 소유자는 아니지만 해당 상위 폴더의 owner 또는 full access 권한이 있음
+- To delete a file, the calling identity must satisfy one of the following:
+- Is the file owner and has edit permission on the parent folder containing the file
+- Is not the file owner, but has owner or full access permission on that parent folder
 
-## 참고
+## See also
 
-- [lark-drive](../SKILL.md) -- Drive 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
+- [lark-drive](../SKILL.md) -- all Drive commands
+- [lark-shared](../../lark-shared/SKILL.md) -- authentication and global parameters

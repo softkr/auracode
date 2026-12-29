@@ -7,12 +7,12 @@
         attributeFormDefault="unqualified">
     <xs:annotation>
         <xs:documentation xml:lang="zh-CN">
-            Lark Slides 구조화 마크업 언어 (Structured Markup Language, SML) 2.0
+            Lark Slides Structured Markup Language (SML) 2.0
 
-            버전 정보:
-            - Schema 버전: 2.0.0
-            - 네임스페이스: http://www.larkoffice.com/sml/2.0
-            - 발행일: 2025-11-03
+            Version information:
+            - Schema version: 2.0.0
+            - Namespace: http://www.larkoffice.com/sml/2.0
+            - Release date: 2025-11-03
         </xs:documentation>
     </xs:annotation>
 
@@ -29,7 +29,7 @@
     <xs:simpleType name="Color">
         <xs:annotation>
             <xs:documentation>
-                색상 형식, 단색과 그라데이션 색 지원
+                Color formats; solid and gradient colors are supported
             </xs:documentation>
         </xs:annotation>
         <xs:union memberTypes="sml:SolidColor sml:GradientColor"/>
@@ -40,14 +40,14 @@
     <xs:simpleType name="SolidColor">
         <xs:annotation>
             <xs:documentation>
-                RGB/RGBA 두 가지 색상 형식 지원:
+                Two color formats are supported, RGB/RGBA:
                 - RGB: rgb(r,g,b)
-                - 설명: r,g,b는 [0,255] 범위의 정수
-                - 예시: rgb(255,0,0)
+                - Description: r,g,b are integers in [0,255]
+                - Example: rgb(255,0,0)
                 - RGBA: rgba(r,g,b,a)
-                - 설명: r,g,b는 [0,255] 범위의 정수, a는 0 또는 0.x ... 1 또는 1.0의 부동소수점 수
-                - 예시: rgba(255,0,0,0.5)
-                주의: 공백 허용. 예: rgb(255, 0, 0)도 유효한 형식
+                - Description: r,g,b are integers in [0,255], a is a floating-point number 0 or 0.x ... 1 or 1.0
+                - Example: rgba(255,0,0,0.5)
+                Note: spaces are allowed, e.g. rgb(255, 0, 0) is also a valid format
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -61,54 +61,54 @@
     <xs:simpleType name="GradientColor">
         <xs:annotation>
             <xs:documentation>
-                그라데이션 색 형식은 다음 유형을 지원:
-                - 선형 그라데이션:
-                문법: linear-gradient(각도, 색상 정지점, 색상 정지점, ...)
-                각도: [0,360) 숫자 + deg(예: 90deg, 180deg), 그라데이션 방향을 나타냄
-                색상 정지점: 그라데이션에서 각 색의 위치를 정의("색상 정지점 설명" 참고)
-                예시: linear-gradient(90deg, rgb(255, 0, 0) 0%, rgb(0, 0, 255) 100%)
+                The gradient color format supports the following types:
+                - Linear gradient:
+                Syntax: linear-gradient(angle, color stop, color stop, ...)
+                Angle: a number in [0,360) + deg (e.g. 90deg, 180deg), indicating the gradient direction
+                Color stop: defines the position of each color in the gradient (see "Color stop description")
+                Example: linear-gradient(90deg, rgb(255, 0, 0) 0%, rgb(0, 0, 255) 100%)
 
-                - 방사형 그라데이션:
-                문법: radial-gradient(circle [at 중심 위치], 색상 정지점, 색상 정지점, ...)
-                모양: circle, circle 모양만 지원
-                중심 위치: 그라데이션 중심의 위치를 정의("중심 위치 설명" 참고)
-                색상 정지점: 반지름 방향의 색 분포를 정의("색상 정지점 설명" 참고)
-                예시: radial-gradient(circle at 50% 50%, rgb(255, 0, 0) 0%, rgb(0, 0, 255) 100%)
+                - Radial gradient:
+                Syntax: radial-gradient(circle [at center position], color stop, color stop, ...)
+                Shape: circle; only the circle shape is supported
+                Center position: defines the position of the gradient center (see "Center position description")
+                Color stop: defines the color distribution along the radius (see "Color stop description")
+                Example: radial-gradient(circle at 50% 50%, rgb(255, 0, 0) 0%, rgb(0, 0, 255) 100%)
 
-                - 사각형 그라데이션:
-                문법: rect-gradient(circle [at 중심 위치], 색상 정지점, 색상 정지점, ...)
-                모양: circle, circle 모양만 지원
-                중심 위치: 그라데이션 중심의 위치를 정의("중심 위치 설명" 참고)
-                색상 정지점: 사각형 범위 안의 색 분포를 정의("색상 정지점 설명" 참고)
-                예시: rect-gradient(circle at 0% 0%, rgb(255, 0, 0) 0%, rgb(0, 0, 255) 100%)
+                - Rectangular gradient:
+                Syntax: rect-gradient(circle [at center position], color stop, color stop, ...)
+                Shape: circle; only the circle shape is supported
+                Center position: defines the position of the gradient center (see "Center position description")
+                Color stop: defines the color distribution within the rectangle (see "Color stop description")
+                Example: rect-gradient(circle at 0% 0%, rgb(255, 0, 0) 0%, rgb(0, 0, 255) 100%)
 
-                - 도형 그라데이션:
-                문법: shape-gradient(circle [at 중심 위치], 색상 정지점, 색상 정지점, ...)
-                모양: circle, circle 모양만 지원
-                중심 위치: 50% 50%만 지원하며, 다른 위치를 입력하면 50% 50%로 폴백
-                색상 정지점: 색 분포를 정의("색상 정지점 설명" 참고)
-                예시: shape-gradient(circle at 50% 50%, rgb(255, 0, 0) 0%, rgb(0, 0, 255) 100%)
+                - Shape gradient:
+                Syntax: shape-gradient(circle [at center position], color stop, color stop, ...)
+                Shape: circle; only the circle shape is supported
+                Center position: only 50% 50% is supported; any other position falls back to 50% 50%
+                Color stop: defines the color distribution (see "Color stop description")
+                Example: shape-gradient(circle at 50% 50%, rgb(255, 0, 0) 0%, rgb(0, 0, 255) 100%)
 
                 --------------------------------------------------------
-                중심 위치 설명:
-                모든 비선형 그라데이션(방사형, 사각형, 도형)은 그라데이션 중심 위치를 지정할 수 있음:
-                - 형식: x% y%, 백분율 형식(0-100% 0-100%)이며 컨테이너 너비와 높이에 대한 상대 위치를 나타냄
-                - 다음 열거값 지원:
-                0% 0%: 왼쪽 위
-                100% 0%: 오른쪽 위
-                50% 50%: 중심
-                0% 100%: 왼쪽 아래
-                100% 100%: 오른쪽 아래
-                - 위치가 지원 범위를 벗어나거나 형식이 잘못되면 50% 50%로 폴백
+                Center position description:
+                All non-linear gradients (radial, rectangular, shape) can specify the gradient center position:
+                - Format: x% y%, a percentage format (0-100% 0-100%) giving the position relative to the container width and height
+                - The following enum values are supported:
+                0% 0%: top left
+                100% 0%: top right
+                50% 50%: center
+                0% 100%: bottom left
+                100% 100%: bottom right
+                - If the position is outside the supported range or the format is wrong, it falls back to 50% 50%
 
-                색상 정지점 설명:
-                - 형식: 색상 위치%
-                - 색상: 반드시 rgb(r,g,b) 또는 rgba(r,g,b,a) 형식
-                - 투명도 채널 없음: rgb(r,g,b), r,g,b는 [0,255] 범위의 정수
-                - 투명도 채널 있음: rgba(r,g,b,a), r,g,b는 [0,255] 범위의 정수, a는 0 또는 0.x ... 1 또는 1.0의 부동소수점 수
-                - 색상 정지점(color stop):
-                - 정의: 그라데이션 경로에서 색의 위치. 색상 정지점은 최소 2개 필요
-                - 위치: 정수 백분율, 범위 [0, 100], 뒤에 % 기호
+                Color stop description:
+                - Format: color position%
+                - Color: must be in rgb(r,g,b) or rgba(r,g,b,a) format
+                - Without alpha channel: rgb(r,g,b), where r,g,b are integers in [0,255]
+                - With alpha channel: rgba(r,g,b,a), where r,g,b are integers in [0,255] and a is a floating-point number 0 or 0.x ... 1 or 1.0
+                - Color stop:
+                - Definition: the position of a color on the gradient path. At least 2 color stops are required
+                - Position: integer percentage in the range [0, 100], followed by the % sign
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -150,16 +150,16 @@
     <xs:simpleType name="FontFamilyType">
         <xs:annotation>
             <xs:documentation>
-                글꼴 패밀리 이름, 임의의 글꼴 지원.
+                Font family name; any font is supported.
 
-                자주 쓰는 중국어 글꼴:
+                Common Chinese fonts:
                 思源宋体, 寒蝉德黑体, 标小智无界黑, 寒蝉锦书宋, 站酷小薇体,
                 寒蝉团圆体 圆体, 寒蝉团圆体 黑体, 荆南缘默体, 寒蝉端黑宋,
                 资源圆体, 钟齐流江毛草, 寒蝉端黑体, 站酷庆科黄油体, 寒蝉云墨黑,
                 有字库龙藏体, 寒蝉全圆体, 思源黑体, 钟齐志莽行书, 抖音美好体,
                 马善政毛笔楷体, 霞鹜 975 圆体
 
-                자주 쓰는 라틴 글꼴:
+                Common Latin fonts:
                 Francois One、Heebo、Lobster、Roboto Slab、Varela Round、
                 PT Serif、Signika、Vollkorn、Mulish、Rokkitt、Inconsolata、
                 PT Sans Caption、EB Garamond、Dancing Script、Rajdhani、Poppins、
@@ -178,10 +178,10 @@
                 Crimson Text、Pacifico、Arimo、Maven Pro、Cairo、Montserrat、
                 Righteous、Lora
 
-                기타 언어 글꼴:
+                Fonts for other languages:
                 源ノ角ゴシック, 본고딕, Nanum Gothic
 
-                시스템 글꼴:
+                System fonts:
                 Arial、Arial Black、Calibri、Comic Sans Ms、Sans Serif、Serif、
                 Times New Roman、Tahoma、Trebuchet MS、Verdana、Georgia、Garamond、
                 黑体, 宋体, 楷体, Hiragino Mincho
@@ -194,8 +194,8 @@
     <xs:simpleType name="FontSizeType">
         <xs:annotation>
             <xs:documentation>
-                글꼴 크기, 양의 정수 사용, 단위 px
-                예시: 12, 14, 16, 18, 20, 24, 28, 32 등
+                Font size, a positive integer, in px
+                Examples: 12, 14, 16, 18, 20, 24, 28, 32, etc.
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:positiveInteger">
@@ -215,12 +215,12 @@
     <xs:simpleType name="TextType">
         <xs:annotation>
             <xs:documentation>
-                텍스트 의미 계층, 기본 글자 크기와 스타일에 영향
-                title = 대제목
-                headline = 제목
-                sub-headline = 부제목
-                body = 본문
-                caption = 작은 본문
+                Text semantic level, which affects the default font size and style
+                title = main title
+                headline = heading
+                sub-headline = subheading
+                body = body text
+                caption = small body text
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -235,11 +235,11 @@
     <!-- Text alignment -->
     <xs:simpleType name="TextAlignType">
         <xs:restriction base="xs:string">
-            <xs:enumeration value="left"><xs:annotation><xs:documentation>왼쪽 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="center"><xs:annotation><xs:documentation>가운데 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="right"><xs:annotation><xs:documentation>오른쪽 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="justify"><xs:annotation><xs:documentation>양쪽 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="dist"><xs:annotation><xs:documentation>균등 분할 정렬</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left"><xs:annotation><xs:documentation>Align left</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="center"><xs:annotation><xs:documentation>Align center</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="right"><xs:annotation><xs:documentation>Align right</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="justify"><xs:annotation><xs:documentation>Justified</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="dist"><xs:annotation><xs:documentation>Distributed alignment</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
@@ -254,25 +254,25 @@
 
     <!-- Straight line type enum -->
     <xs:simpleType name="LineType">
-        <xs:annotation><xs:documentation>직선 선 유형 열거</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>Straight line type enum</xs:documentation></xs:annotation>
         <xs:restriction base="xs:string">
-            <xs:enumeration value="straight-connector1"><xs:annotation><xs:documentation>직선 연결선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="line"><xs:annotation><xs:documentation>연결 기능이 없는 일반 선</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="straight-connector1"><xs:annotation><xs:documentation>Straight connector</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="line"><xs:annotation><xs:documentation>Plain line with no connector function</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
     <!-- Curved line type enum -->
     <xs:simpleType name="PolylineType">
-        <xs:annotation><xs:documentation>곡선 선 유형 열거</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>Curved line type enum</xs:documentation></xs:annotation>
         <xs:restriction base="xs:string">
-            <xs:enumeration value="bent-connector2"><xs:annotation><xs:documentation>선분 2개로 된 꺾인 연결선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bent-connector3"><xs:annotation><xs:documentation>선분 3개로 된 꺾인 연결선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bent-connector4"><xs:annotation><xs:documentation>선분 4개로 된 꺾인 연결선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bent-connector5"><xs:annotation><xs:documentation>선분 5개로 된 꺾인 연결선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="curved-connector2"><xs:annotation><xs:documentation>선분 2개로 된 곡선 연결선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="curved-connector3"><xs:annotation><xs:documentation>선분 3개로 된 곡선 연결선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="curved-connector4"><xs:annotation><xs:documentation>선분 4개로 된 곡선 연결선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="curved-connector5"><xs:annotation><xs:documentation>선분 5개로 된 곡선 연결선</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bent-connector2"><xs:annotation><xs:documentation>Bent connector with 2 segments</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bent-connector3"><xs:annotation><xs:documentation>Bent connector with 3 segments</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bent-connector4"><xs:annotation><xs:documentation>Bent connector with 4 segments</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bent-connector5"><xs:annotation><xs:documentation>Bent connector with 5 segments</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="curved-connector2"><xs:annotation><xs:documentation>Curved connector with 2 segments</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="curved-connector3"><xs:annotation><xs:documentation>Curved connector with 3 segments</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="curved-connector4"><xs:annotation><xs:documentation>Curved connector with 4 segments</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="curved-connector5"><xs:annotation><xs:documentation>Curved connector with 5 segments</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
@@ -280,252 +280,252 @@
     <!-- Text overflow handling policy type -->
     <xs:simpleType name="AutoFitType">
         <xs:restriction base="xs:string">
-            <xs:enumeration value="shape-auto-fit"><xs:annotation><xs:documentation>크기 자동 조정</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="no-auto-fit"><xs:annotation><xs:documentation>자동 조정 안 함</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="normal-auto-fit"><xs:annotation><xs:documentation>텍스트 축소</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="shape-auto-fit"><xs:annotation><xs:documentation>Auto-fit size</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="no-auto-fit"><xs:annotation><xs:documentation>No auto-fit</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="normal-auto-fit"><xs:annotation><xs:documentation>Shrink text</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
 
     <!-- Shape types -->
     <xs:simpleType name="ShapeType">
-        <xs:annotation><xs:documentation>도형 모양 유형 열거</xs:documentation></xs:annotation>
+        <xs:annotation><xs:documentation>Shape geometry type enum</xs:documentation></xs:annotation>
         <xs:restriction base="xs:string">
             <!-- Basic shapes -->
-            <xs:enumeration value="custom"><xs:annotation><xs:documentation>사용자 정의 도형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="rect"><xs:annotation><xs:documentation>사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="ellipse"><xs:annotation><xs:documentation>타원</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="text"><xs:annotation><xs:documentation>텍스트 상자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="triangle"><xs:annotation><xs:documentation>삼각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="rt-triangle"><xs:annotation><xs:documentation>직각삼각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="slides-lt-triangle"><xs:annotation><xs:documentation>슬라이드 왼쪽 삼각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="pentagon"><xs:annotation><xs:documentation>오각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="hexagon"><xs:annotation><xs:documentation>육각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="heptagon"><xs:annotation><xs:documentation>칠각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="octagon"><xs:annotation><xs:documentation>팔각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="decagon"><xs:annotation><xs:documentation>십각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="dodecagon"><xs:annotation><xs:documentation>십이각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="diamond"><xs:annotation><xs:documentation>마름모</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="parallelogram"><xs:annotation><xs:documentation>평행사변형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="trapezoid"><xs:annotation><xs:documentation>사다리꼴</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="non-isosceles-trapezoid"><xs:annotation><xs:documentation>부등변 사다리꼴</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="custom"><xs:annotation><xs:documentation>Custom shape</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="rect"><xs:annotation><xs:documentation>Rectangle</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="ellipse"><xs:annotation><xs:documentation>Ellipse</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="text"><xs:annotation><xs:documentation>Text box</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="triangle"><xs:annotation><xs:documentation>Triangle</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="rt-triangle"><xs:annotation><xs:documentation>Right triangle</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-lt-triangle"><xs:annotation><xs:documentation>Slides left triangle</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="pentagon"><xs:annotation><xs:documentation>Pentagon</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="hexagon"><xs:annotation><xs:documentation>Hexagon</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="heptagon"><xs:annotation><xs:documentation>Heptagon</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="octagon"><xs:annotation><xs:documentation>Octagon</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="decagon"><xs:annotation><xs:documentation>Decagon</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="dodecagon"><xs:annotation><xs:documentation>Dodecagon</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="diamond"><xs:annotation><xs:documentation>Diamond</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="parallelogram"><xs:annotation><xs:documentation>Parallelogram</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="trapezoid"><xs:annotation><xs:documentation>Trapezoid</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="non-isosceles-trapezoid"><xs:annotation><xs:documentation>Non-isosceles trapezoid</xs:documentation></xs:annotation></xs:enumeration>
 
             <!-- Rounded rectangle family -->
-            <xs:enumeration value="round-rect"><xs:annotation><xs:documentation>둥근 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="slides-full-round-rect"><xs:annotation><xs:documentation>슬라이드 완전 둥근 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="round2diag-rect"><xs:annotation><xs:documentation>대각선 방향 두 모서리가 둥근 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="round1rect"><xs:annotation><xs:documentation>한 모서리가 둥근 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="round2same-rect"><xs:annotation><xs:documentation>같은 쪽 두 모서리가 둥근 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="snip-round-rect"><xs:annotation><xs:documentation>모서리가 잘리고 둥근 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="snip1rect"><xs:annotation><xs:documentation>한 모서리가 잘린 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="snip2diag-rect"><xs:annotation><xs:documentation>대각선 방향 두 모서리가 잘린 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="snip2same-rect"><xs:annotation><xs:documentation>같은 쪽 두 모서리가 잘린 사각형</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="round-rect"><xs:annotation><xs:documentation>Rounded rectangle</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-full-round-rect"><xs:annotation><xs:documentation>Slides fully rounded rectangle</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="round2diag-rect"><xs:annotation><xs:documentation>Rectangle with two diagonal corners rounded</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="round1rect"><xs:annotation><xs:documentation>Rectangle with one rounded corner</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="round2same-rect"><xs:annotation><xs:documentation>Rectangle with two same-side corners rounded</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="snip-round-rect"><xs:annotation><xs:documentation>Snipped and rounded rectangle</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="snip1rect"><xs:annotation><xs:documentation>Rectangle with one snipped corner</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="snip2diag-rect"><xs:annotation><xs:documentation>Rectangle with two diagonal corners snipped</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="snip2same-rect"><xs:annotation><xs:documentation>Rectangle with two same-side corners snipped</xs:documentation></xs:annotation></xs:enumeration>
 
             <!-- Star family -->
-            <xs:enumeration value="slides-star"><xs:annotation><xs:documentation>슬라이드 별 모양</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star4"><xs:annotation><xs:documentation>4각 별</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star5"><xs:annotation><xs:documentation>5각 별</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star6"><xs:annotation><xs:documentation>6각 별</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star7"><xs:annotation><xs:documentation>7각 별</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star8"><xs:annotation><xs:documentation>8각 별</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star10"><xs:annotation><xs:documentation>10각 별</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star12"><xs:annotation><xs:documentation>12각 별</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star16"><xs:annotation><xs:documentation>16각 별</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star24"><xs:annotation><xs:documentation>24각 별</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star32"><xs:annotation><xs:documentation>32각 별</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-star"><xs:annotation><xs:documentation>Slides star shape</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star4"><xs:annotation><xs:documentation>4-point star</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star5"><xs:annotation><xs:documentation>5-point star</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star6"><xs:annotation><xs:documentation>6-point star</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star7"><xs:annotation><xs:documentation>7-point star</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star8"><xs:annotation><xs:documentation>8-point star</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star10"><xs:annotation><xs:documentation>10-point star</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star12"><xs:annotation><xs:documentation>12-point star</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star16"><xs:annotation><xs:documentation>16-point star</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star24"><xs:annotation><xs:documentation>24-point star</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star32"><xs:annotation><xs:documentation>32-point star</xs:documentation></xs:annotation></xs:enumeration>
 
             <!-- Arrow family -->
-            <xs:enumeration value="right-arrow"><xs:annotation><xs:documentation>오른쪽 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-arrow"><xs:annotation><xs:documentation>왼쪽 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="up-arrow"><xs:annotation><xs:documentation>위쪽 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="down-arrow"><xs:annotation><xs:documentation>아래쪽 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-right-arrow"><xs:annotation><xs:documentation>좌우 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="slides-left-right-arrow"><xs:annotation><xs:documentation>슬라이드 좌우 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="up-down-arrow"><xs:annotation><xs:documentation>상하 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="quad-arrow"><xs:annotation><xs:documentation>4방향 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-right-up-arrow"><xs:annotation><xs:documentation>좌우상 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-up-arrow"><xs:annotation><xs:documentation>좌상 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bent-arrow"><xs:annotation><xs:documentation>꺾인 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bent-up-arrow"><xs:annotation><xs:documentation>위로 꺾인 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="curved-right-arrow"><xs:annotation><xs:documentation>오른쪽으로 굽은 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="curved-left-arrow"><xs:annotation><xs:documentation>왼쪽으로 굽은 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="curved-up-arrow"><xs:annotation><xs:documentation>위로 굽은 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="curved-down-arrow"><xs:annotation><xs:documentation>아래로 굽은 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="striped-right-arrow"><xs:annotation><xs:documentation>줄무늬 오른쪽 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="notched-right-arrow"><xs:annotation><xs:documentation>홈이 파인 오른쪽 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="circular-arrow"><xs:annotation><xs:documentation>원형 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-circular-arrow"><xs:annotation><xs:documentation>왼쪽 원형 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-right-circular-arrow"><xs:annotation><xs:documentation>좌우 원형 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="swoosh-arrow"><xs:annotation><xs:documentation>질주 화살표</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="uturn-arrow"><xs:annotation><xs:documentation>U자 회전 화살표</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="right-arrow"><xs:annotation><xs:documentation>Right arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-arrow"><xs:annotation><xs:documentation>Left arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="up-arrow"><xs:annotation><xs:documentation>Up arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="down-arrow"><xs:annotation><xs:documentation>Down arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-right-arrow"><xs:annotation><xs:documentation>Left-right arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-left-right-arrow"><xs:annotation><xs:documentation>Slides left-right arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="up-down-arrow"><xs:annotation><xs:documentation>Up-down arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="quad-arrow"><xs:annotation><xs:documentation>4-way arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-right-up-arrow"><xs:annotation><xs:documentation>Left-right-up arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-up-arrow"><xs:annotation><xs:documentation>Left-up arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bent-arrow"><xs:annotation><xs:documentation>Bent arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bent-up-arrow"><xs:annotation><xs:documentation>Bent-up arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="curved-right-arrow"><xs:annotation><xs:documentation>Curved right arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="curved-left-arrow"><xs:annotation><xs:documentation>Curved left arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="curved-up-arrow"><xs:annotation><xs:documentation>Curved up arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="curved-down-arrow"><xs:annotation><xs:documentation>Curved down arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="striped-right-arrow"><xs:annotation><xs:documentation>Striped right arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="notched-right-arrow"><xs:annotation><xs:documentation>Notched right arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="circular-arrow"><xs:annotation><xs:documentation>Circular arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-circular-arrow"><xs:annotation><xs:documentation>Left circular arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-right-circular-arrow"><xs:annotation><xs:documentation>Left-right circular arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="swoosh-arrow"><xs:annotation><xs:documentation>Swoosh arrow</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="uturn-arrow"><xs:annotation><xs:documentation>U-turn arrow</xs:documentation></xs:annotation></xs:enumeration>
 
             <!-- Callout family -->
-            <xs:enumeration value="slides-round-rect-callout1"><xs:annotation><xs:documentation>슬라이드 둥근 사각형 설명선1</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="slides-round-rect-callout2"><xs:annotation><xs:documentation>슬라이드 둥근 사각형 설명선2</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="slides-round-rect-callout3"><xs:annotation><xs:documentation>슬라이드 둥근 사각형 설명선3</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="slides-wedge-rect-callout"><xs:annotation><xs:documentation>슬라이드 쐐기형 사각형 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="slides-wedge-round-rect-callout"><xs:annotation><xs:documentation>슬라이드 쐐기형 둥근 사각형 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="callout1"><xs:annotation><xs:documentation>설명선1</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="callout2"><xs:annotation><xs:documentation>설명선2</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="callout3"><xs:annotation><xs:documentation>설명선3</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="accent-callout1"><xs:annotation><xs:documentation>강조 설명선1</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="accent-callout2"><xs:annotation><xs:documentation>강조 설명선2</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="accent-callout3"><xs:annotation><xs:documentation>강조 설명선3</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="border-callout1"><xs:annotation><xs:documentation>테두리 설명선1</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="border-callout2"><xs:annotation><xs:documentation>테두리 설명선2</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="border-callout3"><xs:annotation><xs:documentation>테두리 설명선3</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="accent-border-callout1"><xs:annotation><xs:documentation>강조 테두리 설명선1</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="accent-border-callout2"><xs:annotation><xs:documentation>강조 테두리 설명선2</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="accent-border-callout3"><xs:annotation><xs:documentation>강조 테두리 설명선3</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="wedge-rect-callout"><xs:annotation><xs:documentation>쐐기형 사각형 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="wedge-round-rect-callout"><xs:annotation><xs:documentation>쐐기형 둥근 사각형 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="wedge-ellipse-callout"><xs:annotation><xs:documentation>쐐기형 타원 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="cloud-callout"><xs:annotation><xs:documentation>구름형 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="right-arrow-callout"><xs:annotation><xs:documentation>오른쪽 화살표 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-arrow-callout"><xs:annotation><xs:documentation>왼쪽 화살표 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="up-arrow-callout"><xs:annotation><xs:documentation>위쪽 화살표 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="down-arrow-callout"><xs:annotation><xs:documentation>아래쪽 화살표 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-right-arrow-callout"><xs:annotation><xs:documentation>좌우 화살표 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="up-down-arrow-callout"><xs:annotation><xs:documentation>상하 화살표 설명선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="quad-arrow-callout"><xs:annotation><xs:documentation>4방향 화살표 설명선</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-round-rect-callout1"><xs:annotation><xs:documentation>Slides rounded rectangle callout 1</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-round-rect-callout2"><xs:annotation><xs:documentation>Slides rounded rectangle callout 2</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-round-rect-callout3"><xs:annotation><xs:documentation>Slides rounded rectangle callout 3</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-wedge-rect-callout"><xs:annotation><xs:documentation>Slides wedge rectangle callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-wedge-round-rect-callout"><xs:annotation><xs:documentation>Slides wedge rounded rectangle callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="callout1"><xs:annotation><xs:documentation>Callout 1</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="callout2"><xs:annotation><xs:documentation>Callout 2</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="callout3"><xs:annotation><xs:documentation>Callout 3</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="accent-callout1"><xs:annotation><xs:documentation>Accent callout 1</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="accent-callout2"><xs:annotation><xs:documentation>Accent callout 2</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="accent-callout3"><xs:annotation><xs:documentation>Accent callout 3</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="border-callout1"><xs:annotation><xs:documentation>Border callout 1</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="border-callout2"><xs:annotation><xs:documentation>Border callout 2</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="border-callout3"><xs:annotation><xs:documentation>Border callout 3</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="accent-border-callout1"><xs:annotation><xs:documentation>Accent border callout 1</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="accent-border-callout2"><xs:annotation><xs:documentation>Accent border callout 2</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="accent-border-callout3"><xs:annotation><xs:documentation>Accent border callout 3</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="wedge-rect-callout"><xs:annotation><xs:documentation>Wedge rectangle callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="wedge-round-rect-callout"><xs:annotation><xs:documentation>Wedge rounded rectangle callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="wedge-ellipse-callout"><xs:annotation><xs:documentation>Wedge ellipse callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="cloud-callout"><xs:annotation><xs:documentation>Cloud callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="right-arrow-callout"><xs:annotation><xs:documentation>Right arrow callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-arrow-callout"><xs:annotation><xs:documentation>Left arrow callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="up-arrow-callout"><xs:annotation><xs:documentation>Up arrow callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="down-arrow-callout"><xs:annotation><xs:documentation>Down arrow callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-right-arrow-callout"><xs:annotation><xs:documentation>Left-right arrow callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="up-down-arrow-callout"><xs:annotation><xs:documentation>Up-down arrow callout</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="quad-arrow-callout"><xs:annotation><xs:documentation>4-way arrow callout</xs:documentation></xs:annotation></xs:enumeration>
 
             <!-- Flowchart family -->
-            <xs:enumeration value="flow-chart-process"><xs:annotation><xs:documentation>흐름도: 처리</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-alternate-process"><xs:annotation><xs:documentation>흐름도: 대체 처리</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-decision"><xs:annotation><xs:documentation>흐름도: 판단</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-input-output"><xs:annotation><xs:documentation>흐름도: 입출력</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-predefined-process"><xs:annotation><xs:documentation>흐름도: 미리 정의한 처리</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-internal-storage"><xs:annotation><xs:documentation>흐름도: 내부 저장소</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-document"><xs:annotation><xs:documentation>흐름도: 문서</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-multidocument"><xs:annotation><xs:documentation>흐름도: 다중 문서</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-terminator"><xs:annotation><xs:documentation>흐름도: 종료</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-preparation"><xs:annotation><xs:documentation>흐름도: 준비</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-manual-input"><xs:annotation><xs:documentation>흐름도: 수동 입력</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-manual-operation"><xs:annotation><xs:documentation>흐름도: 수동 작업</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-connector"><xs:annotation><xs:documentation>흐름도: 연결자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-offpage-connector"><xs:annotation><xs:documentation>흐름도: 페이지 간 연결자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-punched-card"><xs:annotation><xs:documentation>흐름도: 천공 카드</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-punched-tape"><xs:annotation><xs:documentation>흐름도: 천공 테이프</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-summing-junction"><xs:annotation><xs:documentation>흐름도: 합산 접합</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-or"><xs:annotation><xs:documentation>흐름도: 논리합</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-collate"><xs:annotation><xs:documentation>흐름도: 대조</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-sort"><xs:annotation><xs:documentation>흐름도: 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-extract"><xs:annotation><xs:documentation>흐름도: 추출</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-merge"><xs:annotation><xs:documentation>흐름도: 병합</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-offline-storage"><xs:annotation><xs:documentation>흐름도: 오프라인 저장소</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-online-storage"><xs:annotation><xs:documentation>흐름도: 온라인 저장소</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-magnetic-tape"><xs:annotation><xs:documentation>흐름도: 자기 테이프</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-magnetic-disk"><xs:annotation><xs:documentation>흐름도: 자기 디스크</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-magnetic-drum"><xs:annotation><xs:documentation>흐름도: 자기 드럼</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-display"><xs:annotation><xs:documentation>흐름도: 화면 표시</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="flow-chart-delay"><xs:annotation><xs:documentation>흐름도: 지연</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-process"><xs:annotation><xs:documentation>Flowchart: process</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-alternate-process"><xs:annotation><xs:documentation>Flowchart: alternate process</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-decision"><xs:annotation><xs:documentation>Flowchart: decision</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-input-output"><xs:annotation><xs:documentation>Flowchart: input/output</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-predefined-process"><xs:annotation><xs:documentation>Flowchart: predefined process</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-internal-storage"><xs:annotation><xs:documentation>Flowchart: internal storage</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-document"><xs:annotation><xs:documentation>Flowchart: document</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-multidocument"><xs:annotation><xs:documentation>Flowchart: multidocument</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-terminator"><xs:annotation><xs:documentation>Flowchart: terminator</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-preparation"><xs:annotation><xs:documentation>Flowchart: preparation</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-manual-input"><xs:annotation><xs:documentation>Flowchart: manual input</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-manual-operation"><xs:annotation><xs:documentation>Flowchart: manual operation</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-connector"><xs:annotation><xs:documentation>Flowchart: connector</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-offpage-connector"><xs:annotation><xs:documentation>Flowchart: off-page connector</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-punched-card"><xs:annotation><xs:documentation>Flowchart: punched card</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-punched-tape"><xs:annotation><xs:documentation>Flowchart: punched tape</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-summing-junction"><xs:annotation><xs:documentation>Flowchart: summing junction</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-or"><xs:annotation><xs:documentation>Flowchart: or</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-collate"><xs:annotation><xs:documentation>Flowchart: collate</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-sort"><xs:annotation><xs:documentation>Flowchart: sort</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-extract"><xs:annotation><xs:documentation>Flowchart: extract</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-merge"><xs:annotation><xs:documentation>Flowchart: merge</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-offline-storage"><xs:annotation><xs:documentation>Flowchart: offline storage</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-online-storage"><xs:annotation><xs:documentation>Flowchart: online storage</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-magnetic-tape"><xs:annotation><xs:documentation>Flowchart: magnetic tape</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-magnetic-disk"><xs:annotation><xs:documentation>Flowchart: magnetic disk</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-magnetic-drum"><xs:annotation><xs:documentation>Flowchart: magnetic drum</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-display"><xs:annotation><xs:documentation>Flowchart: display</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="flow-chart-delay"><xs:annotation><xs:documentation>Flowchart: delay</xs:documentation></xs:annotation></xs:enumeration>
 
             <!-- Action button family -->
-            <xs:enumeration value="action-button-blank"><xs:annotation><xs:documentation>실행 단추: 빈 단추</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-home"><xs:annotation><xs:documentation>실행 단추: 홈</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-help"><xs:annotation><xs:documentation>실행 단추: 도움말</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-information"><xs:annotation><xs:documentation>실행 단추: 정보</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-forward-next"><xs:annotation><xs:documentation>실행 단추: 앞으로/다음</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-back-previous"><xs:annotation><xs:documentation>실행 단추: 뒤로/이전</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-end"><xs:annotation><xs:documentation>실행 단추: 끝</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-beginning"><xs:annotation><xs:documentation>실행 단추: 처음</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-return"><xs:annotation><xs:documentation>실행 단추: 돌아가기</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-document"><xs:annotation><xs:documentation>실행 단추: 문서</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-sound"><xs:annotation><xs:documentation>실행 단추: 소리</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="action-button-movie"><xs:annotation><xs:documentation>실행 단추: 동영상</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-blank"><xs:annotation><xs:documentation>Action button: blank</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-home"><xs:annotation><xs:documentation>Action button: home</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-help"><xs:annotation><xs:documentation>Action button: help</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-information"><xs:annotation><xs:documentation>Action button: information</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-forward-next"><xs:annotation><xs:documentation>Action button: forward/next</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-back-previous"><xs:annotation><xs:documentation>Action button: back/previous</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-end"><xs:annotation><xs:documentation>Action button: end</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-beginning"><xs:annotation><xs:documentation>Action button: beginning</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-return"><xs:annotation><xs:documentation>Action button: return</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-document"><xs:annotation><xs:documentation>Action button: document</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-sound"><xs:annotation><xs:documentation>Action button: sound</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="action-button-movie"><xs:annotation><xs:documentation>Action button: movie</xs:documentation></xs:annotation></xs:enumeration>
 
             <!-- Other special shapes -->
-            <xs:enumeration value="slides-home-plate"><xs:annotation><xs:documentation>슬라이드 홈 플레이트 모양</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="home-plate"><xs:annotation><xs:documentation>홈 플레이트 모양</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="slides-chevron"><xs:annotation><xs:documentation>슬라이드 V자형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="chevron"><xs:annotation><xs:documentation>V자형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="pie"><xs:annotation><xs:documentation>파이 모양</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="pie-wedge"><xs:annotation><xs:documentation>파이 쐐기형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="donut"><xs:annotation><xs:documentation>도넛형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="arc"><xs:annotation><xs:documentation>호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="slides-block-arc"><xs:annotation><xs:documentation>슬라이드 막힌 원호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="block-arc"><xs:annotation><xs:documentation>막힌 원호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="chord"><xs:annotation><xs:documentation>현 모양</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-brace"><xs:annotation><xs:documentation>왼쪽 중괄호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="right-brace"><xs:annotation><xs:documentation>오른쪽 중괄호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-bracket"><xs:annotation><xs:documentation>왼쪽 대괄호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="right-bracket"><xs:annotation><xs:documentation>오른쪽 대괄호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="brace-pair"><xs:annotation><xs:documentation>중괄호 쌍</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bracket-pair"><xs:annotation><xs:documentation>대괄호 쌍</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="teardrop"><xs:annotation><xs:documentation>눈물방울형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="can"><xs:annotation><xs:documentation>원통형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="cube"><xs:annotation><xs:documentation>정육면체</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bevel"><xs:annotation><xs:documentation>빗면</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="folded-corner"><xs:annotation><xs:documentation>모서리 접힘</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="smiley-face"><xs:annotation><xs:documentation>웃는 얼굴</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="heart"><xs:annotation><xs:documentation>하트형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="lightning-bolt"><xs:annotation><xs:documentation>번개</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="sun"><xs:annotation><xs:documentation>해</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="moon"><xs:annotation><xs:documentation>달</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="cloud"><xs:annotation><xs:documentation>구름</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="irregular-seal1"><xs:annotation><xs:documentation>불규칙 도장형1</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="irregular-seal2"><xs:annotation><xs:documentation>불규칙 도장형2</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="ribbon"><xs:annotation><xs:documentation>리본</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="ribbon2"><xs:annotation><xs:documentation>리본2</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="ellipse-ribbon"><xs:annotation><xs:documentation>타원형 리본</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="ellipse-ribbon2"><xs:annotation><xs:documentation>타원형 리본2</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left-right-ribbon"><xs:annotation><xs:documentation>좌우 리본</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="vertical-scroll"><xs:annotation><xs:documentation>세로 두루마리</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="horizontal-scroll"><xs:annotation><xs:documentation>가로 두루마리</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="wave"><xs:annotation><xs:documentation>물결</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="double-wave"><xs:annotation><xs:documentation>이중 물결</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="plus"><xs:annotation><xs:documentation>더하기 기호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="math-plus"><xs:annotation><xs:documentation>수학 더하기 기호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="math-minus"><xs:annotation><xs:documentation>수학 빼기 기호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="math-multiply"><xs:annotation><xs:documentation>수학 곱하기 기호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="math-divide"><xs:annotation><xs:documentation>수학 나누기 기호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="math-equal"><xs:annotation><xs:documentation>수학 등호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="math-not-equal"><xs:annotation><xs:documentation>수학 부등호</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="corner"><xs:annotation><xs:documentation>직각 모서리</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="diag-stripe"><xs:annotation><xs:documentation>대각선 줄무늬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="frame"><xs:annotation><xs:documentation>프레임</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="half-frame"><xs:annotation><xs:documentation>반 프레임</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="funnel"><xs:annotation><xs:documentation>깔때기</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="gear6"><xs:annotation><xs:documentation>톱니 6개 기어</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="gear9"><xs:annotation><xs:documentation>톱니 9개 기어</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="plaque"><xs:annotation><xs:documentation>현판</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="plaque-tabs"><xs:annotation><xs:documentation>현판 탭</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="corner-tabs"><xs:annotation><xs:documentation>모서리 탭</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="square-tabs"><xs:annotation><xs:documentation>사각 탭</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="chart-plus"><xs:annotation><xs:documentation>차트 더하기</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="chart-star"><xs:annotation><xs:documentation>차트 별 모양</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="chart-x"><xs:annotation><xs:documentation>차트 X</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="no-smoking"><xs:annotation><xs:documentation>금연</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="line-inv"><xs:annotation><xs:documentation>반전 선</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-home-plate"><xs:annotation><xs:documentation>Slides home plate shape</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="home-plate"><xs:annotation><xs:documentation>Home plate shape</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-chevron"><xs:annotation><xs:documentation>Slides chevron</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="chevron"><xs:annotation><xs:documentation>Chevron</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="pie"><xs:annotation><xs:documentation>Pie shape</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="pie-wedge"><xs:annotation><xs:documentation>Pie wedge</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="donut"><xs:annotation><xs:documentation>Donut</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="arc"><xs:annotation><xs:documentation>Arc</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="slides-block-arc"><xs:annotation><xs:documentation>Slides block arc</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="block-arc"><xs:annotation><xs:documentation>Block arc</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="chord"><xs:annotation><xs:documentation>Chord shape</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-brace"><xs:annotation><xs:documentation>Left brace</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="right-brace"><xs:annotation><xs:documentation>Right brace</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-bracket"><xs:annotation><xs:documentation>Left bracket</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="right-bracket"><xs:annotation><xs:documentation>Right bracket</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="brace-pair"><xs:annotation><xs:documentation>Brace pair</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bracket-pair"><xs:annotation><xs:documentation>Bracket pair</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="teardrop"><xs:annotation><xs:documentation>Teardrop</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="can"><xs:annotation><xs:documentation>Cylinder</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="cube"><xs:annotation><xs:documentation>Cube</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bevel"><xs:annotation><xs:documentation>Bevel</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="folded-corner"><xs:annotation><xs:documentation>Folded corner</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="smiley-face"><xs:annotation><xs:documentation>Smiley face</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="heart"><xs:annotation><xs:documentation>Heart</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="lightning-bolt"><xs:annotation><xs:documentation>Lightning bolt</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="sun"><xs:annotation><xs:documentation>Sun</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="moon"><xs:annotation><xs:documentation>Moon</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="cloud"><xs:annotation><xs:documentation>Cloud</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="irregular-seal1"><xs:annotation><xs:documentation>Irregular seal 1</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="irregular-seal2"><xs:annotation><xs:documentation>Irregular seal 2</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="ribbon"><xs:annotation><xs:documentation>Ribbon</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="ribbon2"><xs:annotation><xs:documentation>Ribbon 2</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="ellipse-ribbon"><xs:annotation><xs:documentation>Ellipse ribbon</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="ellipse-ribbon2"><xs:annotation><xs:documentation>Ellipse ribbon 2</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left-right-ribbon"><xs:annotation><xs:documentation>Left-right ribbon</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="vertical-scroll"><xs:annotation><xs:documentation>Vertical scroll</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="horizontal-scroll"><xs:annotation><xs:documentation>Horizontal scroll</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="wave"><xs:annotation><xs:documentation>Wave</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="double-wave"><xs:annotation><xs:documentation>Double wave</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="plus"><xs:annotation><xs:documentation>Plus sign</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="math-plus"><xs:annotation><xs:documentation>Math plus sign</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="math-minus"><xs:annotation><xs:documentation>Math minus sign</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="math-multiply"><xs:annotation><xs:documentation>Math multiplication sign</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="math-divide"><xs:annotation><xs:documentation>Math division sign</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="math-equal"><xs:annotation><xs:documentation>Math equals sign</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="math-not-equal"><xs:annotation><xs:documentation>Math not-equal sign</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="corner"><xs:annotation><xs:documentation>Right-angle corner</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="diag-stripe"><xs:annotation><xs:documentation>Diagonal stripe</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="frame"><xs:annotation><xs:documentation>Frame</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="half-frame"><xs:annotation><xs:documentation>Half frame</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="funnel"><xs:annotation><xs:documentation>Funnel</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="gear6"><xs:annotation><xs:documentation>6-tooth gear</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="gear9"><xs:annotation><xs:documentation>9-tooth gear</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="plaque"><xs:annotation><xs:documentation>Plaque</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="plaque-tabs"><xs:annotation><xs:documentation>Plaque tabs</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="corner-tabs"><xs:annotation><xs:documentation>Corner tabs</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="square-tabs"><xs:annotation><xs:documentation>Square tabs</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="chart-plus"><xs:annotation><xs:documentation>Chart plus</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="chart-star"><xs:annotation><xs:documentation>Chart star shape</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="chart-x"><xs:annotation><xs:documentation>Chart X</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="no-smoking"><xs:annotation><xs:documentation>No smoking</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="line-inv"><xs:annotation><xs:documentation>Inverted line</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
     <!-- Arrow type -->
     <xs:simpleType name="ArrowType">
         <xs:annotation>
-            <xs:documentation>화살표 유형 열거 정의</xs:documentation>
+            <xs:documentation>Arrow type enum definition</xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
-            <xs:enumeration value="none"> <xs:annotation><xs:documentation>화살표 없음</xs:documentation></xs:annotation> </xs:enumeration>
-            <xs:enumeration value="arrow"> <xs:annotation><xs:documentation>기본 화살표</xs:documentation></xs:annotation> </xs:enumeration>
-            <xs:enumeration value="empty-triangle"> <xs:annotation><xs:documentation>속이 빈 삼각형 화살표</xs:documentation></xs:annotation> </xs:enumeration>
-            <xs:enumeration value="solid-triangle"> <xs:annotation><xs:documentation>속이 찬 삼각형 화살표</xs:documentation></xs:annotation> </xs:enumeration>
-            <xs:enumeration value="empty-diamond"> <xs:annotation><xs:documentation>속이 빈 마름모 화살표</xs:documentation></xs:annotation> </xs:enumeration>
-            <xs:enumeration value="solid-diamond"> <xs:annotation><xs:documentation>속이 찬 마름모 화살표</xs:documentation></xs:annotation> </xs:enumeration>
-            <xs:enumeration value="empty-circle">  <xs:annotation><xs:documentation>속이 빈 원형 화살표</xs:documentation></xs:annotation> </xs:enumeration>
-            <xs:enumeration value="solid-circle"> <xs:annotation><xs:documentation>속이 찬 원형 화살표</xs:documentation></xs:annotation> </xs:enumeration>
+            <xs:enumeration value="none"> <xs:annotation><xs:documentation>No arrow</xs:documentation></xs:annotation> </xs:enumeration>
+            <xs:enumeration value="arrow"> <xs:annotation><xs:documentation>Basic arrow</xs:documentation></xs:annotation> </xs:enumeration>
+            <xs:enumeration value="empty-triangle"> <xs:annotation><xs:documentation>Hollow triangle arrow</xs:documentation></xs:annotation> </xs:enumeration>
+            <xs:enumeration value="solid-triangle"> <xs:annotation><xs:documentation>Solid triangle arrow</xs:documentation></xs:annotation> </xs:enumeration>
+            <xs:enumeration value="empty-diamond"> <xs:annotation><xs:documentation>Hollow diamond arrow</xs:documentation></xs:annotation> </xs:enumeration>
+            <xs:enumeration value="solid-diamond"> <xs:annotation><xs:documentation>Solid diamond arrow</xs:documentation></xs:annotation> </xs:enumeration>
+            <xs:enumeration value="empty-circle">  <xs:annotation><xs:documentation>Hollow circle arrow</xs:documentation></xs:annotation> </xs:enumeration>
+            <xs:enumeration value="solid-circle"> <xs:annotation><xs:documentation>Solid circle arrow</xs:documentation></xs:annotation> </xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
     <!-- Arrow size type -->
     <xs:simpleType name="ArrowScaleType">
         <xs:annotation>
-            <xs:documentation>화살표 크기 등급</xs:documentation>
+            <xs:documentation>Arrow size levels</xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
-            <xs:enumeration value="sm"><xs:annotation><xs:documentation>작게, ECMA-376 ST_LineEndLength / ST_LineEndWidth sm에 해당</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="med"><xs:annotation><xs:documentation>중간, ECMA-376 ST_LineEndLength / ST_LineEndWidth med에 해당</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="lg"><xs:annotation><xs:documentation>크게, ECMA-376 ST_LineEndLength / ST_LineEndWidth lg에 해당</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="sm"><xs:annotation><xs:documentation>Small, corresponds to ECMA-376 ST_LineEndLength / ST_LineEndWidth sm</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="med"><xs:annotation><xs:documentation>Medium, corresponds to ECMA-376 ST_LineEndLength / ST_LineEndWidth med</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="lg"><xs:annotation><xs:documentation>Large, corresponds to ECMA-376 ST_LineEndLength / ST_LineEndWidth lg</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
@@ -549,7 +549,7 @@
     <xs:simpleType name="Range0To200Type">
         <xs:annotation>
             <xs:documentation>
-                정수 범위 타입: [0,200]
+                Integer range type: [0,200]
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:nonNegativeInteger">
@@ -562,7 +562,7 @@
     <xs:simpleType name="Range0To200DotType">
         <xs:annotation>
             <xs:documentation>
-                소수 범위 타입: [0,200]
+                Decimal range type: [0,200]
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:double">
@@ -590,16 +590,16 @@
     <!-- Dash type -->
     <xs:simpleType name="DashArrayType">
         <xs:restriction base="xs:string">
-            <xs:enumeration value="solid"><xs:annotation><xs:documentation>실선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="dash"><xs:annotation><xs:documentation>짧은 파선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="dot"><xs:annotation><xs:documentation>사각 점선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="long-dash"><xs:annotation><xs:documentation>긴 파선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="round-dot"><xs:annotation><xs:documentation>둥근 점선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="sys-dot"><xs:annotation><xs:documentation>시스템 둥근 점선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="sys-dash"><xs:annotation><xs:documentation>시스템 사각 점선</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="dash-dot"><xs:annotation><xs:documentation>짧은 파선-점</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="long-dash-dot"><xs:annotation><xs:documentation>긴 파선-점</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="long-dash-dot-dot"><xs:annotation><xs:documentation>긴 파선-점-점</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="solid"><xs:annotation><xs:documentation>Solid line</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="dash"><xs:annotation><xs:documentation>Short dash</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="dot"><xs:annotation><xs:documentation>Square dot</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="long-dash"><xs:annotation><xs:documentation>Long dash</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="round-dot"><xs:annotation><xs:documentation>Round dot</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="sys-dot"><xs:annotation><xs:documentation>System round dot</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="sys-dash"><xs:annotation><xs:documentation>System square dot</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="dash-dot"><xs:annotation><xs:documentation>Short dash-dot</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="long-dash-dot"><xs:annotation><xs:documentation>Long dash-dot</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="long-dash-dot-dot"><xs:annotation><xs:documentation>Long dash-dot-dot</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
@@ -614,13 +614,13 @@
     <!-- Chart type enum -->
     <xs:simpleType name="ChartType">
         <xs:restriction base="xs:string">
-            <xs:enumeration value="pie"><xs:annotation><xs:documentation>원그래프</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="column"><xs:annotation><xs:documentation>세로 막대 차트</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bar"><xs:annotation><xs:documentation>가로 막대 차트</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="line"><xs:annotation><xs:documentation>꺾은선 차트</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="area"><xs:annotation><xs:documentation>영역 차트</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="radar"><xs:annotation><xs:documentation>방사형 차트</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="combo"><xs:annotation><xs:documentation>혼합 차트</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="pie"><xs:annotation><xs:documentation>Pie chart</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="column"><xs:annotation><xs:documentation>Column chart</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bar"><xs:annotation><xs:documentation>Bar chart</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="line"><xs:annotation><xs:documentation>Line chart</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="area"><xs:annotation><xs:documentation>Area chart</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="radar"><xs:annotation><xs:documentation>Radar chart</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="combo"><xs:annotation><xs:documentation>Combo chart</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
@@ -628,11 +628,11 @@
     <xs:complexType name="FillType">
         <xs:annotation>
             <xs:documentation>
-                채우기 유형:
-                - color: 색 채우기 (RGB/RGBA 형식)
-                - fillImg: 이미지 채우기
-                - fillPattern: 무늬 채우기
-                우선순위: fillPattern > fillImg > color
+                Fill types:
+                - color: color fill (RGB/RGBA format)
+                - fillImg: image fill
+                - fillPattern: pattern fill
+                Priority: fillPattern > fillImg > color
             </xs:documentation>
         </xs:annotation>
         <xs:choice minOccurs="0">
@@ -646,12 +646,12 @@
     <xs:complexType name="FillPatternType">
         <xs:annotation>
             <xs:documentation>
-                배경 무늬 설정
-                기본 속성:
-                - type: 무늬 유형, 선택, 기본값은 pct5
-                - foregroundColor: 전경색(단색), 선택, 기본은 글자색을 따름
-                - backgroundColor: 배경색(단색), 선택, 기본은 흰색 rgb(255, 255, 255)
-                - alpha: 불투명도
+                Background pattern settings
+                Basic attributes:
+                - type: pattern type, optional, default is pct5
+                - foregroundColor: foreground color (solid), optional, follows the font color by default
+                - backgroundColor: background color (solid), optional, default is white rgb(255, 255, 255)
+                - alpha: opacity
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="type" type="sml:PatternType" use="optional" default="pct5"/>
@@ -665,9 +665,9 @@
     <xs:complexType name="FillColorType">
         <xs:annotation>
             <xs:documentation>
-                색 채우기 설정
-                - color: 단색과 그라데이션 색
-                - rotateWithShape: 도형과 함께 회전할지 여부, 그라데이션 색에만 적용
+                Color fill settings
+                - color: solid and gradient colors
+                - rotateWithShape: whether to rotate with the shape; applies only to gradient colors
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="color" type="sml:Color" use="optional"/>
@@ -679,24 +679,24 @@
     <xs:complexType name="FillImgType">
         <xs:annotation>
             <xs:documentation>
-                이미지 채우기 설정
-                기본 속성:
-                - src: 이미지 리소스 식별자, 필수
-                - alt: 이미지 대체 텍스트/이름, 선택, 기본은 비어 있음
-                - rotateWithShape: 도형과 함께 회전할지 여부, 선택, 기본값 true
-                - alpha: 이미지 불투명도, 선택, 범위 [0, 1], 기본값 1
+                Image fill settings
+                Basic attributes:
+                - src: image resource identifier, required
+                - alt: image alternative text/name, optional, empty by default
+                - rotateWithShape: whether to rotate with the shape, optional, default true
+                - alpha: image opacity, optional, range [0, 1], default 1
 
-                늘이기 채우기 속성:
-                - stretchLeft/stretchRight: 좌우 늘이기 비율, 선택, 범위 [-1000, 1000], (-100000% ~ 100000%에 해당)
-                - stretchTop/stretchBottom: 상하 늘이기 비율, 선택, 범위 [-1000, 1000], (-100000% ~ 100000%에 해당)
+                Stretch fill attributes:
+                - stretchLeft/stretchRight: left/right stretch ratio, optional, range [-1000, 1000], (corresponds to -100000% to 100000%)
+                - stretchTop/stretchBottom: top/bottom stretch ratio, optional, range [-1000, 1000], (corresponds to -100000% to 100000%)
 
-                바둑판식 채우기 속성:
-                - flip: 바둑판식 뒤집기 방향, 선택
-                - align: 바둑판식 정렬 방식, 선택
-                - horizontalOffset/verticalOffset: 가로/세로 오프셋, 선택
-                - horizontalRatio/verticalRatio: 가로/세로 배율, 선택, 범위 [0, 1]
+                Tile fill attributes:
+                - flip: tile flip direction, optional
+                - align: tile alignment, optional
+                - horizontalOffset/verticalOffset: horizontal/vertical offset, optional
+                - horizontalRatio/verticalRatio: horizontal/vertical scale ratio, optional, range [0, 1]
 
-                주의: 늘이기 속성과 바둑판식 속성은 동시에 사용할 수 없음
+                Note: stretch attributes and tile attributes cannot be used at the same time
             </xs:documentation>
         </xs:annotation>
 
@@ -725,16 +725,16 @@
     <xs:complexType name="BorderType">
         <xs:annotation>
             <xs:documentation>
-                공통 테두리 스타일 타입
-                - color: 테두리 색
-                - width: 테두리 너비(픽셀)
-                - dashArray: 파선 스타일
-                - compound: 겹선 테두리 스타일
-                - lineCap: 선 끝 스타일
-                - lineJoin: 선 연결 스타일
-                - miterLimit: 마이터 제한
-                - rotateWithShape: 도형과 함께 회전할지 여부
-                주의: 빈 테두리 태그는 기본이 테두리 없음을 뜻하며, 기본 스타일은 요소마다 다름
+                Common border style type
+                - color: border color
+                - width: border width (pixels)
+                - dashArray: dash style
+                - compound: compound border style
+                - lineCap: line cap style
+                - lineJoin: line join style
+                - miterLimit: miter limit
+                - rotateWithShape: whether to rotate with the shape
+                Note: an empty border tag means no border by default, and the default style depends on the element
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="color" type="sml:Color" use="optional"/>
@@ -753,11 +753,11 @@
     <xs:complexType name="StartArrowStyleType">
         <xs:annotation>
             <xs:documentation>
-                시작 화살표 스타일 타입
-                - type: 시작 화살표 유형
-                - widthScale: 화살표 너비
-                - heightScale: 화살표 높이
-                type이 none이면 화살표가 없음을 뜻하며, 다른 속성은 무효
+                Start arrow style type
+                - type: start arrow type
+                - widthScale: arrow width
+                - heightScale: arrow height
+                If type is none, there is no arrow and the other attributes have no effect
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="type" type="sml:ArrowType" use="optional" default="none"/>
@@ -769,11 +769,11 @@
     <xs:complexType name="EndArrowStyleType">
         <xs:annotation>
             <xs:documentation>
-                끝 화살표 스타일 타입
-                - type: 끝 화살표 유형, 선택, 기본값 arrow
-                - widthScale: 화살표 너비
-                - heightScale: 화살표 높이
-                type이 none이면 화살표가 없음을 뜻하며, 다른 속성은 무효
+                End arrow style type
+                - type: end arrow type, optional, default arrow
+                - widthScale: arrow width
+                - heightScale: arrow height
+                If type is none, there is no arrow and the other attributes have no effect
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="type" type="sml:ArrowType" use="optional" default="none"/>
@@ -785,14 +785,14 @@
     <xs:complexType name="CropType">
         <xs:annotation>
             <xs:documentation>
-                자르기 설정: 원본을 사전 자르기 영역에 채운 뒤 offset에 따라 최종 크기를 잘라 냄
+                Crop settings: the original image is filled into the pre-crop area, then the final size is cut out according to offset
 
-                선택 속성:
-                type: 자르기 모양, 기본값 rect
-                leftOffset, rightOffset, topOffset, bottomOffset: 가장자리 오프셋(px). 양수는 안쪽으로 자르고, 음수는 바깥으로 확장해 여백을 두며, 0은 가장자리에 맞춤
-                presetHandlers: 조절점 설정, ECMA 사전 설정 도형의 조절점에 해당. 숫자 하나 또는 여러 개이며 여러 개는 쉼표로 구분. 예: type="rect"이고 presetHandlers="60"이면 둥근 사각형, 모서리 반지름 60px
+                Optional attributes:
+                type: crop shape, default rect
+                leftOffset, rightOffset, topOffset, bottomOffset: edge offsets (px). Positive values crop inward, negative values extend outward and leave blank space, 0 aligns with the edge
+                presetHandlers: adjustment point settings, corresponding to the adjustment points of ECMA preset shapes. One number or several, separated by commas. Example: type="rect" with presetHandlers="60" is a rounded rectangle with a 60px corner radius
 
-                설명: offset을 지정할 때 사전 자르기 크기와 원본 비율이 다르면 늘어나는 변형이 생김. 원본 비율을 알 수 없으면 offset을 지정하지 말 것
+                Description: when offset is specified, a pre-crop size whose ratio differs from that of the original image causes stretching distortion. If the original image ratio cannot be determined, do not specify offset
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="type" type="sml:ShapeType" use="optional" default="rect"/>
@@ -807,11 +807,11 @@
     <xs:complexType name="ReflectionType">
         <xs:annotation>
             <xs:documentation>
-                반사 효과 설정
-                - alpha: 반사 불투명도, 범위 [0,1]
-                - offset: 반사 오프셋, 범위 [0,200](반사와 원본 요소 사이의 간격, 단위는 픽셀)
-                - size: 반사 크기, 범위 [0,1](원본 요소 높이에 대한 비율)
-                주의: 빈 태그는 기본 그림자 효과를 뜻함(alpha=1, offset=8, size=0.3)
+                Reflection effect settings
+                - alpha: reflection opacity, range [0,1]
+                - offset: reflection offset, range [0,200] (the gap between the reflection and the original element, in pixels)
+                - size: reflection size, range [0,1] (ratio relative to the height of the original element)
+                Note: an empty tag means the default shadow effect (alpha=1, offset=8, size=0.3)
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="alpha" type="sml:AlphaType" use="optional" default="1" />
@@ -824,20 +824,20 @@
     <xs:complexType name="ShadowType">
         <xs:annotation>
             <xs:documentation>
-                그림자 효과 설정
-                기본 속성:
-                - color: 그림자 색
-                - offset: 그림자 오프셋 거리(픽셀), 범위 [0, 200](그림자와 요소 사이의 거리, 단위는 픽셀)
-                - angle: 그림자 각도, 범위 [0, 360)(0도는 오른쪽, 90도는 아래쪽, 시계 방향)
-                - blur: 흐림 반지름(픽셀), 범위 [0, 100], 값이 클수록 더 흐림
-                변형 속성(선택):
-                - hScale: 가로 배율, 범위 [-2, 2](1은 원래 크기, 1 미만은 축소, 1 초과는 확대)
-                - vScale: 세로 배율, 범위 [-2, 2](1은 원래 크기, 1 미만은 축소, 1 초과는 확대)
-                - hSkew: 가로 기울이기 각도, 범위 [-90, 90](음수는 왼쪽, 양수는 오른쪽으로 기울임)
-                - vSkew: 세로 기울이기 각도, 범위 [-90, 90](음수는 위쪽, 양수는 아래쪽으로 기울임)
-                정렬 방식:
-                - shadowAlign: 요소에 대한 그림자의 정렬 방식(기본값 top-left, 왼쪽 위 정렬)
-                주의: 빈 태그는 기본 그림자 효과를 뜻함(color=rgba(0, 0, 0, 0.25), offset=15, blur=35, angle=45)
+                Shadow effect settings
+                Basic attributes:
+                - color: shadow color
+                - offset: shadow offset distance (pixels), range [0, 200] (the distance between the shadow and the element, in pixels)
+                - angle: shadow angle, range [0, 360) (0 degrees is rightward, 90 degrees is downward, clockwise)
+                - blur: blur radius (pixels), range [0, 100]; the larger the value, the blurrier
+                Transform attributes (optional):
+                - hScale: horizontal scale ratio, range [-2, 2] (1 is original size, less than 1 shrinks, greater than 1 enlarges)
+                - vScale: vertical scale ratio, range [-2, 2] (1 is original size, less than 1 shrinks, greater than 1 enlarges)
+                - hSkew: horizontal skew angle, range [-90, 90] (negative values skew left, positive values skew right)
+                - vSkew: vertical skew angle, range [-90, 90] (negative values skew up, positive values skew down)
+                Alignment:
+                - shadowAlign: alignment of the shadow relative to the element (default top-left, top-left alignment)
+                Note: an empty tag means the default shadow effect (color=rgba(0, 0, 0, 0.25), offset=15, blur=35, angle=45)
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="color" type="sml:Color" use="optional" default="rgba(0, 0, 0, 0.25)"/>
@@ -855,10 +855,10 @@
     <xs:complexType name="OutlineType">
         <xs:annotation>
             <xs:documentation>
-                텍스트 윤곽선 설정
-                속성:
-                - color: 윤곽선 색
-                - width: 윤곽선 너비
+                Text outline settings
+                Attributes:
+                - color: outline color
+                - width: outline width
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="color" type="sml:SolidColor" use="optional" default="rgba(0, 0, 0, 0.25)"/>
@@ -916,10 +916,10 @@
     <xs:complexType name="ThemeType">
         <xs:annotation>
             <xs:documentation>
-                테마 타입
-                하위 요소:
-                - background: 배경 채우기, 선택, 기본 흰색 rgba(255, 255, 255, 1)
-                - textStyles: 텍스트 스타일 모음
+                Theme type
+                Child elements:
+                - background: background fill, optional, default white rgba(255, 255, 255, 1)
+                - textStyles: collection of text styles
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -932,11 +932,11 @@
     <xs:complexType name="SlideType">
         <xs:annotation>
             <xs:documentation>
-                단일 슬라이드 구조
-                하위 요소:
-                - style: 페이지 스타일(배경색 등), style의 fill 기본색은 흰색 rgba(255, 255, 255, 1)
-                - data: 페이지 요소 컨테이너(shape/line/polyline/img/table/icon/chart/undefined)
-                - note: 발표자 노트
+                Single slide structure
+                Child elements:
+                - style: page style (background color etc.); the default fill color of style is white rgba(255, 255, 255, 1)
+                - data: page element container (shape/line/polyline/img/table/icon/chart/undefined)
+                - note: speaker notes
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -969,13 +969,13 @@
             <xs:element name="note" minOccurs="0">
                 <xs:annotation>
                     <xs:documentation>
-                        발표자 노트, 발표 모드에서만 표시
-                        완전한 내용 구조 지원
-                        속성:
-                        - id: 노트 고유 식별자
+                        Speaker notes, shown only in presentation mode
+                        Supports the complete content structure
+                        Attributes:
+                        - id: unique note identifier
 
-                        하위 요소:
-                        - content: 노트 텍스트 내용 컨테이너
+                        Child elements:
+                        - content: note text content container
                     </xs:documentation>
                 </xs:annotation>
                 <xs:complexType>
@@ -995,14 +995,14 @@
     <xs:complexType name="PresentationType">
         <xs:annotation>
             <xs:documentation>
-                프레젠테이션 루트 타입, 전체 슬라이드 문서 구조를 포함
-                - title: 프레젠테이션 제목(선택)
-                - theme: 전역 테마 설정(선택)
-                - slide: 슬라이드 페이지(1-100페이지)
-                속성:
-                - id: 프레젠테이션 고유 식별자(선택)
-                - width: 프레젠테이션 너비 픽셀 값(필수)
-                - height: 프레젠테이션 높이 픽셀 값(필수)
+                Presentation root type, containing the whole slide document structure
+                - title: presentation title (optional)
+                - theme: global theme settings (optional)
+                - slide: slide pages (1-100 pages)
+                Attributes:
+                - id: unique presentation identifier (optional)
+                - width: presentation width in pixels (required)
+                - height: presentation height in pixels (required)
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -1023,36 +1023,36 @@
     <xs:element name="content">
         <xs:annotation>
             <xs:documentation>
-                텍스트 내용 루트 컨테이너, 구조화된 텍스트를 기술
-                속성 설명:
-                - textType: 전체 텍스트 스타일 제어 (title/headline/sub-headline/body/caption)
-                - verticalAlign: 컨테이너 안에서 내용의 세로 정렬 방식
-                - paddingTop/Right/Bottom/Left: 내용과 컨테이너 가장자리의 간격. shape 안에 있고 shape의 type이 text이면 padding 기본값은 각각 0, shape의 type이 다른 값이면 기본값은 각각 5, td 안에 있으면 기본값은 각각 8
-                - lineSpacing: Block 수준 줄 간격
-                - beforeLineSpacing/afterLineSpacing: 단락 앞/뒤 줄 간격, 선택, 기본값 fixed:0
-                - letterSpacing:  content 수준 자간
-                - textAlign: content 수준 텍스트 정렬 방식, 선택, shape 안에 있고 shape의 type이 text이면 textAlign 기본값은 left, shape의 type이 다른 값이면 textAlign 기본값은 center
-                - fontSize: content 수준 글꼴 크기
-                - fontFamily: content 수준 글꼴 패밀리
-                - color: content 수준 글자색
-                - backgroundColor: content 수준 배경색
-                - bold: content 수준 굵게 여부
-                - italic: content 수준 기울임 여부
-                - strikethrough: content 수준 취소선 여부
-                - underline: content 수준 밑줄 여부
-                - list: content 수준 목록 유형 bullet/number
-                - listStyle: content 수준 목록 스타일
-                - anchorCenter: 텍스트 정렬 방식 제어, textAlign보다 우선
-                - autoFit: 텍스트 편집 시 넘침 처리 전략 제어
-                - baseline: 위 첨자/아래 첨자, 텍스트 기준선에 대한 오프셋
-                - wrap: 자동 줄 바꿈 여부
+                Root container for text content, describing structured text
+                Attribute description:
+                - textType: controls the overall text style (title/headline/sub-headline/body/caption)
+                - verticalAlign: vertical alignment of the content within the container
+                - paddingTop/Right/Bottom/Left: spacing between the content and the container edges. When inside a shape whose type is text, each padding defaults to 0; when the shape type is another value, each padding defaults to 5; when inside a td, each padding defaults to 8
+                - lineSpacing: Block-level line spacing
+                - beforeLineSpacing/afterLineSpacing: line spacing before/after a paragraph, optional, default fixed:0
+                - letterSpacing:  content-level letter spacing
+                - textAlign: content-level text alignment, optional; when inside a shape whose type is text, textAlign defaults to left; when the shape type is another value, textAlign defaults to center
+                - fontSize: content-level font size
+                - fontFamily: content-level font family
+                - color: content-level font color
+                - backgroundColor: content-level background color
+                - bold: content-level bold or not
+                - italic: content-level italic or not
+                - strikethrough: content-level strikethrough or not
+                - underline: content-level underline or not
+                - list: content-level list type bullet/number
+                - listStyle: content-level list style
+                - anchorCenter: controls text alignment, takes priority over textAlign
+                - autoFit: controls the overflow handling strategy during text editing
+                - baseline: superscript/subscript, the offset relative to the text baseline
+                - wrap: whether to wrap lines automatically
 
-                주의: content의 하위 요소가 속성을 지정하지 않으면 content의 속성 값을 상속하고, 일부 하위 요소가 속성을 지정하면 그 부분 속성 값을 사용
+                Note: if a child element of content does not specify an attribute, it inherits the attribute value of content; if a particular child element specifies an attribute, that local value is used
 
-                하위 요소:
-                - p: 단락 요소
-                - ul: 순서 없는 목록 요소
-                - ol: 순서 있는 목록 요소
+                Child elements:
+                - p: paragraph element
+                - ul: unordered list element
+                - ol: ordered list element
             </xs:documentation>
         </xs:annotation>
         <xs:complexType>
@@ -1095,40 +1095,40 @@
     <xs:element name="p">
         <xs:annotation>
             <xs:documentation>
-                단락 컨테이너, 서식 있는 텍스트 내용 지원
-                순수 텍스트와 인라인 서식 요소(br/strong/em/u/span/del/a/shadow/outline)를 포함할 수 있음
-                인라인 요소 중첩: 모든 인라인 요소는 순수 텍스트나 다른 인라인 요소를 포함할 수 있어 복잡한 서식 조합이 가능
-                요소 자기 중첩: a 요소를 제외한 나머지 인라인 요소는 자기 자신의 중첩을 지원하며, shadow와 outline을 자기 중첩하면 렌더링 결과는 가장 가까운 것 우선 원칙에 따라 안쪽에서 정의한 스타일을 기준으로 함
+                Paragraph container, supports rich text content
+                Can contain plain text and inline formatting elements (br/strong/em/u/span/del/a/shadow/outline)
+                Inline element nesting: every inline element can contain plain text or other inline elements, allowing complex format combinations
+                Element self-nesting: all inline elements except the a element support nesting within themselves; when shadow and outline are self-nested, rendering follows the nearest-first principle and uses the style defined in the inner layer
 
-                공백 처리 규칙:
-                - 텍스트 안의 연속 공백은 공백 하나로 합쳐짐
-                - 텍스트 시작과 끝의 공백은 무시됨
-                - 공백을 유지해야 하면(여러 개 연속, 처음/끝 위치) &#32; 문자를 사용
-                - 태그 사이의 공백과 줄 바꿈 문자는 자동으로 생략되며, 줄 바꿈은 <br/> 태그를 사용
+                Whitespace handling rules:
+                - Consecutive spaces within text are merged into a single space
+                - Spaces at the start and end of text are ignored
+                - When spaces must be preserved (several in a row, or at the start/end), use the &#32; character
+                - Spaces and newline characters between tags are omitted automatically; use the <br/> tag for line breaks
 
-                탭 문자 처리 규칙:
-                - 탭 문자를 써야 하면 &#9; 문자를 사용
+                Tab character handling rules:
+                - When a tab character is needed, use the &#9; character
 
-                서식 텍스트 요소 설명:
-                - br: 줄 바꿈
-                - strong: 굵게
-                - em: 기울임
-                - u: 밑줄
-                - span: 텍스트 스타일
-                - del: 취소선
-                - a: 하이퍼링크
-                - shadow: 텍스트 그림자
-                - outline: 텍스트 윤곽선
-                속성 설명:
-                - textAlign: 텍스트 정렬 방식
-                - lineSpacing: 줄 간격
-                - beforeLineSpacing/afterLineSpacing: 단락 앞/뒤 줄 간격
-                - letterSpacing: 자간
-                - level: 단락 수준, 범위 [1,10]
-                - list: 목록 유형(bullet/number)
-                - listStyle: 목록 스타일
-                - marginLeft: 단락 왼쪽 들여쓰기 너비
-                - indent: 첫 줄 들여쓰기 너비
+                Rich text element description:
+                - br: line break
+                - strong: bold
+                - em: italic
+                - u: underline
+                - span: text style
+                - del: strikethrough
+                - a: hyperlink
+                - shadow: text shadow
+                - outline: text outline
+                Attribute description:
+                - textAlign: text alignment
+                - lineSpacing: line spacing
+                - beforeLineSpacing/afterLineSpacing: line spacing before/after a paragraph
+                - letterSpacing: letter spacing
+                - level: paragraph level, range [1,10]
+                - list: list type (bullet/number)
+                - listStyle: list style
+                - marginLeft: width of the left indent of the paragraph
+                - indent: width of the first-line indent
             </xs:documentation>
         </xs:annotation>
         <xs:complexType mixed="true">
@@ -1160,7 +1160,7 @@
     <!-- Unordered list -->
     <xs:element name="ul">
         <xs:annotation>
-            <xs:documentation>순서 없는 목록</xs:documentation>
+            <xs:documentation>Unordered list</xs:documentation>
         </xs:annotation>
         <xs:complexType>
             <xs:sequence>
@@ -1179,7 +1179,7 @@
     <!-- Ordered list -->
     <xs:element name="ol">
         <xs:annotation>
-            <xs:documentation>순서 있는 목록, 번호 지정 가능</xs:documentation>
+            <xs:documentation>Ordered list; the number can be specified</xs:documentation>
         </xs:annotation>
         <xs:complexType>
             <xs:sequence>
@@ -1203,10 +1203,10 @@
     <xs:element name="undefined">
         <xs:annotation>
             <xs:documentation>
-                정의되지 않은 요소, 지원하지 않는 도형 유형 처리에 사용. 내보낼 때 지원하지 않는 type 데이터를 만나면 이 요소로 대체
-                속성 설명:
-                - id: 요소 고유 식별자(선택)
-                - type: 원래의 지원하지 않는 유형 이름. video(동영상), audio(오디오), whiteboard(화이트보드) 포함
+                Undefined element, used to handle unsupported shape types. When export encounters data of an unsupported type, this element is used in its place
+                Attribute description:
+                - id: unique element identifier (optional)
+                - type: name of the original unsupported type, including video, audio, whiteboard
             </xs:documentation>
         </xs:annotation>
         <xs:complexType>
@@ -1220,29 +1220,29 @@
     <xs:element name="shape">
         <xs:annotation>
             <xs:documentation>
-                도형 요소, 여러 모양과 텍스트 내용 지원
+                Shape element, supports various geometries and text content
 
-                속성 설명:
-                - id: 도형 고유 식별자(선택)
-                - type: 도형 유형 (rect/ellipse/triangle 등, 그중 text는 텍스트 상자), 필수.
-                - topLeftX/topLeftY: 왼쪽 위 좌표, 필수
-                - width/height: 너비와 높이, 필수
-                - rotation: 회전 각도 [0, 360)
-                - path: 사용자 정의 경로(type=custom일 때만 유효), 선택
-                - presetHandlers: 도형 조절점 설정(예: 모서리 둥글기 설정), 선택
-                - flipX/flipY: 가로/세로 뒤집기, 선택, 기본 false
-                - vert: 텍스트 세로 정렬 방식, 선택
-                - alpha: 불투명도 [0,1], 선택
-                하위 요소:
-                - fill: 채우기 스타일, 선택, fill 태그가 없으면 채우기 없음, 빈 fill 태그는 기본 채우기 스타일(type="text"의 기본 채우기 색은 투명 rgba(255, 255, 255, 0), 다른 유형의 기본 채우기 색은 rgba(222, 224, 227, 1)))
-                - border: 테두리 스타일, 선택
-                - border 태그 없음: 테두리 없음
-                - 빈 border 태그: 기본 테두리
-                - type="text": 투명 테두리 rgba(255, 255, 255, 0)
-                - type이 다른 값: 단색은 S+10%, B-10% 적용, 그라데이션은 각 색상 정지점에 S+10%, B-10% 적용, 이미지/무늬는 테두리 없음
-                - content: 도형 안의 텍스트 내용, 선택, 서식 있는 텍스트
-                - reflection: 반사 효과, 선택, reflection 태그가 없으면 반사 효과 없음, 빈 reflection 태그는 기본 반사 효과
-                - shadow: 그림자 효과, 선택, shadow 태그가 없으면 그림자 효과 없음, 빈 shadow 태그는 기본 그림자 효과
+                Attribute description:
+                - id: unique shape identifier (optional)
+                - type: shape type (rect/ellipse/triangle etc., where text is a text box), required.
+                - topLeftX/topLeftY: top-left coordinates, required
+                - width/height: width and height, required
+                - rotation: rotation angle [0, 360)
+                - path: custom path (valid only when type=custom), optional
+                - presetHandlers: shape adjustment point settings (e.g. corner rounding), optional
+                - flipX/flipY: horizontal/vertical flip, optional, default false
+                - vert: vertical text alignment, optional
+                - alpha: opacity [0,1], optional
+                Child elements:
+                - fill: fill style, optional; no fill tag means no fill, an empty fill tag means the default fill style (the default fill color for type="text" is transparent rgba(255, 255, 255, 0), the default fill color for other types is rgba(222, 224, 227, 1)))
+                - border: border style, optional
+                - No border tag: no border
+                - Empty border tag: default border
+                - type="text": transparent border rgba(255, 255, 255, 0)
+                - Other type values: solid colors take S+10%, B-10%; gradients take S+10%, B-10% at each color stop; images/patterns have no border
+                - content: text content inside the shape, optional, rich text
+                - reflection: reflection effect, optional; no reflection tag means no reflection effect, an empty reflection tag means the default reflection effect
+                - shadow: shadow effect, optional; no shadow tag means no shadow effect, an empty shadow tag means the default shadow effect
             </xs:documentation>
         </xs:annotation>
         <xs:complexType>
@@ -1274,26 +1274,26 @@
     <xs:element name="line">
         <xs:annotation>
             <xs:documentation>
-                선/화살표 요소, 여러 스타일과 화살표 유형 지원
+                Line/arrow element, supports various styles and arrow types
 
-                속성 설명:
-                - type: 선 유형
-                - id: 선 고유 식별자(선택)
-                - startX/startY: 시작점 좌표
-                - endX/endY: 끝점 좌표
-                - alpha: 불투명도 [0,1]
+                Attribute description:
+                - type: line type
+                - id: unique line identifier (optional)
+                - startX/startY: start point coordinates
+                - endX/endY: end point coordinates
+                - alpha: opacity [0,1]
 
-                좌표 설명:
-                - startX/startY와 endX/endY는 모두 절대 좌표
-                - 시작점 = (startX, startY)
-                - 끝점 = (endX, endY)
+                Coordinate description:
+                - startX/startY and endX/endY are all absolute coordinates
+                - Start point = (startX, startY)
+                - End point = (endX, endY)
 
-                하위 요소:
-                - border: 선 스타일(색/너비/파선 등), 필수, 선에는 반드시 테두리 스타일이 있어야 하며 빈 border 태그는 기본 스타일을 뜻함(색: rgba(43, 47, 54, 1)), 너비: 2px)
-                - startArrow: 시작점 화살표, 선택
-                - endArrow: 끝점 화살표, 선택
-                - shadow: 그림자 효과, 선택, shadow 태그가 없으면 그림자 효과 없음, 빈 shadow 태그는 기본 그림자 효과
-                - reflection: 반사 효과, 선택, reflection 태그가 없으면 반사 효과 없음, 빈 reflection 태그는 기본 반사 효과
+                Child elements:
+                - border: line style (color/width/dash etc.), required; a line must have a border style, and an empty border tag means the default style (color: rgba(43, 47, 54, 1)), width: 2px)
+                - startArrow: start point arrow, optional
+                - endArrow: end point arrow, optional
+                - shadow: shadow effect, optional; no shadow tag means no shadow effect, an empty shadow tag means the default shadow effect
+                - reflection: reflection effect, optional; no reflection tag means no reflection effect, an empty reflection tag means the default reflection effect
             </xs:documentation>
         </xs:annotation>
         <xs:complexType>
@@ -1318,28 +1318,28 @@
     <xs:element name="polyline">
         <xs:annotation>
             <xs:documentation>
-                꺾은선/곡선 요소, 여러 연결 유형과 사용자 정의 경로 지원
+                Polyline/curve element, supports various connection types and custom paths
 
-                속성 설명:
-                - id: 꺾은선 고유 식별자(선택)
-                - type: 선 유형, LineType 열거 참고
-                - topLeftX/topLeftY: 외접 사각형의 왼쪽 위 좌표
-                - width/height: 외접 사각형의 너비와 높이
-                - presetHandlers: 꺾은선/곡선의 조절점 위치 제어
-                - rotation: 회전 각도 [0,360) 도)
-                - flipX/flipY: 가로/세로 뒤집기
-                - alpha: 불투명도 [0,1]
+                Attribute description:
+                - id: unique polyline identifier (optional)
+                - type: line type, see the LineType enum
+                - topLeftX/topLeftY: top-left coordinates of the bounding rectangle
+                - width/height: width and height of the bounding rectangle
+                - presetHandlers: controls the positions of the adjustment points of the polyline/curve
+                - rotation: rotation angle [0,360) degrees)
+                - flipX/flipY: horizontal/vertical flip
+                - alpha: opacity [0,1]
 
-                좌표계 설명:
-                - topLeftX/topLeftY는 외접 사각형의 위치를 정의
-                - width/height는 외접 사각형의 크기를 정의
+                Coordinate system description:
+                - topLeftX/topLeftY define the position of the bounding rectangle
+                - width/height define the size of the bounding rectangle
 
-                하위 요소:
-                - border: 선 스타일(색/너비/파선 등), 필수, 선에는 반드시 테두리 스타일이 있어야 하며 빈 border 태그는 기본 스타일을 뜻함(색: rgba(43, 47, 54, 1)), 너비: 2px)
-                - startArrow: 시작점 화살표, 선택
-                - endArrow: 끝점 화살표, 선택
-                - shadow: 그림자 효과, 선택, shadow 태그가 없으면 그림자 효과 없음, 빈 shadow 태그는 기본 그림자 효과
-                - reflection: 반사 효과, 선택, reflection 태그가 없으면 반사 효과 없음, 빈 reflection 태그는 기본 반사 효과
+                Child elements:
+                - border: line style (color/width/dash etc.), required; a line must have a border style, and an empty border tag means the default style (color: rgba(43, 47, 54, 1)), width: 2px)
+                - startArrow: start point arrow, optional
+                - endArrow: end point arrow, optional
+                - shadow: shadow effect, optional; no shadow tag means no shadow effect, an empty shadow tag means the default shadow effect
+                - reflection: reflection effect, optional; no reflection tag means no reflection effect, an empty reflection tag means the default reflection effect
             </xs:documentation>
         </xs:annotation>
         <xs:complexType>
@@ -1369,25 +1369,25 @@
     <xs:element name="img">
         <xs:annotation>
             <xs:documentation>
-                필수 속성:
-                src: 이미지 token
-                topLeftX, topLeftY: 표시 위치의 왼쪽 위 좌표(자른 후)
-                width, height: 표시 크기(자른 후)
+                Required attributes:
+                src: image token
+                topLeftX, topLeftY: top-left coordinates of the display position (after cropping)
+                width, height: display size (after cropping)
 
-                선택 속성:
-                id: 고유 식별자
-                alt: 설명 텍스트
-                rotation: 회전 각도 [0, 360)
-                flipX, flipY: 가로/세로 뒤집기
-                exposure, contrast, saturation, temperature: 이미지 조정 파라미터
-                alpha: 불투명도 [0, 1]
+                Optional attributes:
+                id: unique identifier
+                alt: description text
+                rotation: rotation angle [0, 360)
+                flipX, flipY: horizontal/vertical flip
+                exposure, contrast, saturation, temperature: image adjustment parameters
+                alpha: opacity [0, 1]
 
-                선택 하위 요소:
-                crop: 자르기. 태그가 없거나 모든 offset이 설정되지 않으면 왼쪽 위부터 width×height에 맞춰 자동으로 자름
-                reflection: 반사. 태그가 없으면 반사 없음, 빈 태그는 기본 스타일 사용
-                shadow: 그림자. 태그가 없으면 그림자 없음, 빈 태그는 기본 스타일 사용
-                border: 테두리. 태그가 없으면 테두리 없음, 빈 태그는 기본 스타일 사용(색: rgba(43, 47, 54, 1), 너비: 2)
-                fill: 채우기. 태그가 없으면 채우기 없음, 빈 태그는 기본 스타일 사용(색: rgba(91, 155, 213, 1))
+                Optional child elements:
+                crop: cropping. Without the tag, or when no offset is set, the image is cropped automatically from the top left to width×height
+                reflection: reflection. No tag means no reflection; an empty tag uses the default style
+                shadow: shadow. No tag means no shadow; an empty tag uses the default style
+                border: border. No tag means no border; an empty tag uses the default style (color: rgba(43, 47, 54, 1), width: 2)
+                fill: fill. No tag means no fill; an empty tag uses the default style (color: rgba(91, 155, 213, 1))
             </xs:documentation>
         </xs:annotation>
         <xs:complexType>
@@ -1420,21 +1420,21 @@
     <xs:element name="icon">
         <xs:annotation>
             <xs:documentation>
-                아이콘 요소, 외부 아이콘 리소스와 스타일 설정 지원
-                속성:
-                - id: 아이콘 고유 식별자(선택)
-                - iconType: 아이콘 유형, iconpark 아이콘 라이브러리에서 가져옴
-                - width/height: 표시 크기
-                - rotation: 회전 각도
-                - topLeftX/topLeftY: 왼쪽 위 좌표
-                - flipX/flipY: 가로/세로 뒤집기
-                - alpha: 불투명도 [0,1]
+                Icon element, supports external icon resources and style settings
+                Attributes:
+                - id: unique icon identifier (optional)
+                - iconType: icon type, taken from the iconpark icon library
+                - width/height: display size
+                - rotation: rotation angle
+                - topLeftX/topLeftY: top-left coordinates
+                - flipX/flipY: horizontal/vertical flip
+                - alpha: opacity [0,1]
 
-                하위 요소:
-                - fill: 채우기 스타일, fill 태그가 없으면 채우지 않고, 빈 fill 태그는 기본 스타일 사용(기본 색 채우기, 색은 rgba(208, 211, 214, 1))
-                - border: 테두리 스타일, border 태그가 없으면 테두리 없음, 빈 border 태그는 기본 스타일 사용(기본 실선 테두리, 색은 rgba(51, 51, 51, 1), 너비는 3)
-                - reflection: 반사 스타일, reflection 태그가 없으면 반사 없음, 빈 reflection 태그는 기본 스타일 사용
-                - shadow: 그림자 스타일, shadow 태그가 없으면 그림자 없음, 빈 shadow 태그는 기본 스타일 사용
+                Child elements:
+                - fill: fill style; no fill tag means no fill, an empty fill tag uses the default style (default color fill, color rgba(208, 211, 214, 1))
+                - border: border style; no border tag means no border, an empty border tag uses the default style (default solid border, color rgba(51, 51, 51, 1), width 3)
+                - reflection: reflection style; no reflection tag means no reflection, an empty reflection tag uses the default style
+                - shadow: shadow style; no shadow tag means no shadow, an empty shadow tag uses the default style
             </xs:documentation>
         </xs:annotation>
         <xs:complexType>
@@ -1462,42 +1462,42 @@
     <xs:element name="table">
         <xs:annotation>
             <xs:documentation>
-                표 요소, 구조화된 데이터를 보여 주는 데 사용
-                테두리 규칙:
-                - 나중 설정 우선: 인접한 셀의 선은 색이 하나뿐이며, 둘 다 설정하면 오른쪽 아래 셀의 설정이 왼쪽 위 셀을 덮어씀
-                - 테두리 속성을 설정하지 않으면 기본 스타일 사용
+                Table element, used to present structured data
+                Border rules:
+                - Later setting wins: a line between adjacent cells has only one color; if both set it, the setting of the bottom-right cell overrides the top-left cell
+                - If no border attributes are set, the default style is used
 
-                채우기 규칙:
-                - 셀마다 별도의 채우기 스타일 설정 가능
-                - 채우기 속성을 설정하지 않으면 표의 기본 스타일 사용
+                Fill rules:
+                - Each cell can have its own fill style
+                - If no fill attributes are set, the default table style is used
 
-                table 속성:
-                - id: 표 고유 식별자(선택)
-                - topLeftX/topLeftY: 왼쪽 위 좌표
-                - flipX/flipY: 가로/세로 뒤집기
-                table 하위 요소:
-                - colgroup: 열 그룹 요소, 열 너비를 정의
-                - tr: 행 요소, 여러 셀을 포함
+                table attributes:
+                - id: unique table identifier (optional)
+                - topLeftX/topLeftY: top-left coordinates
+                - flipX/flipY: horizontal/vertical flip
+                table child elements:
+                - colgroup: column group element, defines column widths
+                - tr: row element, contains multiple cells
 
-                colgroup 하위 요소:
-                - col: 열 요소
-                col 속성:
-                - span: 걸치는 열 수, 기본값 1, 선택
-                - width: 열 너비, 기본값 110, 선택
+                colgroup child elements:
+                - col: column element
+                col attributes:
+                - span: number of columns spanned, default 1, optional
+                - width: column width, default 110, optional
 
-                tr 속성:
-                - height: 행 높이, 기본은 셀 높이
-                tr 하위 요소:
-                - td: 셀 요소, 데이터를 표시
+                tr attributes:
+                - height: row height, defaults to the cell height
+                tr child elements:
+                - td: cell element, displays data
 
-                td 속성:
-                - id: 셀 고유 식별자(선택)
-                - colspan: 셀이 걸치는 열 수, 기본값 1
-                - rowspan: 셀이 걸치는 행 수, 기본값 1
-                td 하위 요소:
-                - borderTop/borderRight/borderBottom/borderLeft: 셀 테두리 스타일, border 태그가 없으면 테두리 없음, 빈 border 태그는 기본 스타일 사용(실선 테두리, 색은 rgba(221, 222, 223, 1), 너비는 1)
-                - fill: 셀 채우기 스타일, fill 태그가 없으면 채우지 않고, 빈 fill 태그는 기본 스타일 사용(기본 색 채우기, 색은 rgba(255, 255, 255, 1))
-                - content: 셀 내용
+                td attributes:
+                - id: unique cell identifier (optional)
+                - colspan: number of columns the cell spans, default 1
+                - rowspan: number of rows the cell spans, default 1
+                td child elements:
+                - borderTop/borderRight/borderBottom/borderLeft: cell border style; no border tag means no border, an empty border tag uses the default style (solid border, color rgba(221, 222, 223, 1), width 1)
+                - fill: cell fill style; no fill tag means no fill, an empty fill tag uses the default style (default color fill, color rgba(255, 255, 255, 1))
+                - content: cell content
             </xs:documentation>
         </xs:annotation>
         <xs:complexType>
@@ -1548,14 +1548,14 @@
     <!-- ==================== Inline elements ==================== -->
     <xs:element name="br">
         <xs:annotation>
-            <xs:documentation>줄 바꿈 문자, 강제 줄 바꿈, <br/> 형태로 나타남</xs:documentation>
+            <xs:documentation>Line break, a forced line break, appearing in the form <br/></xs:documentation>
         </xs:annotation>
         <xs:complexType/>
     </xs:element>
 
     <xs:element name="strong">
         <xs:annotation>
-            <xs:documentation>굵은/강조 텍스트</xs:documentation>
+            <xs:documentation>Bold/strong text</xs:documentation>
         </xs:annotation>
         <xs:complexType mixed="true">
             <xs:choice minOccurs="0" maxOccurs="unbounded">
@@ -1576,8 +1576,8 @@
     <xs:element name="shadow">
         <xs:annotation>
             <xs:documentation>
-                텍스트 그림자 효과 인라인 요소
-                텍스트의 특정 부분에 그림자 효과를 적용할 수 있으며, 인라인 요소 shadow는 기본 속성만 지원
+                Inline element for the text shadow effect
+                A shadow effect can be applied to a specific part of the text; the inline element shadow supports only the basic attributes
             </xs:documentation>
         </xs:annotation>
         <xs:complexType mixed="true">
@@ -1603,8 +1603,8 @@
     <xs:element name="outline">
         <xs:annotation>
             <xs:documentation>
-                텍스트 윤곽선 효과 인라인 요소
-                텍스트의 특정 부분에 윤곽선 효과를 적용할 수 있음
+                Inline element for the text outline effect
+                An outline effect can be applied to a specific part of the text
             </xs:documentation>
         </xs:annotation>
         <xs:complexType mixed="true">
@@ -1628,7 +1628,7 @@
 
     <xs:element name="em">
         <xs:annotation>
-            <xs:documentation>기울임/강조 텍스트</xs:documentation>
+            <xs:documentation>Italic/emphasized text</xs:documentation>
         </xs:annotation>
         <xs:complexType mixed="true">
             <xs:choice minOccurs="0" maxOccurs="unbounded">
@@ -1647,7 +1647,7 @@
 
     <xs:element name="u">
         <xs:annotation>
-            <xs:documentation>밑줄 텍스트</xs:documentation>
+            <xs:documentation>Underlined text</xs:documentation>
         </xs:annotation>
         <xs:complexType mixed="true">
             <xs:choice minOccurs="0" maxOccurs="unbounded">
@@ -1666,7 +1666,7 @@
 
     <xs:element name="del">
         <xs:annotation>
-            <xs:documentation>취소선 텍스트</xs:documentation>
+            <xs:documentation>Strikethrough text</xs:documentation>
         </xs:annotation>
         <xs:complexType mixed="true">
             <xs:choice minOccurs="0" maxOccurs="unbounded">
@@ -1686,8 +1686,8 @@
     <xs:element name="span">
         <xs:annotation>
             <xs:documentation>
-                인라인 스타일 컨테이너
-                속성: color (텍스트 색), backgroundColor (배경색)
+                Inline style container
+                Attributes: color (text color), backgroundColor (background color)
             </xs:documentation>
         </xs:annotation>
         <xs:complexType mixed="true">
@@ -1717,8 +1717,8 @@
     <xs:element name="a">
         <xs:annotation>
             <xs:documentation>
-                하이퍼링크 요소
-                속성: href (http/https만 지원)
+                Hyperlink element
+                Attributes: href (only http/https is supported)
             </xs:documentation>
         </xs:annotation>
         <xs:complexType mixed="true">
@@ -1747,7 +1747,7 @@
     <!-- Character spacing type -->
     <xs:simpleType name="LetterSpacingType">
         <xs:annotation>
-            <xs:documentation>문자 간격, 단위: px, 범위 [-1000, 1000]</xs:documentation>
+            <xs:documentation>Character spacing, unit: px, range [-1000, 1000]</xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:double">
             <xs:minInclusive value="-1000"/>
@@ -1758,9 +1758,9 @@
     <xs:simpleType name="LineSpacingType">
         <xs:annotation>
             <xs:documentation>
-                줄 간격 타입, 고정 줄 간격과 배수 줄 간격 두 가지 모드 지원.
-                - fixed: 고정 줄 간격, 단위 px. 예: "fixed:20"은 20px 고정 줄 간격
-                - multiple: 배수 줄 간격, 줄 안의 가장 큰 글꼴 크기에 대한 배수. 예: "multiple:1.5"는 1.5배 줄 간격, 즉 1.5 * maxFontSize 줄 간격
+                Line spacing type, supports two modes: fixed line spacing and multiple line spacing.
+                - fixed: fixed line spacing, unit px. Example: "fixed:20" is a fixed line spacing of 20px
+                - multiple: multiple line spacing, a multiple of the largest font size in the line. Example: "multiple:1.5" is 1.5x line spacing, i.e. a line spacing of 1.5 * maxFontSize
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -1771,7 +1771,7 @@
     <!-- Indentation level type -->
     <xs:simpleType name="LevelType">
         <xs:annotation>
-            <xs:documentation>단락 들여쓰기 수준, 범위 [1, 10]</xs:documentation>
+            <xs:documentation>Paragraph indent level, range [1, 10]</xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:integer">
             <xs:minInclusive value="1"/>
@@ -1807,7 +1807,7 @@
     <!-- Padding value type -->
     <xs:simpleType name="PaddingValueType">
         <xs:annotation>
-            <xs:documentation>단일 안쪽 여백 값, 단위: px, 범위 [0, 1584]</xs:documentation>
+            <xs:documentation>Single padding value, unit: px, range [0, 1584]</xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:double">
             <xs:minInclusive value="0"/>
@@ -1818,36 +1818,36 @@
     <!-- Ordered list style enum -->
     <xs:simpleType name="OrderedListStyle">
         <xs:annotation>
-            <xs:documentation>순서 있는 목록 스타일</xs:documentation>
+            <xs:documentation>Ordered list style</xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
-            <xs:enumeration value="number-lower-alpha-lower-roman"><xs:annotation><xs:documentation>1. a. i. - 숫자/소문자/소문자 로마 숫자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="number-lower-alpha-lower-roman-paren"><xs:annotation><xs:documentation>1) a) i) - 괄호가 있는 버전</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="hierarchical-number"><xs:annotation><xs:documentation>1. 1.1. 1.1.1. - 다단계 숫자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="upper-alpha-lower-alpha-lower-roman"><xs:annotation><xs:documentation>A. a. i. - 대문자/소문자/소문자 로마 숫자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="upper-roman-upper-alpha-number"><xs:annotation><xs:documentation>I. A. 1. - 대문자 로마 숫자/대문자/숫자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="zero-padded-lower-alpha-lower-roman"><xs:annotation><xs:documentation>01. a. i. - 0을 채운 숫자/소문자/소문자 로마 숫자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="circle-number"><xs:annotation><xs:documentation> 원 숫자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="lower-alpha-paren"><xs:annotation><xs:documentation>a) b) c) - 괄호가 있는 소문자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="lower-alpha-dot"><xs:annotation><xs:documentation>a. b. c. - 점이 있는 소문자</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="chinese-formal"><xs:annotation><xs:documentation>一, 二, 三, - 중국어 숫자</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="number-lower-alpha-lower-roman"><xs:annotation><xs:documentation>1. a. i. - number/lowercase letter/lowercase Roman</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="number-lower-alpha-lower-roman-paren"><xs:annotation><xs:documentation>1) a) i) - version with parentheses</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="hierarchical-number"><xs:annotation><xs:documentation>1. 1.1. 1.1.1. - multilevel numbers</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="upper-alpha-lower-alpha-lower-roman"><xs:annotation><xs:documentation>A. a. i. - uppercase letter/lowercase letter/lowercase Roman</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="upper-roman-upper-alpha-number"><xs:annotation><xs:documentation>I. A. 1. - uppercase Roman/uppercase letter/number</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="zero-padded-lower-alpha-lower-roman"><xs:annotation><xs:documentation>01. a. i. - zero-padded number/lowercase letter/lowercase Roman</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="circle-number"><xs:annotation><xs:documentation> Circled numbers</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="lower-alpha-paren"><xs:annotation><xs:documentation>a) b) c) - lowercase letters with parentheses</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="lower-alpha-dot"><xs:annotation><xs:documentation>a. b. c. - lowercase letters with periods</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="chinese-formal"><xs:annotation><xs:documentation>一, 二, 三, - Chinese numerals</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
     <!-- Unordered list style enum -->
     <xs:simpleType name="UnorderedListStyle">
         <xs:annotation>
-            <xs:documentation>순서 없는 목록 스타일</xs:documentation>
+            <xs:documentation>Unordered list style</xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
-            <xs:enumeration value="circle-hollow-square"><xs:annotation><xs:documentation>속이 찬 원, 속이 빈 원, 속이 찬 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="diamond-triangle-square"><xs:annotation><xs:documentation>마름모, 삼각형, 속이 찬 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="hollow-square-all"><xs:annotation><xs:documentation>속이 빈 사각형, 속이 빈 사각형, 속이 빈 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="arrow-diamond-circle"><xs:annotation><xs:documentation>오른쪽 화살표, 속이 찬 마름모, 속이 찬 원</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="star-hollow-circle-square"><xs:annotation><xs:documentation>속이 찬 5각 별, 속이 빈 원, 속이 찬 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="triangle-hollow-circle-square"><xs:annotation><xs:documentation>삼각형, 속이 빈 원, 속이 찬 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="solid-square-all"><xs:annotation><xs:documentation>속이 찬 사각형, 속이 찬 사각형, 속이 찬 사각형</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="solid-diamond-all"><xs:annotation><xs:documentation>속이 찬 마름모, 속이 찬 마름모, 속이 찬 마름모</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="check-all"><xs:annotation><xs:documentation>체크 표시, 체크 표시, 체크 표시</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="circle-hollow-square"><xs:annotation><xs:documentation>Solid circle, hollow circle, solid square</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="diamond-triangle-square"><xs:annotation><xs:documentation>Diamond, triangle, solid square</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="hollow-square-all"><xs:annotation><xs:documentation>Hollow square, hollow square, hollow square</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="arrow-diamond-circle"><xs:annotation><xs:documentation>Right arrow, solid diamond, solid circle</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="star-hollow-circle-square"><xs:annotation><xs:documentation>Solid 5-point star, hollow circle, solid square</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="triangle-hollow-circle-square"><xs:annotation><xs:documentation>Triangle, hollow circle, solid square</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="solid-square-all"><xs:annotation><xs:documentation>Solid square, solid square, solid square</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="solid-diamond-all"><xs:annotation><xs:documentation>Solid diamond, solid diamond, solid diamond</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="check-all"><xs:annotation><xs:documentation>Check mark, check mark, check mark</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
@@ -1867,51 +1867,51 @@
     <!-- Compound type -->
     <xs:simpleType name="CompoundType">
         <xs:restriction base="xs:string">
-            <xs:enumeration value="single"><xs:annotation><xs:documentation>한 줄</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="double"><xs:annotation><xs:documentation>두 줄, 각 선의 너비는 같고 테두리 너비의 1/3, 가운데 간격은 테두리 너비의 1/3</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="thin-thick"><xs:annotation><xs:documentation>두 줄, 가는 선 - 굵은 선, 굵은 선=테두리 너비의 3/5, 가는 선=테두리 너비의 1/5, 간격=테두리 너비의 1/5</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="thick-thin"><xs:annotation><xs:documentation>두 줄, 굵은 선 - 가는 선, 굵은 선=테두리 너비의 3/5, 가는 선=테두리 너비의 1/5, 간격=테두리 너비의 1/5</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="three"><xs:annotation><xs:documentation>세 줄, 가는 선 - 굵은 선 - 가는 선, 굵은 선=테두리 너비의 1/3, 가는 선=테두리 너비의 1/6, 간격=테두리 너비의 1/6</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="single"><xs:annotation><xs:documentation>Single line</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="double"><xs:annotation><xs:documentation>Double line, both lines of equal width, each 1/3 of the border width, with a gap of 1/3 of the border width</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="thin-thick"><xs:annotation><xs:documentation>Double line, thin - thick, thick line=3/5 of the border width, thin line=1/5 of the border width, gap=1/5 of the border width</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="thick-thin"><xs:annotation><xs:documentation>Double line, thick - thin, thick line=3/5 of the border width, thin line=1/5 of the border width, gap=1/5 of the border width</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="three"><xs:annotation><xs:documentation>Triple line, thin - thick - thin, thick line=1/3 of the border width, thin line=1/6 of the border width, gap=1/6 of the border width</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
     <!-- Line cap type -->
     <xs:simpleType name="LineCapType">
         <xs:restriction base="xs:string">
-            <xs:enumeration value="butt"><xs:annotation><xs:documentation>평평하게</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="square"><xs:annotation><xs:documentation>사각</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="round"><xs:annotation><xs:documentation>둥글게</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="butt"><xs:annotation><xs:documentation>Flat</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="square"><xs:annotation><xs:documentation>Square</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="round"><xs:annotation><xs:documentation>Round</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
     <!-- Line join type -->
     <xs:simpleType name="LineJoinType">
         <xs:restriction base="xs:string">
-            <xs:enumeration value="round"><xs:annotation><xs:documentation>둥글게</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bevel"><xs:annotation><xs:documentation>비스듬하게</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="miter"><xs:annotation><xs:documentation>뾰족하게</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="round"><xs:annotation><xs:documentation>Round</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bevel"><xs:annotation><xs:documentation>Beveled</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="miter"><xs:annotation><xs:documentation>Pointed</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
     <!-- Shadow alignment enum -->
     <xs:simpleType name="ShadowAlignType">
         <xs:restriction base="xs:string">
-            <xs:enumeration value="top-left"><xs:annotation><xs:documentation>왼쪽 위 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="top"><xs:annotation><xs:documentation>위쪽 가운데 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="top-right"><xs:annotation><xs:documentation>오른쪽 위 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="left"><xs:annotation><xs:documentation>왼쪽 가운데 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="center"><xs:annotation><xs:documentation>정중앙 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="right"><xs:annotation><xs:documentation>오른쪽 가운데 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bottom-left"><xs:annotation><xs:documentation>왼쪽 아래 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bottom"><xs:annotation><xs:documentation>하단 가운데 정렬</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="bottom-right"><xs:annotation><xs:documentation>오른쪽 아래 정렬</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="top-left"><xs:annotation><xs:documentation>Align top left</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="top"><xs:annotation><xs:documentation>Align top center</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="top-right"><xs:annotation><xs:documentation>Align top right</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="left"><xs:annotation><xs:documentation>Align middle left</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="center"><xs:annotation><xs:documentation>Align dead center</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="right"><xs:annotation><xs:documentation>Align middle right</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bottom-left"><xs:annotation><xs:documentation>Align bottom left</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bottom"><xs:annotation><xs:documentation>Align bottom center</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="bottom-right"><xs:annotation><xs:documentation>Align bottom right</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
     <!-- Scale ratio type -->
     <xs:simpleType name="ScaleType">
         <xs:annotation>
-            <xs:documentation>확대/축소 비율, 값 범위 [-2,2](1은 원래 크기, 1보다 작으면 축소, 1보다 크면 확대)</xs:documentation>
+            <xs:documentation>Scale ratio, value range [-2,2] (1 is original size, less than 1 shrinks, greater than 1 enlarges)</xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:double">
             <xs:minInclusive value="-2"/>
@@ -1922,7 +1922,7 @@
     <!-- Skew angle type -->
     <xs:simpleType name="SkewType">
         <xs:annotation>
-            <xs:documentation>기울이기 각도, 값 범위 [-90,90](단위는 도)</xs:documentation>
+            <xs:documentation>Skew angle, value range [-90,90] (in degrees)</xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:double">
             <xs:minInclusive value="-90"/>
@@ -1933,12 +1933,12 @@
     <!-- Text vertical alignment enum -->
     <xs:simpleType name="TextVertical">
         <xs:restriction base="xs:string">
-            <xs:enumeration value="horz"><xs:annotation><xs:documentation>가로</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="vert"><xs:annotation><xs:documentation>90도 회전</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="vert270"><xs:annotation><xs:documentation>270도 회전</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="word-art-vert-rtl"><xs:annotation><xs:documentation>오른쪽에서 왼쪽으로 쌓기</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="word-art-vert"><xs:annotation><xs:documentation>쌓기</xs:documentation></xs:annotation></xs:enumeration>
-            <xs:enumeration value="ea-vert"><xs:annotation><xs:documentation>세로</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="horz"><xs:annotation><xs:documentation>Horizontal</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="vert"><xs:annotation><xs:documentation>Rotate 90 degrees</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="vert270"><xs:annotation><xs:documentation>Rotate 270 degrees</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="word-art-vert-rtl"><xs:annotation><xs:documentation>Stacked, right to left</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="word-art-vert"><xs:annotation><xs:documentation>Stacked</xs:documentation></xs:annotation></xs:enumeration>
+            <xs:enumeration value="ea-vert"><xs:annotation><xs:documentation>Vertical</xs:documentation></xs:annotation></xs:enumeration>
         </xs:restriction>
     </xs:simpleType>
 
@@ -2027,8 +2027,8 @@
     <xs:simpleType name="ChartLineStyleType">
         <xs:annotation>
             <xs:documentation>
-                차트 선 스타일 열거형
-                선택 가능한 값: solid(실선) | dashed(파선) | dotted(점선)
+                Chart line style enum
+                Allowed values: solid(solid line) | dashed(dashed line) | dotted(dotted line)
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -2041,8 +2041,8 @@
     <xs:simpleType name="ChartPointShapeType">
         <xs:annotation>
             <xs:documentation>
-                차트 데이터 점 모양 열거형
-                선택 가능한 값: circle(원) | square(정사각형) | triangle(삼각형) | diamond(마름모) | rect(직사각형)
+                Chart data point shape enum
+                Allowed values: circle(circle) | square(square) | triangle(triangle) | diamond(diamond) | rect(rectangle)
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -2057,8 +2057,8 @@
     <xs:simpleType name="ChartLegendPositionType">
         <xs:annotation>
             <xs:documentation>
-                차트 범례 위치 열거형
-                선택 가능한 값: top(상단) | bottom(하단) | left(왼쪽) | right(오른쪽)
+                Chart legend position enum
+                Allowed values: top(top) | bottom(bottom) | left(left) | right(right)
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -2072,11 +2072,11 @@
     <xs:simpleType name="ChartDataLabelPositionType">
         <xs:annotation>
             <xs:documentation>
-                데이터 레이블 위치
+                Data label position
 
-                - pie: outside | inside, 기본값 outside
-                - column/bar: outside(막대 바깥) | center(막대 안 중앙) | top(막대 안 상단) | bottom(막대 안 하단), 기본값 outside
-                - line/area/radar: 기본값 auto, auto만 설정하는 것을 권장
+                - pie: outside | inside, default outside
+                - column/bar: outside(outside the bar) | center(center inside the bar) | top(top inside the bar) | bottom(bottom inside the bar), default outside
+                - line/area/radar: default auto, and setting only auto is recommended
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -2094,8 +2094,8 @@
     <xs:simpleType name="ChartRadarShapeType">
         <xs:annotation>
             <xs:documentation>
-                레이더 차트 외곽선 모양 열거형
-                선택 가능한 값: polygon(다각형) | circle(원)
+                Radar chart outline shape enum
+                Allowed values: polygon(polygon) | circle(circle)
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -2107,8 +2107,8 @@
     <xs:simpleType name="ChartAxisLabelAngleType">
         <xs:annotation>
             <xs:documentation>
-                축 레이블 회전 각도 열거형
-                선택 가능한 값: -90 | -45 | 0 | 45 | 90 (단위: 도)
+                Axis label rotation angle enum
+                Allowed values: -90 | -45 | 0 | 45 | 90 (unit: degrees)
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:integer">
@@ -2123,8 +2123,8 @@
     <xs:simpleType name="ChartTextAlignType">
         <xs:annotation>
             <xs:documentation>
-                차트 텍스트 정렬 방식 열거형
-                선택 가능한 값: left(왼쪽 정렬) | center(가운데) | right(오른쪽 정렬)
+                Chart text alignment enum
+                Allowed values: left(align left) | center(center) | right(align right)
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -2137,8 +2137,8 @@
     <xs:simpleType name="ChartAxisKindType">
         <xs:annotation>
             <xs:documentation>
-                차트 축 유형
-                선택 가능한 값: x | y | angle | radius
+                Chart axis type
+                Allowed values: x | y | angle | radius
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -2152,8 +2152,8 @@
     <xs:simpleType name="ChartYAxisPositionType">
         <xs:annotation>
             <xs:documentation>
-                차트 Y축 위치 열거형
-                선택 가능한 값: left(왼쪽) | right(오른쪽)
+                Chart Y-axis position enum
+                Allowed values: left(left) | right(right)
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -2165,8 +2165,8 @@
     <xs:simpleType name="ChartComboSeriesType">
         <xs:annotation>
             <xs:documentation>
-                콤보 차트 계열 유형 열거형
-                선택 가능한 값: column(세로 막대) | line(꺾은선) | area(영역)
+                Combo chart series type enum
+                Allowed values: column(column) | line(line) | area(area)
             </xs:documentation>
         </xs:annotation>
         <xs:restriction base="xs:string">
@@ -2181,15 +2181,15 @@
     <xs:complexType name="ChartFontStyleType">
         <xs:annotation>
             <xs:documentation>
-                차트 글꼴 스타일 기본 클래스(모든 텍스트 요소의 기본 설정)
+                Base class for chart font styles (the basic settings of every text element)
 
-                속성:
-                - fontSize: 글꼴 크기
-                - bold: 굵게 여부
-                - italic: 기울임 여부, 기본값 false
-                - underline: 밑줄 여부, 기본값 false
-                - strikethrough: 취소선 여부, 기본값 false
-                - color: 텍스트 색상
+                Attributes:
+                - fontSize: font size
+                - bold: bold or not
+                - italic: italic or not, default false
+                - underline: underline or not, default false
+                - strikethrough: strikethrough or not, default false
+                - color: text color
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="fontSize" type="sml:FontSizeType" use="optional"/>
@@ -2208,18 +2208,18 @@
     <xs:complexType name="ChartTitleType" mixed="true">
         <xs:annotation>
             <xs:documentation>
-                차트 제목 설정
+                Chart title settings
 
-                속성:
-                - textAlign: 텍스트 정렬 방식(left|center|right), 기본값 left
-                - fontSize: 글꼴 크기
-                - bold: 굵게 여부
-                - italic: 기울임 여부, 기본값 false
-                - underline: 밑줄 여부, 기본값 false
-                - strikethrough: 취소선 여부, 기본값 false
-                - color: 텍스트 색상
+                Attributes:
+                - textAlign: text alignment (left|center|right), default left
+                - fontSize: font size
+                - bold: bold or not
+                - italic: italic or not, default false
+                - underline: underline or not, default false
+                - strikethrough: strikethrough or not, default false
+                - color: text color
 
-                내용: 제목 텍스트
+                Content: title text
             </xs:documentation>
         </xs:annotation>
         <xs:complexContent>
@@ -2232,16 +2232,16 @@
     <xs:complexType name="ChartLegendType">
         <xs:annotation>
             <xs:documentation>
-                차트 범례 설정
+                Chart legend settings
 
-                속성:
-                - position: 범례 위치(top|bottom|left|right), 기본값 bottom
-                - fontSize: 글꼴 크기
-                - bold: 굵게 여부
-                - italic: 기울임 여부, 기본값 false
-                - underline: 밑줄 여부, 기본값 false
-                - strikethrough: 취소선 여부, 기본값 false
-                - color: 텍스트 색상
+                Attributes:
+                - position: legend position (top|bottom|left|right), default bottom
+                - fontSize: font size
+                - bold: bold or not
+                - italic: italic or not, default false
+                - underline: underline or not, default false
+                - strikethrough: strikethrough or not, default false
+                - color: text color
             </xs:documentation>
         </xs:annotation>
         <xs:complexContent>
@@ -2254,23 +2254,23 @@
     <xs:complexType name="ChartDataLabelsType">
         <xs:annotation>
             <xs:documentation>
-                차트 데이터 레이블 설정
+                Chart data label settings
 
-                속성:
-                - position: 레이블 위치(auto|top|bottom|left|right|center|inside|outside), 기본값 auto
-                - series: 계열 이름 표시 여부, 기본값 false, 가로 및 세로 막대 차트에 적용
-                - category: 범주 이름 표시 여부, 기본값 false
-                - value: 값 표시 여부, 기본값 true
-                - percentage: 백분율 표시 여부, 기본값 false
-                - format: 숫자 형식 코드, 예: 0%, 0.00%, 0.00, #,##0.00, ¥#,##0.00, 0만
-                - fontSize: 글꼴 크기
-                - bold: 굵게 여부
-                - italic: 기울임 여부, 기본값 false
-                - underline: 밑줄 여부, 기본값 false
-                - strikethrough: 취소선 여부, 기본값 false
-                - color: 텍스트 색상
+                Attributes:
+                - position: label position (auto|top|bottom|left|right|center|inside|outside), default auto
+                - series: whether to show the series name, default false, takes effect for bar and column charts
+                - category: whether to show the category name, default false
+                - value: whether to show the value, default true
+                - percentage: whether to show the percentage, default false
+                - format: number format code, e.g. 0%, 0.00%, 0.00, #,##0.00, ¥#,##0.00, 0만
+                - fontSize: font size
+                - bold: bold or not
+                - italic: italic or not, default false
+                - underline: underline or not, default false
+                - strikethrough: strikethrough or not, default false
+                - color: text color
 
-                주의: category, value, percentage 중 최소 하나는 true여야 함
+                Note: at least one of category, value, percentage must be true
             </xs:documentation>
         </xs:annotation>
         <xs:complexContent>
@@ -2290,10 +2290,10 @@
     <xs:complexType name="ChartBackgroundType">
         <xs:annotation>
             <xs:documentation>
-                차트 배경 설정
+                Chart background settings
 
-                속성:
-                - color: 배경 색상, 기본값 투명 rgba(0,0,0,0)
+                Attributes:
+                - color: background color, default transparent rgba(0,0,0,0)
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="color" type="sml:SolidColor" use="optional" default="rgb(255, 255, 255)"/>
@@ -2302,13 +2302,13 @@
     <xs:complexType name="ChartBorderType">
         <xs:annotation>
             <xs:documentation>
-                차트 테두리 설정
+                Chart border settings
 
-                속성:
-                - color: 테두리 색상, 기본값 rgb(222, 224, 227)
-                - width: 테두리 두께(픽셀), 기본값 1
-                - style: 테두리 스타일(solid|dashed|dotted), 기본값 solid
-                - radius: 모서리 반경(픽셀), 기본값 6
+                Attributes:
+                - color: border color, default rgb(222, 224, 227)
+                - width: border width (pixels), default 1
+                - style: border style (solid|dashed|dotted), default solid
+                - radius: corner radius (pixels), default 6
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="color" type="sml:SolidColor" use="optional"/>
@@ -2320,13 +2320,13 @@
     <xs:complexType name="ChartColorThemeType">
         <xs:annotation>
             <xs:documentation>
-                차트 색상 테마(계열 색상 순서를 정의하며, 계열 인덱스에 따라 순환 적용)
+                Chart color theme (defines the series color sequence, applied cyclically by series index)
 
-                속성:
-                - themeId: 테마 식별자(선택), 주로 온라인 차트 내보내기 호환용이며 AI 생성 시에는 테마 식별자를 사용하지 않음
+                Attributes:
+                - themeId: theme identifier (optional), mainly for compatibility with exporting online charts; AI generation does not use a theme identifier
 
-                하위 요소:
-                - color: 테마 색상 항목(최소 1개 권장), color 하나가 계열 하나의 색상을 정의
+                Child elements:
+                - color: theme color item (at least 1 recommended); each color defines the color of one series
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -2334,10 +2334,10 @@
                 <xs:complexType>
                     <xs:annotation>
                         <xs:documentation>
-                            개별 테마 색상 정의
+                            Single theme color definition
 
-                            속성:
-                            - value: 색상 값(필수)
+                            Attributes:
+                            - value: color value (required)
                         </xs:documentation>
                     </xs:annotation>
                     <xs:attribute name="value" type="sml:SolidColor" use="required"/>
@@ -2350,10 +2350,10 @@
     <xs:complexType name="ChartColorGradientType">
         <xs:annotation>
             <xs:documentation>
-                차트 그라데이션 채우기 스위치(빈 태그만 두면 그라데이션 효과 활성화)
+                Chart gradient fill switch (an empty tag alone enables the gradient effect)
 
-                속성 없음
-                하위 요소 없음
+                No attributes
+                No child elements
             </xs:documentation>
         </xs:annotation>
     </xs:complexType>
@@ -2361,14 +2361,14 @@
     <xs:complexType name="ChartStyleType">
         <xs:annotation>
             <xs:documentation>
-                차트 전역 스타일 컨테이너
+                Chart global style container
 
-                하위 요소:
-                - chartBackground: 배경 설정(선택)
-                - chartFont: 기본 글꼴 설정(선택)
-                - chartBorder: 테두리 설정(선택), 테두리가 필요 없으면 설정하지 않음
-                - chartColorTheme: 색상 테마(선택)
-                - chartColorGradient: 그라데이션 채우기 스위치(선택)
+                Child elements:
+                - chartBackground: background settings (optional)
+                - chartFont: default font settings (optional)
+                - chartBorder: border settings (optional); do not set when no border is needed
+                - chartColorTheme: color theme (optional)
+                - chartColorGradient: gradient fill switch (optional)
             </xs:documentation>
         </xs:annotation>
         <xs:all>
@@ -2383,10 +2383,10 @@
     <xs:complexType name="ChartTooltipType">
         <xs:annotation>
             <xs:documentation>
-                차트 Tooltip 설정
+                Chart Tooltip settings
 
-                속성:
-                - format: 숫자 형식 코드, 예: 0%, 0.00%, 0.00, #,##0.00, ¥#,##0.00, 0만
+                Attributes:
+                - format: number format code, e.g. 0%, 0.00%, 0.00, #,##0.00, ¥#,##0.00, 0만
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="format" type="xs:string" use="optional"/>
@@ -2399,13 +2399,13 @@
     <xs:complexType name="ChartGlobalPointsType">
         <xs:annotation>
             <xs:documentation>
-                차트 전역 데이터 점 설정(1계층: 모든 계열의 기본 스타일)
-                적용 대상: 꺾은선 차트, 분산형 차트, 거품형 차트
+                Chart global data point settings (level 1: default style of all series)
+                Applies to: line charts, scatter charts, bubble charts
 
-                속성:
-                - color: 데이터 점 색상
-                - shape: 데이터 점 모양(circle|square|triangle|diamond|rect), 기본값 circle
-                - size: 데이터 점 크기(픽셀)
+                Attributes:
+                - color: data point color
+                - shape: data point shape (circle|square|triangle|diamond|rect), default circle
+                - size: data point size (pixels)
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="color" type="sml:SolidColor" use="optional"/>
@@ -2416,17 +2416,17 @@
     <xs:complexType name="ChartSeriesPointsType">
         <xs:annotation>
             <xs:documentation>
-                차트 계열 데이터 점 설정(2계층: 단일 계열 일괄 설정 + 개별 점 정밀 지정)
-                ChartGlobalPointsType의 모든 속성을 상속
-                적용 대상: 꺾은선 차트, 분산형 차트, 거품형 차트
+                Chart series data point settings (level 2: uniform settings for a single series + precise per-point customization)
+                Inherits all attributes of ChartGlobalPointsType
+                Applies to: line charts, scatter charts, bubble charts
 
-                속성:
-                - color: 해당 계열의 모든 점 색상
-                - shape: 해당 계열의 모든 점 모양
-                - size: 해당 계열의 모든 점 크기
+                Attributes:
+                - color: color of all points in this series
+                - shape: shape of all points in this series
+                - size: size of all points in this series
 
-                하위 요소:
-                - chartPoint: 개별 데이터 점 설정(선택, 여러 개), 특정 점의 스타일을 덮어씀
+                Child elements:
+                - chartPoint: single data point settings (optional, multiple), overrides the style of specific points
             </xs:documentation>
         </xs:annotation>
         <xs:complexContent>
@@ -2436,13 +2436,13 @@
                         <xs:complexType>
                             <xs:annotation>
                                 <xs:documentation>
-                                    개별 데이터 점 설정(3계층: 최우선)
+                                    Single data point settings (level 3: highest priority)
 
-                                    속성:
-                                    - index: 데이터 점 인덱스(1부터 시작, 필수), 해당 계열의 몇 번째 데이터 점인지 나타냄
-                                    - color: 해당 점의 색상
-                                    - shape: 해당 점의 모양(circle|square|triangle|diamond|rect)
-                                    - size: 해당 점의 크기(픽셀)
+                                    Attributes:
+                                    - index: data point index (starting from 1, required), indicating which data point in this series
+                                    - color: color of this point
+                                    - shape: shape of this point (circle|square|triangle|diamond|rect)
+                                    - size: size of this point (pixels)
                                 </xs:documentation>
                             </xs:annotation>
                             <xs:attribute name="index" type="xs:positiveInteger" use="required"/>
@@ -2460,13 +2460,13 @@
     <xs:complexType name="ChartLineType">
         <xs:annotation>
             <xs:documentation>
-                차트 전역 선 설정(1계층: 모든 계열의 기본 스타일)
-                적용 대상: 꺾은선 차트, 영역 차트, 콤보 차트의 꺾은선 부분
+                Chart global line settings (level 1: default style of all series)
+                Applies to: line charts, area charts, the line part of combo charts
 
-                속성:
-                - color: 선 색상
-                - width: 선 두께(픽셀), 기본값 2
-                - style: 선 스타일(solid|dashed|dotted), 기본값 solid
+                Attributes:
+                - color: line color
+                - width: line width (pixels), default 2
+                - style: line style (solid|dashed|dotted), default solid
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="color" type="sml:SolidColor" use="optional"/>
@@ -2478,11 +2478,11 @@
     <xs:complexType name="ChartAreaType">
         <xs:annotation>
             <xs:documentation>
-                차트 전역 영역 설정(1계층: 모든 계열의 기본 채우기 스타일)
-                적용 대상: 영역 차트, 콤보 차트의 영역 부분, 레이더 차트의 채우기 부분
+                Chart global area settings (level 1: default fill style of all series)
+                Applies to: area charts, the area part of combo charts, the filled part of radar charts
 
-                속성:
-                - color: 채우기 색상
+                Attributes:
+                - color: fill color
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="color" type="sml:SolidColor" use="optional"/>
@@ -2492,17 +2492,17 @@
     <xs:complexType name="ChartGlobalBarsType">
         <xs:annotation>
             <xs:documentation>
-                차트 전역 막대 설정(1계층: 모든 계열의 기본 막대 스타일)
-                적용 대상: 세로 막대 차트, 가로 막대 차트, 콤보 차트의 막대 부분
+                Chart global bar settings (level 1: default bar style of all series)
+                Applies to: column charts, bar charts, the column part of combo charts
 
-                속성:
-                - color: 막대 채우기 색상
-                - borderColor: 막대 테두리 색상
-                - borderWidth: 막대 테두리 두께(픽셀), 기본값 0
-                - borderStyle: 막대 테두리 스타일(solid|dashed|dotted), 기본값 solid
-                - backgroundColor: 막대 배경 색상
-                - width: 막대 너비(픽셀), 설정하지 않으면 자동 계산
-                - gap: 막대 간격 비율[0,1], 0은 간격 없음, 1은 간격이 막대 너비와 같음
+                Attributes:
+                - color: bar fill color
+                - borderColor: bar border color
+                - borderWidth: bar border width (pixels), default 0
+                - borderStyle: bar border style (solid|dashed|dotted), default solid
+                - backgroundColor: bar background color
+                - width: bar width (pixels), calculated automatically when not set
+                - gap: bar gap ratio [0,1], 0 means no gap, 1 means the gap equals the bar width
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="color" type="sml:SolidColor" use="optional"/>
@@ -2517,18 +2517,18 @@
     <xs:complexType name="ChartSeriesBarsType">
         <xs:annotation>
             <xs:documentation>
-                차트 계열 막대 설정(2계층: 단일 계열 일괄 설정 + 개별 막대 정밀 지정)
-                ChartGlobalBarsType의 모든 속성을 상속하지만, backgroundColor, width, gap은 계열 설정으로 사용할 수 없음
-                적용 대상: 세로 막대 차트, 가로 막대 차트, 콤보 차트의 막대 부분
+                Chart series bar settings (level 2: uniform settings for a single series + precise per-bar customization)
+                Inherits all attributes of ChartGlobalBarsType, but backgroundColor, width, gap cannot be used as series settings
+                Applies to: column charts, bar charts, the column part of combo charts
 
-                속성:
-                - color: 해당 계열의 모든 막대 채우기 색상
-                - borderColor: 해당 계열의 모든 막대 테두리 색상
-                - borderWidth: 해당 계열의 모든 막대 테두리 두께
-                - borderStyle: 해당 계열의 모든 막대 테두리 스타일
+                Attributes:
+                - color: fill color of all bars in this series
+                - borderColor: border color of all bars in this series
+                - borderWidth: border width of all bars in this series
+                - borderStyle: border style of all bars in this series
 
-                하위 요소:
-                - chartBar: 개별 막대 설정(선택, 여러 개), 특정 막대의 스타일을 덮어씀
+                Child elements:
+                - chartBar: single bar settings (optional, multiple), overrides the style of specific bars
             </xs:documentation>
         </xs:annotation>
         <xs:complexContent>
@@ -2538,14 +2538,14 @@
                         <xs:complexType>
                             <xs:annotation>
                                 <xs:documentation>
-                                    개별 막대 설정(3계층: 최우선)
+                                    Single bar settings (level 3: highest priority)
 
-                                    속성:
-                                    - index: 막대 인덱스(1부터 시작, 필수), 해당 계열의 몇 번째 막대인지 나타냄
-                                    - color: 해당 막대의 채우기 색상
-                                    - borderColor: 해당 막대의 테두리 색상
-                                    - borderWidth: 해당 막대의 테두리 두께(픽셀)
-                                    - borderStyle: 해당 막대의 테두리 스타일(solid|dashed|dotted)
+                                    Attributes:
+                                    - index: bar index (starting from 1, required), indicating which bar in this series
+                                    - color: fill color of this bar
+                                    - borderColor: border color of this bar
+                                    - borderWidth: border width of this bar (pixels)
+                                    - borderStyle: border style of this bar (solid|dashed|dotted)
                                 </xs:documentation>
                             </xs:annotation>
                             <xs:attribute name="index" type="xs:positiveInteger" use="required"/>
@@ -2564,14 +2564,14 @@
     <xs:complexType name="ChartSectorType">
         <xs:annotation>
             <xs:documentation>
-                차트 개별 섹터 설정
-                적용 대상: 원형 차트, 도넛 차트
+                Chart single sector settings
+                Applies to: pie charts, donut charts
 
-                속성:
-                - index: 섹터 인덱스(1부터 시작, 필수), 몇 번째 섹터인지 나타냄
-                - offsetRadius: 섹터의 반경 방향 오프셋 비율[0,1], 강조 표시에 사용
-                - borderColor: 섹터 테두리 색상
-                - color: 섹터 채우기 색상
+                Attributes:
+                - index: sector index (starting from 1, required), indicating which sector
+                - offsetRadius: radial offset ratio of the sector [0,1], used for emphasis
+                - borderColor: sector border color
+                - color: sector fill color
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="index" type="xs:positiveInteger" use="required"/>
@@ -2583,17 +2583,17 @@
     <xs:complexType name="ChartSectorsType">
         <xs:annotation>
             <xs:documentation>
-                차트 섹터 전체 설정
-                적용 대상: 원형 차트, 도넛 차트
+                Chart overall sector settings
+                Applies to: pie charts, donut charts
 
-                속성:
-                - borderColor: 모든 섹터에 공통 적용하는 테두리 색상
-                - innerRadius: 안쪽 반지름 비율[0,1], 0은 원형 차트, 0보다 크면 도넛 차트, 기본값 0
-                - offsetRadius: 전체 반경 방향 오프셋 비율[0,1], 원형 차트 전체를 중심에서 밀어냄, 기본값 0
-                - startAngle: 시작 각도[0,360), 첫 번째 섹터의 시작 위치를 제어, 기본값 0
+                Attributes:
+                - borderColor: border color applied uniformly to all sectors
+                - innerRadius: inner radius ratio [0,1], 0 is a pie chart, greater than 0 is a donut chart, default 0
+                - offsetRadius: overall radial offset ratio [0,1], pushes the whole pie chart away from the center, default 0
+                - startAngle: start angle [0,360), controls the starting position of the first sector, default 0
 
-                하위 요소:
-                - chartSector: 개별 섹터 설정(선택, 여러 개), 특정 섹터를 지정해 설정
+                Child elements:
+                - chartSector: single sector settings (optional, multiple), used to customize specific sectors
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -2610,10 +2610,10 @@
     <xs:complexType name="ChartSeriesListType">
         <xs:annotation>
             <xs:documentation>
-                차트 다중 계열 설정
+                Chart multi-series settings
 
-                하위 요소:
-                - chartSeries: 개별 계열 설정(필수, 1개 이상), 특정 계열을 지정해 설정
+                Child elements:
+                - chartSeries: single series settings (required, 1 or more), used to customize specific series
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -2624,21 +2624,21 @@
     <xs:complexType name="ChartSeriesType">
         <xs:annotation>
             <xs:documentation>
-                차트 개별 계열 전체 설정(전역 설정을 덮어쓰거나 특정 계열을 지정해 설정)
+                Complete settings for a single chart series (used to override the global settings or customize a specific series)
 
-                속성:
-                - index: 계열 인덱스(1부터 시작, 필수), 몇 번째 계열에 적용할지 지정
-                - comboType: 콤보 차트에서 해당 계열의 유형(column|line|area)
-                - yAxisPosition: 해당 계열이 사용하는 Y축 위치(left|right)
+                Attributes:
+                - index: series index (starting from 1, required), specifies which series it applies to
+                - comboType: type of this series in a combo chart (column|line|area)
+                - yAxisPosition: position of the Y axis used by this series (left|right)
 
-                하위 요소:
-                - chartPoints: 데이터 점 스타일 설정(선택)
-                - chartLine: 선 스타일 설정(선택)
-                - chartArea: 영역 스타일 설정(선택)
-                - chartBars: 막대 스타일 설정(선택)
-                - chartSectors: 섹터 스타일 설정(선택)
-                - chartLabels: 데이터 레이블 설정(선택)
-                - chartTooltip: 데이터 도구 설명 설정(선택)
+                Child elements:
+                - chartPoints: data point style settings (optional)
+                - chartLine: line style settings (optional)
+                - chartArea: area style settings (optional)
+                - chartBars: bar style settings (optional)
+                - chartSectors: sector style settings (optional)
+                - chartLabels: data label settings (optional)
+                - chartTooltip: data tooltip settings (optional)
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -2659,11 +2659,11 @@
     <xs:complexType name="ChartGridLineType">
         <xs:annotation>
             <xs:documentation>
-                차트 눈금선 설정
+                Chart gridline settings
 
-                속성:
-                - width: 눈금선 두께(픽셀)
-                - color: 눈금선 색상
+                Attributes:
+                - width: gridline width (pixels)
+                - color: gridline color
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="width" type="xs:nonNegativeInteger" use="optional"/>
@@ -2673,10 +2673,10 @@
     <xs:complexType name="ChartAxisLineType">
         <xs:annotation>
             <xs:documentation>
-                차트 축 선 설정(빈 태그만 두면 축 선 표시)
+                Chart axis line settings (an empty tag alone shows the axis line)
 
-                속성 없음
-                하위 요소 없음
+                No attributes
+                No child elements
             </xs:documentation>
         </xs:annotation>
     </xs:complexType>
@@ -2684,17 +2684,17 @@
     <xs:complexType name="ChartAxisLabelType">
         <xs:annotation>
             <xs:documentation>
-                차트 축 레이블 설정
+                Chart axis label settings
 
-                속성:
-                - angle: 레이블 회전 각도(-90|-45|0|45|90), 레이블 겹침 방지용, 설정하지 않으면 자동 계산
-                - format: 숫자 형식 코드, 예: 0%, 0.00%, 0.00, #,##0.00, ¥#,##0.00, 0만
-                - fontSize: 글꼴 크기
-                - bold: 굵게 여부
-                - italic: 기울임 여부, 기본값 false
-                - underline: 밑줄 여부, 기본값 false
-                - strikethrough: 취소선 여부, 기본값 false
-                - color: 텍스트 색상
+                Attributes:
+                - angle: label rotation angle (-90|-45|0|45|90), used to avoid overlapping labels, calculated automatically when not set
+                - format: number format code, e.g. 0%, 0.00%, 0.00, #,##0.00, ¥#,##0.00, 0만
+                - fontSize: font size
+                - bold: bold or not
+                - italic: italic or not, default false
+                - underline: underline or not, default false
+                - strikethrough: strikethrough or not, default false
+                - color: text color
             </xs:documentation>
         </xs:annotation>
         <xs:complexContent>
@@ -2708,21 +2708,21 @@
     <xs:complexType name="ChartAxisType">
         <xs:annotation>
             <xs:documentation>
-                차트 개별 축 설정
+                Chart single axis settings
 
-                속성:
-                - type: 축 유형(필수)
-                * 직교 좌표계: x(가로축), y(세로축)
-                * 극좌표계: angle(각도축), radius(반지름축)
-                - position: 축 위치(선택)(left|right), y축에만 유효
-                - max: 축 최댓값(설정하지 않으면 자동 계산)
-                - min: 축 최솟값(설정하지 않으면 자동 계산)
+                Attributes:
+                - type: axis type (required)
+                * Cartesian coordinate system: x (horizontal axis), y (vertical axis)
+                * Polar coordinate system: angle (angle axis), radius (radius axis)
+                - position: axis position (optional)(left|right), valid only for the y axis
+                - max: axis maximum (calculated automatically when not set)
+                - min: axis minimum (calculated automatically when not set)
 
-                하위 요소:
-                - chartTitle: 축 제목(선택)
-                - chartLabel: 축 눈금 레이블 형식(선택)
-                - chartAxisLine: 축 선 설정(선택), 설정하지 않으면 축 선을 표시하지 않음
-                - chartGridLine: 눈금선 설정(선택), 설정하지 않으면 눈금선을 표시하지 않음
+                Child elements:
+                - chartTitle: axis title (optional)
+                - chartLabel: axis tick label format (optional)
+                - chartAxisLine: axis line settings (optional); the axis line is not shown when not set
+                - chartGridLine: gridline settings (optional); gridlines are not shown when not set
             </xs:documentation>
         </xs:annotation>
         <xs:all>
@@ -2740,13 +2740,13 @@
     <xs:complexType name="ChartAxesType">
         <xs:annotation>
             <xs:documentation>
-                차트 축 컨테이너
+                Chart axis container
 
-                하위 요소:
-                - chartAxis: 축 설정, 여러 축을 포함할 수 있으며 최소 2개의 축 설정을 권장
+                Child elements:
+                - chartAxis: axis settings; may contain multiple axes, and at least 2 axis settings are recommended
 
-                세로 막대, 가로 막대, 꺾은선, 영역, 콤보 차트: X축, Y축(이중 축 가능)
-                레이더 차트: 각도축, 반지름축
+                Column, bar, line, area, combo charts: X axis, Y axis (dual axes possible)
+                Radar chart: angle axis, radius axis
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -2759,11 +2759,11 @@
     <xs:complexType name="ChartLineSmoothType">
         <xs:annotation>
             <xs:documentation>
-                차트 부드러운 꺾은선 설정(빈 태그만 두면 활성화, 꺾은선을 베지어 곡선으로 변환)
-                적용 대상: 꺾은선 차트, 영역 차트, 레이더 차트, 콤보 차트
+                Chart smooth line settings (an empty tag alone enables it, converting polylines into Bezier curves)
+                Applies to: line charts, area charts, radar charts, combo charts
 
-                속성 없음
-                하위 요소 없음
+                No attributes
+                No child elements
             </xs:documentation>
         </xs:annotation>
     </xs:complexType>
@@ -2771,11 +2771,11 @@
     <xs:complexType name="ChartLineStepType">
         <xs:annotation>
             <xs:documentation>
-                차트 계단형 꺾은선 설정(빈 태그만 두면 활성화, 꺾은선을 계단 형태로 변환)
-                적용 대상: 꺾은선 차트, 영역 차트, 콤보 차트
+                Chart step line settings (an empty tag alone enables it, converting polylines into a stepped form)
+                Applies to: line charts, area charts, combo charts
 
-                속성 없음
-                하위 요소 없음
+                No attributes
+                No child elements
             </xs:documentation>
         </xs:annotation>
     </xs:complexType>
@@ -2783,11 +2783,11 @@
     <xs:complexType name="ChartStackType">
         <xs:annotation>
             <xs:documentation>
-                차트 누적 설정(여러 계열의 값을 누적해 표시)
-                적용 대상: 영역 차트, 가로 막대 차트, 세로 막대 차트, 콤보 차트
+                Chart stacking settings (displays the values of multiple series accumulated)
+                Applies to: area charts, bar charts, column charts, combo charts
 
-                속성:
-                - percentage: 백분율 누적 사용 여부(절댓값 대신 비중 표시), 기본값 false
+                Attributes:
+                - percentage: whether to use percentage stacking (shows shares instead of absolute values), default false
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="percentage" type="xs:boolean" use="optional" default="false"/>
@@ -2796,11 +2796,11 @@
     <xs:complexType name="ChartRadarType">
         <xs:annotation>
             <xs:documentation>
-                레이더 차트 전용 설정
+                Settings specific to radar charts
 
-                속성:
-                - shape: 레이더 차트 외곽선 모양(polygon|circle), 기본값 polygon
-                - area: 영역 채우기 여부(영역 차트와 비슷한 효과), 기본값 true
+                Attributes:
+                - shape: radar chart outline shape (polygon|circle), default polygon
+                - area: whether to fill the area (an effect similar to an area chart), default true
             </xs:documentation>
         </xs:annotation>
         <xs:attribute name="shape" type="sml:ChartRadarShapeType" use="optional" default="polygon"/>
@@ -2812,7 +2812,7 @@
     <xs:complexType name="ChartPlotAreaType">
         <xs:annotation>
             <xs:documentation>
-                차트 플롯 영역 설정(차트 유형과 데이터 좌표 체계를 정의)
+                Chart plot area settings (defines the chart type and the data coordinate system)
             </xs:documentation>
         </xs:annotation>
         <xs:all>
@@ -2824,23 +2824,23 @@
     <xs:complexType name="ChartPlotType">
         <xs:annotation>
             <xs:documentation>
-                차트 플롯 영역 설정(차트 유형과 데이터 좌표 체계를 정의)
+                Chart plot area settings (defines the chart type and the data coordinate system)
 
-                속성:
-                - type: 차트 유형(필수)
-                * line(꺾은선 차트) | area(영역 차트) | bar(가로 막대 차트) | column(세로 막대 차트)
-                * pie(원형 차트) | radar(레이더 차트) | combo(콤보 차트)
-                - comboType: 콤보 차트 계열 유형(선택), 콤보 차트에서만 사용
-                - yAxisPosition: 오른쪽 Y축 위치(선택), 직교 좌표계에서만 해당, 기본값 left, 원형 차트처럼 다른 좌표계의 차트에는 yAxisPosition이 없음
+                Attributes:
+                - type: chart type (required)
+                * line(line chart) | area(area chart) | bar(bar chart) | column(column chart)
+                * pie(pie chart) | radar(radar chart) | combo(combo chart)
+                - comboType: combo chart series type (optional), used only for combo charts
+                - yAxisPosition: right Y axis position (optional), applies only in a Cartesian coordinate system, default left; charts in other coordinate systems, such as pie charts, have no yAxisPosition
 
-                하위 요소:
-                - chartPoints: 전역 데이터 점 스타일 설정(선택)
-                - chartLines: 전역 선 스타일 설정(선택)
-                - chartAreas: 전역 영역 스타일 설정(선택)
-                - chartBars: 전역 막대 스타일 설정(선택)
-                - chartLabels: 전역 데이터 레이블 설정(선택)
-                - chartSeriesList: 계열 목록 설정(선택), 각 계열을 개별 설정할 때 사용
-                - chartExtra: 추가 설정(선택)
+                Child elements:
+                - chartPoints: global data point style settings (optional)
+                - chartLines: global line style settings (optional)
+                - chartAreas: global area style settings (optional)
+                - chartBars: global bar style settings (optional)
+                - chartLabels: global data label settings (optional)
+                - chartSeriesList: series list settings (optional), used to configure each series individually
+                - chartExtra: extra settings (optional)
             </xs:documentation>
         </xs:annotation>
         <xs:all>
@@ -2860,11 +2860,11 @@
     <xs:complexType name="ChartExtraType">
         <xs:annotation>
             <xs:documentation>
-                차트 추가 설정
-                - chartRadar: 레이더 차트 전용 설정(선택), 레이더 차트에서만 사용
-                - chartSmooth: 부드러운 꺾은선 스위치(선택), 꺾은선/영역/레이더/콤보 차트에 적용
-                - chartStep: 계단형 꺾은선 스위치(선택), 꺾은선/영역/콤보 차트에 적용
-                - chartStack: 누적 설정(선택), 영역/가로 막대/세로 막대/콤보 차트에 적용
+                Chart extra settings
+                - chartRadar: radar chart specific settings (optional), used only for radar charts
+                - chartSmooth: smooth line switch (optional), applies to line/area/radar/combo charts
+                - chartStep: step line switch (optional), applies to line/area/combo charts
+                - chartStack: stacking settings (optional), applies to area/bar/column/combo charts
             </xs:documentation>
         </xs:annotation>
         <xs:all>
@@ -2880,16 +2880,16 @@
     <xs:complexType name="ChartDataFieldType">
         <xs:annotation>
             <xs:documentation>
-                차트 데이터 필드 정의
+                Chart data field definition
 
-                속성:
-                - name: 필드 이름(필수), 열 제목 또는 계열 이름
-                - valueType: 데이터 값 유형(string|number)
+                Attributes:
+                - name: field name (required), column header or series name
+                - valueType: data value type (string|number)
 
-                내용: CSV 형식의 데이터 값(쉼표로 구분)
-                - 쉼표 ', ' 로 값을 구분하며, array 전달 금지
-                - valueType="string"일 때 문자열에 쉼표가 있으면 큰따옴표로 감싸야 함. 예: "a, b", c, d
-                - valueType="number"일 때는 쉼표로 숫자를 바로 구분. 예: 1, 2, 3.5
+                Content: data values in CSV format (comma-separated)
+                - Separate values with a comma ', '; passing an array is forbidden
+                - When valueType="string" and a string contains a comma, it must be wrapped in double quotes. Example: "a, b", c, d
+                - When valueType="number", separate numbers directly with commas. Example: 1, 2, 3.5
             </xs:documentation>
         </xs:annotation>
         <xs:simpleContent>
@@ -2903,11 +2903,11 @@
     <xs:complexType name="ChartDataDim1Type">
         <xs:annotation>
             <xs:documentation>
-                차트 범주 차원(1차원: X축/범주)
-                데이터 점의 범주 레이블 또는 X축 좌표 값을 정의
+                Chart category dimension (dimension 1: X axis/category)
+                Defines the category labels or X-axis coordinate values of data points
 
-                하위 요소:
-                - chartField: 데이터 필드(정확히 1개)
+                Child elements:
+                - chartField: data field (exactly 1)
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -2918,11 +2918,11 @@
     <xs:complexType name="ChartDataDim2Type">
         <xs:annotation>
             <xs:documentation>
-                차트 값 차원(2차원: Y축/값)
-                값 계열 데이터를 포함하며, field 하나가 계열 하나를 나타냄
+                Chart value dimension (dimension 2: Y axis/value)
+                Contains the value series data; each field represents one series
 
-                하위 요소:
-                - chartField: 데이터 필드(최소 1개), 필드 하나가 데이터 계열 하나를 나타냄
+                Child elements:
+                - chartField: data field (at least 1), each field represents one data series
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -2933,15 +2933,15 @@
     <xs:complexType name="ChartDataType">
         <xs:annotation>
             <xs:documentation>
-                차트 데이터 컨테이너(2차원 데이터 모델 사용)
+                Chart data container (uses a two-dimensional data model)
 
-                데이터 구성 방식:
-                dim1의 각 값은 dim2의 모든 계열에서 같은 위치의 데이터에 대응
-                예: dim1의 2번째 값은 dim2의 모든 계열의 2번째 값에 대응
+                Data organization:
+                Each value in dim1 corresponds to the data at the same position in all series of dim2
+                Example: the 2nd value of dim1 corresponds to the 2nd value of all series in dim2
 
-                하위 요소:
-                - dim1: 범주 차원(필수), 데이터 점의 위치를 정의
-                - dim2: 값 차원(필수), 데이터 계열을 정의
+                Child elements:
+                - dim1: category dimension (required), defines the positions of data points
+                - dim2: value dimension (required), defines the data series
             </xs:documentation>
         </xs:annotation>
         <xs:sequence>
@@ -2953,29 +2953,29 @@
     <xs:element name="chart">
         <xs:annotation>
             <xs:documentation>
-                데이터 시각화를 표시하는 차트 요소
+                Chart element for displaying data visualizations
 
-                속성:
-                - id: 차트 요소 ID (선택)
-                - topLeftX: 왼쪽 위 X좌표 [-8640,10560]
-                - topLeftY: 왼쪽 위 Y좌표 [-4860,5940]
-                - width: 차트 너비
-                - height: 차트 높이
-                - rotation: 회전 각도 [0,360), 기본값 0
-                - flipX: 좌우 뒤집기, 기본값 false
-                - flipY: 상하 뒤집기, 기본값 false
-                - alpha: 불투명도 [0,1], 기본값 1
+                Attributes:
+                - id: chart element ID (optional)
+                - topLeftX: top-left X coordinate [-8640,10560]
+                - topLeftY: top-left Y coordinate [-4860,5940]
+                - width: chart width
+                - height: chart height
+                - rotation: rotation angle [0,360), default 0
+                - flipX: horizontal flip, default false
+                - flipY: vertical flip, default false
+                - alpha: opacity [0,1], default 1
 
-                하위 요소:
-                - chartTitle: 제목 설정 (선택)
-                - chartSubTitle: 부제목 설정 (선택)
-                - chartStyle: 차트 스타일 (선택)
-                - chartPlotArea: 플롯 영역 설정 (필수)
-                - chartData: 데이터 컨테이너 (필수)
-                - chartLegend: 범례 설정(선택)
-                - chartTooltip: Tooltip 설정(선택)
-                - reflection: 반사 효과 (선택)
-                - shadow: 그림자 효과 (선택)
+                Child elements:
+                - chartTitle: title settings (optional)
+                - chartSubTitle: subtitle settings (optional)
+                - chartStyle: chart style (optional)
+                - chartPlotArea: plot area settings (required)
+                - chartData: data container (required)
+                - chartLegend: legend settings (optional)
+                - chartTooltip: Tooltip settings (optional)
+                - reflection: reflection effect (optional)
+                - shadow: shadow effect (optional)
             </xs:documentation>
         </xs:annotation>
         <xs:complexType>

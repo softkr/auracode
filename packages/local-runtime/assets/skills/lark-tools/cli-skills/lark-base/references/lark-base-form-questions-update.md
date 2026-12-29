@@ -1,92 +1,92 @@
 # base +form-questions-update
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Base 양식/설문의 질문(제목, 설명, 필수 여부)을 일괄 업데이트한다.
+Updates questions (title, description, whether required) of a Base form/questionnaire in batch.
 
-## 명령
+## Commands
 
 ```bash
-# 질문 하나의 제목 업데이트
+# Update the title of one question
 lark-cli base +form-questions-update \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"id":"q_001","title":"실명이 무엇인가요?"}]'
+  --questions '[{"id":"q_001","title":"What is your real name?"}]'
 
-# 여러 질문 동시 업데이트
+# Update several questions at once
 lark-cli base +form-questions-update \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
   --questions '[
-    {"id":"q_001","title":"이름(필수)","required":true},
-    {"id":"q_002","title":"연락처","required":false}
+    {"id":"q_001","title":"Name (required)","required":true},
+    {"id":"q_002","title":"Contact","required":false}
   ]'
   
-# 질문 설명 업데이트(일반 텍스트)
+# Update a question description (plain text)
 lark-cli base +form-questions-update \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"id":"q_001","description":"실명을 입력하세요"}]'
-# 질문 설명 업데이트(링크 포함)
+  --questions '[{"id":"q_001","description":"Please enter your real name"}]'
+# Update a question description (with a link)
 lark-cli base +form-questions-update \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"id":"q_001","description":"자세한 설명은 [도움말 문서](https://example.com/help)를 참고하세요"}]'  
+  --questions '[{"id":"q_001","description":"For further explanation, see the [help document](https://example.com/help)"}]'  
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base App token(base_token) |
-| `--table-id <id>` | 예 | 테이블 ID |
-| `--form-id <id>` | 예 | 양식 ID |
-| `--questions <json>` | 예 | 질문 업데이트 JSON 배열, 최대 10개(아래 형식 참고) |
-| `--format` | 아니요 | 출력 형식: json(기본)\| pretty \| table \| ndjson \| csv |
-| `--as` | 아니요 | 신원: user(기본)\| bot |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--base-token <token>` | Yes | Base App token (base_token) |
+| `--table-id <id>` | Yes | Table ID |
+| `--form-id <id>` | Yes | Form ID |
+| `--questions <json>` | Yes | JSON array of question updates, at most 10 (see the format below) |
+| `--format` | No | Output format: json (default)\| pretty \| table \| ndjson \| csv |
+| `--as` | No | Identity: user (default)\| bot |
+| `--dry-run` | No | Preview the API call without executing |
 
-## `--questions` 형식
+## `--questions` format
 
-각 질문 객체는 반드시 `id`를 포함해야 하며, 나머지 필드는 필요에 따라 전달한다:
+Each question object MUST include `id`; pass the other fields as needed:
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `id` | **예** | 질문 ID(field_id), 수정 불가 |
-| `title` | 아니요 | 새 질문 제목 |
-| `description` | 아니요 | 새 질문 설명(일반 텍스트 또는 Markdown 링크, 예: `[텍스트](https://example.com)`) |
-| `required` | 아니요 | 필수 여부 |
-| `option_display_mode` | 아니요 | 선택지 표시 방식(`select`만 유효): `0`=드롭다운, `1`=세로(기본), `2`=가로 |
+| `id` | **Yes** | Question ID (field_id), cannot be changed |
+| `title` | No | New question title |
+| `description` | No | New question description (plain text or a Markdown link, e.g. `[text](https://example.com)`) |
+| `required` | No | Whether required |
+| `option_display_mode` | No | How options are displayed (valid only for `select`): `0`=dropdown, `1`=vertical (default), `2`=horizontal |
 
-## 출력 형식
+## Output format
 
-업데이트된 질문 목록을 반환한다:
+Returns the updated question list:
 
 ```json
 {
   "ok": true,
   "data": {
     "items": [
-      {"id": "q_001", "title": "이름(필수)", "required": true}
+      {"id": "q_001", "title": "Name (required)", "required": true}
     ]
   }
 }
 ```
 
-## 워크플로
+## Workflow
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
+> This is a **write operation** — you must confirm with the user before running it.
 
-1. 먼저 `+form-questions-list`로 기존 질문과 `id` 획득
-2. `id`를 포함한 업데이트 배열 구성
-3. 명령을 실행하고 업데이트 결과 보고
+1. First get the existing questions and their `id` values with `+form-questions-list`
+2. Build the update array including `id`
+3. Run the command and report the update result
 
-## 참고
+## See also
 
-- [lark-base](../SKILL.md) — Base 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base](../SKILL.md) — all Base commands
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

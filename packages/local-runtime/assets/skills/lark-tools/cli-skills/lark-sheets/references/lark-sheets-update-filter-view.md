@@ -1,24 +1,24 @@
 
-# sheets +update-filter-view(필터 뷰 업데이트)
+# sheets +update-filter-view (update a filter view)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-이 skill에 대응하는 shortcut: `lark-cli sheets +update-filter-view`.
+Shortcut for this skill: `lark-cli sheets +update-filter-view`.
 
-## 명령
+## Commands
 
 ```bash
 lark-cli sheets +update-filter-view --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --filter-view-id "<fvId>" --range "<sheetId>!A1:J20"
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--url` | 아니요 | 스프레드시트 URL |
-| `--spreadsheet-token` | 아니요 | 시트 token |
-| `--sheet-id` | 예 | 워크시트 ID |
-| `--filter-view-id` | 예 | 필터 뷰 ID |
-| `--range` | 아니요 | 새 필터 범위 |
-| `--filter-view-name` | 아니요 | 새 표시 이름 |
+| `--url` | No | Spreadsheet URL |
+| `--spreadsheet-token` | No | Spreadsheet token |
+| `--sheet-id` | Yes | Worksheet ID |
+| `--filter-view-id` | Yes | Filter view ID |
+| `--range` | No | New filter range |
+| `--filter-view-name` | No | New display name |

@@ -168,7 +168,7 @@ function headTail(value: string, limit: number, headShare: number): string {
   if (text.length <= limit) return text;
   const head = Math.floor(limit * headShare);
   const tail = limit - head;
-  return `${text.slice(0, head)}\n…[${text.length - limit}자 생략]…\n${text.slice(text.length - tail)}`;
+  return `${text.slice(0, head)}\n…[${text.length - limit} characters omitted]…\n${text.slice(text.length - tail)}`;
 }
 
 /**
@@ -263,7 +263,7 @@ function cleanUserText(value: string): string {
     text = text.replace(
       block,
       comments.length
-        ? `[인용 내용에 대한 주석] ${comments.map((comment, index) => `(${index + 1}) ${comment}`).join(' ')}`
+        ? `[Comments on the quoted content] ${comments.map((comment, index) => `(${index + 1}) ${comment}`).join(' ')}`
         : '',
     );
   }

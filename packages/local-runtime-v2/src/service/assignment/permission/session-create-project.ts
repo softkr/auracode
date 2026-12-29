@@ -43,7 +43,7 @@ const UNKNOWN_PROJECT = 'SESSION_CREATE_UNKNOWN_PROJECT';
 /** How the model may name the default project: its key and the name project_list shows. */
 const DEFAULT_PROJECT_REFERENCES: ReadonlySet<string> = new Set(['default', 'No project selected']);
 const DEFAULT_PROJECT_REFUSAL =
-  '기본 프로젝트에는 디렉터리가 없어 project로 쓸 수 없습니다. 다른 프로젝트로 바꾸거나, 먼저 화면에서 디렉터리를 추가해 달라고 사용자에게 요청하세요.';
+  'The default project has no directory, so it cannot be used as project. Use another project, or ask the user to add a directory in the app first.';
 
 /**
  * The project a session_create `project` names: the one registered project whose

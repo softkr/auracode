@@ -9,7 +9,7 @@
 
 - **EN keywords**: bilingual menu, restaurant menu, omakase, two-language
   layout, serif, premium dining, JP/EN menu, fine-dining menu, prix-fixe
-- **CN keywords**: 고급 메뉴, 이중 언어 메뉴, 일식 메뉴, 좌우 대조, 식당 메뉴, 화식, 에도마에
+- **Korean keywords**: 고급 메뉴, 이중 언어 메뉴, 일식 메뉴, 좌우 대조, 식당 메뉴, 화식, 에도마에
 - **Sample user asks**:
   - "Generate a dinner menu for a high-end Japanese restaurant in
     Manhattan, JP left + EN right, three categories, per-item prices."

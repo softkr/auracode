@@ -1,26 +1,26 @@
 # base +form-get
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Base 테이블의 지정한 양식 상세를 조회한다. 읽기 전용 작업이며 데이터를 수정하지 않는다.
+Gets the details of a specified form in a Base table. Read-only; does not modify any data.
 
-## 명령
+## Commands
 
 ```bash
-# 양식 상세 조회
+# Get form details
 lark-cli base +form-get \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id>
 
-# pretty 형식으로 표시
+# Show in pretty format
 lark-cli base +form-get \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
   --format pretty
 
-# 앱 신원(bot) 사용
+# Use the app identity (bot)
 lark-cli base +form-get \
   --base-token <base_token> \
   --table-id <table_id> \
@@ -28,41 +28,41 @@ lark-cli base +form-get \
   --as bot
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base App token(base_token) |
-| `--table-id <id>` | 예 | 테이블 ID |
-| `--form-id <id>` | 예 | 양식 ID |
-| `--format` | 아니요 | 출력 형식: json(기본)\| pretty \| table \| ndjson \| csv |
-| `--as` | 아니요 | 신원: user(기본)\| bot |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--base-token <token>` | Yes | Base App token (base_token) |
+| `--table-id <id>` | Yes | Table ID |
+| `--form-id <id>` | Yes | Form ID |
+| `--format` | No | Output format: json (default)\| pretty \| table \| ndjson \| csv |
+| `--as` | No | Identity: user (default)\| bot |
+| `--dry-run` | No | Preview the API call without executing |
 
-## 출력 형식
+## Output format
 
-| 필드 | 설명 |
+| Field | Description |
 |------|------|
-| `id` | 양식 ID |
-| `name` | 양식 이름 |
-| `description` | 양식 설명 |
+| `id` | Form ID |
+| `name` | Form name |
+| `description` | Form description |
 
 ```json
 {
   "ok": true,
   "data": {
     "id": "vewX58te9D",
-    "name": "사용자 조사 설문",
-    "description": "2024년도 사용자 만족도 조사"
+    "name": "User research questionnaire",
+    "description": "2024 user satisfaction survey"
   }
 }
 ```
 
-## 안내
+## Tips
 
-- `form_id`는 `lark-cli base +form-list --base-token <token> --table-id <id>`로 얻을 수 있다
+- `form_id` can be obtained with `lark-cli base +form-list --base-token <token> --table-id <id>`
 
-## 참고
+## See also
 
-- [lark-base](../SKILL.md) — Base 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base](../SKILL.md) — all Base commands
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

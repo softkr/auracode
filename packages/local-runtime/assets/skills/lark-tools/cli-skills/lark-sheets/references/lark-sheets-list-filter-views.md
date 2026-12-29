@@ -1,26 +1,26 @@
 
-# sheets +list-filter-views(필터 뷰 목록 조회)
+# sheets +list-filter-views (list filter views)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-이 skill에 대응하는 shortcut: `lark-cli sheets +list-filter-views`.
+Shortcut for this skill: `lark-cli sheets +list-filter-views`.
 
-워크시트의 모든 필터 뷰를 조회해 뷰 ID, 이름, 범위를 반환한다.
+Queries all filter views in a worksheet and returns view IDs, names and ranges.
 
-## 명령
+## Commands
 
 ```bash
 lark-cli sheets +list-filter-views --spreadsheet-token "shtxxxxxxxx" --sheet-id "<sheetId>"
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--url` | 아니요 | 스프레드시트 URL |
-| `--spreadsheet-token` | 아니요 | 시트 token |
-| `--sheet-id` | 예 | 워크시트 ID |
+| `--url` | No | Spreadsheet URL |
+| `--spreadsheet-token` | No | Spreadsheet token |
+| `--sheet-id` | Yes | Worksheet ID |
 
-## 출력
+## Output
 
-JSON, `items[]`(filter_view_id, filter_view_name, range)를 포함.
+JSON, containing `items[]` (filter_view_id, filter_view_name, range).

@@ -1,59 +1,59 @@
-# 세로 막대 차트
+# Column chart
 
-## Content 제약
+## Content constraints
 
-- 데이터 점 ≤ 12
-- 같은 데이터 계열은 같은 색 사용(막대마다 다른 색을 쓰지 않음)
-- Y축에는 반드시 단위 표기(예: "만 원", "명")
+- Data points ≤ 12
+- Use the same color for the same data series (do not color each column differently)
+- The Y axis MUST be labeled with a unit (e.g. "10k CNY", "visits")
 
-## Layout 선택
+## Layout selection
 
-- **스크립트로 좌표 생성**(권장): .js 스크립트로 막대 위치와 높이를 계산하고, 스크립트가 JSON 파일을 출력하면 `npx -y @larksuite/whiteboard-cli@^0.2.0`을 호출해 렌더링
-- **절대 위치 직접 작성**: 간단한 막대 차트(막대 ≤ 5개)는 좌표를 직접 작성해도 됨
+- **Generate coordinates with a script** (recommended): compute column positions and heights with a .js script, and after the script outputs the JSON file, call `npx -y @larksuite/whiteboard-cli@^0.2.0` to render
+- **Hand-write absolute positioning**: simple column charts (≤ 5 columns) can have their coordinates written by hand
 
-## Layout 규칙
+## Layout rules
 
-- 화이트보드 좌표계는 Y축 아래 방향이 양수이므로, 차트의 "바닥 원점"이 가장 큰 Y값을 가지며 막대가 위로 자랄수록 Y가 감소
-- 막대는 같은 너비와 간격으로, 바닥을 X축에 맞춤
-- 막대 높이: `height = (value / maxValue) * chartHeight`
-- 막대 Y좌표: `y = originY - height`
-- 좌표축은 connector 직선, 끝에 화살표(endArrow: "arrow")
-- 눈금선은 점선 connector(lineStyle: "dashed", endArrow: "none")
-- 눈금 표시의 짧은 가로선 connector(endArrow: "none")
-- 값 표기는 막대 꼭대기 위에 배치
-- 범주 라벨은 X축 아래에 막대 가운데에 맞춰 배치
+- In the whiteboard coordinate system the Y axis is positive downward, so the "bottom origin" of the chart has the largest Y value, and Y decreases as columns grow upward
+- Columns have equal width and spacing, with their bottoms aligned to the X axis
+- Column height: `height = (value / maxValue) * chartHeight`
+- Column Y coordinate: `y = originY - height`
+- Coordinate axes are straight connectors with an arrow at the end (endArrow: "arrow")
+- Grid lines are dashed connectors (lineStyle: "dashed", endArrow: "none")
+- Tick marks are short horizontal connectors (endArrow: "none")
+- Place value labels above the top of each column
+- Place category labels below the X axis, centered on the column
 
-## 좌표와 크기 계산 가이드
+## Coordinate and size calculation guide
 
-화이트보드 좌표계는 **X축 오른쪽이 양수, Y축 아래가 양수**다. 따라서 차트의 "바닥 원점"이 실제로는 가장 큰 Y좌표를 가지며, 도형이 위로 자랄수록 Y좌표는 계속 감소한다.
+In the whiteboard coordinate system, **the X axis is positive to the right and the Y axis is positive downward**. So the "bottom origin" of the chart actually has the largest Y coordinate, and the Y coordinate keeps decreasing as shapes grow upward.
 
-1. **차트 영역 결정**:
-   - 차트 영역의 높이 `chartHeight`와 너비 `chartWidth` 설정
-   - 왼쪽 아래 원점 `(originX, originY)` 설정
-   - 예: originX=80, originY=480, chartWidth=1000, chartHeight=400
-2. **Y축 매핑(높이 계산)**:
-   - 데이터의 최댓값 `maxValue` 찾기
-   - maxValue를 "깔끔한 눈금"으로 올림(예: 데이터 최댓값이 190 → maxValue는 200)
-   - 막대 높이: `height = (value / maxValue) * chartHeight`
-   - 막대 Y좌표: `y = originY - height`
-3. **X축 매핑(너비와 X좌표 계산)**:
-   - chartWidth를 데이터 개수로 균등 분할: `slotWidth = chartWidth / barCount`
-   - 막대 간격 `barGap` 설정(slotWidth의 25%-30% 권장)
-   - 막대 너비: `barWidth = slotWidth - barGap`
-   - i번째 막대의 X좌표: `x = originX + i * slotWidth + barGap / 2`
-4. **Y축 눈금 계산**:
-   - 0부터 maxValue까지를 4-6개 눈금으로 균등 분할
-   - 각 눈금의 Y좌표: `gridY = originY - (tickValue / maxValue) * chartHeight`
-   - 눈금 표시: (originX-10, gridY)에서 (originX, gridY)까지의 짧은 가로선
-   - 격자선: (originX, gridY)에서 (originX+chartWidth, gridY)까지의 점선
+1. **Determine the chart area**:
+   - Set the chart area height `chartHeight` and width `chartWidth`
+   - Set the bottom-left origin `(originX, originY)`
+   - Example: originX=80, originY=480, chartWidth=1000, chartHeight=400
+2. **Y axis mapping (computing heights)**:
+   - Find the maximum data value `maxValue`
+   - Round maxValue up to a "clean tick" (e.g. data maximum 190 → maxValue is 200)
+   - Column height: `height = (value / maxValue) * chartHeight`
+   - Column Y coordinate: `y = originY - height`
+3. **X axis mapping (computing widths and X coordinates)**:
+   - Divide chartWidth equally by the number of data items: `slotWidth = chartWidth / barCount`
+   - Set the column spacing `barGap` (25%-30% of slotWidth recommended)
+   - Column width: `barWidth = slotWidth - barGap`
+   - X coordinate of the i-th column: `x = originX + i * slotWidth + barGap / 2`
+4. **Y axis tick calculation**:
+   - Divide 0 to maxValue equally into 4-6 ticks
+   - Y coordinate of each tick: `gridY = originY - (tickValue / maxValue) * chartHeight`
+   - Tick marks: a short horizontal line from (originX-10, gridY) to (originX, gridY)
+   - Grid lines: a dashed line from (originX, gridY) to (originX+chartWidth, gridY)
 
-## 전체 JSON 예시
+## Complete JSON example
 
-아래 예시: 막대 3개, 데이터 [120, 200, 150], maxValue=200, originX=80, originY=480, chartWidth=900, chartHeight=400.
+Example below: 3 columns, data [120, 200, 150], maxValue=200, originX=80, originY=480, chartWidth=900, chartHeight=400.
 
 - slotWidth = 900 / 3 = 300
 - barGap = 80, barWidth = 220
-- 눈금: 0, 50, 100, 150, 200(50마다 한 칸, gridInterval = 80px)
+- Ticks: 0, 50, 100, 150, 200 (one step per 50, gridInterval = 80px)
 
 ```json
 {
@@ -62,10 +62,10 @@
     { "type": "rect", "x": 0, "y": 0, "width": 1100, "height": 580 },
 
     { "type": "text", "x": 80, "y": 10, "width": 900, "height": "fit-content",
-      "text": "분기별 매출액 비교", "fontSize": 24, "textAlign": "center" },
+      "text": "Quarterly sales comparison", "fontSize": 24, "textAlign": "center" },
 
     { "type": "text", "x": 10, "y": 40, "width": 60, "height": "fit-content",
-      "text": "만 원", "fontSize": 12, "textAlign": "center" },
+      "text": "10k CNY", "fontSize": 12, "textAlign": "center" },
 
     { "type": "connector", "connector": {
       "from": { "x": 80, "y": 480 }, "to": { "x": 80, "y": 55 },
@@ -166,16 +166,16 @@
 }
 ```
 
-좌표 유도 검증:
+Coordinate derivation check:
 - bar-0 (120): height = (120/200)*400 = 240, y = 480-240 = 240
 - bar-1 (200): height = (200/200)*400 = 400, y = 480-400 = 80
 - bar-2 (150): height = (150/200)*400 = 300, y = 480-300 = 180
 - bar-0 x = 80 + 0*300 + 80/2 = 120, bar-1 x = 80 + 1*300 + 40 = 420, bar-2 x = 80 + 2*300 + 40 = 720
 
-## 함정
+## Pitfalls
 
-- 단일 계열에 여러 색 사용(비전문적): 같은 데이터 계열의 모든 막대는 같은 색을 써야 함
-- Y축 단위 표기가 없어 읽는 사람이 값의 의미를 이해할 수 없음
-- 막대 간격이 불균일(스크립트에서 barGap을 일괄 계산해야 함)
-- Y축 눈금 표시와 눈금선에 실수로 화살표가 붙음
-- 좌표축에 화살표를 빠뜨림
+- Using multiple colors in a single series (unprofessional): all columns of the same data series must use the same color
+- No unit label on the Y axis, so readers cannot understand what the values mean
+- Uneven column spacing (the script must compute barGap uniformly)
+- Arrows mistakenly attached to Y axis tick marks and grid lines
+- Forgetting the arrows on the coordinate axes

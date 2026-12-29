@@ -1,42 +1,42 @@
 # calendar +rsvp
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-지정한 일정에 응답해 현재 사용자의 RSVP 상태(수락, 거절, 미정)를 업데이트한다.
+Respond to a specified event, updating the current user's RSVP status (accept, decline, or tentative).
 
-필요한 scopes: ["calendar:calendar.event:reply"]
+Required scopes: ["calendar:calendar.event:reply"]
 
-## 명령
+## Commands
 
 ```bash
-# 일정에 수락으로 응답(기본 캘린더 사용)
+# Accept an event (using the primary calendar)
 lark-cli calendar +rsvp --event-id evt_xxx --rsvp-status accept
 
-# 일정에 거절로 응답
+# Decline an event
 lark-cli calendar +rsvp --event-id evt_xxx --rsvp-status decline
 
-# 일정에 미정으로 응답
+# Respond tentative to an event
 lark-cli calendar +rsvp --event-id evt_xxx --rsvp-status tentative
 
-# 다른 캘린더의 일정 지정
+# Specify an event on another calendar
 lark-cli calendar +rsvp --calendar-id cal_xxx --event-id evt_xxx --rsvp-status accept
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--event-id <id>` | **예** | 일정 ID |
-| `--rsvp-status <status>` | **예** | 응답 상태. 선택 값: `accept` (수락), `decline` (거절), `tentative` (미정) |
-| `--calendar-id <id>` | 아니요 | 캘린더 ID(생략하면 기본 캘린더 사용) |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--event-id <id>` | **Yes** | Event ID |
+| `--rsvp-status <status>` | **Yes** | Response status. Allowed values: `accept` (accept), `decline` (decline), `tentative` (tentative) |
+| `--calendar-id <id>` | No | Calendar ID (the primary calendar is used if omitted) |
+| `--dry-run` | No | Preview the API call without executing |
 
-## 안내
+## Tips
 
-- 초대받은 일정에만 응답할 수 있다.
-- 호출 전에 보통 `+agenda` 같은 명령으로 구체적인 `event-id`를 얻어야 한다.
+- You can respond only to events you have been invited to.
+- Before calling, you usually need to get the specific `event-id` with a command such as `+agenda`.
 
-## 참고
+## See also
 
-- [lark-calendar](../SKILL.md) -- 캘린더 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
+- [lark-calendar](../SKILL.md) -- all calendar commands
+- [lark-shared](../../lark-shared/SKILL.md) -- authentication and global parameters

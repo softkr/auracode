@@ -1,7 +1,7 @@
 /**
  * Reader: Bunny's main conversation model, in a segment an emergency rebuild opened.
  * Injected: when an emergency rebuild replaces a failing Turn's history: the incident notes of
- * the handoff header's 이상 상황 설명 section, the summary note of a safety-level header, and the
+ * the handoff header's Irregularities section, the summary note of a safety-level header, and the
  * notes that stand in place of what the rebuild moved out of the foreground (tool results,
  * images and videos, over-long user messages). The parts of a previous header the rebuild reads
  * back (the carried summary and incident notes) are named here too.
@@ -12,54 +12,54 @@
 // The handoff header (turn-system/compaction/segment/emergency/handoff.ts, compose.ts).
 
 /** Heading a carried summary in another format gets, whole. */
-export const EMERGENCY_PREVIOUS_SUMMARY_HEADING = '이전 구간 요약';
+export const EMERGENCY_PREVIOUS_SUMMARY_HEADING = 'previous segment summary';
 
 /** The summary section of a safety-level header. */
 export const EMERGENCY_SAFETY_SUMMARY_NOTE =
-  '（이 구간은 안전 단계 비상 재구성으로 시작되어 이전 구간의 인계 요약을 가져오지 않았습니다. 더 이른 일은 conversation_search로 찾으세요.）';
+  '(This segment was opened by a safety-level emergency rebuild and does not carry the handoff summary of the previous segment. Use conversation_search to find anything earlier.)';
 
 /** The line of a note that tells Bunny what to say to the user (spec 5.4). */
-export const INCIDENT_TELL_USER_PREFIX = '- 사용자에게：';
+export const INCIDENT_TELL_USER_PREFIX = '- Tell the user: ';
 
 /** What Bunny tells the user about the affected content it names, once, in one sentence like the example. */
 function incidentTellUserOnce(subject: string, example: string): string {
-  return `${INCIDENT_TELL_USER_PREFIX}다음에 사용자에게 말할 때, ${subject}을(를) 바로 사용하지 못했다는 점과 사용자가 할 수 있는 일을 한 문장으로 설명하세요. 예를 들면 이렇습니다: “${example}” 이 두 가지를 한 문장 안에서 다 말하고, 어떻게 처리했는지(예: 원본을 다시 읽었음)를 설명하는 문장을 따로 덧붙이지 마세요. 나중에 원본을 다시 읽었더라도 이 문장은 그대로 말하고, 한 번 말했으면 다시 꺼내지 마세요. 이것만 말하면 되며, 대화에서 텍스트 설명으로 바뀐 다른 내용은 언급할 필요가 없습니다. 재구성, 폴백, 오류 코드 같은 내부 원인도 언급하지 마세요.`;
+  return `${INCIDENT_TELL_USER_PREFIX}the next time you speak to the user, say in one sentence, in the user's language, that ${subject} could not be used directly and what the user can do about it, for example: “${example}” Say both things in that one sentence, and do not add another sentence about how it was handled (such as having read the original again). Say it even if you later read the original again, and once you have said it, do not bring it up again. Say only this: other content in the conversation that was replaced by text descriptions need not be mentioned. Do not mention internal causes such as the rebuild, fallbacks or error codes either.`;
 }
 
 /** The same request in a note carried into a later rebuild's header. */
 export const INCIDENT_TOLD_USER_BEFORE =
-  '- 사용자에게：이것은 이전 한 차례의 설명입니다. 이미 사용자에게 알렸으면 다시 꺼내지 마세요. 아직 말하지 않았으면, 다음에 사용자에게 말할 때 위의 어떤 내용을 사용하지 못했고 사용자가 무엇을 할 수 있는지 한 문장으로 설명하세요. 재구성, 오류 코드 같은 내부 원인은 언급하지 마세요.';
+  '- Tell the user: this note is about an earlier incident. If you have already told the user, do not bring it up again. If you have not, say in one sentence, the next time you speak to the user, which of the content above could not be used and what the user can do about it. Do not mention internal causes such as the rebuild or error codes.';
 
 const INCIDENT_CATEGORY_LABEL = {
-  context_overflow: '컨텍스트 창 초과',
-  request_too_large: '요청이 너무 큼',
-  image_limit: '이미지 수 초과',
-  safety: '안전 정책 거부',
-  bad_request: '기타 400',
-  server_error: '서버 오류',
-  incomplete_stream: '스트림 불완전',
-  empty_response: '오류 형태의 빈 응답',
-  unknown: '알 수 없는 오류',
-  host_internal: '호스트 내부 실패',
-  output_limit_exhausted: '출력 한도 재시도 소진',
-  history_corrupted: '기록 파일 손상',
-  builtin_config_corrupted: '내장 설정 손상',
-  optional_injection: '선택적 주입을 읽을 수 없음',
+  context_overflow: 'context window exceeded',
+  request_too_large: 'request too large',
+  image_limit: 'too many images',
+  safety: 'safety refusal',
+  bad_request: 'other 400',
+  server_error: 'server error',
+  incomplete_stream: 'incomplete stream',
+  empty_response: 'empty response reported as an error',
+  unknown: 'unknown error',
+  host_internal: 'host internal failure',
+  output_limit_exhausted: 'output limit retries exhausted',
+  history_corrupted: 'history file corrupted',
+  builtin_config_corrupted: 'built-in configuration corrupted',
+  optional_injection: 'optional injection unreadable',
 } as const;
 
 const INCIDENT_LEVEL_LABEL = {
-  standard: '표준',
-  image: '이미지',
-  tight: '축소',
-  safety: '안전',
+  standard: 'standard',
+  image: 'image',
+  tight: 'tight',
+  safety: 'safety',
 } as const;
 
 const INCIDENT_REPLACED_LABEL: Readonly<Record<string, string>> = {
-  image: '이미지',
-  video: '동영상',
-  thinking: '사고 내용',
-  tool_result: '도구 결과',
-  user_message: '사용자 메시지',
+  image: 'images',
+  video: 'videos',
+  thinking: 'thinking blocks',
+  tool_result: 'tool results',
+  user_message: 'user messages',
 };
 
 /** What a repair of the history did, as the note tells it. */
@@ -98,16 +98,16 @@ export interface IncidentNoteText {
 
 export function incidentNoteText(note: IncidentNoteText): string {
   const replaced = note.replaced.map(
-    ({ kind, count }) => `${INCIDENT_REPLACED_LABEL[kind] ?? kind} ${String(count)}건`,
+    ({ kind, count }) => `${INCIDENT_REPLACED_LABEL[kind] ?? kind}: ${String(count)}`,
   );
   return [
-    `### ${note.time}(턴 ${note.turnId})`,
-    `- 실패 유형: ${INCIDENT_CATEGORY_LABEL[note.category]}`,
-    `- 오류 코드: ${note.errorCode === undefined ? '없음' : String(note.errorCode)}`,
-    `- 원문 발췌: ${note.excerpt || '(없음)'}`,
+    `### ${note.time} (Turn ${note.turnId})`,
+    `- Failure category: ${INCIDENT_CATEGORY_LABEL[note.category]}`,
+    `- Error code: ${note.errorCode === undefined ? 'none' : String(note.errorCode)}`,
+    `- Excerpt of the original error: ${note.excerpt || '(none)'}`,
     ...(note.repair ? [incidentRepairLine(note.repair)] : []),
-    `- 처리: 비상 재구성, ${INCIDENT_LEVEL_LABEL[note.level]} 단계. 대체하거나 제거한 항목: ${replaced.length > 0 ? replaced.join(', ') : '없음'}`,
-    note.repair ? '- 이 턴은 준비를 다시 한 뒤 이어서 진행합니다.' : '- 이 턴은 자동으로 재시도했습니다.',
+    `- Handling: emergency rebuild, ${INCIDENT_LEVEL_LABEL[note.level]} level. Replaced or removed: ${replaced.length > 0 ? replaced.join(', ') : 'none'}`,
+    note.repair ? '- This Turn was prepared again and goes on.' : '- This Turn was retried automatically.',
     ...(note.affected ? incidentAffectedLines(note.affected, note.category) : []),
   ].join('\n');
 }
@@ -117,21 +117,21 @@ function incidentRepairLine(repair: IncidentRepairText): string {
   const removed = String(repair.removedCount);
   const kept = String(repair.keptCount);
   const repaired = {
-    prefix: `손상된 기록부터 ${removed}건을 잘라 내고 앞의 ${kept}건을 유지함`,
-    snapshot: `읽을 수 있는 부분에 사용자 메시지가 없어 ${String(repair.snapshotGeneration ?? '?')}세대 스냅샷(${kept}건)으로 롤백함. 원래 기록 ${removed}건은 더 이상 쓰지 않음`,
-    empty: `읽을 수 있는 부분에 사용자 메시지도 스냅샷도 없어 빈 기록에서 시작함. 원래 기록 ${removed}건은 더 이상 쓰지 않음`,
+    prefix: `cut the records from the corrupted one on (records removed: ${removed}) and kept the ones before it (records kept: ${kept})`,
+    snapshot: `the readable part held no user message, so the history was rolled back to snapshot generation ${String(repair.snapshotGeneration ?? '?')} (records: ${kept}); the original history (records: ${removed}) is no longer used`,
+    empty: `the readable part held no user message and there was no snapshot, so the history starts empty; the original history (records: ${removed}) is no longer used`,
   }[repair.kind];
   const recalled =
     repair.recalledCount > 0
-      ? `; 대화 기록에서 아직 답변하지 않은 사용자 메시지 ${String(repair.recalledCount)}건을 되찾음`
+      ? `; user messages not yet replied to, recovered from the conversation record: ${String(repair.recalledCount)}`
       : '';
-  return `- 기록 복구: ${repaired}${recalled}.`;
+  return `- History repair: ${repaired}${recalled}.`;
 }
 
 /** How the soft line shortened a message's own words (emergency/fit.ts). */
 const INCIDENT_SHORTENED = {
-  preview: '원문이 너무 길어 앞부분과 끝부분만 남김',
-  file: '원문이 너무 길어 파일에 저장함',
+  preview: 'its text was too long, so only the beginning and end were kept',
+  file: 'its text was too long, so it was saved to a file',
 } as const;
 
 function incidentAffectedLines(
@@ -139,21 +139,19 @@ function incidentAffectedLines(
   category: IncidentNoteText['category'],
 ): string[] {
   const named = affected.named.map((item) => {
-    const names = item.media ? `(${item.names.length > 0 ? item.names.join(', ') : '첨부 파일'})` : '';
-    const how = item.shortened
-      ? `${item.media ? '，' : ' '}${INCIDENT_SHORTENED[item.shortened]}`
-      : '';
-    return `메시지 ${item.messageId}${names}${how}`;
+    const names = item.media ? ` (${item.names.length > 0 ? item.names.join(', ') : 'attachments'})` : '';
+    const how = item.shortened ? `, ${INCIDENT_SHORTENED[item.shortened]}` : '';
+    return `message ${item.messageId}${names}${how}`;
   });
   const items =
     affected.unlisted === 0
       ? named
       : [
           ...named,
-          `${named.length > 0 ? '그 밖에' : '모두'} ${String(affected.unlisted)}건의 메시지는 하나씩 나열하지 않았으며, 대화에 있는 자리 표시에 메시지 ID와 파일 이름이 적혀 있음`,
+          `${named.length > 0 ? 'further messages' : 'messages'} not listed one by one: ${String(affected.unlisted)} (their placeholders in the conversation give the message IDs and file names)`,
         ];
   return [
-    `- 영향을 받은 사용자 내용: ${items.join('; ')}${affected.media ? '. 그중 이미지와 동영상은 텍스트 설명으로 바뀜' : ''}.`,
+    `- Affected user content: ${items.join('; ')}${affected.media ? '. The images and videos among it were replaced by text descriptions' : ''}.`,
     incidentTellUserOnce(tellSubject(affected), tellExample(affected, category)),
   ];
 }
@@ -163,11 +161,11 @@ const TELL_NAMED_MAX = 3;
 
 /** What the tell-once line names: the files, else the messages, as the affected line lists them. */
 function tellSubject(affected: NonNullable<IncidentNoteText['affected']>): string {
-  if (affected.unlisted > 0 || affected.named.length > TELL_NAMED_MAX) return '위에 나열한 내용';
+  if (affected.unlisted > 0 || affected.named.length > TELL_NAMED_MAX) return 'the content listed above';
   const named = affected.named.map((item) =>
-    item.media && item.names.length > 0 ? item.names.join(', ') : `메시지 ${item.messageId}`,
+    item.media && item.names.length > 0 ? item.names.join(', ') : `message ${item.messageId}`,
   );
-  return named.join('、');
+  return named.join(', ');
 }
 
 /** The sentence the tell-once line offers: what the user sees named, and one thing to do about it. */
@@ -177,39 +175,39 @@ function tellExample(
 ): string {
   if (!affected.media) {
     const one = affected.named.length + affected.unlisted === 1;
-    return `방금 보내신 ${one ? '메시지가' : '메시지들이'} 너무 길어 전부 활용하지 못했으니, 다음에는 여러 번 나눠서 보내 주세요.`;
+    return `The ${one ? 'message you just sent was' : 'messages you just sent were'} too long to use in full; next time, please send it in several parts.`;
   }
   const listed = affected.unlisted === 0 && affected.named.length <= TELL_NAMED_MAX;
   const files = listed ? affected.named.flatMap((item) => (item.media ? item.names : [])) : [];
-  const what = files.length > 0 ? files.join(', ') : '보내신 첨부 파일들';
-  const action = category === 'bad_request' ? '형식을 바꿔서 다시 보내 주세요' : '장수를 줄이거나 나눠서 보내 주세요';
-  return `${what}을(를) 이번에는 바로 사용하지 못했으니, 다음에는 ${action}.`;
+  const what = files.length > 0 ? files.join(', ') : 'The attachments you sent';
+  const action = category === 'bad_request' ? 'try sending another format' : 'send fewer at a time or send them separately';
+  return `${what} could not be used directly this time; next time, please ${action}.`;
 }
 
 // What the rebuild moved out of the foreground (emergency/content.ts, emergency/fit.ts).
 
 type MovedMedia = 'image' | 'video';
 
-const MOVED_MEDIA_LABEL: Readonly<Record<MovedMedia, string>> = { image: '이미지', video: '동영상' };
+const MOVED_MEDIA_LABEL: Readonly<Record<MovedMedia, string>> = { image: 'image', video: 'video' };
 
 /** A saved file, with the line-cut copy when a line of it is too long for the read tool. */
 export function movedFilePath(path: string, readablePath?: string): string {
-  return readablePath ? `${path}(한 줄이 너무 길면 줄 단위로 나눈 사본 ${readablePath}을(를) 읽으세요)` : path;
+  return readablePath ? `${path} (if a line is too long, read the line-split copy ${readablePath})` : path;
 }
 
 /** A tool result moved into a file whole. */
 export function movedToolResultText(toolName: string, toolCallId: string, path: string): string {
-  return `도구 결과를 컨텍스트 밖으로 옮겼습니다(${toolName}, 호출 ${toolCallId}): 전문은 파일 ${path}에 저장되어 있으니 필요할 때 읽으세요.`;
+  return `Tool result moved out of the context (${toolName}, call ${toolCallId}): the full text is saved in the file ${path}; read it when needed.`;
 }
 
 /** A tool result's image or video moved into a file, in its place. */
 export function movedToolMediaPlaceholder(type: MovedMedia, path: string): string {
-  return `[도구 결과의 ${MOVED_MEDIA_LABEL[type]}을(를) 컨텍스트 밖으로 옮겨 파일 ${path}에 저장했으니 필요할 때 읽으세요.]`;
+  return `[A tool result ${MOVED_MEDIA_LABEL[type]} was moved out of the context and saved in the file ${path}; read it when needed.]`;
 }
 
 /** The line naming the file a tool result's image or video went into. */
 export function savedToolMediaLine(type: MovedMedia, path: string): string {
-  return `결과의 ${MOVED_MEDIA_LABEL[type]}은(는) 파일 ${path}에 저장되었습니다.`;
+  return `The ${MOVED_MEDIA_LABEL[type]} in the result is saved in the file ${path}.`;
 }
 
 /** A user's image or video replaced by its description; without an asset, its message. */
@@ -220,14 +218,14 @@ export function mediaPlaceholderText(
 ): string {
   const label = MOVED_MEDIA_LABEL[type];
   if (!asset)
-    return `[${label}을(를) 텍스트 설명으로 바꿈: 메시지 ${messageId}의 첨부 파일 하나이며, 원본은 conversation_read로 메시지 ID를 지정해 읽으세요.]`;
-  const description = asset.description ?? '저장된 설명 없음';
-  return `[${label}을(를) 텍스트 설명으로 바꿈: 자산 ID ${asset.assetId}, 파일 이름 ${asset.name}, 설명: ${description}. 원본은 자산 ID로 읽으세요.]`;
+    return `[${label} replaced by this text: it is an attachment of message ${messageId}; read the original with conversation_read by message ID.]`;
+  const description = asset.description ?? 'no description saved';
+  return `[${label} replaced by a text description: asset ID ${asset.assetId}, file name ${asset.name}, description: ${description}. Read the original by asset ID.]`;
 }
 
 /** A placeholder's rough length: what a replaced image or video weighs in the retention shares. */
 export const MEDIA_PLACEHOLDER_WEIGHT =
-  '[이미지를 텍스트 설명으로 바꿈: 자산 ID, 파일 이름, 설명. 원본은 자산 ID로 읽으세요.]';
+  '[image replaced by a text description: asset ID, file name, description. Read the original by asset ID.]';
 
 /** An over-long user message as its head and tail; `path` when the whole of it went into a file. */
 export function userMessagePreviewText(input: {
@@ -238,12 +236,12 @@ export function userMessagePreviewText(input: {
 }): string {
   const { messageId, assets } = input;
   return [
-    `사용자 메시지가 너무 길어 여기에는 앞부분과 끝부분만 남겼습니다(메시지 ID：${messageId}).`,
+    `The user message was too long, so only its beginning and end are kept here (message ID: ${messageId}).`,
     input.body,
-    `전체 원문은 conversation_read로 메시지 ID ${messageId}을(를) 지정해 읽으세요.`,
-    ...(input.path === undefined ? [] : [`전문은 파일 ${input.path}에 따로 저장되어 있으니 필요할 때 읽으세요.`]),
+    `Read the full original with conversation_read, message ID ${messageId}.`,
+    ...(input.path === undefined ? [] : [`The full text is also saved in the file ${input.path}; read it when needed.`]),
     ...(assets.length > 0
-      ? [`첨부 파일: ${assets.map((asset) => `${asset.name}(자산 ID ${asset.assetId})`).join(', ')}`]
+      ? [`Attachments: ${assets.map((asset) => `${asset.name} (asset ID ${asset.assetId})`).join(', ')}`]
       : []),
   ].join('\n');
 }
@@ -257,9 +255,9 @@ export function toolResultPreviewText(input: {
   readonly mediaLines: readonly string[];
 }): string {
   return [
-    `도구 결과가 너무 길어 여기에는 앞부분과 끝부분만 남겼습니다(${input.toolName}, 호출 ${input.toolCallId}).`,
+    `The tool result was too long, so only its beginning and end are kept here (${input.toolName}, call ${input.toolCallId}).`,
     input.body,
-    `전문은 파일 ${input.path}에 저장되어 있으니 필요할 때 읽으세요.`,
+    `The full text is saved in the file ${input.path}; read it when needed.`,
     ...input.mediaLines,
   ].join('\n');
 }

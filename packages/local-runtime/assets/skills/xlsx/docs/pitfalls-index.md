@@ -26,14 +26,14 @@
 
 | # | Match keywords | Slots | Canonical §|
 |---|---|---|---|
-| **X1** | financial PDF → Excel analysis / 재무제표 분석 / 10-K → xlsx with formulas + charts | `PDF_PATHS[]`, `COMPANY`, `METRICS[]`, `OUTPUT_XLSX` | §X1 |
-| **X2** | Excel + PDF + Word multi-format deliverable / 다중 형식 산출물 / dashboard + report + memo | `INPUT_DATA`, `ANALYSIS_DIMS[]`, `OUTPUT_DIR`, `DOTNET_BUDGET_MIN(default 5)` | §X2 |
-| **X3** | 500k+ row dataset → pivot tables + dashboard + slicers / 대용량 데이터 피벗 / RFM | `INPUT`, `KEY_COLS[]`, `METRICS[]`, `PIVOT_AXES[]`, `SLICERS[]`, `OUTPUT_XLSX` | §X3 |
-| **X4** | 240-page financial report → Excel preserving every table / 복잡한 금융 PDF→Excel | `PDF_PATH`, `STATEMENTS[]`, `OUTPUT_XLSX` | §X4 |
-| **X5** | multi-year financial analysis / 재무 분석 / revenue/margin/growth/segment trends | `COMPANY`, `YEAR_RANGE`, `PDF_PATHS[]`, `METRICS[]`, `OUTPUT_XLSX` | §X5 |
-| **X6** | composite score / index / ranking with stated range / 종합 점수 0-100 | `INPUT_XLSX`, `SCORE_COLS[]`, `WEIGHTS[]`, `TARGET_RANGE`, `OUTPUT_XLSX` | §X6 |
-| **X7** | cross-sheet dynamic formulas / Inputs → Summary auto-update / 시트 간 참조 | `INPUT_LAYOUT`, `SUMMARY_LAYOUT`, `OUTPUT_XLSX` | §X7 |
-| **X8** | xlsx ↔ csv ↔ json ↔ pdf with print settings / 표 형식 변환 / 인쇄 설정 / Superstore | `INPUT_XLSX`, `OUTPUT_FORMATS[]`, `PRINT_SETTINGS`, `OUTPUT_DIR` | §X8 + [Superstore case](superstore-multiformat-conversion-case.md) |
+| **X1** | financial PDF → Excel analysis / financial statement analysis / 10-K → xlsx with formulas + charts | `PDF_PATHS[]`, `COMPANY`, `METRICS[]`, `OUTPUT_XLSX` | §X1 |
+| **X2** | Excel + PDF + Word multi-format deliverable / multi-format output / dashboard + report + memo | `INPUT_DATA`, `ANALYSIS_DIMS[]`, `OUTPUT_DIR`, `DOTNET_BUDGET_MIN(default 5)` | §X2 |
+| **X3** | 500k+ row dataset → pivot tables + dashboard + slicers / large-data pivot / RFM | `INPUT`, `KEY_COLS[]`, `METRICS[]`, `PIVOT_AXES[]`, `SLICERS[]`, `OUTPUT_XLSX` | §X3 |
+| **X4** | 240-page financial report → Excel preserving every table / complex financial PDF→Excel | `PDF_PATH`, `STATEMENTS[]`, `OUTPUT_XLSX` | §X4 |
+| **X5** | multi-year financial analysis / financial analysis / revenue/margin/growth/segment trends | `COMPANY`, `YEAR_RANGE`, `PDF_PATHS[]`, `METRICS[]`, `OUTPUT_XLSX` | §X5 |
+| **X6** | composite score / index / ranking with stated range / overall score 0-100 | `INPUT_XLSX`, `SCORE_COLS[]`, `WEIGHTS[]`, `TARGET_RANGE`, `OUTPUT_XLSX` | §X6 |
+| **X7** | cross-sheet dynamic formulas / Inputs → Summary auto-update / references between sheets | `INPUT_LAYOUT`, `SUMMARY_LAYOUT`, `OUTPUT_XLSX` | §X7 |
+| **X8** | xlsx ↔ csv ↔ json ↔ pdf with print settings / table format conversion / print settings / Superstore | `INPUT_XLSX`, `OUTPUT_FORMATS[]`, `PRINT_SETTINGS`, `OUTPUT_DIR` | §X8 + [Superstore case](superstore-multiformat-conversion-case.md) |
 
 ---
 
@@ -41,7 +41,7 @@
 
 ### Match signatures
 
-- "{COMPANY}의 {YEAR_RANGE} 연차보고서 PDF를 읽고 {METRICS}를 추출해 수식과 차트가 있는 Excel을 출력해 줘"
+- "Read the {YEAR_RANGE} annual report PDFs of {COMPANY}, extract {METRICS}, and output an Excel with formulas and charts"
 - "build an Excel analysis of {COMPANY}'s {years} from these annual reports"
 - "extract revenue / EPS / store count / segment data from {PDF}, build xlsx"
 
@@ -141,9 +141,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "{DATA}를 분석해 Excel dashboard + PDF report + Word memo를 만들어 줘"
+- "Analyze {DATA} and make an Excel dashboard + PDF report + Word memo"
 - "build me a triple deliverable: spreadsheet + presentation PDF + Word"
-- "사용자 환불 / 업무 3종 세트 / 전체 분석 패키지"
+- "User refunds / the three-piece business set / full analysis package"
 
 ### Canonical query
 
@@ -207,9 +207,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "{INPUT}(54만 행 / 500k+ rows)을 처리해 피벗 / dashboard / RFM"
+- "Process {INPUT} (540k rows / 500k+ rows) into pivot / dashboard / RFM"
 - "clean + pivot + slicer dashboard from {large_dataset}"
-- "Online Retail / 전자상거래 거래 내역 → 전체 분석"
+- "Online Retail / e-commerce transaction records → full analysis"
 
 ### Canonical query
 
@@ -340,9 +340,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "이 {PDF_PATH}(240쪽 financial report / HKEx 2024)를 Excel로 변환해 줘"
+- "Convert this {PDF_PATH}(240-page financial report / HKEx 2024) into Excel"
 - "convert balance sheet / income statement / cash flow PDF to xlsx"
-- "금융 연차보고서 → Excel, 모든 table 구조를 보존해 줘"
+- "Financial annual report → Excel, preserve all table structures"
 
 ### Canonical query
 
@@ -415,9 +415,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "{COMPANY} {YEAR_RANGE} 재무 분석 Excel, revenue / margin / growth / segment 추세 포함"
+- "{COMPANY} {YEAR_RANGE} financial analysis Excel, including revenue / margin / growth / segment trends"
 - "build a financial-analysis xlsx for {COMPANY} covering {years}"
-- "텐센트 / Alibaba / Apple 다년 재무제표 비교 + 파생 지표"
+- "Tencent / Alibaba / Apple multi-year financial statement comparison + derived metrics"
 
 ### Canonical query
 
@@ -495,9 +495,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "composite score / 종합 점수 만들어 줘 from {COLS}, normalised {0-100 / 1-10}"
+- "composite score / make an overall score from {COLS}, normalised {0-100 / 1-10}"
 - "build a risk index / ranking, normalised to {RANGE}"
-- "{Financial_Sample_with_PI} 종합 점수는 0-100으로"
+- "{Financial_Sample_with_PI} overall score on a 0-100 scale"
 
 ### Canonical query
 
@@ -573,7 +573,7 @@ CONSTRAINTS:
 
 - "wire up Inputs tab so Summary cells auto-update when Inputs change"
 - "build a model where Summary references Inputs via formulas"
-- "시트 간 동적 참조 / dynamic linkage"
+- "Dynamic references between sheets / dynamic linkage"
 
 ### Canonical query
 
@@ -644,9 +644,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "{INPUT_XLSX}를 csv + json + pdf로 변환해 줘. PDF는 가로 방향 + 머리글 행 반복"
+- "Convert {INPUT_XLSX} into csv + json + pdf. PDF in landscape + repeated header row"
 - "export to multiple formats with landscape, repeat header"
-- "Superstore / 다중 형식 데이터 변환"
+- "Superstore / multi-format data conversion"
 
 ### Canonical query
 

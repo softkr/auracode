@@ -1,86 +1,86 @@
 
 # mail +triage
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-받은편지함 메일 요약(date / from / subject / message_id)을 확인한다. 빠르게 훑어보고 어떤 메일을 읽을지 정할 때 사용한다.
+Check inbox mail summaries (date / from / subject / message_id). Use for quickly browsing and deciding which mail to read.
 
-## 사용법
+## Usage
 
 ```bash
-# 기본값: 받은편지함 메일(기본 20건, 기본 table 형식)
+# Default: inbox mail (20 items by default, table format by default)
 lark-cli mail +triage
 
-# 받은편지함의 읽지 않은 메일 보기
+# View unread mail in the inbox
 lark-cli mail +triage --filter '{"folder":"inbox","is_unread":true}'
 
-# 전문 검색
-lark-cli mail +triage --query "계약 결재"
+# Full-text search
+lark-cli mail +triage --query "contract approval"
 
-# 보낸 사람 / 제목으로 검색
-lark-cli mail +triage --filter '{"from":["boss@example.com"],"subject":"분기 보고"}'
+# Search by sender / subject
+lark-cli mail +triage --filter '{"from":["boss@example.com"],"subject":"quarterly report"}'
 
-# 기간으로 검색(예: "지난주 메일")
-lark-cli mail +triage --query "프로젝트 검토" --filter '{"time_range":{"start_time":"2026-03-16T00:00:00+08:00","end_time":"2026-03-22T23:59:59+08:00"}}'
+# Search by time range (e.g. "last week's mail")
+lark-cli mail +triage --query "project review" --filter '{"time_range":{"start_time":"2026-03-16T00:00:00+08:00","end_time":"2026-03-22T23:59:59+08:00"}}'
 
-# 폴더 지정
+# Specify a folder
 lark-cli mail +triage --filter '{"folder":"sent"}'
 
-# 시스템 라벨(folder 또는 label로 전달 가능, 검색 시 자동으로 folder로 변환)
+# System labels (can be passed via folder or label; automatically converted to folder when searching)
 lark-cli mail +triage --filter '{"folder":"flagged"}'
 lark-cli mail +triage --filter '{"label":"important"}'
 lark-cli mail +triage --filter '{"label":"重要邮件"}'
 
-# json/data 형식은 jq와 함께 처리 가능
+# json/data formats can be processed with jq
 lark-cli mail +triage --format json | jq '.messages[].subject'
 
-# 페이지네이션: 먼저 10건을 가져오고 page_token으로 다음 페이지 조회
+# Pagination: fetch 10 first, then query the next page with page_token
 lark-cli mail +triage --max 10 --format json
-# 출력에 page_token이 포함되며, 다음 요청에 전달
+# The output includes page_token; pass it in the next request
 lark-cli mail +triage --page-token 'list:FfccvoqPd...' --max 10 --format json
 
-# --page-size는 --max의 별칭
+# --page-size is an alias of --max
 lark-cli mail +triage --page-size 10
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 기본값 | 설명 |
+| Parameter | Default | Description |
 |------|------|------|
-| `--filter <json>` | — | 필터 조건(아래 필드 설명 참고) |
-| `--query <text>` | — | 전문 검색 키워드 |
-| `--format <mode>` | `table` | `table` / `json` / `data`(`json`과 `data`는 모두 페이지네이션 정보가 포함된 객체를 출력) |
-| `--max <n>` | `20` | 최대 반환 건수(1-400), 내부에서 자동으로 페이지를 나눠 가져옴 |
-| `--page-size <n>` | — | `--max`의 별칭으로 의미가 같음. 함께 지정하면 `--page-size`가 우선 |
-| `--page-token <token>` | — | 이전 응답이 반환한 페이지 토큰. 전달하면 그 위치부터 이어서 가져옴. 토큰에는 출처 경로를 나타내는 `search:` 또는 `list:` 접두사가 붙으며 섞어 쓸 수 없음 |
-| `--labels` | — | table 형식에서 labels 열을 추가로 표시 |
-| `--mailbox <id>` | `me` | 메일 주소 |
+| `--filter <json>` | — | Filter conditions (see the field descriptions below) |
+| `--query <text>` | — | Full-text search keyword |
+| `--format <mode>` | `table` | `table` / `json` / `data` (`json` and `data` both output an object containing pagination information) |
+| `--max <n>` | `20` | Maximum number of results (1-400); pages are fetched automatically internally |
+| `--page-size <n>` | — | Alias of `--max` with the same meaning. If both are given, `--page-size` takes precedence |
+| `--page-token <token>` | — | Page token returned by the previous response. Passing it continues fetching from that position. The token carries a `search:` or `list:` prefix indicating its source path, and the two cannot be mixed |
+| `--labels` | — | Additionally show the labels column in table format |
+| `--mailbox <id>` | `me` | Mail address |
 
-### `--filter`가 지원하는 필드
+### Fields supported by `--filter`
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `folder` | string | 폴더 이름 필터. 시스템 폴더 고정값: `inbox`/`sent`/`draft`/`trash`/`spam`/`archive`/`priority`/`flagged`/`other`/`scheduled`, 사용자 지정 폴더 이름도 지원. 하위 폴더는 `parent_name/child_name` 형식이며 folder list API로 확인 가능 |
-| `folder_id` | string | 폴더 ID, `folder`보다 우선. 시스템 값: `INBOX`/`SENT`/`DRAFT`/`TRASH`/`SPAM`/`ARCHIVED`, 사용자 지정 폴더는 숫자 ID |
-| `label` | string | 사용자 지정 라벨 이름 필터. 하위 라벨은 `parent_name/child_name` 형식이며 label list API로 확인 가능 |
-| `label_id` | string | 라벨 ID, `label`보다 우선. 사용자 지정 라벨은 숫자 ID |
-| `is_unread` | boolean | 읽지 않음 여부 |
-| `from` | string[] | 보낸 사람 |
-| `to` | string[] | 받는 사람 |
-| `subject` | string | 제목 키워드 |
-| `has_attachment` | boolean | 첨부 파일 유무 |
-| `time_range` | object | 기간 `{"start_time":"2026-01-01T00:00:00+08:00","end_time":"..."}` |
+| `folder` | string | Folder name filter. Fixed values for system folders: `inbox`/`sent`/`draft`/`trash`/`spam`/`archive`/`priority`/`flagged`/`other`/`scheduled`; custom folder names are also supported. Subfolders use the `parent_name/child_name` format and can be checked with the folder list API |
+| `folder_id` | string | Folder ID; takes precedence over `folder`. System values: `INBOX`/`SENT`/`DRAFT`/`TRASH`/`SPAM`/`ARCHIVED`; custom folders use numeric IDs |
+| `label` | string | Custom label name filter. Sub-labels use the `parent_name/child_name` format and can be checked with the label list API |
+| `label_id` | string | Label ID; takes precedence over `label`. Custom labels use numeric IDs |
+| `is_unread` | boolean | Whether unread |
+| `from` | string[] | Sender |
+| `to` | string[] | Recipient |
+| `subject` | string | Subject keyword |
+| `has_attachment` | boolean | Whether there are attachments |
+| `time_range` | object | Time range `{"start_time":"2026-01-01T00:00:00+08:00","end_time":"..."}` |
 
-> **시스템 라벨 설명**: `IMPORTANT`/`FLAGGED`/`OTHER`는 `folder` 또는 `label`로 전달할 수 있다(중국어 별칭 `重要邮件`/`已加旗标`/`其他邮件`, 검색 이름 `priority`/`flagged`/`other`도 지원). 검색 시에는 folder 필드로, 목록 조회 시에는 label_id로 자동 변환된다. label list API는 이 세 시스템 라벨을 반환하지 않는다.
+> **System labels**: `IMPORTANT`/`FLAGGED`/`OTHER` can be passed via `folder` or `label` (the Chinese aliases `重要邮件`/`已加旗标`/`其他邮件` and the search names `priority`/`flagged`/`other` are also supported). They are automatically converted to the folder field when searching and to label_id when listing. The label list API does not return these three system labels.
 >
-> **⚠️ 주의**: 읽지 않은 메일을 조회할 때는 `"is_unread":true`를 사용하세요.
-`mail +triage --print-filter-schema`를 실행하면 전체 필드 설명을 볼 수 있다.
+> **⚠️ Note**: use `"is_unread":true` when querying unread mail.
+Run `mail +triage --print-filter-schema` to see the full field descriptions.
 
-## 출력
+## Output
 
 ### `--format json` / `--format data`
 
-두 형식의 출력은 같으며, 모두 페이지네이션 정보가 포함된 객체다:
+The two formats produce the same output: an object containing pagination information:
 
 ```json
 {
@@ -99,24 +99,24 @@ lark-cli mail +triage --page-size 10
 }
 ```
 
-- `has_more`: 다음 페이지가 있는지 여부
-- `page_token`: `--page-token`에 전달하면 다음 페이지를 가져옴. 빈 문자열이면 끝에 도달한 것
-- token 접두사 `search:` / `list:`는 출처 API 경로를 나타내며 섞어 쓸 수 없음
+- `has_more`: whether there is a next page
+- `page_token`: pass it to `--page-token` to get the next page. An empty string means the end has been reached
+- The token prefix `search:` / `list:` indicates the source API path; they cannot be mixed
 
-### `table` 형식
+### `table` format
 
-`page_token` 정보는 stderr에 출력되며, 다음 페이지를 편하게 가져올 수 있도록 `--query`/`--filter` 인자가 자동으로 붙는다:
+`page_token` information is printed to stderr, with the `--query`/`--filter` arguments appended automatically for fetching the next page easily:
 ```text
 15 message(s)
-next page: mail +triage --query '계약 결재' --page-token 'search:abc123...'
+next page: mail +triage --query 'contract approval' --page-token 'search:abc123...'
 tip: use mail +message --message-id <id> to read full content
 ```
 
-### 검색 페이지네이션 주의 사항
+### Notes on search pagination
 
-검색 경로(`--query` 또는 `from`/`to`/`subject` 등의 filter 사용)의 페이지네이션 결과는 **같은 페이지 체인 안에서** 일관된다(중복 없음, 누락 없음). 그러나 `--max` 값을 달리해 따로 시작한 검색은 정렬 순서가 다를 수 있으며, 이는 검색 API의 고유한 동작이다. 목록 경로(`folder`/`label` 필터만 사용)에는 이 제한이 없다.
+Pagination results on the search path (using `--query` or filters such as `from`/`to`/`subject`) are consistent **within the same page chain** (no duplicates, no omissions). However, separately started searches with different `--max` values may return a different sort order; this is inherent behavior of the search API. The list path (using only `folder`/`label` filters) has no such limitation.
 
-## 참고
+## See also
 
-- [lark-mail](../SKILL.md) — 메일 도메인 개요
-- [lark-mail-watch](lark-mail-watch.md) — 새 메일 실시간 감시
+- [lark-mail](../SKILL.md) — Mail domain overview
+- [lark-mail-watch](lark-mail-watch.md) — Real-time monitoring of new mail

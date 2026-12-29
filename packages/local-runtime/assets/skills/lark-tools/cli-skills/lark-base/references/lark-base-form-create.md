@@ -1,87 +1,87 @@
 # base +form-create
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Base 테이블에 새 양식을 생성한다.
+Creates a new form in a Base table.
 
-## ⚠️ 주의 사항
+## ⚠️ Cautions
 
-- **테이블 선택**: 설문을 만들기 전에 먼저 생각할 것: 새로운 업무 영역인가? 그렇다면 `+table-create`로 새 테이블을 먼저 만드는 것을 권장
-- **이름 일관성**: 설문 이름은 테이블 용도와 관련되어야 하며, 범용 테이블(예: "수집 테이블")에 관련 없는 설문을 만들지 않는다
+- **Table choice**: before creating a questionnaire, first consider: is this a new business domain? If so, it is recommended to create a new table with `+table-create` first
+- **Naming consistency**: the questionnaire name should relate to the purpose of the table; avoid creating unrelated questionnaires in a generic table (e.g. "Collection table")
 
-## 명령
+## Commands
 
 ```bash
-# 양식 생성(필수 파라미터만)
+# Create a form (required parameters only)
 lark-cli base +form-create \
   --base-token <base_token> \
   --table-id <table_id> \
-  --name "사용자 조사 설문"
+  --name "User research questionnaire"
 
-# 생성 시 설명 첨부(일반 텍스트)
+# Attach a description on creation (plain text)
 lark-cli base +form-create \
   --base-token <base_token> \
   --table-id <table_id> \
-  --name "사용자 조사 설문" \
-  --description "2024년도 사용자 만족도 조사"
+  --name "User research questionnaire" \
+  --description "2024 user satisfaction survey"
 
-# 생성 시 설명 첨부(링크 포함)
+# Attach a description on creation (with a link)
 lark-cli base +form-create \
   --base-token <base_token> \
   --table-id <table_id> \
-  --name "사용자 조사 설문" \
-  --description "2024년도 조사, [자세히 보기](https://example.com)"
+  --name "User research questionnaire" \
+  --description "2024 survey, [see details](https://example.com)"
 
-# 앱 신원(bot) 사용
+# Use the app identity (bot)
 lark-cli base +form-create \
   --base-token <base_token> \
   --table-id <table_id> \
-  --name "사용자 조사 설문" \
+  --name "User research questionnaire" \
   --as bot
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base App token(base_token) |
-| `--table-id <id>` | 예 | 테이블 ID |
-| `--name <name>` | 예 | 양식 이름 |
-| `--description <string>` | 아니요 | 양식 설명(일반 텍스트 또는 Markdown 링크, 예: `[텍스트](https://example.com)`) |
-| `--format` | 아니요 | 출력 형식: json(기본)\| pretty \| table \| ndjson \| csv |
-| `--as` | 아니요 | 신원: user(기본)\| bot |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--base-token <token>` | Yes | Base App token (base_token) |
+| `--table-id <id>` | Yes | Table ID |
+| `--name <name>` | Yes | Form name |
+| `--description <string>` | No | Form description (plain text or a Markdown link, e.g. `[text](https://example.com)`) |
+| `--format` | No | Output format: json (default)\| pretty \| table \| ndjson \| csv |
+| `--as` | No | Identity: user (default)\| bot |
+| `--dry-run` | No | Preview the API call without executing |
 
-## 출력 형식
+## Output format
 
-| 필드 | 설명 |
+| Field | Description |
 |------|------|
-| `id` | 새로 생성된 양식 ID |
-| `name` | 양식 이름 |
-| `description` | 양식 설명 |
+| `id` | ID of the newly created form |
+| `name` | Form name |
+| `description` | Form description |
 
 ```json
 {
   "ok": true,
   "data": {
     "id": "vewX58te9D",
-    "name": "사용자 조사 설문",
-    "description": "2024년도 사용자 만족도 조사"
+    "name": "User research questionnaire",
+    "description": "2024 user satisfaction survey"
   }
 }
 ```
 
-## 워크플로
+## Workflow
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
+> This is a **write operation** — you must confirm with the user before running it.
 
-1. 대상 `app_token`과 `table_id` 확인
-2. 양식 이름과 설명 확인
-3. 명령 실행
-4. 반환된 `form_id`를 보고. 이후 질문 추가(`+form-questions-create`)에 사용 가능
+1. Confirm the target `app_token` and `table_id`
+2. Confirm the form name and description
+3. Run the command
+4. Report the returned `form_id`, which can then be used to add questions (`+form-questions-create`)
 
-## 참고
+## See also
 
-- [lark-base](../SKILL.md) — Base 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base](../SKILL.md) — all Base commands
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

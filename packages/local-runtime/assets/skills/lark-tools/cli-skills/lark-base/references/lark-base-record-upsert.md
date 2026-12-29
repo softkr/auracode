@@ -1,89 +1,89 @@
 # base +record-upsert
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-레코드를 생성하거나, `--record-id`를 붙이면 레코드를 업데이트한다.
+Creates a record, or updates a record when `--record-id` is given.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +record-upsert \
   --base-token app_xxx \
   --table-id tbl_xxx \
-  --json '{"프로젝트명":"Apollo","상태":"진행 중"}' 
+  --json '{"Project name":"Apollo","Status":"In progress"}' 
 
 lark-cli base +record-upsert \
   --base-token app_xxx \
   --table-id tbl_xxx \
   --record-id rec_xxx \
-  --json '{"프로젝트명":"Apollo","상태":"진행 중","태그":["높은 우선순위","외부 의존"],"마감일":"2026-03-24 10:00:00"}'
+  --json '{"Project name":"Apollo","Status":"In progress","Tags":["High priority","External dependency"],"Due date":"2026-03-24 10:00:00"}'
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
-| `--record-id <id>` | 아니요 | 전달하면 업데이트, 전달하지 않으면 생성 |
-| `--json <body>` | 예 | 레코드 JSON 객체 |
+| `--base-token <token>` | Yes | Base Token |
+| `--table-id <id_or_name>` | Yes | Table ID or table name |
+| `--record-id <id>` | No | Update when passed; create when not passed |
+| `--json <body>` | Yes | Record JSON object |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 POST /open-apis/base/v3/bases/:base_token/tables/:table_id/records
 ```
 
-- `--record-id`를 붙이면 내부적으로 `PATCH /records/:record_id`를 사용한다.
+- With `--record-id`, it internally uses `PATCH /records/:record_id`.
 
-## JSON 값 규격
+## JSON value specification
 
-- `--json`은 반드시 **JSON 객체**여야 한다.
-- key에는 필드 이름이나 필드 ID를 쓸 수 있지만, 중복 쓰기 충돌을 피하려면 한 요청에서 같은 필드는 한 가지 식별자만 사용한다.
-- value는 필드 유형에 맞아야 한다. 먼저 `+field-list`를 실행한 뒤 값을 구성한다.
-- 권장 값 형태(자주 쓰는 것):
-  - 텍스트: `"제목"`
-  - 숫자: `12.5`
-  - 단일 선택: `"Todo"`
-  - 다중 선택: `["A","B"]`
-  - 체크박스: `true`
-  - 사용자: `[{"id":"ou_xxx"}]`
-  - 연결 레코드: `[{"id":"rec_xxx"}]`
-  - 날짜: `"YYYY-MM-DD HH:mm:ss"`(예: `"2026-03-24 10:00:00"`)
-- 필드를 비워야 하면 `null` 전달을 우선한다(필드가 비우기를 허용할 때).
-- 수식, 조회 참조, 생성/업데이트 시각, 생성자/수정자 등 읽기 전용 필드는 쓰지 않는다.
+- `--json` must be a **JSON object**.
+- A key may be a field name or field ID, but use only one kind of identifier for the same field in one request to avoid duplicate-write conflicts.
+- A value must match the field type; run `+field-list` first, then build the value.
+- Recommended value shapes (common):
+  - Text: `"Title"`
+  - Number: `12.5`
+  - Single select: `"Todo"`
+  - Multi-select: `["A","B"]`
+  - Checkbox: `true`
+  - User: `[{"id":"ou_xxx"}]`
+  - Linked record: `[{"id":"rec_xxx"}]`
+  - Date: `"YYYY-MM-DD HH:mm:ss"` (e.g. `"2026-03-24 10:00:00"`)
+- To clear a field, prefer passing `null` (when the field allows clearing).
+- Do not write read-only fields such as formulas, lookups, created/updated time and creator/modifier.
 
-**올바름(base +record-upsert)**
+**Correct (base +record-upsert)**
 
 ```json
 {
-  "프로젝트명": "Apollo",
-  "상태": "진행 중",
-  "태그": ["높은 우선순위", "외부 의존"],
-  "담당자": [{ "id": "ou_xxx" }],
-  "마감일": "2026-03-24 10:00:00"
+  "Project name": "Apollo",
+  "Status": "In progress",
+  "Tags": ["High priority", "External dependency"],
+  "Owner": [{ "id": "ou_xxx" }],
+  "Due date": "2026-03-24 10:00:00"
 }
 ```
 
-## 반환 핵심
+## Return highlights
 
-- 생성 시에는 `record`와 `created: true`를 반환한다.
-- 업데이트 시에는 `record`와 `updated: true`를 반환한다.
+- On creation, returns `record` and `created: true`.
+- On update, returns `record` and `updated: true`.
 
-## 워크플로
+## Workflow
 
 
-1. 먼저 추가인지 수정인지 확정한다.
+1. First determine whether this is an addition or a modification.
 
-## 함정
+## Pitfalls
 
-- ⚠️ `--json`은 반드시 객체여야 하며 배열은 지원하지 않는다.
-- ⚠️ `--record-id`가 있으면 반드시 업데이트, 없으면 반드시 생성이며 자동 중복 검사는 하지 않는다.
-- ⚠️ 쓰기 작업이므로 실행 전에 반드시 확인해야 한다.
+- ⚠️ `--json` must be an object; arrays are not supported.
+- ⚠️ With `--record-id` it is always an update; without it it is always a creation. There is no automatic duplicate check.
+- ⚠️ This is a write operation; you must confirm before running it.
 
-## 참고
+## See also
 
-- [lark-base-record.md](lark-base-record.md) — record 색인 페이지
-- [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md) — shortcut 레코드 값 형식 규격(권장)
+- [lark-base-record.md](lark-base-record.md) — record index page
+- [lark-base-shortcut-record-value.md](lark-base-shortcut-record-value.md) — shortcut record value format specification (recommended)

@@ -1,118 +1,118 @@
 # base +form-questions-create
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Base 양식/설문에 질문을 일괄 추가한다.
+Adds questions to a Base form/questionnaire in batch.
 
-## 명령
+## Commands
 
 ```bash
-# 필수 텍스트 질문 하나 추가
+# Add one required text question
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"type":"text","title":"이름이 무엇인가요?","required":true}]'
+  --questions '[{"type":"text","title":"What is your name?","required":true}]'
 
-# 여러 질문 추가(순서대로 배치)
+# Add several questions (arranged in order)
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
   --questions '[
-    {"type":"text","title":"이름이 무엇인가요?","required":true},
-    {"type":"text","title":"연락처가 무엇인가요?","required":false}
+    {"type":"text","title":"What is your name?","required":true},
+    {"type":"text","title":"What is your contact information?","required":false}
   ]'
 
-# 단일 선택 문항 추가(선택지 포함)
+# Add a single-select question (with options)
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"type":"select","title":"만족도 평가","required":true,"multiple":false,"options":[{"name":"매우 만족","hue":"Green"},{"name":"만족","hue":"Blue"},{"name":"보통","hue":"Yellow"}]}]'
+  --questions '[{"type":"select","title":"Satisfaction rating","required":true,"multiple":false,"options":[{"name":"Very satisfied","hue":"Green"},{"name":"Satisfied","hue":"Blue"},{"name":"Neutral","hue":"Yellow"}]}]'
 
-# 평점 문항 추가
+# Add a rating question
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"type":"number","title":"서비스 평점","style":{"type":"rating","icon":"star","min":1,"max":5}}]'
+  --questions '[{"type":"number","title":"Service rating","style":{"type":"rating","icon":"star","min":1,"max":5}}]'
   
-# 설명이 있는 질문 추가(일반 텍스트)
+# Add a question with a description (plain text)
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"type":"text","title":"이름","description":"실명을 입력하세요"}]'
-# 설명이 있는 질문 추가(링크 포함)
+  --questions '[{"type":"text","title":"Your name","description":"Please enter your real name"}]'
+# Add a question with a description (with a link)
 lark-cli base +form-questions-create \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --questions '[{"type":"text","title":"피드백과 제안","description":"자세한 내용은 [도움말 문서](https://example.com/help)를 확인하세요"}]'  
+  --questions '[{"type":"text","title":"Feedback and suggestions","description":"For more details, see the [help document](https://example.com/help)"}]'  
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base App token(base_token) |
-| `--table-id <id>` | 예 | 테이블 ID |
-| `--form-id <id>` | 예 | 양식 ID |
-| `--questions <json>` | 예 | 질문 JSON 배열, 최대 10개(아래 형식 참고) |
-| `--format` | 아니요 | 출력 형식: json(기본)\| pretty \| table \| ndjson \| csv |
-| `--as` | 아니요 | 신원: user(기본)\| bot |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--base-token <token>` | Yes | Base App token (base_token) |
+| `--table-id <id>` | Yes | Table ID |
+| `--form-id <id>` | Yes | Form ID |
+| `--questions <json>` | Yes | JSON array of questions, at most 10 (see the format below) |
+| `--format` | No | Output format: json (default)\| pretty \| table \| ndjson \| csv |
+| `--as` | No | Identity: user (default)\| bot |
+| `--dry-run` | No | Preview the API call without executing |
 
-## `--questions` 형식
+## `--questions` format
 
-각 질문 객체는 다음 필드를 지원한다:
+Each question object supports the following fields:
 
-| 필드                    | 필수 | 설명 |
+| Field                    | Required | Description |
 |-----------------------|------|------|
-| `title`               | **예** | 질문 제목(필드 이름) |
-| `type`                | **예** | 문항 유형: `text`, `number`, `select`, `datetime`, `user`, `attachment`, `location` |
-| `description`         | 아니요 | 질문 설명(일반 텍스트 또는 Markdown 링크, 예: `[텍스트](https://example.com)`) |
-| `required`            | 아니요 | 필수 여부(true/false) |
-| `option_display_mode` | 아니요 | 선택지 표시 방식(`select`만 유효): `0`=드롭다운, `1`=세로(기본), `2`=가로 |
-| `multiple`            | 아니요 | 다중 선택 여부(`select`/`user` 유형에 유효, bool) |
-| `options`             | 아니요 | 선택지 목록(`select`만 유효): `[{"name":"선택지1","hue":"Blue"}]`, hue 선택 가능 값: `Red`/`Orange`/`Yellow`/`Green`/`Blue`/`Purple`/`Gray` |
-| `style`               | 아니요 | 필드 스타일 설정(아래 설명 참고) |
+| `title`               | **Yes** | Question title (field name) |
+| `type`                | **Yes** | Question type: `text`, `number`, `select`, `datetime`, `user`, `attachment`, `location` |
+| `description`         | No | Question description (plain text or a Markdown link, e.g. `[text](https://example.com)`) |
+| `required`            | No | Whether required (true/false) |
+| `option_display_mode` | No | How options are displayed (valid only for `select`): `0`=dropdown, `1`=vertical (default), `2`=horizontal |
+| `multiple`            | No | Whether multi-select (valid for `select`/`user` types, bool) |
+| `options`             | No | Option list (valid only for `select`): `[{"name":"Option1","hue":"Blue"}]`, allowed hue values: `Red`/`Orange`/`Yellow`/`Green`/`Blue`/`Purple`/`Gray` |
+| `style`               | No | Field style settings (see the description below) |
 
-### `style` 필드 설명
+### `style` field description
 
-| 유형 | style 구조 | 설명 |
+| Type | style structure | Description |
 |------|------|------|
-| `text` | `{"type":"plain"}` | type 선택 가능 값: `plain`(일반 텍스트), `phone`(전화), `url`(링크), `email`(이메일), `barcode`(바코드 스캔) |
-| `number` | `{"type":"plain","precision":2}` | precision은 소수 자릿수 |
-| `number`(평점) | `{"type":"rating","icon":"star","min":1,"max":5}` | icon 선택 가능 값: `star`/`heart`/`thumbsup`/`fire`/`smile`/`lightning`/`flower`/`number` |
-| `datetime` | `{"type":"plain","format":"yyyy/MM/dd"}` | format 선택 가능 값: `yyyy/MM/dd`, `yyyy/MM/dd HH:mm`, `MM-dd`, `MM/dd/yyyy`, `dd/MM/yyyy` |
+| `text` | `{"type":"plain"}` | Allowed type values: `plain` (plain text), `phone` (phone), `url` (link), `email` (email), `barcode` (barcode scan) |
+| `number` | `{"type":"plain","precision":2}` | precision is the number of decimal places |
+| `number` (rating) | `{"type":"rating","icon":"star","min":1,"max":5}` | Allowed icon values: `star`/`heart`/`thumbsup`/`fire`/`smile`/`lightning`/`flower`/`number` |
+| `datetime` | `{"type":"plain","format":"yyyy/MM/dd"}` | Allowed format values: `yyyy/MM/dd`, `yyyy/MM/dd HH:mm`, `MM-dd`, `MM/dd/yyyy`, `dd/MM/yyyy` |
 
-## 출력 형식
+## Output format
 
-생성에 성공한 질문 목록을 반환한다:
+Returns the list of questions created successfully:
 
 ```json
 {
   "ok": true,
   "data": {
     "items": [
-      {"id": "q_001", "title": "이름이 무엇인가요?", "required": true}
+      {"id": "q_001", "title": "What is your name?", "required": true}
     ]
   }
 }
 ```
 
-## 워크플로
+## Workflow
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
+> This is a **write operation** — you must confirm with the user before running it.
 
-1. 먼저 `+form-questions-list`로 기존 질문 확인
-2. 추가할 질문 내용 확인
-3. 명령을 실행하고 새로 만든 질문 ID 보고
+1. First check the existing questions with `+form-questions-list`
+2. Confirm the content of the questions to add
+3. Run the command and report the IDs of the newly created questions
 
-## 참고
+## See also
 
-- [lark-base](../SKILL.md) — Base 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base](../SKILL.md) — all Base commands
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

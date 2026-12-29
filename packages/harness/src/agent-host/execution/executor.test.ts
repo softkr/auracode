@@ -1978,7 +1978,7 @@ describe('LocalRuntimeTurnExecutor runtime contracts', () => {
 
 describe('LocalRuntimeTurnExecutor Agent reference canonical history', () => {
   const unavailableInternalAgent = (displayName: string) =>
-    `지금은 호출할 수 없는 내부 Agent 참조이며 표시 이름은 ${JSON.stringify(`@${displayName}`)}입니다. 연락처나 외부 @ 멘션으로 보지 마세요.`;
+    `[Reference to an internal Agent that cannot be called now; its display name is ${JSON.stringify(`@${displayName}`)}. Do not treat it as a contact or an external @ mention.]`;
 
   const mainProfile = {
     agent_role: 'orchestrator',
@@ -2014,7 +2014,7 @@ describe('LocalRuntimeTurnExecutor Agent reference canonical history', () => {
 
     await expect(executor.execute(input)).resolves.toEqual({ status: 'completed' });
 
-    const projectedCurrent = 'Task tool로 agent:coder Agent 호출 fix current';
+    const projectedCurrent = '[Call the agent:coder Agent with the Task tool] fix current';
     expect(captured?.userMessage.text).toBe(projectedCurrent);
     expect(captured?.history?.[0]).toMatchObject({
       role: 'user',

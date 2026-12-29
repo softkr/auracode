@@ -123,24 +123,24 @@ function closingText(completion: Completion | undefined): SourcedField[] {
   const summary = completion?.summary;
   if (!writtenSummary(summary)) return [];
   return completion?.state === 'cancelled'
-    ? [{ label: '작업 취소 이유', text: summary, source: 'cancelReason' }]
-    : [{ label: '작업 종결 요약', text: summary, source: 'summary' }];
+    ? [{ label: 'task cancel reason', text: summary, source: 'cancelReason' }]
+    : [{ label: 'task conclusion summary', text: summary, source: 'summary' }];
 }
 
 function reviewSummaryText(summary: string | undefined): SourcedField[] {
   return writtenSummary(summary)
-    ? [{ label: '작업 회신 요약', text: summary, source: 'report' }]
+    ? [{ label: 'task report summary', text: summary, source: 'report' }]
     : [];
 }
 
 function verdictText(verdict: AssignmentVerdict | undefined): SourcedField[] {
   if (!verdict) return [];
   const fields: ReviewedField[] = [
-    ...(verdict.summary === undefined ? [] : [{ label: '검증 결론 요약', text: verdict.summary }]),
-    ...(verdict.raw === undefined ? [] : [{ label: '검증 결론 원문', text: verdict.raw }]),
+    ...(verdict.summary === undefined ? [] : [{ label: 'verdict summary', text: verdict.summary }]),
+    ...(verdict.raw === undefined ? [] : [{ label: 'verdict original text', text: verdict.raw }]),
     ...verdict.evidence.flatMap((item) => [
-      { label: '검증 증거', text: item.ref },
-      ...(item.detail === undefined ? [] : [{ label: '검증 증거 설명', text: item.detail }]),
+      { label: 'verdict evidence', text: item.ref },
+      ...(item.detail === undefined ? [] : [{ label: 'verdict evidence detail', text: item.detail }]),
     ]),
   ];
   return fields.map((field) => ({ ...field, source: 'verdict' }));
@@ -157,15 +157,15 @@ function assignmentText(assignment: SessionAssignment | undefined): SourcedField
   return [
     ...(assignment.goal === undefined
       ? []
-      : [{ label: '작업 목표', text: assignment.goal, source: 'taskGoal' as const }]),
+      : [{ label: 'task goal', text: assignment.goal, source: 'taskGoal' as const }]),
     ...(assignment.doneWhen ?? []).map((text) => ({
-      label: '완료 기준',
+      label: 'completion criterion',
       text,
       source: 'doneWhen' as const,
     })),
     ...(assignment.userWords === undefined
       ? []
-      : [{ label: '사용자 원문', text: assignment.userWords, source: 'userWords' as const }]),
+      : [{ label: "the user's original words", text: assignment.userWords, source: 'userWords' as const }]),
     ...reviewSummaryText(assignment.review?.summary),
     ...closingText(assignment.completion),
     ...verdictText(assignment.verdict),

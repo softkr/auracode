@@ -8,7 +8,7 @@
 
 - **EN keywords**: brand guide, style guide, visual identity, brand
   book, design system, brand standards, 2-page identity
-- **CN keywords**: 브랜드 가이드, 스타일 가이드, 브랜드 매뉴얼, 비주얼 아이덴티티, 디자인 시스템, 브랜드북, 2페이지 브랜드
+- **Korean keywords**: 브랜드 가이드, 스타일 가이드, 브랜드 매뉴얼, 비주얼 아이덴티티, 디자인 시스템, 브랜드북, 2페이지 브랜드
 - **Sample user asks**:
   - "Generate a 2-page brand style guide for our company in PDF format."
   - "Make a 2-page PDF brand guide with logo, palette, type, do's & don'ts."

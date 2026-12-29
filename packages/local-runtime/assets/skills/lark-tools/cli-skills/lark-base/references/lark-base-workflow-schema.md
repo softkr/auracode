@@ -1,52 +1,52 @@
-# Workflow 데이터 구조 참고
+# Workflow data structure reference
 
-이 문서는 Workflow의 전체 데이터 구조를 정의하며 다음에 적용된다:
-- **조회 시나리오**: `+workflow-get`이 반환하는 `steps` 구조 이해
-- **생성/수정 시나리오**: `+workflow-create` / `+workflow-update`의 `--json` body 구성
-> 💡 **이 문서는 순수 필드 참고 자료이다**. 워크플로 **생성/수정**의 전체 예시가 필요하면 [workflow-guide.md](lark-base-workflow-guide.md)를 읽는다.
+This document defines the complete data structure of a Workflow and applies to:
+- **Query scenarios**: understanding the `steps` structure returned by `+workflow-get`
+- **Create/update scenarios**: building the `--json` body of `+workflow-create` / `+workflow-update`
+> 💡 **This document is a pure field reference**. For complete examples of **creating/updating** workflows, read [workflow-guide.md](lark-base-workflow-guide.md).
 ---
-## 📖 빠른 탐색
+## 📖 Quick navigation
 
-필요에 따라 해당 장으로 이동한다:
+Jump to the section you need:
 
-| 필요 | 장 |
+| Need | Section |
 |------|------|
-| Step 기본 구조 이해 | [WorkflowStep 기본 구조](#workflowstep-기본-구조) |
-| Trigger 유형과 data 필드 조회 | [Trigger data](#trigger-data-상세-구조) |
-| Action 유형과 data 필드 조회 | [Action data](#action-data-상세-구조) |
-| Branch/Loop 구조 조회 | [Branch data](#branch-data-상세-구조) / [System data](#system-data-상세-구조) |
-| ValueInfo/Condition 등 공통 타입 조회 | [공통 타입](#공통-타입) |
+| Understand the basic Step structure | [WorkflowStep basic structure](#workflowstep-basic-structure) |
+| Look up Trigger types and data fields | [Trigger data](#trigger-data-detailed-structure) |
+| Look up Action types and data fields | [Action data](#action-data-detailed-structure) |
+| Look up Branch/Loop structures | [Branch data](#branch-data-detailed-structure) / [System data](#system-data-detailed-structure) |
+| Look up common types such as ValueInfo/Condition | [Common types](#common-types) |
 
 ---
 
-## WorkflowStep 기본 구조
+## WorkflowStep basic structure
 
-각 단계(Trigger / Action / Branch / System)는 다음 필드를 공유한다:
+Every step (Trigger / Action / Branch / System) shares the following fields:
 
 ```json
 {
   "id": "step_xxx",
   "type": "AddRecordTrigger",
-  "title": "새 주문 감시",
+  "title": "Watch new orders",
   "next": "step_yyy",
   "data": {}
 }
 ```
 
-| 필드 | 유형 | 필수 | 설명 |
+| Field | Type | Required | Description |
 |------|------|------|------|
-| `id` | string | 예 | 단계 고유 ID(사용자 정의. `next`와 `children.links[].to`에서 참조) |
-| `type` | string | 예 | 단계 유형. 아래 열거값 참고 |
-| `title` | string | 아니요 | 단계 제목 |
-| `children` | StepChildren | 아니요 | 하위 관계 간선. 모든 분기/반복을 담당 |
-| `next` | string | null | 아니요 | 선형 후속 노드 ID. `null`은 흐름의 끝 |
-| `data` | object | 예 | 단계 상세 구성. `type`에 따라 다르며 이후 각 절 참고 |
+| `id` | string | Yes | Unique step ID (user-defined; referenced by `next` and `children.links[].to`) |
+| `type` | string | Yes | Step type; see the enum values below |
+| `title` | string | No | Step title |
+| `children` | StepChildren | No | Child relationship edges; carries all branches/loops |
+| `next` | string | null | No | Linear successor node ID; `null` means the flow ends |
+| `data` | object | Yes | Detailed step configuration; varies by `type`, see the sections below |
 
-> **기본 원칙**: 연결은 `children`에, 확장 식별자는 `meta`에, 입력 파라미터는 `data`에 쓴다.
+> **General principle**: connections go in `children`, extension identifiers in `meta`, input parameters in `data`.
 
 ---
 
-## StepChildren과 ChildLink
+## StepChildren and ChildLink
 
 ### StepChildren
 
@@ -56,159 +56,159 @@
 }
 ```
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `links` | ChildLink[] | 하위 관계 간선 목록. 하위 관계가 없으면 빈 배열 `[]` |
+| `links` | ChildLink[] | List of child relationship edges; an empty array `[]` when there are no children |
 
 ### ChildLink
 
-각 관계 간선은 현재 노드에서 대상 노드로 향하는 방향 연결을 나타낸다:
+Each relationship edge describes a directed connection from the current node to a target node:
 
 ```json
-{ "kind": "if_true", "to": "step_4", "label": "branch_1", "desc": "금액이 1000 초과" }
+{ "kind": "if_true", "to": "step_4", "label": "branch_1", "desc": "Amount greater than 1000" }
 ```
 
-| 필드 | 유형 | 필수 | 설명 |
+| Field | Type | Required | Description |
 |------|------|------|------|
-| `kind` | string | 예 | 관계 유형: `if_true` / `if_false` / `case` / `loop_start` / `slot` |
-| `to` | string | 예 | 대상 노드 ID |
-| `label` | string | 아니요 | 선택 라벨(예: `branch_1`, `tool`, `llm`, `memory`) |
-| `desc` | string | 아니요 | 선택 의미 설명(예: "영업 부서", "긍정적 감정") |
+| `kind` | string | Yes | Relationship type: `if_true` / `if_false` / `case` / `loop_start` / `slot` |
+| `to` | string | Yes | Target node ID |
+| `label` | string | No | Optional label (e.g. `branch_1`, `tool`, `llm`, `memory`) |
+| `desc` | string | No | Optional semantic description (e.g. "Sales department", "Positive sentiment") |
 
-`kind` 사용 시나리오:
+Usage scenarios for `kind`:
 
-| kind | 사용 노드 | 설명 |
+| kind | Used by node | Description |
 |------|---------|------|
-| `if_true` | IfElseBranch | 조건이 참일 때 이동 |
-| `if_false` | IfElseBranch | 조건이 거짓일 때 이동 |
-| `case` | SwitchBranch / AIClassificationBranch | 다중 분기. `label`은 `branch_1` 같은 중립 라벨을 권장하고 `desc`에 의미를 쓴다 |
-| `loop_start` | Loop | 반복 본문 진입점 |
-| `slot` | AIAgentAction | LLM / 도구 / 기억 하위 노드를 연결. `label`은 `llm` / `tool` / `memory` |
+| `if_true` | IfElseBranch | Jump when the condition is true |
+| `if_false` | IfElseBranch | Jump when the condition is false |
+| `case` | SwitchBranch / AIClassificationBranch | Multi-way branch; neutral labels such as `branch_1` are recommended for `label`, with the meaning written in `desc` |
+| `loop_start` | Loop | Entry point of the loop body |
+| `slot` | AIAgentAction | Attaches LLM / tool / memory child nodes; `label` is `llm` / `tool` / `memory` |
 
 ---
 
-## StepType 열거값
+## StepType enum values
 
-### Trigger 유형
+### Trigger types
 
-| type | 설명 |
+| type | Description |
 |------|------|
-| `AddRecordTrigger` | 레코드가 추가될 때 트리거 |
-| `SetRecordTrigger` | 레코드가 수정될 때 트리거 |
-| `ChangeRecordTrigger` | 레코드가 조건을 만족할 때 트리거 |
-| `TimerTrigger` | 예약 트리거 |
-| `ReminderTrigger` | 날짜 알림 트리거 |
-| `LarkMessageTrigger` | Lark 메시지 수신 트리거 |
+| `AddRecordTrigger` | Fires when a record is added |
+| `SetRecordTrigger` | Fires when a record is modified |
+| `ChangeRecordTrigger` | Fires when a record meets the conditions |
+| `TimerTrigger` | Scheduled trigger |
+| `ReminderTrigger` | Date reminder trigger |
+| `LarkMessageTrigger` | Fires when a Lark message is received |
 
-> 모든 Trigger 노드에는 `children`을 **설정하지 않으며**, `next`로 후속 노드를 연결한다.
+> **Do not set** `children` on any Trigger node; chain successors with `next`.
 
-### 트리거 선택 가이드
+### Trigger selection guide
 
-| 요구 사항 | 트리거 |
+| Requirement | Trigger |
 |---------|--------|
-| 레코드가 추가될 때 | `AddRecordTrigger` |
-| 필드가 특정 값으로 바뀔 때(**수정만**) | `SetRecordTrigger` |
-| **추가와 수정 모두** 트리거 | `ChangeRecordTrigger` |
-| 어느 것을 쓸지 확실하지 않을 때 | `ChangeRecordTrigger` |
+| When a record is added | `AddRecordTrigger` |
+| When a field changes to a specific value (**modification only**) | `SetRecordTrigger` |
+| Fire on **both additions and modifications** | `ChangeRecordTrigger` |
+| Unsure which one to use | `ChangeRecordTrigger` |
 
-> ⚠️ `SetRecordTrigger`는 수정만 감시하고, `ChangeRecordTrigger`는 추가 + 수정을 모두 감시한다.
+> ⚠️ `SetRecordTrigger` watches modifications only; `ChangeRecordTrigger` watches both additions and modifications.
 
-### Action 유형
+### Action types
 
-| type | 설명 |
+| type | Description |
 |------|------|
-| `AddRecordAction` | 레코드 추가 |
-| `SetRecordAction` | 레코드 업데이트 |
-| `FindRecordAction` | 레코드 찾기 |
-| `Delay` | 지연 |
-| `LarkMessageAction` | Lark 메시지 전송 |
-| `GenerateAiTextAction` | AI 텍스트 생성 |
+| `AddRecordAction` | Add a record |
+| `SetRecordAction` | Update a record |
+| `FindRecordAction` | Find records |
+| `Delay` | Delay |
+| `LarkMessageAction` | Send a Lark message |
+| `GenerateAiTextAction` | Generate text with AI |
 
-> 모든 Action 노드에는 `children`을 **설정하지 않으며**, `next`로 후속 노드를 연결한다.
+> **Do not set** `children` on any Action node; chain successors with `next`.
 
-### Branch 유형
+### Branch types
 
-| type | 설명 |
+| type | Description |
 |------|------|
-| `IfElseBranch` | 조건 분기. `children.links`에 `if_true`와 `if_false` 포함 |
-| `SwitchBranch` | 다중 분기. `children.links`에 여러 `case` 포함 |
+| `IfElseBranch` | Conditional branch; `children.links` contains `if_true` and `if_false` |
+| `SwitchBranch` | Multi-way branch; `children.links` contains multiple `case` edges |
 
-### System 유형
+### System types
 
-| type | 설명 |
+| type | Description |
 |------|------|
-| `Loop` | 반복. `children.links`에 반복 본문 진입점을 가리키는 `loop_start` 포함 |
+| `Loop` | Loop; `children.links` contains `loop_start` pointing to the loop body entry |
 
 ---
 
-## Trigger data 상세 구조
+## Trigger data detailed structure
 
 
 ### AddRecordTrigger
 
 ```json
 {
-  "table_name": "주문 테이블",
-  "watched_field_name": "상태",
+  "table_name": "Orders",
+  "watched_field_name": "Status",
   "trigger_control_list": ["pasteUpdate", "automationBatchUpdate"],
-  "condition_list": [] /* AndCondition 배열 */ 
+  "condition_list": [] /* AndCondition array */ 
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `table_name` | 예 | 감시할 테이블 이름 |
-| `watched_field_name` | 예 | 감시할 필드 이름 |
-| `trigger_control_list` | 아니요 | 트리거 제어. 선택 값: `pasteUpdate` / `automationBatchUpdate` / `syncUpdate` / `appendImport` / `openAPIBatchUpdate` |
-| `condition_list` | 아니요 | 필터 조건 배열. 각 요소는 AndCondition 구조이며, 여러 AndCondition은 OR 관계 |
+| `table_name` | Yes | Name of the table to watch |
+| `watched_field_name` | Yes | Name of the field to watch |
+| `trigger_control_list` | No | Trigger control. Allowed values: `pasteUpdate` / `automationBatchUpdate` / `syncUpdate` / `appendImport` / `openAPIBatchUpdate` |
+| `condition_list` | No | Array of filter conditions; each element is an AndCondition structure, and multiple AndConditions are combined with OR |
 
 ### ChangeRecordTrigger
 
 ```json
 {
-  "table_name": "작업 테이블",
+  "table_name": "Tasks",
   "trigger_control_list": [],
   "condition": null
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `table_name` | 예 | 감시할 테이블 이름 |
-| `trigger_control_list` | 아니요 | 트리거 제어. 선택 값: `pasteUpdate` / `automationBatchUpdate` / `syncUpdate` / `appendImport` |
-| `condition_list` | 아니요 | 필터 조건 배열. 각 요소는 AndCondition 구조이며, 여러 AndCondition은 OR 관계 |
+| `table_name` | Yes | Name of the table to watch |
+| `trigger_control_list` | No | Trigger control. Allowed values: `pasteUpdate` / `automationBatchUpdate` / `syncUpdate` / `appendImport` |
+| `condition_list` | No | Array of filter conditions; each element is an AndCondition structure, and multiple AndConditions are combined with OR |
 
 ### SetRecordTrigger
 
 ```json
 {
-  "table_name": "주문 테이블",
+  "table_name": "Orders",
   "record_watch_conjunction": "and",
   "record_watch_info": [ /* FieldCondition[] */ ],
   "field_watch_info": [
-    { "field_name": "상태", "operator": "is", "value": [{ "value_type": "text", "value": "발송됨" }] }
+    { "field_name": "Status", "operator": "is", "value": [{ "value_type": "text", "value": "Shipped" }] }
   ],
   "trigger_control_list": [],
   "condition_list": null
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|----|------|
-| `table_name` | 예  | 감시할 테이블 이름 |
-| `record_watch_conjunction` | 아니요  | 레코드 필터 결합 방식: `and` / `or`, 기본값 `and` |
-| `record_watch_info` | 아니요  | 레코드 수준 필터 조건(수정 전 값 매칭). 비어 있으면 전체 감시 |
-| `field_watch_info` | 예  | 필드 수준 감시 조건 목록. 최소 1개 |
-| `trigger_control_list` | 아니요  | 트리거 제어. 선택 값: `pasteUpdate` / `automationBatchUpdate` / `syncUpdate` / `appendImport` |
-| `condition_list` | 아니요  | 필터 조건 배열. 각 요소는 AndCondition 구조이며, 여러 AndCondition은 OR 관계 |
+| `table_name` | Yes  | Name of the table to watch |
+| `record_watch_conjunction` | No  | How record filters are combined: `and` / `or`, default `and` |
+| `record_watch_info` | No  | Record-level filter conditions (matched against the value before modification); if empty, all records are watched |
+| `field_watch_info` | Yes  | List of field-level watch conditions; at least one |
+| `trigger_control_list` | No  | Trigger control. Allowed values: `pasteUpdate` / `automationBatchUpdate` / `syncUpdate` / `appendImport` |
+| `condition_list` | No  | Array of filter conditions; each element is an AndCondition structure, and multiple AndConditions are combined with OR |
 
 `FieldWatchItem`：
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `field_name` | string | 감시할 필드 이름 |
-| `operator` | string | 연산자(필드가 조건을 만족해야 한다고 명시한 경우에만 작성) |
-| `value` | ValueInfo[] | 트리거 값 |
+| `field_name` | string | Name of the field to watch |
+| `operator` | string | Operator (fill in only when the field is explicitly required to meet a condition) |
+| `value` | ValueInfo[] | Trigger value |
 
 ### TimerTrigger
 
@@ -221,22 +221,22 @@
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `rule` | 예 | `NO_REPEAT` / `DAILY` / `WEEKLY` / `MONTHLY` / `YEARLY` / `WORKDAY` / `CUSTOM` |
-| `start_time` | 아니요 | 시작 시간. 형식 `yyyy-MM-dd HH:mm` |
-| `interval` | 아니요 | 사용자 지정 간격 [1,30](CUSTOM만) |
-| `unit` | 아니요 | 사용자 지정 단위: `SECOND` / `MINUTE` / `HOUR` / `DAY` / `WEEK` / `MONTH` / `YEAR` |
-| `sub_unit` | 아니요 | 하위 단위(`WEEKLY`이면 요일 배열 0-6, `MONTHLY`이면 날짜 배열 1-31) |
-| `end_time` | 아니요 | 종료 시간 |
-| `is_never_end` | 아니요 | 종료 없이 계속할지 여부 |
+| `rule` | Yes | `NO_REPEAT` / `DAILY` / `WEEKLY` / `MONTHLY` / `YEARLY` / `WORKDAY` / `CUSTOM` |
+| `start_time` | No | Start time, format `yyyy-MM-dd HH:mm` |
+| `interval` | No | Custom interval [1,30] (CUSTOM only) |
+| `unit` | No | Custom unit: `SECOND` / `MINUTE` / `HOUR` / `DAY` / `WEEK` / `MONTH` / `YEAR` |
+| `sub_unit` | No | Sub-unit (for `WEEKLY`, an array of weekdays 0-6; for `MONTHLY`, an array of days of the month 1-31) |
+| `end_time` | No | End time |
+| `is_never_end` | No | Whether it never ends |
 
 ### ReminderTrigger
 
 ```json
 {
-  "table_name": "프로젝트 테이블",
-  "field_name": "마감일",
+  "table_name": "Projects",
+  "field_name": "Due Date",
   "offset": 1,
   "unit": "DAY",
   "hour": 9,
@@ -245,15 +245,15 @@
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `table_name` | 예 | 테이블 이름 |
-| `field_name` | 예 | 날짜 필드 이름(반드시 DateTime / CreatedTime / Formula / Lookup 유형) |
-| `unit` | 예 | 오프셋 단위: `MINUTE` / `HOUR` / `DAY` / `WEEK` / `MONTH` |
-| `offset` | 예 | 앞당기거나 늦추는 오프셋(양수=앞당김, 음수=늦춤. 범위는 `unit`에 따라 다름): `MINUTE` ∈ {0, 5, 15, 30, -5, -15, -30}; `HOUR` ∈ [-6, -1] ∪ [1, 6]; `DAY` ∈ [-7, 7]; `WEEK` ∈ [-7, -1] ∪ [1, 7]; `MONTH` ∈ [-7, -1] ∪ [1, 7] |
-| `hour` | 예 | 트리거 시(0-23). 기본값 9 |
-| `minute` | 예 | 트리거 분(0-59). 기본값 0 |
-| `condition_list` | 아니요 | 필터 조건 배열. 각 요소는 AndCondition 구조이며, 여러 AndCondition은 OR 관계  | 
+| `table_name` | Yes | Table name |
+| `field_name` | Yes | Date field name (must be of type DateTime / CreatedTime / Formula / Lookup) |
+| `unit` | Yes | Offset unit: `MINUTE` / `HOUR` / `DAY` / `WEEK` / `MONTH` |
+| `offset` | Yes | Offset to fire earlier or later (positive = earlier, negative = later; range depends on `unit`): `MINUTE` ∈ {0, 5, 15, 30, -5, -15, -30}; `HOUR` ∈ [-6, -1] ∪ [1, 6]; `DAY` ∈ [-7, 7]; `WEEK` ∈ [-7, -1] ∪ [1, 7]; `MONTH` ∈ [-7, -1] ∪ [1, 7] |
+| `hour` | Yes | Trigger hour (0-23), default 9 |
+| `minute` | Yes | Trigger minute (0-59), default 0 |
+| `condition_list` | No | Array of filter conditions; each element is an AndCondition structure, and multiple AndConditions are combined with OR  | 
 
 
 ### LarkMessageTrigger
@@ -261,11 +261,11 @@
 ```json
 {
   "receive_scene": "group",
-  "receiver": [{ "value_type": "group", "value": {"id": "oc_xxxx", "name": "테스트 그룹"} }],
+  "receiver": [{ "value_type": "group", "value": {"id": "oc_xxxx", "name": "Test group"} }],
   "scope": "all",
   "filter": {
     "conjunction": "and",
-    "content_contains": ["키워드"],
+    "content_contains": ["keyword"],
     "sender_contains": [{ "value_type": "user", "value": {"id": "ou_xxxx", "name": ""} }],
     "is_new_message": true,
     "is_message_contain_attachment": false
@@ -273,83 +273,83 @@
 }
 ```
 
-| 필드 | 필수 | 설명|
+| Field | Required | Description|
 |------|------|---|
-| `receive_scene` | 예 | 수신 시나리오: `group`(그룹 채팅) / `chat`(1:1 채팅)|
-| `receiver` | 예 | 트리거 출처. `user` / `group` / `ref` 지원. 1:1 채팅에서는 "봇과 1:1 채팅할 수 있는 사용자", 그룹 채팅에서는 "메시지를 받는 그룹"을 뜻한다|
-| `scope` | 예 | 트리거 범위: `at`(@멘션) / `all`(모든 메시지). 그룹 채팅에서만 유효하며 1:1 채팅에서는 이 파라미터를 지정하지 않는다|
-| `filter` | 예 | MessageFilter 메시지 필터 조건|
+| `receive_scene` | Yes | Receive scenario: `group` (group chat) / `chat` (one-on-one chat)|
+| `receiver` | Yes | Trigger source; supports `user` / `group` / `ref`. In a one-on-one chat it means "users who can chat one-on-one with the bot"; in a group chat it means "the groups that receive the messages"|
+| `scope` | Yes | Trigger scope: `at` (@mentions) / `all` (all messages). Effective only in group chats; do not specify this parameter for one-on-one chats|
+| `filter` | Yes | MessageFilter message filter conditions|
 
 `MessageFilter`：
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|----|
-| `conjunction` | string | `and` 모든 조건 충족 / `or` 하나라도 충족|
-| `content_contains` | string[] | 키워드 목록|
-| `sender_contains` | ValueInfo[] | 발신자 필터(그룹 채팅+그룹 출처일 때만 적용되며 1:1 채팅에서는 이 파라미터를 지정하지 않는다)|
-| `is_new_message` | boolean | 새 토픽 메시지만(그룹 채팅에서만 유효하며 1:1 채팅에서는 이 파라미터를 지정하지 않는다)|
-| `is_message_contain_attachment` | boolean | 첨부 파일이 있는 메시지만 트리거할지 여부|
+| `conjunction` | string | `and` all conditions must be met / `or` any one condition|
+| `content_contains` | string[] | List of keywords|
+| `sender_contains` | ValueInfo[] | Sender filter (effective only for group chats with a group source; do not specify this parameter for one-on-one chats)|
+| `is_new_message` | boolean | New topic messages only (effective only in group chats; do not specify this parameter for one-on-one chats)|
+| `is_message_contain_attachment` | boolean | Whether to trigger only on messages with attachments|
 
-## Action data 상세 구조
+## Action data detailed structure
 
 ### AddRecordAction
 
 ```json
 {
-  "table_name": "주문 테이블",
+  "table_name": "Orders",
   "field_values": [
-    { "field_name": "고객 이름", "value": [{ "value_type": "text", "value": "김민수" }] },
-    { "field_name": "금액", "value": [{ "value_type": "number", "value": 100 }] },
-    { "field_name": "생성자", "value": [{ "value_type": "ref", "value": "$.trigger_1.fieldIdxxx" }] }
+    { "field_name": "Customer Name", "value": [{ "value_type": "text", "value": "Alice" }] },
+    { "field_name": "Amount", "value": [{ "value_type": "number", "value": 100 }] },
+    { "field_name": "Creator", "value": [{ "value_type": "ref", "value": "$.trigger_1.fieldIdxxx" }] }
   ]
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `table_name` | 예 | 대상 테이블 이름 |
-| `field_values` | 예 | RecordFieldValue[] |
+| `table_name` | Yes | Target table name |
+| `field_values` | Yes | RecordFieldValue[] |
 
 ### SetRecordAction
 
 ```json
 {
-  "table_name": "주문 테이블",
+  "table_name": "Orders",
   "max_set_record_num": 10,
   "field_values": [
-    { "field_name": "상태", "value": [{ "value_type": "option", "value": { "id": "opt1", "name": "완료" } }] }
+    { "field_name": "Status", "value": [{ "value_type": "option", "value": { "id": "opt1", "name": "Done" } }] }
   ],
   "filter_info": { /* RecordFilterInfo */ },
   "ref_info": { "step_id": "step_trigger" }
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `table_name` | 예 | 대상 테이블 이름 |
-| `max_set_record_num` | 아니요 | 최대 업데이트 레코드 수. 기본값 100, 범위 1-15000 |
-| `field_values` | 예 | RecordFieldValue[] |
-| `filter_info` | 아니요* | RecordFilterInfo 필터 조건(`ref_info`와 상호 배타) |
-| `ref_info` | 아니요* | RefInfo. 앞 단계의 레코드를 참조(`filter_info`와 상호 배타) |
+| `table_name` | Yes | Target table name |
+| `max_set_record_num` | No | Maximum number of records to update; default 100, range 1-15000 |
+| `field_values` | Yes | RecordFieldValue[] |
+| `filter_info` | No* | RecordFilterInfo filter conditions (mutually exclusive with `ref_info`) |
+| `ref_info` | No* | RefInfo referencing records from a previous step (mutually exclusive with `filter_info`) |
 
 ### FindRecordAction
 
 ```json
 {
-  "table_name": "고객 테이블",
-  "field_names": ["고객 이름", "연락처", "등급"],
+  "table_name": "Customers",
+  "field_names": ["Customer Name", "Contact", "Level"],
   "should_proceed_when_no_results": true,
   "filter_info": { /* RecordFilterInfo */ }
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `table_name` | 예 | 대상 테이블 이름 |
-| `field_names` | 예 | 조회할 필드 이름 목록. 최소 1개 |
-| `should_proceed_when_no_results` | 아니요 | 결과가 없어도 후속 단계를 계속할지 여부. 기본값 `true` |
-| `filter_info` | 아니요* | RecordFilterInfo(`ref_info`와 상호 배타) |
-| `ref_info` | 아니요* | RefInfo(`filter_info`와 상호 배타) |
+| `table_name` | Yes | Target table name |
+| `field_names` | Yes | List of field names to retrieve; at least one |
+| `should_proceed_when_no_results` | No | Whether to continue with subsequent steps when there are no results; default `true` |
+| `filter_info` | No* | RecordFilterInfo (mutually exclusive with `ref_info`) |
+| `ref_info` | No* | RefInfo (mutually exclusive with `filter_info`) |
 
 ### Delay
 
@@ -357,9 +357,9 @@
 { "duration": 30 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `duration` | 예 | 지연 시간(분). 범위 [1, 120] |
+| `duration` | Yes | Delay duration (minutes), range [1, 120] |
 
 ### LarkMessageAction
 
@@ -367,59 +367,59 @@
 {
   "receiver": [{ "value_type": "user", "value": {"id": "ou_xxxx"} }],
   "send_to_everyone": false,
-  "title": [{ "value_type": "text", "value": "새 주문 알림" }],
+  "title": [{ "value_type": "text", "value": "New order alert" }],
   "content": [
-    { "value_type": "text", "value": "고객 " },
+    { "value_type": "text", "value": "Customer " },
     { "value_type": "ref", "value": "$.trigger_1.fldCustomerName" },
-    { "value_type": "text", "value": " 님이 새 주문을 생성했습니다" }
+    { "value_type": "text", "value": " created a new order" }
   ],
   "btn_list": [
-    { "text": "상세 보기", "btn_action": "openLink", "link": [{ "value_type": "text", "value": "https://example.com" }] }
+    { "text": "View details", "btn_action": "openLink", "link": [{ "value_type": "text", "value": "https://example.com" }] }
   ]
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `receiver` | 예 | ValueInfo[] |
-| `send_to_everyone` | 예 | 모두에게 보낼지 여부 |
-| `title` | 아니요 | TextRefItem[] 메시지 제목 |
-| `content` | 예 | TextRefItem[] 메시지 내용 |
-| `btn_list` | 예 | 버튼 목록. 필요 없으면 빈 배열 |
+| `receiver` | Yes | ValueInfo[] |
+| `send_to_everyone` | Yes | Whether to send to everyone |
+| `title` | No | TextRefItem[] message title |
+| `content` | Yes | TextRefItem[] message content |
+| `btn_list` | Yes | List of buttons; an empty array when none are needed |
 
 `ButtonConfig`：
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `text` | string | 버튼 텍스트 |
+| `text` | string | Button text |
 | `btn_action` | string | `addRecord` / `setRecord` / `openLink` |
-| `link` | ValueInfo[] | 이동 링크(`openLink`일 때 사용) |
-| `table_name` | string | 작업 대상 테이블 이름(`addRecord`일 때 사용) |
-| `record_values` | RecordFieldValue[] | 레코드 값 지정(`addRecord` / `setRecord`일 때 사용) |
+| `link` | ValueInfo[] | Link to open (used with `openLink`) |
+| `table_name` | string | Name of the table to operate on (used with `addRecord`) |
+| `record_values` | RecordFieldValue[] | Record value assignments (used with `addRecord` / `setRecord`) |
 
 ### GenerateAiTextAction
 
 ```json
 {
   "prompt": [
-    { "value_type": "text", "value": "다음 내용을 요약해 주세요: " },
+    { "value_type": "text", "value": "Please summarize the following: " },
     { "value_type": "ref", "value": "$.step_1.fieldxxx" }
   ]
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `prompt` | 예 | TextRefItem[] 프롬프트. `text` / `ref` 지원 |
+| `prompt` | Yes | TextRefItem[] prompt; supports `text` / `ref` |
 
 
-## Branch data 상세 구조
+## Branch data detailed structure
 
 ### IfElseBranch
 
-`children.links`에는 `if_true`와 `if_false` 두 간선이 있고, `next`는 두 분기가 합류한 뒤의 후속 노드를 가리킨다.
+`children.links` contains two edges, `if_true` and `if_false`, and `next` points to the successor node after the two branches merge.
 
-**복잡한 다중 분기 시나리오(분기 수 >= 3)라면 중첩 IfElseBranch가 아니라 SwitchBranch를 사용해야 한다**
+**For complex multi-way branching (number of branches >= 3), you must use SwitchBranch, not nested IfElseBranch**
 
 ```json
 {
@@ -441,13 +441,13 @@
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `condition` | 예 | OrGroup 판단 조건. 구조는 `(A and B) or (C and D)` |
+| `condition` | Yes | OrGroup condition, structured as `(A and B) or (C and D)` |
 
 ### SwitchBranch
 
-`children.links`에는 여러 `case` 간선이 있다(`label`은 `branch_1`, `branch_2`를 권장하고 의미는 `desc`에 쓴다).
+`children.links` contains multiple `case` edges (`branch_1`, `branch_2` are recommended for `label`; write the meaning in `desc`).
 
 ```json
 {
@@ -455,7 +455,7 @@
   "no_match_action": "classifyToOther",
   "child_branch_list": [
     {
-      "name": "높은 우선순위",
+      "name": "High priority",
       "condition": {
         "conjunction": "or",
         "conditions": [
@@ -476,27 +476,27 @@
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `mode` | 아니요 | 분기 모드. `exclusive`: 배타 모드로 조건을 만족하는 하위 분기 하나만 실행. `parallel`: 병렬 모드로 조건을 만족하는 모든 하위 분기 실행. 기본값 `exclusive` |
-| `no_match_action` | 아니요 | `mode=exclusive`일 때 사용. 일치하는 것이 없을 때의 처리 전략. `classifyToOther`: 기타 분기로 분류. `fail`: 오류를 내고 종료. 기본값 `classifyToOther` |
-| `fail_mode` | 아니요 | `mode=parallel`일 때 사용. 일부 분기에서 오류가 났을 때의 전략. `partialSuccess`: 일부만 성공해도 계속. `fail`: 하나라도 실패하면 종료. 기본값 `partialSuccess` |
-| `match_mode` | 아니요 | `mode=parallel`일 때 사용. 모든 분기가 조건을 만족하지 않을 때의 전략. `noneMatchSkip`: 건너뛰고 계속. `noneMatchFail`: 오류를 내고 종료. 기본값 `noneMatchSkip` |
-| `child_branch_list` | 예 | BranchItem[]. 조건 분기 1-10개 |
+| `mode` | No | Branch mode. `exclusive`: exclusive mode, runs only one child branch that meets its condition; `parallel`: parallel mode, runs all child branches that meet their conditions. Default `exclusive` |
+| `no_match_action` | No | Used when `mode=exclusive`; how to handle no match. `classifyToOther`: route to the other branch; `fail`: stop with an error. Default `classifyToOther` |
+| `fail_mode` | No | Used when `mode=parallel`; strategy when some branches fail. `partialSuccess`: continue on partial success; `fail`: stop if any one fails. Default `partialSuccess` |
+| `match_mode` | No | Used when `mode=parallel`; strategy when no branch meets its condition. `noneMatchSkip`: skip and continue; `noneMatchFail`: stop with an error. Default `noneMatchSkip` |
+| `child_branch_list` | Yes | BranchItem[], 1-10 conditional branches |
 
 `BranchItem`：
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `name` | string | 분기 이름 |
-| `condition` | OrGroup | 분기 조건 |
+| `name` | string | Branch name |
+| `condition` | OrGroup | Branch condition |
 
 
-## System data 상세 구조
+## System data detailed structure
 
 ### Loop
 
-`children.links`에는 반복 본문 진입점을 가리키는 `loop_start` 간선이 있고, `next`는 반복이 끝난 뒤의 후속 노드를 가리킨다.
+`children.links` contains a `loop_start` edge pointing to the loop body entry, and `next` points to the successor node after the loop ends.
 
 ```json
 {
@@ -506,41 +506,41 @@
 }
 ```
 
-| 필드 | 필수 | 설명 |
+| Field | Required | Description |
 |------|------|------|
-| `data` | 예 | ValueInfo[](`ref` 타입만 지원). 반복 데이터 소스이며 하나만 넣을 수 있다 |
-| `loop_mode` | 아니요 | 한 회차에서 오류가 났을 때 계속할지 여부: `end`(종료) / `continue`(계속) |
-| `max_loop_times` | 아니요 | 최대 반복 횟수 |
+| `data` | Yes | ValueInfo[] (only the `ref` type is supported); the loop data source, only one may be given |
+| `loop_mode` | No | Whether to continue when a single iteration fails: `end` (stop) / `continue` (continue) |
+| `max_loop_times` | No | Maximum number of loop iterations |
 
 ---
 
 
-## 공통 타입
+## Common types
 
 ### ValueInfo
 
-모든 값의 기본 타입이며 `value_type`으로 구분한다:
+The base type of all values, distinguished by `value_type`:
 
-| value_type | value 타입 | 설명 | 예시 |
+| value_type | value type | Description | Example |
 |------------|-----------|------|------|
-| `text` | string | 텍스트 | `"김민수"` |
-| `number` | number | 숫자 | `100` |
-| `boolean` | boolean | 불리언 값 | `true` |
-| `date` | string | 날짜. 구체적인 시간 문자열 또는 상대 시간 값 | `"2025/01/01"`, `"2025/01/01 11:00"`, `"now"`, `"now 11:00"`, `"today"`, `"today 11:00"`, `"yesterday"`, `"yesterday 11:00"`, `"lastWeek"`, `"currentMonth"`, `"lastMonth"`, `"theLastWeek"`, `"theNextWeek"`, `"theLastMonth"`, `"theNextMonth"` |
-| `option` | `{ id, name }` | 옵션 | `{ "id": "opt1", "name": "완료" }` |
-| `link` | `{ text, link }` | 링크(텍스트와 URL 포함). 텍스트와 URL의 형식은 ValueInfo의 text/ref 타입일 수 있다 | `{ "text": [{ "value_type": "text", "value": "상세 보기" }], "link": [{ "value_type": "text", "value": "https://example.com" }] }`, `{ "text": [{ "value_type": "text", "value": "상세 보기" }], "link": [{ "value_type": "ref", "value": "$.step_1.fldXXX" }] }` |
-| `user` | `{ id, name }` | 사용자 OpenID, 이름 | `{ "id": "ou_xxxx", "name": "김민수" }` |
-| `group` | `{ id, name }` | 그룹 Chat ID, 이름 | `{ "id": "oc_xxx", "name": "테스트 그룹" }` |
-| `ref` | `string` | 앞 노드의 출력을 참조하는 경로 | ref 참조 변수 상세 장 참고 |
+| `text` | string | Text | `"Alice"` |
+| `number` | number | Number | `100` |
+| `boolean` | boolean | Boolean value | `true` |
+| `date` | string | Date; either a specific time string or a relative time value | `"2025/01/01"`, `"2025/01/01 11:00"`, `"now"`, `"now 11:00"`, `"today"`, `"today 11:00"`, `"yesterday"`, `"yesterday 11:00"`, `"lastWeek"`, `"currentMonth"`, `"lastMonth"`, `"theLastWeek"`, `"theNextWeek"`, `"theLastMonth"`, `"theNextMonth"` |
+| `option` | `{ id, name }` | Option | `{ "id": "opt1", "name": "Done" }` |
+| `link` | `{ text, link }` | Link (with text and URL); the text and URL may use the ValueInfo text/ref types | `{ "text": [{ "value_type": "text", "value": "View details" }], "link": [{ "value_type": "text", "value": "https://example.com" }] }`, `{ "text": [{ "value_type": "text", "value": "View details" }], "link": [{ "value_type": "ref", "value": "$.step_1.fldXXX" }] }` |
+| `user` | `{ id, name }` | User OpenID and name | `{ "id": "ou_xxxx", "name": "Alice" }` |
+| `group` | `{ id, name }` | Group Chat ID and name | `{ "id": "oc_xxx", "name": "Test group" }` |
+| `ref` | `string` | Path referencing the output of a previous node | See the ref reference variables section |
 
-> ⚠️ **사용자를 다루는 모든 value의 id는 OpenID(`ou_xxxx` 형식)로 통일한다**. 변환은 CLI 계층이 처리한다
-> ⚠️ **그룹을 다루는 모든 value의 id는 ChatID(`oc_xxxx` 형식)로 통일한다**. 변환은 CLI 계층이 처리한다
+> ⚠️ **In every value that involves a user, the id is always the OpenID (`ou_xxxx` format)**; the CLI layer performs the conversion
+> ⚠️ **In every value that involves a group, the id is always the ChatID (`oc_xxxx` format)**; the CLI layer performs the conversion
 
-### ref 참조 변수 상세
+### ref reference variables in detail
 
-`ref` 타입은 워크플로에서 노드 간 데이터를 전달하는 핵심 메커니즘이다. `value_type`이 `ref`이면 `value`는 앞 노드의 특정 출력 변수를 가리킨다. 이 절에서는 각 노드에서 참조할 수 있는 출력 변수 정의를 자세히 설명한다.
+The `ref` type is the core mechanism for passing data between nodes in a workflow. When `value_type` is `ref`, `value` points to an output variable of a previous node. This section describes in detail the output variables each node exposes for reference.
 
-#### 참조 경로 형식
+#### Reference path format
 
 ```
 $.{stepId}
@@ -549,245 +549,245 @@ $.{stepId}.{pathId}.{childPathId}
 $.{stepId}.{pathId}.{childPathId}.{grandChildPathId}
 ```
 
-- `{stepId}`: 앞 노드의 `id`(즉 WorkflowStep의 `id` 필드)
-- `{pathId}`: 노드 출력의 경로 식별자
-- 여러 단계 하위 탐색 지원. 예를 들어 필드의 속성 참조: `$.step_1.fldXXX.name`
+- `{stepId}`: the `id` of the previous node (i.e. the `id` field of the WorkflowStep)
+- `{pathId}`: path identifier of the node output
+- Multi-level drill-down is supported, e.g. referencing a field property: `$.step_1.fldXXX.name`
 
 ---
 
-#### 트리거 노드 출력
+#### Trigger node outputs
 
-##### 레코드 트리거(AddRecordTrigger / ChangeRecordTrigger / SetRecordTrigger / ReminderTrigger)
+##### Record triggers (AddRecordTrigger / ChangeRecordTrigger / SetRecordTrigger / ReminderTrigger)
 
-이 4가지 트리거의 출력 구조는 완전히 같다:
+These 4 triggers have exactly the same output structure:
 
-| pathId | 설명 | 참조 예시 |
+| pathId | Description | Reference example |
 |--------|------|----------|
-| `{fieldId}` | 필드 id. 구성 테이블의 모든 필드 또는 지정한 필드 id에서 생성되며 필드 속성으로 하위 탐색 가능 | `$.{stepId}.{fieldId}` |
-| `{fieldId}.fieldId` | 필드 id 속성 | `$.{stepId}.{fieldId}.fieldId}` |
-| `{fieldId}.fieldName` | 필드 이름 속성 | `$.{stepId}.{fieldId}.fieldName}` |
-| `startTime` | 트리거 타임스탬프 | `$.{stepId}.startTime` |
-| `recordId` | 레코드 ID | `$.{stepId}.recordId` |
-| `recordLink` | 레코드 링크 | `$.{stepId}.recordLink` |
-| `recordCreatedUser` | 레코드 생성자 | `$.{stepId}.recordCreatedUser` |
-| `recordCreatedTime` | 레코드 생성 시간 | `$.{stepId}.recordCreatedTime` |
-| `recordModifiedUser` | 마지막 수정자 | `$.{stepId}.recordModifiedUser` |
-| `recordModifiedTime` | 마지막 수정 시간 | `$.{stepId}.recordModifiedTime` |
+| `{fieldId}` | Field id, generated from all fields of the configured table or from specified field ids; field properties can be drilled into | `$.{stepId}.{fieldId}` |
+| `{fieldId}.fieldId` | Field id property | `$.{stepId}.{fieldId}.fieldId}` |
+| `{fieldId}.fieldName` | Field name property | `$.{stepId}.{fieldId}.fieldName}` |
+| `startTime` | Trigger timestamp | `$.{stepId}.startTime` |
+| `recordId` | Record ID | `$.{stepId}.recordId` |
+| `recordLink` | Record link | `$.{stepId}.recordLink` |
+| `recordCreatedUser` | Record creator | `$.{stepId}.recordCreatedUser` |
+| `recordCreatedTime` | Record creation time | `$.{stepId}.recordCreatedTime` |
+| `recordModifiedUser` | Last modifier | `$.{stepId}.recordModifiedUser` |
+| `recordModifiedTime` | Last modification time | `$.{stepId}.recordModifiedTime` |
 
-**동적 필드 출력 규칙**:
+**Dynamic field output rules**:
 
-- 트리거에 구성한 테이블의 모든 필드를 읽는다
-- 필드마다 출력 하나를 생성한다: `pathId` = fieldId
-- 필드가 연결 필드이면 children은 연결 테이블의 모든 필드이다(한 단계만 하위 탐색하며 재귀하지 않음)
-- 각 필드는 특정 필드 속성으로 하위 탐색할 수 있다(「필드 속성 하위 탐색」 참고)
+- All fields of the table configured on the trigger are read
+- Each field produces one output: `pathId` = fieldId
+- If the field is a link field, its children are all fields of the linked table (one level of drill-down only, no recursion)
+- Each field can be drilled into for specific field properties (see "Field property drill-down")
 
-**recordLink의 children**: 테이블을 구성했으면 해당 테이블의 모든 뷰 목록이며, 각 뷰는 `{ pathId: viewId, pathName: viewName, pathType: 'string' }`이다. 참조 예시: `$.{stepId}.recordLink.{viewId}`.
+**children of recordLink**: if a table is configured, the list of all views of that table, each view being `{ pathId: viewId, pathName: viewName, pathType: 'string' }`. Reference example: `$.{stepId}.recordLink.{viewId}`.
 
-##### TimerTrigger(예약 트리거)
+##### TimerTrigger (scheduled trigger)
 
-| pathId | 설명 | 참조 예시 |
+| pathId | Description | Reference example |
 |--------|------|----------|
-| `scheduleTime` | 예약 트리거 시간 | `$.{stepId}.scheduleTime` |
+| `scheduleTime` | Scheduled trigger time | `$.{stepId}.scheduleTime` |
 
-##### LarkMessageTrigger(Lark 메시지 트리거)
+##### LarkMessageTrigger (Lark message trigger)
 
-| pathId | 설명 | 참조 예시 |
+| pathId | Description | Reference example |
 |--------|------|----------|
-| `Sender` | 메시지 발신자 | `$.{stepId}.Sender` |
-| `AtUser` | 메시지에서 @된 사용자 | `$.{stepId}.AtUser` |
-| `SenderGroup` | 메시지가 있는 그룹(그룹 채팅에만 해당) | `$.{stepId}.SenderGroup` |
-| `MessageSendTime` | 메시지 발송 시간 | `$.{stepId}.MessageSendTime` |
-| `MessageContent` | 메시지 본문 | `$.{stepId}.MessageContent` |
-| `MessageType` | 메시지 유형 식별자 | `$.{stepId}.MessageType` |
-| `MessageID` | 메시지 고유 식별자 | `$.{stepId}.MessageID` |
-| `MessageLink` | 메시지 링크(그룹 채팅에만 해당) | `$.{stepId}.MessageLink` |
-| `ParentID` | 답장 대상 메시지 ID | `$.{stepId}.ParentID` |
-| `ThreadID` | 속한 토픽 메시지 ID | `$.{stepId}.ThreadID` |
-| `Attachments` | 메시지의 첨부 파일 | `$.{stepId}.Attachments` |
+| `Sender` | Message sender | `$.{stepId}.Sender` |
+| `AtUser` | Users @mentioned in the message | `$.{stepId}.AtUser` |
+| `SenderGroup` | Group the message is in (group chat only) | `$.{stepId}.SenderGroup` |
+| `MessageSendTime` | Message send time | `$.{stepId}.MessageSendTime` |
+| `MessageContent` | Message body | `$.{stepId}.MessageContent` |
+| `MessageType` | Message type identifier | `$.{stepId}.MessageType` |
+| `MessageID` | Unique message identifier | `$.{stepId}.MessageID` |
+| `MessageLink` | Message link (group chat only) | `$.{stepId}.MessageLink` |
+| `ParentID` | ID of the message being replied to | `$.{stepId}.ParentID` |
+| `ThreadID` | ID of the topic message it belongs to | `$.{stepId}.ThreadID` |
+| `Attachments` | Attachments in the message | `$.{stepId}.Attachments` |
 
-조건 제한:
+Condition restrictions:
 
-- 1:1 채팅(`receive_scene = "Chat"`)이면 `SenderGroup`과 `MessageLink`를 사용할 수 없다
+- In a one-on-one chat (`receive_scene = "Chat"`), `SenderGroup` and `MessageLink` are unavailable
 
 ---
 
-#### 작업 노드 출력
+#### Action node outputs
 
-##### FindRecordAction(레코드 찾기)
+##### FindRecordAction (find records)
 
-| pathId | 설명 | 참조 예시|
+| pathId | Description | Reference example|
 |--------|------|-------|
-| `fieldRecords` | 찾은 모든 레코드의 참조(Loop 순회에 사용 가능) | `$.{stepId}.fieldRecords`|
-| `firstfieldsRecord` | 첫 번째 일치 레코드 | `$.{stepId}.firstfieldsRecord`|
-| `firstfieldsRecord.{fieldId}` | 첫 레코드의 필드 값. 필드 속성으로 하위 탐색 가능 | `$.{stepId}.firstfieldsRecord.{fieldId}`|
-| `firstfieldsRecord.recordId` | 레코드 ID 배열 | `$.{stepId}.firstfieldsRecord.recordId`|
-| `fields` | 찾은 모든 레코드의 특정 열 값 | 참조 미지원|
-| `fields.{fieldId}` | 사용자가 선택한 필드 | `$.{stepId}.fields.{fieldId}`|
-| `fields.{fieldId}.fieldId` | 사용자가 선택한 필드 id 배열 | `$.{stepId}.fields.{fieldId}.fieldId`|
-| `fields.{fieldId}.fieldName` | 사용자가 선택한 필드 이름 배열 | `$.{stepId}.fields.{fieldId}.fieldName`|
-| `fields.recordId` | 레코드 ID 배열 | `$.{stepId}.fields.recordId`|
-| `recordNum` | 찾은 레코드 총수 | `$.{stepId}.recordNum`|
+| `fieldRecords` | References to all records found (can be used for Loop iteration) | `$.{stepId}.fieldRecords`|
+| `firstfieldsRecord` | First matching record | `$.{stepId}.firstfieldsRecord`|
+| `firstfieldsRecord.{fieldId}` | Field value of the first record; field properties can be drilled into | `$.{stepId}.firstfieldsRecord.{fieldId}`|
+| `firstfieldsRecord.recordId` | Array of record IDs | `$.{stepId}.firstfieldsRecord.recordId`|
+| `fields` | Values of a given column across all records found | Referencing not supported|
+| `fields.{fieldId}` | Field selected by the user | `$.{stepId}.fields.{fieldId}`|
+| `fields.{fieldId}.fieldId` | Array of field ids selected by the user | `$.{stepId}.fields.{fieldId}.fieldId`|
+| `fields.{fieldId}.fieldName` | Array of field names selected by the user | `$.{stepId}.fields.{fieldId}.fieldName`|
+| `fields.recordId` | Array of record IDs | `$.{stepId}.fields.recordId`|
+| `recordNum` | Total number of records found | `$.{stepId}.recordNum`|
 
-##### AddRecordAction(레코드 추가)
+##### AddRecordAction (add record)
 
-| pathId | 설명 | 참조 예시 |
+| pathId | Description | Reference example |
 |--------|------|----------|
-| `{fieldId}` | 사용자가 구성한 필드 값. 필드 속성으로 하위 탐색 가능 | `$.{stepId}.{fieldId}` |
-| `{fieldId}.fieldId` | 사용자가 구성한 필드 id | `$.{stepId}.{fieldId}.fieldId}` |
-| `{fieldId}.fieldName` | 사용자가 구성한 필드 이름 | `$.{stepId}.{fieldId}.fieldName}` |
-| `recordId` | 추가된 레코드 ID | `$.{stepId}.recordId` |
-| `recordLink` | 추가된 레코드 URL | `$.{stepId}.recordLink` |
+| `{fieldId}` | Field value configured by the user; field properties can be drilled into | `$.{stepId}.{fieldId}` |
+| `{fieldId}.fieldId` | Field id configured by the user | `$.{stepId}.{fieldId}.fieldId}` |
+| `{fieldId}.fieldName` | Field name configured by the user | `$.{stepId}.{fieldId}.fieldName}` |
+| `recordId` | ID of the added record | `$.{stepId}.recordId` |
+| `recordLink` | URL of the added record | `$.{stepId}.recordLink` |
 
-##### SetRecordAction(레코드 업데이트)
+##### SetRecordAction (update record)
 
-| pathId | 설명 | 참조 예시 |
+| pathId | Description | Reference example |
 |--------|------|----------|
-| `{fieldId}` | 사용자가 구성한 필드 값. 필드 속성으로 하위 탐색 가능 | `$.{stepId}.{fieldId}` |
-| `{fieldId}.fieldId` | 사용자가 구성한 필드 id | `$.{stepId}.{fieldId}.fieldId}` |
-| `{fieldId}.fieldName` | 사용자가 구성한 필드 이름 | `$.{stepId}.{fieldId}.fieldName}` |
-| `recordId` | 레코드 ID 배열(여러 레코드를 업데이트할 수 있으므로) | `$.{stepId}.recordId` |
+| `{fieldId}` | Field value configured by the user; field properties can be drilled into | `$.{stepId}.{fieldId}` |
+| `{fieldId}.fieldId` | Field id configured by the user | `$.{stepId}.{fieldId}.fieldId}` |
+| `{fieldId}.fieldName` | Field name configured by the user | `$.{stepId}.{fieldId}.fieldName}` |
+| `recordId` | Array of record IDs (because multiple records may be updated) | `$.{stepId}.recordId` |
 
-##### GenerateAiTextAction(AI 텍스트 생성)
+##### GenerateAiTextAction (generate text with AI)
 
-| pathId | 설명 | 참조 예시 |
+| pathId | Description | Reference example |
 |--------|------|----------|
-| (전체 출력) | AI가 생성한 텍스트 내용(하위 탐색 미지원. `$.{stepId}`만 참조 가능) | `$.{stepId}` |
+| (entire output) | Text generated by AI (drill-down not supported; only `$.{stepId}` can be referenced) | `$.{stepId}` |
 
-##### 출력이 없는 작업 노드
+##### Action nodes without output
 
-다음 노드는 참조할 수 있는 출력 데이터를 만들지 않는다:
+The following nodes produce no referenceable output data:
 
-- **Delay**(지연 대기)
-- **LarkMessageAction**(Lark 메시지 전송)
+- **Delay** (delayed wait)
+- **LarkMessageAction** (send a Lark message)
 
 ---
 
-#### 분기 노드 출력
+#### Branch node outputs
 
-다음 분기 노드는 모두 참조할 수 있는 출력 데이터를 만들지 않는다:
+None of the following branch nodes produce referenceable output data:
 
-- **IfElseBranch**(조건 분기)
-- **SwitchBranch**(다중 조건 분기)
+- **IfElseBranch** (conditional branch)
+- **SwitchBranch** (multi-condition branch)
 
 ---
 
-#### 시스템 노드 출력
+#### System node outputs
 
-##### Loop(반복)
+##### Loop
 
-| pathId | 설명 | 참조 예시 |
+| pathId | Description | Reference example |
 |--------|------|----------|
-| `item` | 현재 반복 요소 | `$.{stepId}.item` |
-| `index` | 0부터 시작하는 반복 인덱스 | `$.{stepId}.index` |
+| `item` | Current loop element | `$.{stepId}.item` |
+| `index` | Loop index starting from 0 | `$.{stepId}.index` |
 
-**`item`의 타입 추론 규칙**(반복 데이터 소스에 따라 결정):
+**Type inference rules for `item`** (determined by the loop data source):
 
-**시나리오 1: 레코드 집합 순회** — 데이터 소스가 `record` 타입(예: FindRecordAction의 `fieldRecords`)이면 `item` 타입은 `record`이며 구체적인 필드를 더 선택할 수 있다:
+**Scenario 1: iterating over a record set** — when the data source is of type `record` (e.g. `fieldRecords` from FindRecordAction), `item` is of type `record` and specific fields can be selected further down:
 
-| 설명 | 참조 예시 |
+| Description | Reference example |
 |------|----------|
-| 현재 순회 중인 레코드(record) | `$.{loopStepId}.item` |
-| 레코드의 특정 필드 | `$.{loopStepId}.item.{fieldId}` |
-| 0부터 시작하는 인덱스(number) | `$.{loopStepId}.index` |
+| Record currently being iterated (record) | `$.{loopStepId}.item` |
+| A specific field of the record | `$.{loopStepId}.item.{fieldId}` |
+| Index starting from 0 (number) | `$.{loopStepId}.index` |
 
-**시나리오 2: 필드 순회** — 데이터 소스가 첨부 파일 필드, 사람 필드 같은 다중 값 필드이면 `item`은 해당 필드의 타입을 이어받으며 필드 속성으로 더 하위 탐색할 수 있다:
+**Scenario 2: iterating over a field** — when the data source is a multi-value field, such as an attachment field or a person field, `item` inherits that field's type and field properties can be drilled into further:
 
-| 설명 | 참조 예시 |
+| Description | Reference example |
 |------|----------|
-| 현재 순회 중인 요소(데이터 소스 필드 타입을 이어받음. 예: 사람 필드) | `$.{loopStepId}.item` |
-| 사용자 이름 | `$.{loopStepId}.item.name` |
-| 0부터 시작하는 인덱스(number) | `$.{loopStepId}.index` |
+| Element currently being iterated (inherits the data source field type, e.g. a person field) | `$.{loopStepId}.item` |
+| User name | `$.{loopStepId}.item.name` |
+| Index starting from 0 (number) | `$.{loopStepId}.index` |
 
 ---
 
-#### 필드 속성 하위 탐색
+#### Field property drill-down
 
-각 필드 변수는 필드의 속성까지 더 하위 탐색할 수 있다. 모든 필드는 최소한 `fieldId`와 `fieldName` 두 기본 속성을 지원하며, 일부 필드는 추가 속성도 지원한다:
+Every field variable can be drilled into further to select properties of the field. All fields support at least the two basic properties `fieldId` and `fieldName`; some also support additional properties:
 
-| 필드 유형 | 속성 이름 | 속성 pathId | 속성 pathType | 설명 |
+| Field type | Property name | Property pathId | Property pathType | Description |
 |----------|---------|-------------|--------------|------|
-| **모든 필드(기본)** | 필드 ID | `fieldId` | `string` | 필드의 고유 식별자 |
-| | 필드 이름 | `fieldName` | `string` | 필드의 표시 이름 |
-| **사람 필드**(User / CreatedUser / ModifiedUser) | 이름 | `name` | `string` | 사용자 이름 |
-| **날짜 필드**(DateTime / CreatedTime / ModifiedTime) | 타임스탬프 | `timestamp` | `number` | 타임스탬프 값 |
-| **첨부 파일 필드**(Attachment) | 파일 이름 | `fileName` | `string` | 첨부 파일 이름 |
-| | 파일 유형 | `fileType` | `string` | MIME 타입 |
-| | 파일 크기 | `size` | `number` | 파일 바이트 수 |
-| | 파일 Token | `fileToken` | `string` | 첨부 파일 token |
-| **하이퍼링크 필드**(URL) | 텍스트 | `text` | `string` | 링크의 텍스트 부분 |
-| | 링크 | `link` | `string` | 링크의 URL 부분 |
-| **자동 번호 필드**(AutoNumber) | 일련번호 | `sequence` | `number` | 번호의 순수 숫자 일련번호 |
-| **연결 필드**(SingleLink / DuplexLink) | 필드 하위 탐색 | `{fieldId}` | - | 연결 테이블의 필드로 하위 탐색 가능 |
+| **All fields (basic)** | Field ID | `fieldId` | `string` | Unique identifier of the field |
+| | Field name | `fieldName` | `string` | Display name of the field |
+| **Person fields** (User / CreatedUser / ModifiedUser) | Name | `name` | `string` | User name |
+| **Date fields** (DateTime / CreatedTime / ModifiedTime) | Timestamp | `timestamp` | `number` | Timestamp value |
+| **Attachment field** (Attachment) | File name | `fileName` | `string` | Attachment file name |
+| | File type | `fileType` | `string` | MIME type |
+| | File size | `size` | `number` | File size in bytes |
+| | File Token | `fileToken` | `string` | Attachment token |
+| **Hyperlink field** (URL) | Text | `text` | `string` | Text part of the link |
+| | Link | `link` | `string` | URL part of the link |
+| **Auto number field** (AutoNumber) | Sequence | `sequence` | `number` | Purely numeric sequence of the number |
+| **Link fields** (SingleLink / DuplexLink) | Field drill-down | `{fieldId}` | - | Can drill into fields of the linked table |
 
-> 그 밖의 필드 유형(텍스트, 숫자, 체크박스, 단일/다중 선택, 전화, 지리 위치, 진행률, 수식, 조회 참조 등)은 `fieldId`와 `fieldName` 두 기본 속성만 지원한다.
+> Other field types (such as text, number, checkbox, single/multi select, phone, location, progress, formula, lookup) support only the two basic properties `fieldId` and `fieldName`.
 
-하위 탐색 참조 예시:
+Drill-down reference examples:
 
 ```
-$.{stepId}.{fieldId}              → 필드 값 자체
-$.{stepId}.{fieldId}.fieldId      → 필드 ID(string)
-$.{stepId}.{fieldId}.fieldName    → 필드 이름(string)
-$.{stepId}.{fieldId}.name         → 사람 이름 목록(array<string>, 사람 필드만)
-$.{stepId}.{fieldId}.unionId      → 사람 unionId 목록(array<string>, 사람 필드만)
-$.{stepId}.{fieldId}.timestamp    → 타임스탬프(array<number>, 날짜 필드만)
-$.{stepId}.{fieldId}.fileName     → 파일 이름 목록(array<string>, 첨부 파일 필드만)
-$.{stepId}.{fieldId}.fileToken    → 파일 Token 목록(array<string>, 첨부 파일 필드만)
+$.{stepId}.{fieldId}              → the field value itself
+$.{stepId}.{fieldId}.fieldId      → field ID (string)
+$.{stepId}.{fieldId}.fieldName    → field name (string)
+$.{stepId}.{fieldId}.name         → list of person names (array<string>, person fields only)
+$.{stepId}.{fieldId}.unionId      → list of person unionIds (array<string>, person fields only)
+$.{stepId}.{fieldId}.timestamp    → timestamps (array<number>, date fields only)
+$.{stepId}.{fieldId}.fileName     → list of file names (array<string>, attachment fields only)
+$.{stepId}.{fieldId}.fileToken    → list of file Tokens (array<string>, attachment fields only)
 ```
 
 ---
 
-#### 노드 출력 기능 총람
+#### Overview of node output capabilities
 
-| 노드 | 유형 | 출력 있음 | 출력 특성 |
+| Node | Type | Has output | Output characteristics |
 |------|------|--------|---------|
-| AddRecordTrigger | 트리거 | ✅ | 동적(테이블 필드 + 레코드 속성) |
-| ChangeRecordTrigger | 트리거 | ✅ | 동적(테이블 필드 + 레코드 속성) |
-| SetRecordTrigger | 트리거 | ✅ | 동적(테이블 필드 + 레코드 속성) |
-| ReminderTrigger | 트리거 | ✅ | 동적(테이블 필드 + 레코드 속성) |
-| TimerTrigger | 트리거 | ✅ | 정적(scheduleTime만) |
-| LarkMessageTrigger | 트리거 | ✅ | 정적(메시지 속성 목록) |
-| FindRecordAction | 액션 | ✅ | 동적(사용자가 선택한 필드) |
-| AddRecordAction | 액션 | ✅ | 동적(사용자가 구성한 필드) |
-| SetRecordAction | 액션 | ✅ | 동적(사용자가 구성한 필드) |
-| GenerateAiTextAction | 액션 | ✅ | 정적(단일 string) |
-| Delay | 액션 | ❌ | 출력 없음 |
-| LarkMessageAction | 액션 | ❌ | 출력 없음 |
-| IfElseBranch | 분기 | ❌ | 출력 없음 |
-| SwitchBranch | 분기 | ❌ | 출력 없음 |
-| Loop | 시스템 | ✅ | 동적(데이터 소스에 따름) |
+| AddRecordTrigger | Trigger | ✅ | Dynamic (table fields + record properties) |
+| ChangeRecordTrigger | Trigger | ✅ | Dynamic (table fields + record properties) |
+| SetRecordTrigger | Trigger | ✅ | Dynamic (table fields + record properties) |
+| ReminderTrigger | Trigger | ✅ | Dynamic (table fields + record properties) |
+| TimerTrigger | Trigger | ✅ | Static (scheduleTime only) |
+| LarkMessageTrigger | Trigger | ✅ | Static (list of message properties) |
+| FindRecordAction | Action | ✅ | Dynamic (fields selected by the user) |
+| AddRecordAction | Action | ✅ | Dynamic (fields configured by the user) |
+| SetRecordAction | Action | ✅ | Dynamic (fields configured by the user) |
+| GenerateAiTextAction | Action | ✅ | Static (single string) |
+| Delay | Action | ❌ | No output |
+| LarkMessageAction | Action | ❌ | No output |
+| IfElseBranch | Branch | ❌ | No output |
+| SwitchBranch | Branch | ❌ | No output |
+| Loop | System | ✅ | Dynamic (depends on the data source) |
 
 ---
 
 ### TextRefItem
 
-텍스트와 참조를 섞어 쓰며, 메시지 내용처럼 동적으로 이어 붙이는 시나리오에 사용한다:
+Mixed text and references, used for dynamic concatenation such as message content:
 
 ```json
 [
-  { "value_type": "text", "value": "고객 " },
+  { "value_type": "text", "value": "Customer " },
   { "value_type": "ref", "value": "$.step_1.fieldxxx" },
-  { "value_type": "text", "value": " 님이 새 주문을 생성했습니다" }
+  { "value_type": "text", "value": " created a new order" }
 ]
 ```
 
 ### RecordFieldValue
 
 ```json
-{ "field_name": "고객 이름", "value": [{ "value_type": "text", "value": "김민수" }] }
+{ "field_name": "Customer Name", "value": [{ "value_type": "text", "value": "Alice" }] }
 ```
 
-### AndCondition(Trigger 필터 조건)
+### AndCondition (Trigger filter condition)
 
 ```json
 {
   "conjunction": "and",
   "conditions": [
-    { "field_name": "상태", "operator": "is", "value": [{ "value_type": "text", "value": "진행 중" }] }
+    { "field_name": "Status", "operator": "is", "value": [{ "value_type": "text", "value": "In progress" }] }
   ]
 }
 ```
 
-### OrGroup(Branch 분기 조건)
+### OrGroup (Branch condition)
 
 ```json
 {
@@ -807,29 +807,29 @@ $.{stepId}.{fieldId}.fileToken    → 파일 Token 목록(array<string>, 첨부 
 }
 ```
 
-**operator 선택 값:** `is` / `isNot` / `containsAny` / `doesNotContainAny` / /`containsAll`/ `isEmpty` / `isNotEmpty` / `isGreater` / `isGreaterEqual` / `isLess` / `isLessEqual`
+**Allowed operator values:** `is` / `isNot` / `containsAny` / `doesNotContainAny` / /`containsAll`/ `isEmpty` / `isNotEmpty` / `isGreater` / `isGreaterEqual` / `isLess` / `isLessEqual`
 
 ### RecordFilterInfo
-** conjunction은 and만 지원하므로, 필드X가 A 또는 B와 같은 조건을 구현하려면 containsAny를 사용할 수 있다
+** Because conjunction only supports and, to express "field X equals A or B" you can use containsAny
 ```json
 {
   "conjunction": "and",
   "conditions": [
-    { "field_name": "상태", "operator": "is", "value": [{ "value_type": "text", "value": "진행 중" }] }
+    { "field_name": "Status", "operator": "is", "value": [{ "value_type": "text", "value": "In progress" }] }
   ]
 }
 ```
 
-### Select / MultiSelect 필드 다중 값 매칭
+### Matching multiple values on Select / MultiSelect fields
 
-| 작업 | operator | 올바른 작성법 |
+| Operation | operator | Correct form |
 |------|---------|---------|
-| 단일 값과 같음 | `is` | `[{"value_type": "option", "value": {"name": "L2"}}]` |
-| 여러 값 매칭(L2 또는 L3) | `containsAny` | `[{"value_type": "option", "value": {"name": "L2"}}, {"value_type": "option", "value": {"name": "L3"}}]` |
+| Equals a single value | `is` | `[{"value_type": "option", "value": {"name": "L2"}}]` |
+| Match multiple values (L2 or L3) | `containsAny` | `[{"value_type": "option", "value": {"name": "L2"}}, {"value_type": "option", "value": {"name": "L3"}}]` |
 
-> ⚠️ `is` 조건을 여러 개 쓰지 않는다(OR로 처리되어 AND를 구현할 수 없음). 여러 값을 매칭할 때는 `containsAny` 연산자를 권장한다.
+> ⚠️ Do not use multiple `is` conditions (they are treated as OR and cannot express AND). The `containsAny` operator is recommended for matching multiple values.
 
-> ⚠️ **Select 필드 조건**: `value_type`은 반드시 `option`이어야 하며, `value` 객체에는 `name`만 전달해도 된다(예: `{"name": "L2"}`). 옵션 ID는 필요 없다.
+> ⚠️ **Select field conditions**: `value_type` must be `option`, and the `value` object may pass only `name` (e.g. `{"name": "L2"}`); no option ID is needed.
 
 ### RefInfo
 
@@ -839,26 +839,26 @@ $.{stepId}.{fieldId}.fileToken    → 파일 Token 목록(array<string>, 첨부 
 
 ---
 
-## 전체 예시: 조건 분기 + 메시지 전송
+## Complete example: conditional branch + send message
 
 ```json
 {
-  "title": "새 주문 자동 알림",
+  "title": "Automatic new order notification",
   "steps": [
     {
       "id": "step_1",
       "type": "AddRecordTrigger",
-      "title": "「주문 테이블」에 레코드가 추가되면 트리거",
+      "title": "Trigger when a record is added to Orders",
       "next": "step_2",
       "data": {
-        "table_name": "주문 테이블",
-        "watched_field_name": "주문 번호"
+        "table_name": "Orders",
+        "watched_field_name": "Order number"
       }
     },
     {
       "id": "step_2",
       "type": "IfElseBranch",
-      "title": "주문 금액이 1000보다 큰지 판단",
+      "title": "Check whether the order amount is greater than 1000",
       "children": {
         "links": [
           { "kind": "if_true", "to": "step_3" },
@@ -883,16 +883,16 @@ $.{stepId}.{fieldId}.fileToken    → 파일 Token 목록(array<string>, 첨부 
     {
       "id": "step_3",
       "type": "LarkMessageAction",
-      "title": "관리자에게 고액 주문 결재 알림",
+      "title": "Notify manager to approve large order",
       "next": null,
       "data": {
         "receiver": [{ "value_type": "ref", "value": "$.step_1.fieldxxx" }],
         "send_to_everyone": false,
-        "title": [{ "value_type": "text", "value": "고액 주문 알림" }],
+        "title": [{ "value_type": "text", "value": "Large order alert" }],
         "content": [
-          { "value_type": "text", "value": "새 주문 금액: " },
+          { "value_type": "text", "value": "New order amount: " },
           { "value_type": "ref", "value": "$.step_1.fieldxxx" },
-          { "value_type": "text", "value": "위안입니다. 제때 결재해 주세요." },
+          { "value_type": "text", "value": " yuan. Please approve it promptly." }
         ],
         "btn_list": []
       }
@@ -900,24 +900,24 @@ $.{stepId}.{fieldId}.fileToken    → 파일 Token 목록(array<string>, 첨부 
     {
       "id": "step_4",
       "type": "SetRecordAction",
-      "title": "소액 주문을 승인됨으로 자동 표시",
+      "title": "Automatically mark small orders as approved",
       "next": null,
       "data": {
-        "table_name": "주문 테이블",
+        "table_name": "Orders",
         "ref_info": { "step_id": "step_1" },
         "field_values": [
-          { "field_name": "결재 상태", "value": [{ "value_type": "text", "value": "승인됨" }] }
+          { "field_name": "Approval Status", "value": [{ "value_type": "text", "value": "Approved" }] }
         ]
       }
     },
     {
       "id": "step_5",
       "type": "GenerateAiTextAction",
-      "title": "AI 주문 처리 일일 보고서 생성",
+      "title": "AI generates the daily order processing report",
       "next": null,
       "data": {
         "prompt": [
-          { "value_type": "text", "value": "다음 주문 정보를 바탕으로 간단한 처리 일일 보고서를 작성해 주세요: " },
+          { "value_type": "text", "value": "Based on the following order information, write a brief daily processing report: " },
           { "value_type": "ref", "value": "$.step_1.fieldxxx" }
         ]
       }
@@ -928,8 +928,8 @@ $.{stepId}.{fieldId}.fileToken    → 파일 Token 목록(array<string>, 첨부 
 
 ---
 
-## 참고
+## See also
 
-- [lark-base-workflow-create](lark-base-workflow-create.md) — 워크플로 생성 명령
-- [lark-base-workflow-update](lark-base-workflow-update.md) — 워크플로 업데이트 명령
-- [lark-base-workflow-list](lark-base-workflow-list.md) — 워크플로 목록 명령
+- [lark-base-workflow-create](lark-base-workflow-create.md) — command to create a workflow
+- [lark-base-workflow-update](lark-base-workflow-update.md) — command to update a workflow
+- [lark-base-workflow-list](lark-base-workflow-list.md) — command to list workflows

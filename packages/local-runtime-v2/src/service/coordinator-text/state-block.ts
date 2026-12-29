@@ -14,31 +14,31 @@
 // The block's sections and its own lines.
 
 export const STATE_SECTIONS = {
-  tasks: '작업：',
-  ledger: '최근 합의：',
-  contexts: '업무 브리프 context.md：',
-  spaces: '업무：',
-  projects: '최근 프로젝트：',
+  tasks: 'Tasks：',
+  ledger: 'Recent agreements：',
+  contexts: 'Matter brief context.md：',
+  spaces: 'Matters：',
+  projects: 'Recent projects：',
 } as const;
 
 /** An empty list. */
-export const STATE_NONE = '없음';
+export const STATE_NONE = 'none';
 
 /** The line a block carries when the view read took longer than its cap. */
-export const STALE_STATE_LINE = '상태가 늦게 반영되었을 수 있음';
+export const STALE_STATE_LINE = 'State may be out of date';
 
 /** The line a part of the block that could not be read writes in its place. */
 const STATE_UNREADABLE_LINE = {
-  task_view: '작업：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
-  previous_turn_start: '지난 턴 시작 시간：이번 턴에는 읽을 수 없음',
-  space_list: '업무 목록：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
-  ledger: '최근 합의：장부를 지금 읽을 수 없음, 읽을 수 있게 되면 보충함. 필요하면 working_state list로 현행 항목을 읽으세요',
-  overview: '업무와 최근 프로젝트：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
-  ui_view: '화면：이번 턴에는 읽을 수 없음',
-  recall_precheck: '관련 있을 수 있는 이전 대화：이번 턴에는 읽을 수 없음, 필요하면 conversation_search로 찾으세요',
-  space_context: '업무 브리프 context.md：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
-  reminders: '알림：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
-  memory: '기억：이번 턴에는 읽을 수 없음, 읽을 수 있게 되면 보충함',
+  task_view: 'Tasks：not readable this Turn; will be added once readable',
+  previous_turn_start: 'Previous Turn start time：not readable this Turn',
+  space_list: 'Matter list：not readable this Turn; will be added once readable',
+  ledger: 'Recent agreements：the ledger is not readable right now; will be added once readable. If needed, read the current entries with working_state list',
+  overview: 'Matters and recent projects：not readable this Turn; will be added once readable',
+  ui_view: 'Screen：not readable this Turn',
+  recall_precheck: 'Possibly related earlier conversation：not readable this Turn; if needed, search with conversation_search',
+  space_context: 'Matter brief context.md：not readable this Turn; will be added once readable',
+  reminders: 'Notices：not readable this Turn; will be added once readable',
+  memory: 'Memory：not readable this Turn; will be added once readable',
 } as const;
 
 /** That line, naming the entries of the part that could not be read when `detail` is given. */
@@ -52,8 +52,8 @@ export function stateUnreadableLine(
 
 export function stateTimeLine(nowMs: number, previousStartMs: number | undefined): string {
   const since =
-    previousStartMs === undefined ? '' : `, 지난 턴 이후 ${stateAge(nowMs - previousStartMs)} 경과`;
-  return `현재：${stateLocalTime(nowMs)}${since}`;
+    previousStartMs === undefined ? '' : `, ${stateAge(nowMs - previousStartMs)} since the previous Turn`;
+  return `Now：${stateLocalTime(nowMs)}${since}`;
 }
 
 /** What the Bunny panel shows; the space name comes escaped. */
@@ -64,11 +64,11 @@ export interface PanelViewText {
 }
 
 export function panelViewLine(view: PanelViewText | undefined, nowMs: number): string {
-  if (!view) return '화면：알 수 없음';
-  const prefix = `화면(${stateAge(nowMs - view.reportedAtMs)} 전 보고)：`;
-  if (!view.panelOpen) return `${prefix}Bunny 패널이 열려 있지 않음`;
-  const space = view.spaceName === undefined ? ' 전체' : ` ${view.spaceName}`;
-  return `${prefix}Bunny 패널이 열려 있음, 열려 있는 업무:${space}`;
+  if (!view) return 'Screen：unknown';
+  const prefix = `Screen (reported ${stateAge(nowMs - view.reportedAtMs)} ago)：`;
+  if (!view.panelOpen) return `${prefix}the Bunny panel is not open`;
+  const space = view.spaceName ?? 'all';
+  return `${prefix}the Bunny panel is open, matter shown: ${space}`;
 }
 
 /** One space of the full block's overview; every text comes escaped. */
@@ -83,31 +83,33 @@ export interface SpaceOverviewText {
 }
 
 export function spaceOverviewLine(space: SpaceOverviewText): string {
-  const open = space.openTasks === undefined ? '' : ` 종료되지 않은 작업 ${String(space.openTasks)}개`;
+  const open = space.openTasks === undefined ? '' : ` Open tasks: ${String(space.openTasks)}`;
   return `- ${space.name}（${space.id}）：${spaceDetail(space)}${open}`;
 }
 
 function spaceDetail(space: SpaceOverviewText): string {
-  const goal = space.goal ? `목표: ${space.goal}.` : '목표 없음.';
-  const projects = space.projects.length ? space.projects.join('、') : STATE_NONE;
-  return `${goal} 관련 프로젝트: ${projects}.`;
+  const goal = space.goal ? `Goal: ${space.goal}.` : 'No goal.';
+  const projects = space.projects.length ? space.projects.join(', ') : STATE_NONE;
+  return `${goal} Related projects: ${projects}.`;
 }
 
 export function recentProjectLine(name: string, dir: string, idleMs: number): string {
-  return `- ${name}  ${dir}  ${stateAge(idleMs)} 전`;
+  return `- ${name}  ${dir}  ${stateAge(idleMs)} ago`;
 }
 
 function stateAge(ms: number): string {
   const minutes = Math.max(0, Math.floor(ms / 60_000));
-  if (minutes < 60) return `${String(minutes)}분`;
-  if (minutes < 1440) return `${String(Math.floor(minutes / 60))}시간`;
-  return `${String(Math.floor(minutes / 1440))}일`;
+  if (minutes < 60) return `${String(minutes)} min`;
+  if (minutes < 1440) return `${String(Math.floor(minutes / 60))} h`;
+  return `${String(Math.floor(minutes / 1440))} d`;
 }
+
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 
 function stateLocalTime(ms: number): string {
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${'일월화수목금토'[d.getDay()]!}요일 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  return `${WEEKDAYS[d.getDay()]!} ${String(d.getFullYear())}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
 // Task rows (assignment/state/task-delta.ts, assignment/orchestration/snapshot.service.ts).
@@ -117,57 +119,57 @@ export function taskRow(label: string, parts: readonly string[]): string {
   return `- [${label}] ${parts.join(' · ')}`;
 }
 
-export const TASK_STOPPED_DETAIL = '중지됨';
+export const TASK_STOPPED_DETAIL = 'stopped';
 /** A task whose last round the user stopped; going on is theirs to ask for. */
-export const TASK_STOPPED_BY_USER_DETAIL = '중지됨(사용자가 직접 중지함, 사용자가 계속하라고 하면 다시 배정)';
+export const TASK_STOPPED_BY_USER_DETAIL = 'stopped (the user stopped it themselves; dispatch again only when the user says to continue)';
 
 export function taskTakenOverDetail(successorSessionId: string): string {
-  return `작업 ${successorSessionId}이(가) 인수함`;
+  return `taken over by task ${successorSessionId}`;
 }
 
 /** How a row names each way a task closes. */
 export const TASK_CLOSURE_LABEL = {
-  review_passed: '닫힘(검증 후 종결)',
+  review_passed: 'closed (after verification)',
   /** Bunny reached this one by re-checking the work itself, after the dispatched review gave up. */
-  reReviewed: '닫힘(Bunny 재검증 후 종결)',
-  user_marked: '닫힘(사용자가 완료로 표시)',
-  user_round: '닫힘(사용자 완료)',
-  cancelled: '취소됨',
-  taken_over: '닫힘(인수됨)',
+  reReviewed: 'closed (after Bunny re-verified it)',
+  user_marked: 'closed (marked complete by the user)',
+  user_round: 'closed (completed by the user)',
+  cancelled: 'cancelled',
+  taken_over: 'closed (taken over)',
   /** The runtime closed a round that made no progress; the user decides how it ends. */
-  stalled: '실행 중단(오랫동안 진행 없음, 사용자의 재시도, 완료 표시 또는 취소를 기다림)',
+  stalled: 'interrupted (no progress for a long time; waiting for the user to retry it, mark it complete or cancel it)',
 } as const;
 
-export const TASK_CLOSED_LABEL = '닫힘';
+export const TASK_CLOSED_LABEL = 'closed';
 
 export const TASK_CATEGORY_LABEL = {
-  attention: '사용자 처리 대기',
-  error: '오류',
-  ended: '방금 종료됨',
-  running: '진행 중',
+  attention: 'waiting for the user',
+  error: 'error',
+  ended: 'just ended',
+  running: 'in progress',
 } as const;
 
 /** A row for a task leaving a state, and the label of each state a task can be in. */
 export const TASK_STATE_LABEL = {
-  recovered: '처리됨, 다시 진행 중',
-  unstalled: '새 진행 있음, 더 이상 정체 아님',
-  waitingApproval: '사용자 승인 대기',
-  failed: '오류',
-  reviewFailed: '검증 오류',
-  attention: '사용자 처리 대기',
-  queued: '대기 중',
-  running: '진행 중',
-  stalled: '진행 중 · 정체',
-  reviewing: '검증 중',
+  recovered: 'handled, in progress again',
+  unstalled: 'new progress, no longer stalled',
+  waitingApproval: "waiting for the user's approval",
+  failed: 'error',
+  reviewFailed: 'verification error',
+  attention: 'waiting for the user',
+  queued: 'queued',
+  running: 'in progress',
+  stalled: 'in progress · stalled',
+  reviewing: 'being verified',
   /**
-   * A round that was stopped and is still open; the row's detail says who stopped it. Not 종료됨,
+   * A round that was stopped and is still open; the row's detail says who stopped it. Not `Ended`,
    * which a task report uses for a round that ran to its end (TASK_REPORT_DONE_STATUS).
    */
-  stopped: '중단됨',
+  stopped: 'stopped',
 } as const;
 
 export function taskRemovedRow(sessionId: string): string {
-  return `- [${TASK_CLOSED_LABEL}] ${sessionId}(작업이 보관되었거나 삭제됨)`;
+  return `- [${TASK_CLOSED_LABEL}] ${sessionId} (the task was archived or deleted)`;
 }
 
 /** The changed tasks a block only counts, by category label. */
@@ -175,26 +177,26 @@ export function taskCountLine(
   total: number,
   categories: readonly { readonly label: string; readonly count: number }[],
 ): string {
-  const parts = categories.map(({ label, count }) => `${label} ${String(count)}개`);
-  return `그 밖에 나열하지 않은 작업 변화 ${String(total)}개(${parts.join(', ')}), 이후 몇 턴에 걸쳐 보충함`;
+  const parts = categories.map(({ label, count }) => `${label}: ${String(count)}`);
+  return `Other task changes not listed: ${String(total)} (${parts.join(', ')}); they will be added over the next few Turns`;
 }
 
 /** Why a running task counts as stalled (assignment/orchestration/activity.service.ts). */
 export function stallRepeatedError(firstLine: string): string {
-  return `같은 오류가 3회 연속 발생함: ${firstLine}`;
+  return `the same error occurred 3 times in a row: ${firstLine}`;
 }
 
-export const STALL_NO_PROGRESS = '10분 동안 진행 없음';
+export const STALL_NO_PROGRESS = 'no progress for 10 minutes';
 
 /** The round's own work never came back and the task was closed for it. */
 export function stallHungWork(minutes: number): string {
-  return `도구 호출이나 백그라운드 작업이 ${minutes}분 넘게 반환되지 않아, 작업을 마무리하고 이미 나온 내용을 유지함`;
+  return `a tool call or background task did not return for over ${minutes} min; the task was closed and what it had already produced was kept`;
 }
 
 // The user's context.md edits (assignment/state/context-delta.ts); every text comes escaped.
 
 /** The heading a change before the first `## ` section is named by. */
-export const CONTEXT_PREAMBLE_HEADING = '시작 부분';
+export const CONTEXT_PREAMBLE_HEADING = 'Beginning';
 
 export interface ContextSpaceText {
   readonly name: string;
@@ -209,13 +211,13 @@ export function contextRevisionLine(
   // Only a prefix, and said to be one: a caller that splices it onto a remembered suffix
   // writes a revision that never matches. A write needs the full one, which a read returns.
   const head =
-    `- 업무 ${contextSpaceName(space)}의 context.md가 수정됨` +
-    `(새 버전 접두사 ${revision.slice(0, 8)}, 쓰기에 사용할 수 있는 revision이 아님. 쓰기 전에 먼저 bunny_task_space_context_read)`;
-  return changedSections.length ? `${head}, 바뀐 부분: ${changedSections.join(', ')}` : head;
+    `- context.md of matter ${contextSpaceName(space)} was edited ` +
+    `(new version prefix ${revision.slice(0, 8)}, not a revision you can write with; call bunny_task_space_context_read before writing)`;
+  return changedSections.length ? `${head}, changed sections: ${changedSections.join(', ')}` : head;
 }
 
 export function contextGoalLine(space: ContextSpaceText, goal: string): string {
-  return `- 업무 ${contextSpaceName(space)}의 목표 변경: ${goal || STATE_NONE}`;
+  return `- Goal of matter ${contextSpaceName(space)} changed to: ${goal || STATE_NONE}`;
 }
 
 function contextSpaceName(space: ContextSpaceText): string {
@@ -246,35 +248,35 @@ export interface LedgerEntryText {
 }
 
 const KIND_LABEL: Record<LedgerKind, string> = {
-  correction: '정정',
-  constraint: '제약',
-  open_question: '답변 대기 질문',
-  context_gap: 'context.md에 적을 결정',
+  correction: 'Correction',
+  constraint: 'Constraint',
+  open_question: 'Open question',
+  context_gap: 'Decision to write into context.md',
 };
 const CLOSE_LABEL: Record<LedgerCloseReason, string> = {
-  done: '완료됨',
-  answered: '답변됨',
-  withdrawn: '철회됨',
-  expired: '만료됨',
+  done: 'done',
+  answered: 'answered',
+  withdrawn: 'withdrawn',
+  expired: 'expired',
 };
 /** Header sections in injection order. */
 const SECTIONS: readonly { title: string; kinds: readonly LedgerKind[] }[] = [
-  { title: '정정과 제약', kinds: ['correction', 'constraint'] },
-  { title: '답변 대기 질문', kinds: ['open_question'] },
-  { title: 'context.md에 적을 결정', kinds: ['context_gap'] },
+  { title: 'Corrections and constraints', kinds: ['correction', 'constraint'] },
+  { title: 'Open questions', kinds: ['open_question'] },
+  { title: 'Decisions to write into context.md', kinds: ['context_gap'] },
 ];
 /** What the closing note is, by close reason. */
 const NOTE_LABEL: Record<LedgerCloseReason, string> = {
-  done: '설명',
-  answered: '답변',
-  withdrawn: '철회 이유',
-  expired: '설명',
+  done: 'Note',
+  answered: 'Answer',
+  withdrawn: 'Reason for withdrawal',
+  expired: 'Note',
 };
 const CLOSED_BY: Record<LedgerEntryText['updatedBy'], string> = {
-  user: '사용자가 닫음',
-  system: '만료되어 자동으로 닫힘',
-  compactor: '대화를 정리할 때 닫힘',
-  front: '당신이 닫음',
+  user: 'closed by the user',
+  system: 'expired and closed automatically',
+  compactor: 'closed when the conversation was compacted',
+  front: 'closed by you',
 };
 
 export function ledgerLocalTime(ms: number): string {
@@ -291,7 +293,7 @@ function closeNote(entry: LedgerEntryText): string {
 
 function closedMark(entry: LedgerEntryText): string {
   return entry.status === 'done'
-    ? `【닫힘: ${entry.closeReason ? CLOSE_LABEL[entry.closeReason] : CLOSE_LABEL.done}】`
+    ? `【closed: ${entry.closeReason ? CLOSE_LABEL[entry.closeReason] : CLOSE_LABEL.done}】`
     : '';
 }
 
@@ -299,10 +301,10 @@ function closedMark(entry: LedgerEntryText): string {
 function formatLedgerEntry(entry: LedgerEntryText): string {
   const details = [
     closeNote(entry),
-    entry.scope === 'global' ? '' : `업무 ${entry.scope.slice('space:'.length)}`,
-    entry.replaces ? `더는 하지 말 것: ${entry.replaces}` : '',
-    entry.expiresAtMs === undefined ? '' : `만료 ${ledgerLocalTime(entry.expiresAtMs)}`,
-    entry.inferred ? '추론' : '',
+    entry.scope === 'global' ? '' : `matter ${entry.scope.slice('space:'.length)}`,
+    entry.replaces ? `no longer do: ${entry.replaces}` : '',
+    entry.expiresAtMs === undefined ? '' : `expires ${ledgerLocalTime(entry.expiresAtMs)}`,
+    entry.inferred ? 'inferred' : '',
   ].filter(Boolean);
   return `[${entry.id}] ${closedMark(entry)}${KIND_LABEL[entry.kind]}：${entry.text}${details.length ? `（${details.join('；')}）` : ''}`;
 }
@@ -319,9 +321,9 @@ function sectionLines(entries: readonly LedgerEntryText[]): string[] {
 
 /** The ledger section of a handoff header, with the count of entries cut for its share. */
 export function ledgerHeaderText(entries: readonly LedgerEntryText[], truncated: number): string {
-  if (!entries.length && !truncated) return '최근 합의：없음.';
+  if (!entries.length && !truncated) return 'Recent agreements：none.';
   return [
-    '최근 합의(작업 상태 장부, 현행 버전에 따라 실행)：',
+    'Recent agreements (working-state ledger; act on the current versions)：',
     ...sectionLines(entries),
     ...(truncated ? [ledgerOmittedLine(truncated)] : []),
   ].join('\n');
@@ -329,7 +331,7 @@ export function ledgerHeaderText(entries: readonly LedgerEntryText[], truncated:
 
 /** The line that stands for ledger entries cut for length, in a header or a full block. */
 export function ledgerOmittedLine(count: number): string {
-  return `그 밖에 ${count}개는 분량 때문에 나열하지 않았습니다. working_state list로 모두 읽으세요.`;
+  return `Entries not listed because of length: ${count}. Read them all with working_state list.`;
 }
 
 /**
@@ -337,7 +339,7 @@ export function ledgerOmittedLine(count: number): string {
  * so the line names only its ID.
  */
 export function ledgerWithdrawnLine(id: string): string {
-  return `- [${id}] 대화를 정리할 때 쓴 이 합의 사항은 철회되었습니다(쓴 뒤 내용 심사를 통과하지 못함). 더는 이에 따라 행동하지 마세요.`;
+  return `- [${id}] This agreement, written when the conversation was compacted, has been withdrawn (it failed content review after it was written). Do not act on it any more.`;
 }
 
 /** An entry's line in a state block; a full block lists it as it stands. */
@@ -348,8 +350,8 @@ export function ledgerDeltaLine(entry: LedgerEntryText, full: boolean): string |
     const note = closeNote(entry);
     return `- [${entry.id}] ${CLOSED_BY[entry.updatedBy]}（${entry.closeReason ? CLOSE_LABEL[entry.closeReason] : CLOSE_LABEL.done}）：${entry.text}${note ? `（${note}）` : ''}`;
   }
-  if (entry.updatedBy === 'compactor') return `- 대화를 정리할 때 씀 ${formatLedgerEntry(entry)}`;
-  const verb = entry.supersedes ? `사용자가 수정(${entry.supersedes} 대체)` : '사용자가 추가';
+  if (entry.updatedBy === 'compactor') return `- written when the conversation was compacted ${formatLedgerEntry(entry)}`;
+  const verb = entry.supersedes ? `edited by the user (replaces ${entry.supersedes})` : 'added by the user';
   return `- ${verb} ${formatLedgerEntry(entry)}`;
 }
 
@@ -373,7 +375,7 @@ export function memoryInjectionLine(entry: {
   readonly basis: string;
   readonly repeated: boolean;
 }): string {
-  return `- ${entry.content}${entry.example ? ` 예：${entry.example}` : ''}(${entry.basis}${entry.repeated ? ', 여러 번' : ''})`;
+  return `- ${entry.content}${entry.example ? ` Example: ${entry.example}` : ''} (${entry.basis}${entry.repeated ? ', multiple times' : ''})`;
 }
 
 export function memoryInjectionGroup(type: string, lines: readonly string[]): string {
@@ -382,4 +384,4 @@ export function memoryInjectionGroup(type: string, lines: readonly string[]): st
 
 /** Where the details behind the injected memory are. */
 export const MEMORY_INJECTION_TAIL =
-  '여기에는 확인된 항목만 있습니다. 아직 확인되지 않은 항목, 세부 내용과 출처는 memory/memory.md와 memory/daily/YYYY/MM/DD.md에 있으니, 필요할 때 grep과 read로 찾으세요.';
+  'Only confirmed entries are listed here. Entries not yet confirmed, details and sources are in memory/memory.md and memory/daily/YYYY/MM/DD.md; look them up with grep and read when needed.';

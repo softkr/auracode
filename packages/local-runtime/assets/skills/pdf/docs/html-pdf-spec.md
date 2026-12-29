@@ -380,7 +380,7 @@ body {
 - **Don't fake superscripts with HTML entities.** `3nm⊃2;` (intent: `3nm²`)
   prints the literal `⊃2;`. Paste real unicode: `²` `³` `⁺` `⁻` `™` `°` `µ`.
 - **Never use full-width / CJK quotes in HTML or CSS syntax.** Editors that
-  default to 중국어 문장 부호 will silently turn `"` into `“ ”` and `'` into `‘ ’`,
+  default to Chinese punctuation will silently turn `"` into `“ ”` and `'` into `‘ ’`,
   producing invalid markup that Chromium parses as a malformed attribute /
   selector. Symptoms: attributes get dropped (`class=` becomes inert),
   `font-family` falls back, charts won't render. Always type ASCII

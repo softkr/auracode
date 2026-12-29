@@ -240,7 +240,7 @@ function buildPtcCatalog(
           rules,
           scripts,
           hiddenChildTools,
-          // A program calling one of these gets "<name> 직접 호출만 가능" instead of "not a function".
+          // A program calling one of these gets "<name> can only be called directly" instead of "not a function".
           directToolNames: [
             ...directTools.map((tool) => tool.def.name),
             ...(input.appendedDirectToolNames ?? []),

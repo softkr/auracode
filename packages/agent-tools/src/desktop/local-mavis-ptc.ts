@@ -186,7 +186,7 @@ const CHILD_SPECS: Readonly<Record<PtcMavisChildToolName, PtcMavisChildSpec>> = 
       include_thinking:
         'true adds thinking_content, cut to max_output_chars (thinking_truncated marks a cut). Defaults to false.',
       offset:
-        'Bunny 전용: 이 페이지 출력 안의 문자 오프셋. 페이지가 너무 길어 한 번에 다 반환되지 않으면 나눠 읽으세요. 0부터 시작해 매번 반환된 offset으로 끝까지 이어서 읽습니다. 다른 Agent가 전달하면 무시됩니다.',
+        'Bunny only: character offset within the output of this page. When a page is too long to return at once, read it in parts: start at 0 and continue with each returned offset until the end. Ignored when another Agent passes it.',
     },
   },
   mavis_mcp_list: {

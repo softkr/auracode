@@ -119,9 +119,7 @@ function resolveConfiguredMode(config: { review?: { mode?: unknown } }): ReviewM
 }
 
 function buildResponseLanguageInstruction(language: 'ko' | 'en'): string {
-  return language === 'ko'
-    ? '이번 리뷰에서 사용자에게 보이는 모든 텍스트는 반드시 한국어로 작성해야 합니다. 이 요구는 summary, 각 finding의 title과 content, 보고할 문제가 없을 때의 일반 텍스트 결론에 적용됩니다. 코드 식별자, 파일 경로, 원본 오류 텍스트는 원문을 유지할 수 있습니다.'
-    : 'All user-facing review text for this run must be written in English. This applies to the summary, every finding title and content, and the ordinary-text conclusion when there are no reportable issues; code identifiers, file paths, and original error text may remain unchanged.';
+  return `All user-facing review text for this run must be written in ${language === 'ko' ? 'Korean' : 'English'}. This applies to the summary, every finding title and content, and the ordinary-text conclusion when there are no reportable issues; code identifiers, file paths, and original error text may remain unchanged.`;
 }
 
 async function collectChangedLines(

@@ -1,7 +1,7 @@
 ---
 name: lark-slides
 version: 1.0.0
-description: "Lark 슬라이드: XML 형식으로 PPT 페이지를 읽고 관리합니다. 프레젠테이션을 만들 때는 `+create`를 우선 사용하며, XML API는 주로 PPT 전체 정보 읽기와 슬라이드 페이지 생성 및 삭제에 사용합니다. 사용자가 PPT를 만들거나, PPT 내용을 읽거나, 슬라이드 페이지를 관리해야 할 때 사용하세요."
+description: "Lark Slides: read and manage PPT pages in XML format. Prefer `+create` for creating presentations; the XML API is mainly used to read the full information of a PPT and to create and delete slide pages. Use when the user needs to create a PPT, read PPT content, or manage slide pages."
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,116 +10,116 @@ metadata:
 
 # slides (v1)
 
-**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
+**CRITICAL — before you start, you MUST first use the Read tool to read [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md). It covers authentication and permission handling**
 
-**CRITICAL — XML을 하나라도 생성하기 전에 MUST 먼저 Read 도구로 [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md)를 읽으세요. 기억에 의존해 XML 구조를 추측하는 것은 금지합니다.**
+**CRITICAL — before generating any XML, you MUST first read [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md) with the Read tool. Guessing the XML structure from memory is forbidden.**
 
-## 신원 선택
+## Identity selection
 
-Lark 슬라이드는 보통 사용자 본인의 콘텐츠 리소스입니다. slides 관련 작업은 **기본적으로 `--as user`(사용자 신원)를 명시해 실행하는 것을 우선**하고, 항상 신원을 명시하세요.
+Lark slides are usually content resources owned by the user. For slides operations, **prefer explicitly running with `--as user` (user identity) by default**, and always specify the identity explicitly.
 
-- **`--as user`(권장)**: 현재 로그인한 사용자 신원으로 프레젠테이션을 생성, 읽기, 관리합니다. 실행 전에 먼저 사용자 승인을 완료하세요.
+- **`--as user` (recommended)**: create, read and manage presentations as the currently logged-in user. Complete user authorization before executing:
 
 ```bash
-lark-cli auth login --recommend     # 권장 scope 전체(slides를 포함한 자주 쓰는 domain)를 한 번에 받기
+lark-cli auth login --recommend     # Get the full recommended scope set (common domains including slides) in one go
 ```
 
-- **`--as bot`**: 사용자가 앱 신원으로 작업하라고 명확히 요청했거나 bot이 리소스를 보유/생성해야 할 때만 사용하세요. bot 신원을 사용할 때는 bot에 대상 프레젠테이션 접근 권한이 실제로 있는지 추가로 확인해야 합니다.
+- **`--as bot`**: use only when the user explicitly asks to operate with the app identity, or when the bot needs to own/create the resource. When using the bot identity, additionally confirm that the bot actually has access to the target presentation.
 
-**실행 규칙**:
+**Execution rules**:
 
-1. 생성, 읽기, slide 추가/삭제, 사용자가 준 링크로 기존 PPT를 이어서 편집하는 작업은 모두 기본적으로 먼저 `--as user`를 사용합니다.
-2. 권한 부족이 나타나면 먼저 bot 신원을 잘못 쓴 것은 아닌지 확인하고, 기본으로 bot으로 폴백하지 마세요.
-3. 사용자가 "앱 신원 / bot 신원으로 작업"을 명확히 요청했거나, 현재 워크플로가 bot이 리소스를 만든 뒤 협업 승인을 하는 경우에만 `--as bot`으로 전환하세요.
+1. Creating, reading, adding/deleting slides, and continuing to edit an existing PPT from a link the user gave all default to `--as user` first.
+2. If insufficient permission appears, first check whether the bot identity is being used by mistake; do not fall back to bot by default.
+3. Switch to `--as bot` only when the user explicitly asks to "operate with the app identity / bot identity", or the current workflow is one where the bot creates the resource and then grants collaboration permission.
 
-## 빠른 시작
+## Quick start
 
-명령 하나로 페이지 내용이 있는 PPT 생성(권장):
+Create a PPT with page content in one command (recommended):
 
 ```bash
-lark-cli slides +create --title "프레젠테이션 제목" --slides '[
-  "<slide xmlns=\"http://www.larkoffice.com/sml/2.0\"><style><fill><fillColor color=\"rgb(245,245,245)\"/></fill></style><data><shape type=\"text\" topLeftX=\"80\" topLeftY=\"80\" width=\"800\" height=\"100\"><content textType=\"title\"><p>페이지 제목</p></content></shape><shape type=\"text\" topLeftX=\"80\" topLeftY=\"200\" width=\"800\" height=\"200\"><content textType=\"body\"><p>본문 내용</p><ul><li><p>요점 1</p></li><li><p>요점 2</p></li></ul></content></shape></data></slide>"
+lark-cli slides +create --title "Presentation title" --slides '[
+  "<slide xmlns=\"http://www.larkoffice.com/sml/2.0\"><style><fill><fillColor color=\"rgb(245,245,245)\"/></fill></style><data><shape type=\"text\" topLeftX=\"80\" topLeftY=\"80\" width=\"800\" height=\"100\"><content textType=\"title\"><p>Page title</p></content></shape><shape type=\"text\" topLeftX=\"80\" topLeftY=\"200\" width=\"800\" height=\"200\"><content textType=\"body\"><p>Body content</p><ul><li><p>Point 1</p></li><li><p>Point 2</p></li></ul></content></shape></data></slide>"
 ]'
 ```
 
-두 단계로 나눌 수도 있습니다(먼저 빈 PPT를 만든 뒤 페이지를 하나씩 추가). [+create 참조 문서](references/lark-slides-create.md)를 참고하세요.
+You can also do it in two steps (create an empty PPT first, then add pages one by one). See the [+create reference document](references/lark-slides-create.md).
 
-> 위는 최소 동작 예시입니다. 더 풍부한 페이지 효과(그라데이션 배경, 카드, 차트, 표 등)는 아래 Workflow와 XML 템플릿을 참고하세요.
+> The above is a minimal working example. For richer page effects (gradient backgrounds, cards, charts, tables, etc.), see the Workflow and XML templates below.
 
-## 실행 전 필수 작업
+## Required before executing
 
-> **중요**: `references/slides_xml_schema_definition.xml`이 이 skill의 유일하게 올바른 XML 프로토콜 출처입니다. 다른 md는 이 파일과 CLI schema를 요약한 것일 뿐입니다.
+> **Important**: `references/slides_xml_schema_definition.xml` is the only correct source of the XML protocol for this skill. The other md files are only summaries of it and of the CLI schema.
 
-### 필독 (생성할 때마다 먼저)
+### Must read (before every creation)
 
-| 문서 | 설명 |
+| Document | Description |
 |------|------|
-| [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md) | **XML 요소와 속성 빠른 참조, 필독** |
+| [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md) | **Quick reference for XML elements and attributes, must read** |
 
-### 선택 읽기 (필요할 때 확인)
+### Optional reading (consult when needed)
 
-| 상황 | 문서 |
+| Situation | Document |
 |------|------|
-| 상세 XML 구조를 알아야 할 때 | [xml-format-guide.md](references/xml-format-guide.md) |
-| CLI 호출 예시가 필요할 때 | [examples.md](references/examples.md) |
-| 실제 PPT의 XML을 참고해야 할 때 | [slides_demo.xml](references/slides_demo.xml) |
-| table/chart 같은 복잡한 요소를 써야 할 때 | [slides_xml_schema_definition.xml](references/slides_xml_schema_definition.xml)(전체 Schema) |
-| 특정 명령의 상세 파라미터를 알아야 할 때 | 해당 명령의 reference 문서(아래 참조 문서 장 참고) |
+| When you need to know the detailed XML structure | [xml-format-guide.md](references/xml-format-guide.md) |
+| When you need CLI call examples | [examples.md](references/examples.md) |
+| When you need to reference the XML of a real PPT | [slides_demo.xml](references/slides_demo.xml) |
+| When you need complex elements such as table/chart | [slides_xml_schema_definition.xml](references/slides_xml_schema_definition.xml) (full Schema) |
+| When you need the detailed parameters of a specific command | The reference document for that command (see the reference documents section below) |
 
 ## Workflow
 
-> **이것은 문서가 아니라 프레젠테이션입니다.** slide 한 장은 독립된 시각 화면이므로 정보 밀도를 낮추고 여백을 두어 배치해야 합니다.
+> **This is a presentation, not a document.** Each slide is an independent visual screen, so keep information density low and lay it out with whitespace.
 
 ```text
-Step 1: 요구 사항 명확화 & 지식 읽기
-  - 사용자 요구 명확화: 주제, 청중, 페이지 수, 스타일 선호
-  - 사용자에게 명확한 스타일이 없으면 주제에 따라 추천(아래 스타일 판단표 참고)
-  - XML Schema 참조 읽기:
-    · xml-schema-quick-ref.md — 요소와 속성 빠른 참조
-    · xml-format-guide.md — 상세 구조와 예시
-    · slides_demo.xml — 실제 XML 예시
+Step 1: Clarify requirements & read the knowledge
+  - Clarify user requirements: topic, audience, page count, style preference
+  - If the user has no clear style, recommend one based on the topic (see the style decision table below)
+  - Read the XML Schema references:
+    · xml-schema-quick-ref.md — quick reference for elements and attributes
+    · xml-format-guide.md — detailed structure and examples
+    · slides_demo.xml — real XML example
 
-Step 2: 개요 생성 → 사용자 확인 → 생성
-  - 구조화된 개요(페이지별 제목 + 요점 + 레이아웃 설명)를 만들어 사용자에게 확인받기
-  - 10페이지 이하: slides +create --slides '[...]'로 PPT 생성과 전체 페이지 추가를 한 번에
-  - 10페이지 초과: 먼저 `slides +create`로 빈 PPT를 만든 뒤 `xml_presentation.slide.create`로 페이지를 하나씩 추가
-  - 로컬 이미지 포함:
-    · 이미지가 있는 PPT 새로 만들기 —— slide XML에 <img src="@./pic.png" .../> 작성,
-      +create가 자동으로 업로드하고 file_token으로 교체(lark-slides-create.md 참고)
-    · 기존 PPT에 이미지가 있는 새 페이지 추가 —— 먼저 `slides +media-upload --file ./pic.png --presentation $PID`
-      file_token을 받은 뒤 slide XML에 넣어 xml_presentation.slide.create 호출
-    · 기존 페이지에 이미지 추가 —— XML API에는 요소 단위 편집이 없어 페이지 전체를 교체해야 함. 필수 규칙과 절차는 아래 "기존 PPT의 기존 페이지에 이미지 추가" 장 참고
-    · 경로는 CWD 안의 상대 경로여야 함(예: ./pic.png 또는 ./assets/x.png).
-      절대 경로는 CLI가 거부하므로 먼저 소재가 있는 디렉터리로 cd한 뒤 실행
-  - slide마다 완전한 XML 필요: 배경, 텍스트, 도형, 배색
-  - 복잡한 요소(table, chart)는 XSD 원문 참고
+Step 2: Generate outline → user confirmation → create
+  - Produce a structured outline (title + key points + layout description per page) and have the user confirm it
+  - 10 pages or fewer: create the PPT and add all pages in one step with slides +create --slides '[...]'
+  - More than 10 pages: first create an empty PPT with `slides +create`, then add pages one by one with `xml_presentation.slide.create`
+  - With local images:
+    · Creating a new PPT with images —— write <img src="@./pic.png" .../> in the slide XML,
+      +create uploads automatically and replaces it with the file_token (see lark-slides-create.md)
+    · Adding a new page with images to an existing PPT —— first `slides +media-upload --file ./pic.png --presentation $PID`
+      to get the file_token, then put it in the slide XML and call xml_presentation.slide.create
+    · Adding an image to an existing page —— the XML API has no element-level editing, so the whole page must be replaced. For the mandatory rules and procedure, see the "Adding an image to an existing page of an existing PPT" section below
+    · Paths must be relative paths inside the CWD (e.g. ./pic.png or ./assets/x.png).
+      Absolute paths are rejected by the CLI, so cd into the directory with the assets first, then run
+  - Each slide needs complete XML: background, text, shapes, color scheme
+  - For complex elements (table, chart), refer to the XSD itself
 
-Step 3: 검토 & 전달
-  - 생성 후 xml_presentations.get으로 전체 XML을 읽어 확인:
-    · 페이지 수가 맞는가? 페이지마다 내용이 온전한가?
-    · 배색이 통일되었는가? 글자 크기 계층이 적절한가?
-  - 문제가 있으면 → xml_presentation.slide.delete로 문제 페이지를 삭제하고 다시 생성
-  - 문제가 없으면 → 전달: 사용자에게 프레젠테이션 ID와 접근 방법 안내
+Step 3: Review & deliver
+  - After creation, read the full XML with xml_presentations.get and check:
+    · Is the page count right? Is the content of every page complete?
+    · Is the color scheme consistent? Is the font size hierarchy appropriate?
+  - If there is a problem → delete the problem page with xml_presentation.slide.delete and create it again
+  - If there is no problem → deliver: tell the user the presentation ID and how to access it
 ```
 
-### jq 명령 템플릿 (기존 PPT 편집 시 사용)
+### jq command templates (use when editing an existing PPT)
 
-PPT를 새로 만들 때는 `+create --slides`를 권장한다. 아래 jq 템플릿은 기존 프레젠테이션에 페이지를 추가하는 상황에 쓰며, 큰따옴표를 직접 이스케이프하지 않아도 된다.
+When creating a new PPT, `+create --slides` is recommended. The jq templates below are for adding pages to an existing presentation, and spare you from escaping double quotes by hand.
 
 ```bash
-# 끝에 추가
+# Append at the end
 lark-cli slides xml_presentation.slide create \
   --as user \
   --params '{"xml_presentation_id":"YOUR_ID"}' \
   --data "$(jq -n --arg content '<slide xmlns="http://www.larkoffice.com/sml/2.0">
   <style><fill><fillColor color="BACKGROUND_COLOR"/></fill></style>
   <data>
-    여기에 shape, line, table, chart 등의 요소 배치
+    Place elements such as shape, line, table, chart here
   </data>
 </slide>' '{slide:{content:$content}}')"
 
-# 지정한 페이지 앞에 삽입: before_slide_id는 --data body 안에서 slide와 같은 수준이어야 함
-# ⚠️ before_slide_id를 --params에 쓰지 말 것 —— CLI가 알 수 없는 query 파라미터로 조용히 전송하고 서버가 무시해 새 페이지가 끝에 붙음
+# Insert before a given page: before_slide_id must be in the --data body, at the same level as slide
+# ⚠️ Do not put before_slide_id in --params —— the CLI silently sends it as an unknown query parameter, the server ignores it, and the new page lands at the end
 lark-cli slides xml_presentation.slide create \
   --as user \
   --params '{"xml_presentation_id":"YOUR_ID"}' \
@@ -127,107 +127,107 @@ lark-cli slides xml_presentation.slide create \
     '{slide:{content:$content}, before_slide_id:$before}')"
 ```
 
-### 기존 PPT의 기존 페이지에 이미지 추가 (페이지 전체 교체)
+### Adding an image to an existing page of an existing PPT (whole-page replacement)
 
-XML API에는 요소 단위 편집 인터페이스가 없습니다(핵심 규칙 7 참고). 특정 페이지에 이미지를 추가하려면 **페이지 전체를 교체**하는 수밖에 없습니다: 기존 slide 읽기 → `<img>` 추가 → 같은 위치에 새 페이지 create → 이전 페이지 삭제.
+The XML API has no element-level editing interface (see core rule 7). The only way to add an image to a particular page is to **replace the whole page**: read the original slide → add `<img>` → create the new page at the same position → delete the old page.
 
-**필수 4가지**:
+**4 mandatory rules**:
 
-1. **먼저 create, 그다음 delete** —— 순서를 바꿨다가 create가 실패하면 페이지가 사라집니다
-2. **기존 slide의 모든 요소를 새 XML에 그대로 옮겨야 합니다**(제목, 본문, 도형, 기존 img) —— 새 `<img>`만 쓰면 원래 페이지의 다른 내용이 모두 삭제됩니다
-3. **`before_slide_id=<이전 slide_id>`는 필수이며 반드시 `--data` body에 넣어야 합니다**(`slide`와 같은 수준). **`--params`에는 넣을 수 없습니다** —— `--params`는 path/query 파라미터만 받으므로 body 필드를 넣으면 CLI가 알 수 없는 query 파라미터로 조용히 전송하고 서버가 무시해, 새 페이지가 끝에 붙고 페이지 순서가 뒤섞입니다. 올바른 형태: `--data '{"slide":{"content":"..."},"before_slide_id":"<이전 slide_id>"}'`
-4. **새 `<img>` 좌표는 기존 요소를 피하세요** —— 원래 `<data>` 요소의 `topLeftX/Y/width/height`를 읽어 빈 영역을 고르고, 공간이 부족하면 먼저 기존 요소를 줄이거나 옮긴 뒤 이미지를 배치하세요
+1. **Create first, then delete** —— if the order is reversed and create fails, the page is lost
+2. **All elements of the original slide must be carried over unchanged into the new XML** (title, body, shapes, existing img) —— writing only the new `<img>` deletes all other content of the original page
+3. **`before_slide_id=<old slide_id>` is required and must go in the `--data` body** (at the same level as `slide`). **It cannot go in `--params`** —— `--params` accepts only path/query parameters, so a body field placed there is silently sent by the CLI as an unknown query parameter, the server ignores it, and the new page is appended at the end, scrambling page order. Correct shape: `--data '{"slide":{"content":"..."},"before_slide_id":"<old slide_id>"}'`
+4. **Keep the coordinates of the new `<img>` clear of existing elements** —— read `topLeftX/Y/width/height` of the elements in the original `<data>` and pick a blank area; if there is not enough space, shrink/move existing elements first, then place the image
 
-전체 bash 템플릿과 `+media-upload` 파라미터는 [+media-upload 문서](references/lark-slides-media-upload.md)를 참고하세요.
+For the full bash template and `+media-upload` parameters, see the [+media-upload document](references/lark-slides-media-upload.md).
 
-### 스타일 빠른 판단표
+### Style quick decision table
 
-> **주의**: 그라데이션 색은 반드시 `rgba()` 형식에 백분율 정지점을 붙여야 합니다. 예: `linear-gradient(135deg,rgba(15,23,42,1) 0%,rgba(56,97,140,1) 100%)`. `rgb()`를 쓰거나 정지점을 생략하면 서버가 흰색으로 폴백합니다.
+> **Note**: gradient colors must use the `rgba()` format with percentage stops, e.g. `linear-gradient(135deg,rgba(15,23,42,1) 0%,rgba(56,97,140,1) 100%)`. Using `rgb()` or omitting stops makes the server fall back to white.
 
-| 상황/주제 | 권장 스타일 | 배경 | 주색 | 글자색 |
+| Situation/topic | Recommended style | Background | Primary color | Text color |
 |----------|---------|------|------|-------|
-| 기술/AI/제품 | 다크 테크 스타일 | 짙은 파랑 그라데이션 `linear-gradient(135deg,rgba(15,23,42,1) 0%,rgba(56,97,140,1) 100%)` | 파랑 계열 `rgb(59,130,246)` | 흰색 |
-| 비즈니스 보고/분기 결산 | 라이트 비즈니스 스타일 | 연회색 `rgb(248,250,252)` | 짙은 파랑 `rgb(30,60,114)` | 진회색 `rgb(30,41,59)` |
-| 교육/연수 | 산뜻하고 밝은 스타일 | 흰색 `rgb(255,255,255)` | 초록 계열 `rgb(34,197,94)` | 진회색 `rgb(51,65,85)` |
-| 크리에이티브/디자인 | 생동감 있는 그라데이션 스타일 | 보라-분홍 그라데이션 `linear-gradient(135deg,rgba(88,28,135,1) 0%,rgba(190,24,93,1) 100%)` | 분홍-보라 계열 | 흰색 |
-| 주간 보고/일상 보고 | 간결하고 전문적인 스타일 | 연회색 `rgb(248,250,252)` + 상단 컬러 그라데이션 띠 | 파랑 `rgb(59,130,246)` | 짙은 색 `rgb(15,23,42)` |
-| 사용자 미지정 | 기본은 간결하고 전문적인 스타일 | 위와 동일 | 위와 동일 | 위와 동일 |
+| Tech/AI/product | Dark tech style | Deep blue gradient `linear-gradient(135deg,rgba(15,23,42,1) 0%,rgba(56,97,140,1) 100%)` | Blue family `rgb(59,130,246)` | White |
+| Business report/quarterly review | Light business style | Light gray `rgb(248,250,252)` | Deep blue `rgb(30,60,114)` | Dark gray `rgb(30,41,59)` |
+| Education/training | Fresh and bright style | White `rgb(255,255,255)` | Green family `rgb(34,197,94)` | Dark gray `rgb(51,65,85)` |
+| Creative/design | Vivid gradient style | Purple-pink gradient `linear-gradient(135deg,rgba(88,28,135,1) 0%,rgba(190,24,93,1) 100%)` | Pink-purple family | White |
+| Weekly report/routine report | Clean professional style | Light gray `rgb(248,250,252)` + color gradient bar at the top | Blue `rgb(59,130,246)` | Dark `rgb(15,23,42)` |
+| Not specified by the user | Default to clean professional style | Same as above | Same as above | Same as above |
 
-### 페이지 레이아웃 권장 사항
+### Page layout suggestions
 
-| 페이지 유형 | 레이아웃 요점 |
+| Page type | Layout points |
 |---------|---------|
-| 표지 | 가운데 큰 제목 + 부제목 + 하단 정보, 배경은 그라데이션 또는 짙은 색 |
-| 데이터 개요 | 지표 카드 가로 배열(rect 배경 + 큰 숫자 + 작은 설명), 아래에 목록 또는 차트 |
-| 내용 페이지 | 왼쪽 세로선 장식 + 제목, 아래에 다단 또는 목록 |
-| 비교/표 페이지 | table 요소 또는 나란한 카드, 머리글은 짙은 배경에 흰 글자 |
-| 차트 페이지 | chart 요소(column/line/pie)와 글 설명 |
-| 마무리 페이지 | 가운데 감사 문구 + 장식선, 스타일은 표지와 호응 |
+| Cover | Centered large title + subtitle + footer info, gradient or dark background |
+| Data overview | Metric cards in a horizontal row (rect background + large number + small caption), list or chart below |
+| Content page | Vertical line accent on the left + title, columns or list below |
+| Comparison/table page | table element or side-by-side cards, header with dark background and white text |
+| Chart page | chart element (column/line/pie) with text explanation |
+| Closing page | Centered thank-you message + accent line, style echoing the cover |
 
-### 개요 템플릿
+### Outline template
 
-개요를 만들 때 다음 형식을 사용해 사용자에게 확인받으세요:
+When producing an outline, use the following format and have the user confirm it:
 
 ```text
-[PPT 제목] — [포지셔닝 설명], 대상 [대상 청중]
+[PPT title] — [positioning description], for [target audience]
 
-페이지 구성(N 페이지):
-1. 표지: [제목 문구]
-2. [페이지 주제]: [요점1], [요점2], [요점3]
-3. [페이지 주제]: [요점 설명]
+Page structure (N pages):
+1. Cover: [title copy]
+2. [Page topic]: [point 1], [point 2], [point 3]
+3. [Page topic]: [point description]
 ...
-N. 마무리 페이지: [마무리 문구]
+N. Closing page: [closing copy]
 
-스타일: [배색 방안], [레이아웃 스타일]
+Style: [color scheme], [layout style]
 ```
 
-### 자주 쓰는 Slide XML 템플릿
+### Common Slide XML templates
 
-바로 복사해 쓸 수 있는 템플릿(표지, 내용 페이지, 데이터 카드 페이지, 마무리 페이지): [slide-templates.md](references/slide-templates.md)
+Templates you can copy and use directly (cover, content page, data card page, closing page): [slide-templates.md](references/slide-templates.md)
 
 ---
 
-## 핵심 개념
+## Core concepts
 
-### URL 형식과 Token
+### URL formats and Tokens
 
-| URL 형식 | 예시 | Token 유형 | 처리 방식 |
+| URL format | Example | Token type | Handling |
 |----------|------|-----------|----------|
-| `/slides/` | `https://example.larkoffice.com/slides/xxxxxxxxxxxxx` | `xml_presentation_id` | URL 경로의 token을 그대로 `xml_presentation_id`로 사용 |
-| `/wiki/` | `https://example.larkoffice.com/wiki/wikcnxxxxxxxxx` | `wiki_token` | ⚠️ **바로 사용할 수 없음**, 먼저 조회해 실제 `obj_token`을 가져와야 함 |
+| `/slides/` | `https://example.larkoffice.com/slides/xxxxxxxxxxxxx` | `xml_presentation_id` | Use the token in the URL path directly as `xml_presentation_id` |
+| `/wiki/` | `https://example.larkoffice.com/wiki/wikcnxxxxxxxxx` | `wiki_token` | ⚠️ **Cannot be used directly**; you must query first to get the real `obj_token` |
 
-### Wiki 링크 특별 처리 (핵심!)
+### Special handling of Wiki links (key!)
 
-위키 링크(`/wiki/TOKEN`) 뒤에는 클라우드 문서, 스프레드시트, 슬라이드 등 여러 유형의 문서가 있을 수 있습니다. **URL의 token이 곧 `xml_presentation_id`라고 가정해서는 안 되며**, 반드시 먼저 실제 유형과 실제 token을 조회하세요.
+A wiki link (`/wiki/TOKEN`) may point to various document types such as cloud documents, spreadsheets or slides. **You must not assume the token in the URL is the `xml_presentation_id`**; first query the actual type and actual token.
 
-#### 처리 절차
+#### Handling procedure
 
-1. **`wiki.spaces.get_node`(으)로 노드 정보 조회**
+1. **Query node information with `wiki.spaces.get_node`**
    ```bash
    lark-cli wiki spaces get_node --as user --params '{"token":"wiki_token"}'
    ```
 
-2. **반환 결과에서 핵심 정보 추출**
-   - `node.obj_type`: 문서 유형, 슬라이드는 `slides`
-   - `node.obj_token`: **실제 프레젠테이션 token** (이후 작업에 사용)
-   - `node.title`: 문서 제목
+2. **Extract the key information from the returned result**
+   - `node.obj_type`: document type, `slides` for slides
+   - `node.obj_token`: **the actual presentation token** (used for subsequent operations)
+   - `node.title`: document title
 
-3. **`obj_type`이 `slides`임을 확인한 뒤 `obj_token`을 `xml_presentation_id`로 사용**
+3. **After confirming `obj_type` is `slides`, use `obj_token` as `xml_presentation_id`**
 
-#### 조회 예시
+#### Query example
 
 ```bash
-# wiki 노드 조회
+# Query a wiki node
 lark-cli wiki spaces get_node --as user --params '{"token":"wikcnxxxxxxxxx"}'
 ```
 
-반환 결과 예시:
+Example of the returned result:
 ```json
 {
    "node": {
       "obj_type": "slides",
       "obj_token": "xxxxxxxxxxxx",
-      "title": "2026 제품 연간 결산",
+      "title": "2026 Product Annual Review",
       "node_type": "origin",
       "space_id": "1234567890"
    }
@@ -235,134 +235,134 @@ lark-cli wiki spaces get_node --as user --params '{"token":"wikcnxxxxxxxxx"}'
 ```
 
 ```bash
-# obj_token으로 슬라이드 내용 읽기
+# Read the slide content with obj_token
 lark-cli slides xml_presentations get --as user --params '{"xml_presentation_id":"xxxxxxxxxxxx"}'
 ```
 
-### 리소스 관계
+### Resource relationships
 
 ```text
-Wiki Space (지식 공간)
-└── Wiki Node (위키 노드, obj_type: slides)
+Wiki Space (knowledge space)
+└── Wiki Node (wiki node, obj_type: slides)
     └── obj_token → xml_presentation_id
 
-Slides (프레젠테이션)
-├── xml_presentation_id (프레젠테이션 고유 식별자)
-├── revision_id (버전 번호)
-└── Slide (슬라이드 페이지)
-    └── slide_id (페이지 고유 식별자)
+Slides (presentation)
+├── xml_presentation_id (unique presentation identifier)
+├── revision_id (version number)
+└── Slide (slide page)
+    └── slide_id (unique page identifier)
 ```
 
-## Shortcuts(우선 사용 권장)
+## Shortcuts (recommended first)
 
-Shortcut은 자주 쓰는 작업을 고수준으로 감싼 것입니다(`lark-cli slides +<verb> [flags]`). Shortcut이 있는 작업은 우선 사용하세요.
+A Shortcut is a high-level wrapper for common operations (`lark-cli slides +<verb> [flags]`). Prefer the Shortcut for operations that have one.
 
-| Shortcut | 설명 |
+| Shortcut | Description |
 |----------|------|
-| [`+create`](references/lark-slides-create.md) | PPT 생성(선택적 `--slides`로 페이지를 한 번에 추가, `<img src="@./local.png">` 자리표시자 자동 업로드 지원), bot 모드는 자동 승인 |
-| [`+media-upload`](references/lark-slides-media-upload.md) | 로컬 이미지를 지정한 프레젠테이션에 업로드하고 `file_token` 반환(`<img src="...">`로 사용), 최대 20 MB |
+| [`+create`](references/lark-slides-create.md) | Create a PPT (optionally add pages in one go with `--slides`, supports automatic upload of `<img src="@./local.png">` placeholders), bot mode grants permission automatically |
+| [`+media-upload`](references/lark-slides-media-upload.md) | Upload a local image to a given presentation and return a `file_token` (used as `<img src="...">`), max 20 MB |
 
 ## API Resources
 
 ```bash
-lark-cli schema slides.<resource>.<method>    # API 호출 전에 반드시 먼저 파라미터 구조 확인
-lark-cli slides <resource> <method> [flags]  # API 호출
+lark-cli schema slides.<resource>.<method>    # You must check the parameter structure before calling the API
+lark-cli slides <resource> <method> [flags]  # Call the API
 ```
 
-> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
+> **Important**: when using the native API, you must first run `schema` to check the `--data` / `--params` parameter structure. Do not guess field formats.
 
 ### xml_presentations
 
-  - `get` — ppt 전체 정보를 읽어 xml 형식으로 반환
+  - `get` — read the full information of a ppt, returned in xml format
 
 ### xml_presentation.slide
 
-  - `create` — 지정한 xml 프레젠테이션에 페이지 생성
-  - `delete` — 지정한 xml 프레젠테이션의 페이지 삭제
+  - `create` — create a page in the specified xml presentation
+  - `delete` — delete a page of the specified xml presentation
 
-## 핵심 규칙
+## Key rules
 
-1. **개요 먼저, 작업은 그다음**: PPT를 만들기 전에 개요를 생성해 사용자에게 확인받아 재작업 방지
-2. **생성 절차**: 10페이지 이하는 `slides +create --slides '[...]'`로 한 번에 생성 권장. 10페이지를 넘으면 먼저 `slides +create`로 빈 PPT를 만든 뒤 `xml_presentation.slide.create`로 페이지를 하나씩 추가
-3. **`<slide>`의 직접 자식 요소는 `<style>`, `<data>`, `<note>`뿐**: 텍스트와 도형은 `<data>` 안에 넣어야 함
-4. **텍스트는 `<content>`로 표현**: 반드시 `<content><p>...</p></content>`를 사용하며, 글자를 shape 안에 직접 쓸 수 없음
-5. **핵심 ID 저장**: 이후 작업에 `xml_presentation_id`, `slide_id`, `revision_id` 필요
-6. **삭제는 신중히**: 삭제는 되돌릴 수 없으며 슬라이드를 최소 한 페이지는 남겨야 함
-7. **요소 단위 편집 기능 없음**: Lark slides XML API에는 slide 단위 `create` / `delete`만 있고 **개별 shape/img의 좌표나 크기를 업데이트하는 인터페이스가 없습니다**. 사용자에게 "좌표/크기 미세 조정", "이 그림 좀 옮기기"를 약속하지 마세요. 바꾸려면 페이지 전체를 다시 만들 수밖에 없고(`xml_presentations.get`으로 읽기 → XML 수정 → `slide.delete`로 이전 페이지 삭제 + `slide.create`로 새 페이지 생성), `slide_id`가 바뀌며 기본적으로 끝에 추가됩니다(원래 위치에 두려면 `before_slide_id` 필요). 페이지 전체를 다시 만들기 전에 반드시 사용자에게 대가를 알리고 확인받으세요
-8. **`<img src>`에는 Lark drive에 업로드한 `file_token`만 쓸 수 있고 http(s) 외부 링크 URL은 금지**: Lark slides 렌더링 쪽은 외부 이미지를 프록시하지 않으므로, 외부 src는 PPT에서 대개 표시되지 않거나 깨진 그림으로 보입니다. 절차는 반드시 「이미지를 로컬에 저장 → `slides +media-upload`로 업로드하거나 `+create --slides`의 `@./path` 자리표시자로 자동 업로드 → `file_token`을 받아 `<img src>`에 기입」이어야 합니다. 사용자가 웹 이미지 링크를 주면 먼저 `curl`/다운로드로 CWD 안에 저장한 뒤 업로드 절차를 밟고, 외부 URL을 `src`에 바로 넣지 마세요. **이미지는 최대 20 MB**(slides upload API는 분할 업로드 미지원).
+1. **Outline first, then act**: before creating a PPT, produce an outline and have the user confirm it, to avoid rework
+2. **Creation flow**: for 10 pages or fewer, one-step creation with `slides +create --slides '[...]'` is recommended. Above 10 pages, first create an empty PPT with `slides +create`, then add pages one by one with `xml_presentation.slide.create`
+3. **The only direct children of `<slide>` are `<style>`, `<data>`, `<note>`**: text and shapes must go inside `<data>`
+4. **Text is expressed through `<content>`**: you must use `<content><p>...</p></content>`; text cannot be written directly inside a shape
+5. **Save key IDs**: subsequent operations need `xml_presentation_id`, `slide_id`, `revision_id`
+6. **Delete with care**: deletion is irreversible, and at least one slide page must remain
+7. **No element-level editing**: the Lark slides XML API has only slide-level `create` / `delete` and **no interface to update the coordinates or size of an individual shape/img**. Do not promise the user "fine-tuning coordinates/size" or "nudging this picture". The only way to change something is to rebuild the whole page (read with `xml_presentations.get` → modify the XML → delete the old page with `slide.delete` + create a new one with `slide.create`), and `slide_id` will change and the page is appended at the end by default (`before_slide_id` is needed to keep the original position). Before rebuilding a whole page, you must tell the user the cost and get confirmation
+8. **`<img src>` accepts only a `file_token` uploaded to Lark drive; external http(s) link URLs are forbidden**: the Lark slides renderer does not proxy external images, so an external src usually does not display in the PPT or shows as a broken image. The procedure must be "save the image locally → upload with `slides +media-upload`, or auto-upload via the `@./path` placeholder of `+create --slides` → get the `file_token` and write it into `<img src>`". If the user gives a web image link, first save it inside the CWD with `curl`/download and then follow the upload procedure; do not put the external URL straight into `src`. **Images are limited to 20 MB** (the slides upload API does not support chunked upload).
 
-## 권한 표
+## Permission table
 
-| 메서드 | 필요한 scope |
+| Method | Required scope |
 |------|-----------|
-| `slides +create` | `slides:presentation:create`, `slides:presentation:write_only`(`@` 자리표시자가 있으면 `docs:document.media:upload`도 필요) |
-| `slides +media-upload` | `docs:document.media:upload`(wiki URL 해석에는 `wiki:node:read`도 필요) |
+| `slides +create` | `slides:presentation:create`, `slides:presentation:write_only` (`docs:document.media:upload` is also needed when there are `@` placeholders) |
+| `slides +media-upload` | `docs:document.media:upload` (resolving a wiki URL also needs `wiki:node:read`) |
 | `xml_presentations.get` | `slides:presentation:read` |
-| `xml_presentation.slide.create` | `slides:presentation:update` 또는 `slides:presentation:write_only` |
-| `xml_presentation.slide.delete` | `slides:presentation:update` 또는 `slides:presentation:write_only` |
+| `xml_presentation.slide.create` | `slides:presentation:update` or `slides:presentation:write_only` |
+| `xml_presentation.slide.delete` | `slides:presentation:update` or `slides:presentation:write_only` |
 
-## 자주 발생하는 오류 빠른 참조
+## Common errors quick reference
 
-| 오류 코드 | 의미 | 해결 방법 |
+| Error code | Meaning | Solution |
 |--------|------|----------|
-| 400 | XML 형식 오류 | XML 문법을 확인하고 태그가 닫혔는지 확인 |
-| 400 | create 내용이 지원 범위 초과 | `xml_presentations.create`는 빈 PPT 생성 전용이므로 여기에 전체 slide 내용을 전달하지 말 것 |
-| 400 | 요청 감싸기 오류 | `--data`가 schema대로 `xml_presentation.content` 또는 `slide.content`를 전달하는지 확인 |
-| 404 | 프레젠테이션이 없음 | `xml_presentation_id`가 올바른지 확인 |
-| 404 | 슬라이드가 없음 | `slide_id`가 올바른지 확인 |
-| 403 | 권한 부족 | 해당 scope가 있는지 확인 |
-| 400 | 유일한 슬라이드는 삭제 불가 | 프레젠테이션에는 슬라이드를 최소 한 페이지 남겨야 함 |
-| 1061002 | params error(미디어 업로드 시) | `slides +media-upload`를 사용하고 원본 `medias/upload_all`을 직접 조립하지 말 것. slides에서 쓸 수 있는 `parent_type`은 `slide_file`뿐 |
-| 1061004 | forbidden: 현재 신원에 프레젠테이션 편집 권한이 없음 | user/bot에 대상 PPT 편집 권한이 있는지 확인. bot은 해당 bot이 만든 PPT가 아닌 경우가 흔하며, 먼저 승인받거나 `+create --as bot`으로 새로 생성 |
-| validation: unsafe file path | `--file`에 절대 경로나 상위 경로를 지정함 | `--file`은 CWD 안의 상대 경로여야 함. 먼저 소재 디렉터리로 `cd`한 뒤 실행 |
+| 400 | XML format error | Check the XML syntax and make sure tags are closed |
+| 400 | create content exceeds the supported range | `xml_presentations.create` is only for creating an empty PPT, so do not pass full slide content here |
+| 400 | Request wrapping error | Check that `--data` passes `xml_presentation.content` or `slide.content` according to the schema |
+| 404 | Presentation does not exist | Check that `xml_presentation_id` is correct |
+| 404 | Slide does not exist | Check that `slide_id` is correct |
+| 403 | Insufficient permission | Check that you have the corresponding scope |
+| 400 | The only slide cannot be deleted | A presentation must keep at least one slide page |
+| 1061002 | params error (during media upload) | Use `slides +media-upload` and do not hand-assemble the native `medias/upload_all`; the only `parent_type` usable for slides is `slide_file` |
+| 1061004 | forbidden: the current identity has no permission to edit the presentation | Confirm the user/bot has edit permission on the target PPT. A common bot case is a PPT that this bot did not create; get authorization first or create a new one with `+create --as bot` |
+| validation: unsafe file path | An absolute path or parent path was given to `--file` | `--file` must be a relative path inside the CWD. `cd` to the asset directory first, then run |
 
-## 생성 전 자체 점검
+## Self-check before creation
 
-페이지별 XML을 생성하기 전에 빠르게 확인하세요:
+Before generating the XML page by page, quickly check:
 
-- [ ] 페이지마다 배경색/그라데이션을 설정했는가? 스타일이 전체와 일관된가?
-- [ ] 제목은 큰 글자(28-48), 본문은 작은 글자(13-16)로 계층이 뚜렷한가?
-- [ ] 같은 종류의 요소 배색이 일관된가? (예: 모든 지표 카드는 같은 색 계열, 모든 본문은 같은 색)
-- [ ] 장식 요소(구분선, 색 블록, 세로선)의 색이 주색과 어울리는가?
-- [ ] 텍스트 상자 크기가 내용을 담기에 충분한가? (너비 × 높이)
-- [ ] shape의 `type`이 올바른가? (텍스트 상자는 `text`, 장식은 `rect`)
-- [ ] XML 태그가 모두 올바르게 닫혔는가? 특수 문자(`&`, `<`, `>`)를 이스케이프했는가?
+- [ ] Is a background color/gradient set on every page? Is the style consistent with the whole?
+- [ ] Titles in large type (28-48), body in small type (13-16), with a clear hierarchy?
+- [ ] Are colors of same-kind elements consistent? (e.g. all metric cards in the same color family, all body text in the same color)
+- [ ] Do the colors of decorative elements (dividers, color blocks, vertical lines) harmonize with the primary color?
+- [ ] Are text boxes large enough to hold the content? (width × height)
+- [ ] Is the `type` of each shape correct? (`text` for text boxes, `rect` for decoration)
+- [ ] Are all XML tags closed correctly? Are special characters (`&`, `<`, `>`) escaped?
 
-## 증상 → 해결표
+## Symptom → fix table
 
-| 보이는 문제 | 바꿀 것 |
+| Visible problem | What to change |
 |-----------|--------|
-| 글자가 잘리거나 다 보이지 않음 | shape의 `width` 또는 `height` 키우기 |
-| 요소가 겹침 | `topLeftX`/`topLeftY`를 조정해 간격 벌리기 |
-| 페이지에 넓은 빈 영역 | 요소 간격을 줄이거나 내용을 더 채우기 |
-| 글자색과 배경색이 너무 비슷함 | 짙은 배경에는 옅은 글자, 옅은 배경에는 짙은 글자 |
-| 표 열 너비가 부적절 | `colgroup`의 `col` `width` 값 조정 |
-| 차트가 표시되지 않음 | `chartPlotArea`와 `chartData`가 모두 있는지, `dim1`/`dim2` 데이터 개수가 맞는지 확인 |
-| 이미지 일부가 잘림 | `<img>`의 `width`/`height`는 자른 뒤의 크기이며, 비율이 원본과 다르면 자동으로 잘림. 전체를 보이려면 `width:height`를 원본 비율에 맞추기 |
-| 기존 페이지에 이미지를 넣은 뒤 원래 글자/도형이 사라짐 | 페이지 전체를 교체할 때는 기존 slide의 `<data>` 요소를 모두 그대로 옮겨야 하며, 새 `<img>`만 써서는 안 됨 |
-| 그라데이션 배경이 흰색이 됨 | 그라데이션은 `rgba()` 형식 + 백분율 정지점 필수. 예: `linear-gradient(135deg,rgba(30,60,114,1) 0%,rgba(59,130,246,1) 100%)`. `rgb()`를 쓰거나 정지점을 생략하면 흰색으로 폴백 |
-| 그라데이션 방향이 틀림 | `linear-gradient`의 각도 조정(`90deg` 가로, `180deg` 세로, `135deg` 대각선) |
-| 전체 스타일이 통일되지 않음 | 표지와 마무리 페이지는 같은 배경을 쓰고, 내용 페이지는 배색과 글자 크기 체계를 일관되게 유지 |
-| API가 400 반환 | XML 문법 확인: 태그 닫기, 속성 따옴표, 특수 문자 이스케이프 |
-| API가 3350001 반환 | `xml_presentation_id`가 `xml_presentations.create`로 만든 것이 아니거나 token이 올바르지 않음 |
-| 이미지가 표시되지 않음 / `<img src>`가 여전히 `@path` | `@` 자리표시자는 **`+create --slides`에서만 교체됨**. `xml_presentation.slide.create`를 직접 호출할 때는 먼저 `+media-upload`로 `file_token`을 받아 src에 써야 함 |
-| 이미지 업로드 시 1061002 params error | `parent_type`은 `slide_file`이어야 함(slides가 받는 유일한 값). 직접 조립하지 말고 `slides +media-upload` 사용 |
+| Text is cut off or not fully visible | Increase the `width` or `height` of the shape |
+| Elements overlap | Adjust `topLeftX`/`topLeftY` to space them apart |
+| Large blank areas on the page | Reduce element spacing or add more content |
+| Text color and background color are too similar | Light text on dark backgrounds, dark text on light backgrounds |
+| Table column widths are unsuitable | Adjust the `width` values of `col` in `colgroup` |
+| Chart does not display | Check that both `chartPlotArea` and `chartData` are included and that the `dim1`/`dim2` data counts match |
+| Part of an image is cut off | `width`/`height` of `<img>` are the post-crop size, and it is cropped automatically if the ratio differs from the original. To show the whole image, match `width:height` to the original ratio |
+| After adding an image to an existing page, the original text/shapes disappeared | When replacing a whole page, all `<data>` elements of the original slide must be carried over unchanged; do not write only the new `<img>` |
+| Gradient background turns white | Gradients require the `rgba()` format + percentage stops, e.g. `linear-gradient(135deg,rgba(30,60,114,1) 0%,rgba(59,130,246,1) 100%)`. Using `rgb()` or omitting stops falls back to white |
+| Gradient direction is wrong | Adjust the angle of `linear-gradient` (`90deg` horizontal, `180deg` vertical, `135deg` diagonal) |
+| Overall style is inconsistent | Use the same background for the cover and closing pages, and keep the color scheme and font size system consistent across content pages |
+| API returns 400 | Check the XML syntax: tag closing, attribute quotes, special character escaping |
+| API returns 3350001 | `xml_presentation_id` was not created with `xml_presentations.create`, or the token is incorrect |
+| Image does not display / `<img src>` is still `@path` | `@` placeholders are **replaced only in `+create --slides`**. When calling `xml_presentation.slide.create` directly, you must first get a `file_token` with `+media-upload` and write it into src |
+| 1061002 params error on image upload | `parent_type` must be `slide_file` (the only value slides accepts). Do not hand-assemble; use `slides +media-upload` |
 
-## 참조 문서
+## Reference documents
 
-| 문서 | 설명 |
+| Document | Description |
 |------|------|
-| [lark-slides-create.md](references/lark-slides-create.md) | **+create Shortcut: PPT 생성(`--slides`로 페이지를 한 번에 추가, `@` 자리표시자 이미지 자동 업로드 지원)** |
-| [lark-slides-media-upload.md](references/lark-slides-media-upload.md) | **+media-upload Shortcut: 로컬 이미지를 업로드하고 `file_token` 반환** |
-| [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md) | **XML Schema 요약 빠른 참조(필독)** |
-| [slide-templates.md](references/slide-templates.md) | 복사해 쓸 수 있는 Slide XML 템플릿 |
-| [xml-format-guide.md](references/xml-format-guide.md) | XML 상세 구조와 예시 |
-| [examples.md](references/examples.md) | CLI 호출 예시 |
-| [slides_demo.xml](references/slides_demo.xml) | 실제 PPT의 전체 XML |
-| [slides_xml_schema_definition.xml](references/slides_xml_schema_definition.xml) | **전체 Schema 정의**(유일한 프로토콜 근거) |
-| [lark-slides-xml-presentations-create.md](references/lark-slides-xml-presentations-create.md) | 빈 PPT 생성 명령 상세 |
-| [lark-slides-xml-presentations-get.md](references/lark-slides-xml-presentations-get.md) | PPT 읽기 명령 상세 |
-| [lark-slides-xml-presentation-slide-create.md](references/lark-slides-xml-presentation-slide-create.md) | 슬라이드 추가 명령 상세 |
-| [lark-slides-xml-presentation-slide-delete.md](references/lark-slides-xml-presentation-slide-delete.md) | 슬라이드 삭제 명령 상세 |
+| [lark-slides-create.md](references/lark-slides-create.md) | **+create Shortcut: create a PPT (add pages in one go with `--slides`, supports automatic upload of `@` placeholder images)** |
+| [lark-slides-media-upload.md](references/lark-slides-media-upload.md) | **+media-upload Shortcut: upload a local image and return a `file_token`** |
+| [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md) | **Condensed XML Schema quick reference (must read)** |
+| [slide-templates.md](references/slide-templates.md) | Copyable Slide XML templates |
+| [xml-format-guide.md](references/xml-format-guide.md) | Detailed XML structure and examples |
+| [examples.md](references/examples.md) | CLI call examples |
+| [slides_demo.xml](references/slides_demo.xml) | Full XML of a real PPT |
+| [slides_xml_schema_definition.xml](references/slides_xml_schema_definition.xml) | **Full Schema definition** (the only protocol authority) |
+| [lark-slides-xml-presentations-create.md](references/lark-slides-xml-presentations-create.md) | Details of the command that creates an empty PPT |
+| [lark-slides-xml-presentations-get.md](references/lark-slides-xml-presentations-get.md) | Details of the PPT read command |
+| [lark-slides-xml-presentation-slide-create.md](references/lark-slides-xml-presentation-slide-create.md) | Details of the add-slide command |
+| [lark-slides-xml-presentation-slide-delete.md](references/lark-slides-xml-presentation-slide-delete.md) | Details of the delete-slide command |
 
-> **주의**: md 내용이 `slides_xml_schema_definition.xml` 또는 `lark-cli schema slides.<resource>.<method>` 출력과 다르면 뒤의 두 가지를 기준으로 합니다.
+> **Note**: if the md content differs from `slides_xml_schema_definition.xml` or from the output of `lark-cli schema slides.<resource>.<method>`, the latter two take precedence.

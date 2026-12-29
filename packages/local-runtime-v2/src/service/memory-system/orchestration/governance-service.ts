@@ -813,12 +813,12 @@ function renderForgetRule(targetText: string, nowMs: number): string {
     .split('\n')
     .map((line) => `  > ${line}`)
     .join('\n');
-  return `- 사용자가 ${date}에 다음 내용을 잊어 달라고 요청했습니다. 이 세션을 다시 추출할 때 같거나 비슷한 기억을 다시 만들지 마세요:\n${quoted}`;
+  return `- On ${date} the user asked to forget the following. When this session is extracted again, do not recreate the same or similar memories:\n${quoted}`;
 }
 
 function renderForgetSessionRule(nowMs: number): string {
   const date = new Date(nowMs).toISOString().slice(0, 10);
-  return `- 사용자가 ${date}에 세션 전체를 잊어 달라고 요청했습니다: 이 세션에서는 더 이상 어떤 기억도 만들지 마세요.`;
+  return `- On ${date} the user asked to forget the whole session: do not create any more memories from this session.`;
 }
 
 function appendRule(existing: string | undefined, rule: string): string {

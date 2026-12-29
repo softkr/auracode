@@ -1,48 +1,48 @@
 # base +field-search-options
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-단일 선택 / 다중 선택 필드의 후보 항목을 검색한다.
+Searches the candidate options of a single-select / multi-select field.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +field-search-options \
   --base-token app_xxx \
   --table-id tbl_xxx \
   --field-id fld_status \
-  --keyword 완료 \
+  --keyword Done \
   --offset 0 \
   --limit 30
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
-| `--field-id <id_or_name>` | 예 | 필드 ID 또는 필드 이름 |
-| `--keyword <text>` | 아니요 | 검색 키워드. API의 `query`에 매핑됨 |
-| `--offset <n>` | 아니요 | 페이지 오프셋, 기본 `0` |
-| `--limit <n>` | 아니요 | 페이지 크기, 기본 `30` |
+| `--base-token <token>` | Yes | Base Token |
+| `--table-id <id_or_name>` | Yes | Table ID or table name |
+| `--field-id <id_or_name>` | Yes | Field ID or field name |
+| `--keyword <text>` | No | Search keyword; maps to `query` in the API |
+| `--offset <n>` | No | Pagination offset, default `0` |
+| `--limit <n>` | No | Page size, default `30` |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/tables/:table_id/fields/:field_id/options
 ```
 
-## 반환 핵심
+## Return highlights
 
-- `options`, `total`, 그리고 되돌려 주는 `field_id / field_name / keyword`를 반환한다.
+- Returns `options`, `total`, and the echoed `field_id / field_name / keyword`.
 
-## 함정
+## Pitfalls
 
-- ⚠️ 선택지 집합이 있는 필드에만 적용된다. 일반 텍스트 / 숫자 필드에는 검색할 선택지가 없다.
+- ⚠️ Applies only to fields that have an option set; plain text / number fields have no searchable options.
 
-## 참고
+## See also
 
-- [lark-base-field.md](lark-base-field.md) — field 색인 페이지
+- [lark-base-field.md](lark-base-field.md) — field index page

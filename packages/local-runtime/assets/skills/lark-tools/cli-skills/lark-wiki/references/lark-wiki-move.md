@@ -1,51 +1,51 @@
 # wiki +move
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Lark 위키에서 기존 Wiki 노드를 이동하거나 Drive 문서를 Wiki로 옮긴다. 이 shortcut은 두 가지 흐름을 하나로 감싼다:
+Moves an existing Wiki node within Lark Wiki, or migrates a Drive document into the Wiki. This shortcut wraps two flows into one:
 
-- `node` 모드: 기존 Wiki 노드를 이동하며, 같은 공간 안에서도 공간 간에도 이동 가능
-- `docs_to_wiki` 모드: Drive 문서를 대상 지식 공간으로 옮긴다. 필요하면 이동 신청을 제출할 수 있고, 비동기 작업인 경우 자동으로 제한 폴링한다
+- `node` mode: moves an existing Wiki node, either within the same space or across spaces
+- `docs_to_wiki` mode: migrates a Drive document into the target knowledge space. It can submit a move request if needed, and automatically performs bounded polling when the task is asynchronous
 
-`docs_to_wiki`가 `task_id`를 반환하면 shortcut은 먼저 잠시 폴링한다. 폴링 시간 안에 완료되지 않으면 `next_command`를 반환해 호출자가 `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>`를 이어서 실행하게 한다.
+When `docs_to_wiki` returns a `task_id`, the shortcut first polls for a short while. If the task does not finish within the polling window, it returns `next_command` so the caller continues by running `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>`.
 
-## `drive +move`와의 차이
+## Difference from `drive +move`
 
-- `wiki +move`의 대상은 **지식 공간 또는 Wiki 부모 노드**이며 `--target-space-id` / `--target-parent-token`을 사용
-- `drive +move`의 대상은 **Drive 폴더**이며 `--folder-token`을 사용
-- 원본 객체가 이미 Wiki 노드라면 `drive +move`가 아니라 반드시 `wiki +move`를 사용
-- 원본 객체가 아직 Drive 문서여도 사용자가 "위키로 옮기기", "어떤 Wiki 페이지 아래에 붙이기"를 원하면 `wiki +move`를 사용
-- 사용자가 단지 클라우드 공간 폴더를 정리해 파일/폴더를 다른 Drive 폴더로 옮기려는 것이라면 `drive +move`를 사용
+- The target of `wiki +move` is a **knowledge space or Wiki parent node**, using `--target-space-id` / `--target-parent-token`
+- The target of `drive +move` is a **Drive folder**, using `--folder-token`
+- If the source object is already a Wiki node, you must use `wiki +move`, not `drive +move`
+- Even if the source object is still a Drive document, use `wiki +move` when the user wants to "move it into the Wiki" or "put it under some Wiki page"
+- If the user just wants to tidy cloud space folders and move a file/folder into another Drive folder, use `drive +move`
 
-## 구어체 대상 식별
+## Recognizing colloquial targets
 
-- 사용자가 "어떤 위키로 이동해 줘", "어떤 페이지 아래에 붙여 줘", "Wiki로 옮겨 줘"라고 하면 **Wiki 대상**으로 처리해 `wiki +move`를 우선 사용
-- 사용자가 "어떤 폴더로 이동해 줘", "클라우드 공간 루트 디렉터리로 이동해 줘"라고 하면 **Drive 폴더 대상**으로 처리해 `drive +move`를 우선 사용
-- 사용자가 "내 문서 라이브러리로 이동해 줘", "내 위키로 이동해 줘", "개인 위키에 넣어 줘"라고 하면 바로 `drive +move`로 후퇴하지 말고 먼저 **Wiki 개인 위키 대상**으로 이해해야 함
-- "내 문서 라이브러리" 같은 표현은 먼저 `my_library`로 사용자의 개인 위키를 조회한 뒤 실제 `space_id`를 얻는 것으로 이해하면 됨
-- 권장 방법은 먼저 `lark-cli wiki spaces get --params '{"space_id":"my_library"}'`를 실행해 실제 위키 `space_id`를 가져온 다음, 그 `space_id`를 `wiki +move`에 사용하는 것
-- 현재 `wiki +move` 문서의 주요 예시는 명시적인 `--target-space-id` / `--target-parent-token` 위주다. 호출자에게 자연어 대상만 있다면, 대상이 아직 불명확하다는 이유로 `drive +move`로 바꾸지 않는다
+- When the user says "move it to some wiki", "put it under some page", or "move it into the Wiki", treat it as a **Wiki target** and prefer `wiki +move`
+- When the user says "move it to some folder" or "move it to the cloud space root directory", treat it as a **Drive folder target** and prefer `drive +move`
+- When the user says "move it to my document library", "move it to my wiki", or "put it in my personal wiki", do not fall straight back to `drive +move`; first understand it as a **Wiki personal wiki target**
+- An expression like "my document library" can be understood as: first query the personal wiki of the user with `my_library`, then get the actual `space_id`
+- The recommended approach is to first run `lark-cli wiki spaces get --params '{"space_id":"my_library"}'` to get the actual wiki `space_id`, then use that `space_id` with `wiki +move`
+- The main examples in the current `wiki +move` documentation mostly use explicit `--target-space-id` / `--target-parent-token`. If the caller has only a natural-language target, do not switch to `drive +move` just because the target is not yet clear
 
-## 명령
+## Commands
 
 ```bash
-# 기존 wiki 노드를 다른 부모 노드 아래로 이동
+# Move an existing wiki node under another parent node
 lark-cli wiki +move \
   --node-token <NODE_TOKEN> \
   --target-parent-token <TARGET_PARENT_TOKEN>
 
-# 기존 wiki 노드를 다른 지식 공간 루트 디렉터리로 이동
+# Move an existing wiki node to the root directory of another knowledge space
 lark-cli wiki +move \
   --node-token <NODE_TOKEN> \
   --target-space-id <TARGET_SPACE_ID>
 
-# Drive 문서를 지식 공간 루트 디렉터리로 옮기기
+# Migrate a Drive document to the root directory of a knowledge space
 lark-cli wiki +move \
   --obj-type docx \
   --obj-token <DOC_TOKEN> \
   --target-space-id <TARGET_SPACE_ID>
 
-# Drive 문서를 부모 노드 아래로 옮기기; 지금 직접 이동할 권한이 없으면 신청 제출
+# Migrate a Drive document under a parent node; submit a request if there is currently no permission to move it directly
 lark-cli wiki +move \
   --obj-type sheet \
   --obj-token <SHEET_TOKEN> \
@@ -53,7 +53,7 @@ lark-cli wiki +move \
   --target-parent-token <TARGET_PARENT_TOKEN> \
   --apply
 
-# 내부 호출 체인 미리 보기
+# Preview the underlying call chain
 lark-cli wiki +move \
   --obj-type docx \
   --obj-token <DOC_TOKEN> \
@@ -61,58 +61,58 @@ lark-cli wiki +move \
   --dry-run
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--node-token` | 조건부 필수 | 이동할 Wiki 노드 token. 전달하면 명령이 `node` 모드로 동작 |
-| `--source-space-id` | 아니요 | 원본 지식 공간 ID, `node` 모드에서만 사용 가능. 전달하지 않으면 `--node-token`으로 자동 해석 |
-| `--target-space-id` | 조건부 필수 | 대상 지식 공간 ID. `docs_to_wiki` 모드에서는 필수. `node` 모드에서 전달하지 않으면 `--target-parent-token`을 반드시 전달 |
-| `--target-parent-token` | 아니요 | 대상 부모 노드 token. `docs_to_wiki`에서 전달하지 않으면 대상 지식 공간 루트 디렉터리로 옮김 |
-| `--obj-type` | 조건부 필수 | Drive 문서 유형, `docs_to_wiki` 모드에서만 사용 가능. 선택 가능한 값: `doc`, `sheet`, `bitable`, `mindnote`, `docx`, `file`, `slides` |
-| `--obj-token` | 조건부 필수 | Drive 문서 token, `docs_to_wiki` 모드에서만 사용 가능 |
-| `--apply` | 아니요 | `docs_to_wiki` 모드에서만 사용 가능. 현재 호출자가 문서를 직접 이동할 수 없을 때 move request를 제출 |
+| `--node-token` | Conditionally required | Token of the Wiki node to move. When passed, the command runs in `node` mode |
+| `--source-space-id` | No | Source knowledge space ID, usable only in `node` mode. If not passed, it is resolved automatically from `--node-token` |
+| `--target-space-id` | Conditionally required | Target knowledge space ID. Required in `docs_to_wiki` mode. In `node` mode, if not passed, `--target-parent-token` must be passed |
+| `--target-parent-token` | No | Target parent node token. If not passed in `docs_to_wiki`, the document is moved to the root directory of the target knowledge space |
+| `--obj-type` | Conditionally required | Drive document type, usable only in `docs_to_wiki` mode. Allowed values: `doc`, `sheet`, `bitable`, `mindnote`, `docx`, `file`, `slides` |
+| `--obj-token` | Conditionally required | Drive document token, usable only in `docs_to_wiki` mode |
+| `--apply` | No | Usable only in `docs_to_wiki` mode. Submits a move request when the current caller cannot move the document directly |
 
-## 모드 선택과 검증 규칙
+## Mode selection and validation rules
 
-- **`node` 모드**: `--node-token`을 전달하면 "기존 Wiki 노드 이동"으로 실행
-- **`docs_to_wiki` 모드**: `--node-token`을 전달하지 않으면 "Drive 문서를 Wiki로 옮기기"로 실행
-- `node` 모드에서는 `--node-token`을 `--obj-type`, `--obj-token`, `--apply`와 함께 사용할 수 없음
-- `node` 모드에서는 `--target-parent-token`과 `--target-space-id`를 둘 다 비울 수 없음
-- `docs_to_wiki` 모드에서는 `--obj-type`, `--obj-token`, `--target-space-id`를 모두 제공해야 함
-- `docs_to_wiki` 모드에서 `--source-space-id`는 허용되지 않으며 `node` 모드에서만 사용 가능
+- **`node` mode**: passing `--node-token` runs it as "move an existing Wiki node"
+- **`docs_to_wiki` mode**: not passing `--node-token` runs it as "migrate a Drive document into the Wiki"
+- In `node` mode, `--node-token` cannot be used together with `--obj-type`, `--obj-token`, or `--apply`
+- In `node` mode, `--target-parent-token` and `--target-space-id` cannot both be empty
+- In `docs_to_wiki` mode, `--obj-type`, `--obj-token`, and `--target-space-id` must all be provided
+- In `docs_to_wiki` mode, `--source-space-id` is not allowed; it is usable only in `node` mode
 
-## 공간 해석과 일관성 검증
+## Space resolution and consistency checks
 
-### `node` 모드
+### `node` mode
 
-- **원본 공간 해석**: `--source-space-id`를 전달하지 않으면 shortcut이 먼저 `GET /open-apis/wiki/v2/spaces/get_node`로 `--node-token`을 조회한 뒤 `space_id`를 읽음
-- **대상 부모 노드 해석**: `--target-parent-token`을 전달하면 shortcut이 먼저 해당 부모 노드가 속한 `space_id`를 해석
-- **일관성 검증**: `--target-space-id`와 `--target-parent-token`을 함께 전달하면 shortcut이 둘이 같은 지식 공간에 속하는지 검증. 일치하지 않으면 바로 검증 오류 반환
-- **공간 루트 디렉터리로 이동**: `--target-space-id`만 전달하면 해당 지식 공간 루트 디렉터리로 이동한다는 뜻
+- **Source space resolution**: if `--source-space-id` is not passed, the shortcut first looks up `--node-token` with `GET /open-apis/wiki/v2/spaces/get_node` and then reads its `space_id`
+- **Target parent node resolution**: if `--target-parent-token` is passed, the shortcut first resolves the `space_id` that the parent node belongs to
+- **Consistency check**: if both `--target-space-id` and `--target-parent-token` are passed, the shortcut checks that they belong to the same knowledge space. On mismatch it returns a validation error immediately
+- **Move to the space root directory**: passing only `--target-space-id` means moving to the root directory of that knowledge space
 
-### `docs_to_wiki` 모드
+### `docs_to_wiki` mode
 
-- `--target-space-id`는 항상 필수
-- `--target-parent-token`은 선택. 전달하지 않으면 대상 지식 공간 루트 디렉터리로 이동
-- 요청 본문은 `obj_type`, `obj_token`, `parent_wiki_token`, `apply`로 자동 매핑
+- `--target-space-id` is always required
+- `--target-parent-token` is optional. If not passed, the move goes to the root directory of the target knowledge space
+- The request body is automatically mapped to `obj_type`, `obj_token`, `parent_wiki_token`, `apply`
 
-## 동작 설명
+## Behavior
 
-- **`node` 모드는 동기 작업**: 요청이 성공하면 이동한 노드 정보를 바로 반환
-- **`docs_to_wiki`는 동기일 수도 비동기일 수도 있음**:
-  - API가 `wiki_token`을 바로 반환하면 shortcut은 즉시 `ready=true`를 반환
-  - API가 `applied=true`를 반환하면 shortcut은 `ready=false`, `failed=false`, `applied=true`, `status_msg="move request submitted for approval"`을 반환
-  - API가 `task_id`를 반환하면 shortcut은 먼저 제한 폴링에 들어감
-- **제한 폴링 시간**: 최대 `30`회, 매회 `2`초 간격으로 고정
-- **폴링 시간 초과는 실패가 아님**: 폴링 시간이 끝나도 작업이 처리 중이면 `task_id`, `status`, `status_msg`, `ready=false`, `timed_out=true`, `next_command`를 반환
-- **이어서 조회**: `next_command`를 확인하면 `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>`로 바꿔 계속 조회
-- **작업 실패는 바로 오류**: 폴링 중 작업이 실패 상태가 되면 shortcut은 바로 오류를 반환하며 `ready=false` 결과를 출력하지 않음
-- **폴링 요청이 모두 실패해도 바로 오류**: 작업은 생성됐지만 이후 상태 조회가 매번 실패하면, shortcut은 hint가 담긴 오류를 반환하고 이어서 조회할 명령을 제시
+- **`node` mode is a synchronous operation**: on a successful request it returns the moved node information directly
+- **`docs_to_wiki` may be synchronous or asynchronous**:
+  - If the API returns `wiki_token` directly, the shortcut immediately returns `ready=true`
+  - If the API returns `applied=true`, the shortcut returns `ready=false`, `failed=false`, `applied=true`, `status_msg="move request submitted for approval"`
+  - If the API returns `task_id`, the shortcut first enters bounded polling
+- **Bounded polling window**: fixed at up to `30` attempts, `2` seconds apart
+- **A polling timeout is not a failure**: if the task is still processing when the polling window ends, it returns `task_id`, `status`, `status_msg`, `ready=false`, `timed_out=true`, `next_command`
+- **Continuing the lookup**: when you see `next_command`, switch to `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>` and keep querying
+- **Task failure is an immediate error**: if the task enters a failed state during polling, the shortcut returns an error directly and does not output a `ready=false` result
+- **All polling requests failing is also an immediate error**: if the task was created but every later status query fails, the shortcut returns an error with a hint and gives the command to continue querying
 
-## 반환 결과
+## Return results
 
-### `node` 모드의 일반적인 반환
+### Typical return in `node` mode
 
 ```json
 {
@@ -126,12 +126,12 @@ lark-cli wiki +move \
   "parent_node_token": "wikcparent_xxx",
   "node_type": "origin",
   "origin_node_token": "",
-  "title": "프로젝트 계획",
+  "title": "Project plan",
   "has_child": false
 }
 ```
 
-### `docs_to_wiki` 비동기 시간 초과 반환
+### `docs_to_wiki` asynchronous timeout return
 
 ```json
 {
@@ -150,34 +150,34 @@ lark-cli wiki +move \
 }
 ```
 
-**출력 필드 설명:**
+**Output field descriptions:**
 
-- `mode`: 현재 실행 모드, 값은 `node` 또는 `docs_to_wiki`
-- `ready`: 작업이 완료되어 결과를 바로 계속 사용할 수 있는지 여부
-- `failed`: 작업이 실패했는지 여부
-- `task_id`: 비동기 작업 ID, 비동기인 경우에만 반환
-- `status` / `status_msg`: 비동기 작업의 주 상태 코드와 읽을 수 있는 상태
-- `wiki_token`: docs-to-wiki 성공 후 반환되는 Wiki 노드 token. `node_token`에도 동일하게 복제됨
-- `space_id`, `node_token`, `obj_token`, `obj_type`, `parent_node_token`, `title` 등: 노드 정보를 성공적으로 가져오면 반환되며, 후속 호출에 편리
+- `mode`: current execution mode, `node` or `docs_to_wiki`
+- `ready`: whether the task has completed and the result can be used right away
+- `failed`: whether the task has failed
+- `task_id`: asynchronous task ID, returned only in asynchronous cases
+- `status` / `status_msg`: main status code and readable status of the asynchronous task
+- `wiki_token`: Wiki node token returned after a successful docs-to-wiki; also mirrored to `node_token`
+- `space_id`, `node_token`, `obj_token`, `obj_type`, `parent_node_token`, `title`, etc.: returned when node information is fetched successfully, convenient for follow-up calls
 
-## dry-run 구성
+## dry-run composition
 
-- `node` 모드에서 dry-run은 원본 노드 / 대상 부모 노드 해석 필요 여부에 따라 1~3단계의 호출 체인을 표시
-- `docs_to_wiki` 모드에서 dry-run은 두 단계를 표시:
+- In `node` mode, dry-run shows a call chain of 1 to 3 steps, depending on whether the source node / target parent node need to be resolved
+- In `docs_to_wiki` mode, dry-run shows two steps:
   1. `POST /open-apis/wiki/v2/spaces/{target_space_id}/nodes/move_docs_to_wiki`
   2. `GET /open-apis/wiki/v2/tasks/{task_id}?task_type=move`
 
-## 권한 설명
+## Permissions
 
-CLI는 실행 전에 로컬 scope 사전 검사를 한다. 현재 shortcut이 선언한 권한은 `wiki:node:move`, `wiki:node:read`, `wiki:space:read`다(각각 move 쓰기, 노드 해석 읽기, 비동기 작업 폴링 읽기를 담당). 로컬 token에 scopes가 기록되어 있고 권한이 하나라도 없으면, 명령은 `lark-cli auth login --scope ...`를 다시 실행하라고 바로 안내한다.
+The CLI performs a local scope pre-check before execution. The permissions currently declared by the shortcut are `wiki:node:move`, `wiki:node:read`, `wiki:space:read` (covering the move write, the node resolution read, and the asynchronous task polling read respectively). If the local token has recorded scopes and any of these permissions is missing, the command directly tells you to run `lark-cli auth login --scope ...` again.
 
-비동기 작업이 시간 초과된 뒤의 `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>`에는 `wiki:space:read` 권한만 필요하다.
+After an asynchronous task times out, `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>` needs only the `wiki:space:read` permission.
 
 > [!CAUTION]
-> `wiki +move`는 **쓰기 작업**이다. 실행 전에 사용자 의도와 대상 노드 / 대상 지식 공간이 명확한지 반드시 확인한다.
+> `wiki +move` is a **write operation**. Before running it, you must confirm that the user intent and the target node / target knowledge space are clear.
 
-## 참고
+## See also
 
-- [lark-wiki](../SKILL.md) -- 위키 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
-- [drive +task_result](../../lark-drive/references/lark-drive-task-result.md) -- docs-to-wiki 비동기 작업의 이어 조회 명령
+- [lark-wiki](../SKILL.md) -- all Wiki commands
+- [lark-shared](../../lark-shared/SKILL.md) -- authentication and global parameters
+- [drive +task_result](../../lark-drive/references/lark-drive-task-result.md) -- follow-up query command for docs-to-wiki asynchronous tasks

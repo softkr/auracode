@@ -6,11 +6,11 @@ Use this case when a user asks to convert a Word contract/template into PDF, Mar
 
 **Representative prompt**
 
-> 다음 Word 문서 양방향 변환을 완료해 줘(첨부한 계약서 템플릿 사용):
-> 1. DOCX → PDF: 고충실도 유지, 한국어 글꼴 정상 표시
-> 2. DOCX → Markdown: 목록과 표를 MD 문법으로 변환
-> 3. DOCX → HTML: 스타일 유지, 웹 페이지에 삽입 가능
-> 4. Markdown → DOCX(역방향 검증): 2단계의 MD를 DOCX로 되돌리고 정보 손실 평가
+> Complete the following two-way Word document conversion (use the attached contract template):
+> 1. DOCX → PDF: keep high fidelity, Korean fonts display correctly
+> 2. DOCX → Markdown: convert lists and tables to MD syntax
+> 3. DOCX → HTML: keep styles, embeddable in a web page
+> 4. Markdown → DOCX (reverse verification): convert the MD from step 2 back to DOCX and assess information loss
 
 **Quality bar**
 

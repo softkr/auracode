@@ -98,7 +98,7 @@ export const sourcesIn = (text: string): string[] => [
 ];
 export const oneLine = (text: string) => text.replace(/[\r\n]+/gu, ' ').trim();
 
-const TYPE_LIST = MEMORY_TYPES.map((value) => `## ${value}`).join('、');
+const TYPE_LIST = MEMORY_TYPES.map((value) => `## ${value}`).join(', ');
 
 /**
  * The one token count of Bunny's memory: the eviction after a write and the consolidator's check
@@ -140,7 +140,7 @@ export function fitMemory(entries: readonly MemoryEntry[]): {
 }
 
 /**
- * Parses the main memory. A format error says, in Korean, which line or entry is wrong and
+ * Parses the main memory. A format error says which line or entry is wrong and
  * how to fix it: every entry needs a type heading, an ID, a basis, a status and a source.
  */
 export function parseMemory(text: string): MemoryEntry[] {
@@ -260,7 +260,7 @@ export function archivedEntryNumbers(archive: string): number[] {
 /**
  * A memory file whose content cannot be parsed; the user can repair it from settings.
  * The message names the file as it is on disk, below Bunny's home (`memory/memory.md`),
- * and says in Korean what is wrong and how to fix it.
+ * and says what is wrong and how to fix it.
  */
 export class BunnyMemoryFormatError extends Error {
   constructor(
@@ -294,7 +294,7 @@ export function validateFiles(files: MemoryFiles): void {
 
 /**
  * Parses the deleted memories. Each is written like a main-memory entry: `- [m-02] 내용`,
- * then `  출처：<세션>/<메시지> · 삭제 <날짜>`. A format error says, in Korean, which line
+ * then `  출처：<세션>/<메시지> · 삭제 <날짜>`. A format error says which line
  * is wrong and how to fix it.
  */
 export function parseForgotten(text: string): ForgottenMemory[] {

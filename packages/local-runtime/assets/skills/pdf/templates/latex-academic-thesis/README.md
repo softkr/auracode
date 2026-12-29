@@ -58,7 +58,7 @@ xelatex main.tex && bibtex main && xelatex main.tex && xelatex main.tex
 ## Merge cover PDF (if cover is external)
 
 ```bash
-# 표지 PDF(표지 1쪽이 앞) + 본문 PDF(전체 쪽이 뒤)
+# cover PDF (the cover page first) + body PDF (all pages after it)
 qpdf --empty --pages cover_page.pdf 1-z body.pdf 1-z -- final_output.pdf
 pdfinfo final_output.pdf | grep Pages
 ```
@@ -84,13 +84,13 @@ pdfinfo final_output.pdf | grep Pages
 ```latex
 \begin{table}[H]
   \centering
-  \caption{표 제목}
+  \caption{Table title}
   \label{tab:example}
   \begin{tabular}{lll}
     \toprule
-    \textbf{열1} & \textbf{열2} & \textbf{열3} \\
+    \textbf{Column 1} & \textbf{Column 2} & \textbf{Column 3} \\
     \midrule
-    데이터1 & 데이터2 & 데이터3 \\
+    Data 1 & Data 2 & Data 3 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -106,7 +106,7 @@ pdfinfo final_output.pdf | grep Pages
 \begin{figure}[H]
   \centering
   \includegraphics[width=0.65\textwidth]{fig1.jpg}
-  \caption{그림 설명}
+  \caption{Figure caption}
   \label{fig:example}
 \end{figure}
 ```
@@ -116,7 +116,7 @@ pdfinfo final_output.pdf | grep Pages
 ```latex
 \counterwithin{equation}{section}
 \refstepcounter{section}
-\section{서론}
+\section{Introduction}
 % ...
 \begin{equation}
     t_{latency} = t_{switch} - t_{wakeup}

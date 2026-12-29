@@ -1,45 +1,45 @@
 
 # drive +export
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-`doc` / `docx` / `sheet` / `bitable`을 로컬 파일로 내보낸다. 이 shortcut에는 제한 폴링이 내장되어 있다:
+Exports `doc` / `docx` / `sheet` / `bitable` to a local file. This shortcut has built-in limited polling:
 
-- 내보내기 작업이 폴링 시간 안에 완료되면 로컬 디렉터리에 바로 다운로드한다
-- 폴링이 끝나도 완료되지 않으면 `ticket`, `ready=false`, `timed_out=true`, `next_command`를 반환한다
-- 이후 결과를 계속 조회할 때는 `drive +task_result --scenario export`를 쓴다
-- `file_token`을 얻은 뒤에는 `drive +export-download`를 쓴다
+- If the export task completes within the polling window, it downloads directly to the local directory
+- If it is still not complete when polling ends, it returns `ticket`, `ready=false`, `timed_out=true` and `next_command`
+- To keep querying the result afterwards, use `drive +task_result --scenario export`
+- After obtaining the `file_token`, use `drive +export-download`
 
-## 명령
+## Commands
 
 ```bash
-# 새 버전 문서를 pdf로 내보내기. 기본으로 현재 디렉터리에 저장
+# Export a new-version document as pdf. Saved to the current directory by default
 lark-cli drive +export \
   --token "<DOCX_TOKEN>" \
   --doc-type docx \
   --file-extension pdf
 
-# 구버전 문서를 docx로 내보내기
+# Export an old-version document as docx
 lark-cli drive +export \
   --token "<DOC_TOKEN>" \
   --doc-type doc \
   --file-extension docx
 
-# docx를 markdown으로 내보내기
-# 주의: markdown은 docx만 지원하며, 내부적으로 /open-apis/docs/v1/content 사용
+# Export docx as markdown
+# Note: markdown supports only docx, and internally uses /open-apis/docs/v1/content
 lark-cli drive +export \
   --token "<DOCX_TOKEN>" \
   --doc-type docx \
   --file-extension markdown
 
-# 스프레드시트를 xlsx로 내보내기
+# Export a spreadsheet as xlsx
 lark-cli drive +export \
   --token "<SHEET_TOKEN>" \
   --doc-type sheet \
   --file-extension xlsx \
   --output-dir ./exports
 
-# 스프레드시트나 Base를 csv로 내보낼 때는 반드시 sub_id 전달
+# When exporting a spreadsheet or Base as csv, you MUST pass sub_id
 lark-cli drive +export \
   --token "<SHEET_OR_BITABLE_TOKEN>" \
   --doc-type "<sheet|bitable>" \
@@ -47,7 +47,7 @@ lark-cli drive +export \
   --sub-id "<SUB_ID>" \
   --output-dir ./exports
 
-# 기존 파일 덮어쓰기 허용
+# Allow overwriting an existing file
 lark-cli drive +export \
   --token "<DOCX_TOKEN>" \
   --doc-type docx \
@@ -55,46 +55,46 @@ lark-cli drive +export \
   --overwrite
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--token` | 예 | 원본 문서 token |
-| `--doc-type` | 예 | 원본 문서 유형: `doc` / `docx` / `sheet` / `bitable` |
-| `--file-extension` | 예 | 내보내기 형식: `docx` / `pdf` / `xlsx` / `csv` / `markdown` |
-| `--sub-id` | 조건부 필수 | `sheet` / `bitable`을 `csv`로 내보낼 때 필수 |
-| `--output-dir` | 아니요 | 로컬 출력 디렉터리. 기본값은 현재 디렉터리 |
-| `--overwrite` | 아니요 | 기존 파일 덮어쓰기 |
+| `--token` | Yes | Source document token |
+| `--doc-type` | Yes | Source document type: `doc` / `docx` / `sheet` / `bitable` |
+| `--file-extension` | Yes | Export format: `docx` / `pdf` / `xlsx` / `csv` / `markdown` |
+| `--sub-id` | Conditionally required | Required when exporting `sheet` / `bitable` as `csv` |
+| `--output-dir` | No | Local output directory. Defaults to the current directory |
+| `--overwrite` | No | Overwrite an existing file |
 
-## 핵심 제약
+## Core constraints
 
-- `markdown`은 `docx`만 지원한다
-- `sheet` / `bitable`을 `csv`로 내보낼 때는 반드시 `--sub-id`를 붙여야 한다
-- shortcut 내부의 제한 폴링은 고정이다: 5초 간격으로 최대 10회
-- 폴링 시간 초과는 실패가 아니다. 이후 계속 조회할 수 있도록 `ticket`, `timed_out=true`, `next_command`를 반환한다
+- `markdown` supports only `docx`
+- When exporting `sheet` / `bitable` as `csv`, you MUST add `--sub-id`
+- The limited polling inside the shortcut is fixed: at most 10 times at 5-second intervals
+- A polling timeout is not a failure. It returns `ticket`, `timed_out=true` and `next_command` so that you can keep querying later
 
-## 권장 이어서 실행 방법
+## Recommended way to resume
 
 ```bash
-# 1단계: 먼저 바로 내보내기 시도
+# Step 1: try exporting directly first
 lark-cli drive +export \
   --token "<DOCX_TOKEN>" \
   --doc-type docx \
   --file-extension pdf
 
-# ready=false / timed_out=true가 반환되면 계속 조회
+# If ready=false / timed_out=true is returned, keep querying
 lark-cli drive +task_result \
   --scenario export \
   --ticket "<TICKET>" \
   --file-token "<DOCX_TOKEN>"
 
-# file_token을 얻은 뒤 다운로드
+# Download after obtaining the file_token
 lark-cli drive +export-download \
   --file-token "<EXPORTED_FILE_TOKEN>" \
   --output-dir ./exports
 ```
 
-## 참고
+## See also
 
-- [lark-drive](../SKILL.md) -- Drive 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
+- [lark-drive](../SKILL.md) -- all Drive commands
+- [lark-shared](../../lark-shared/SKILL.md) -- authentication and global parameters

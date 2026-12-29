@@ -134,7 +134,7 @@ export interface PtcRunCodeToolOptions {
   /**
    * This Turn's top-level tools that run_code does not offer (the direct-only
    * list of local-turn-tool-ptc-policy.ts and any other direct tool). Calling
-   * one as tools.<name> fails with "<name> 직접 호출만 가능, run_code 안에서는 호출할 수 없음"
+   * one as tools.<name> fails with "<name> can only be called directly"
    * instead of "not a function"; run_code itself is always one of them.
    */
   readonly directToolNames?: readonly string[];
@@ -780,9 +780,6 @@ function childToolNames(result: PtcExecutionResult): ReadonlyMap<string, string>
 /** Completed child calls listed one by one; the rest are counted per tool. */
 const MAX_LISTED_COMPLETED_CHILDREN = 30;
 
-/** Product wording the model reads next to each completed child of a failed program. */
-const COMPLETED_DO_NOT_REDO = '완료됨, 다시 하지 마세요';
-
 /**
  * A failed program (guest error, thrown exception, budget, wall clock,
  * cancellation) may already have run writes such as dispatches. Without this
@@ -803,7 +800,7 @@ function completedBeforeFailureSummary(
     .slice(0, MAX_LISTED_COMPLETED_CHILDREN)
     .map(
       (call) =>
-        `PTC child ${call.tool_name} (${call.child_tool_call_id}) completed before run_code failed: ${COMPLETED_DO_NOT_REDO} (do not run it again).`,
+        `PTC child ${call.tool_name} (${call.child_tool_call_id}) completed before run_code failed. Do not run it again.`,
     );
   const rest = completed.slice(MAX_LISTED_COMPLETED_CHILDREN);
   if (rest.length === 0) return listed;
@@ -812,7 +809,7 @@ function completedBeforeFailureSummary(
   const perTool = [...counts].map(([name, count]) => `${name} x${count}`).join(', ');
   return [
     ...listed,
-    `PTC also completed ${rest.length} more child calls before run_code failed: ${perTool}. ${COMPLETED_DO_NOT_REDO} (do not run them again).`,
+    `PTC also completed ${rest.length} more child calls before run_code failed: ${perTool}. Do not run them again.`,
   ];
 }
 

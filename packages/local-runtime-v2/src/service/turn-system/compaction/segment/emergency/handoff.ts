@@ -9,6 +9,7 @@ import {
   INCIDENT_TELL_USER_PREFIX,
   INCIDENT_TOLD_USER_BEFORE,
   SEGMENT_SUMMARY_HEADINGS,
+  upgradeLegacyHandoff,
 } from '../../../../coordinator-text/index.js';
 import type { SegmentRecord, TokenCounter } from '../algorithm/contracts.js';
 import { userText } from '../algorithm/transcript.js';
@@ -44,8 +45,12 @@ export function readCarriedHandoff(records: readonly SegmentRecord[]): CarriedHa
         }
       : { sections: [], incidents: [] };
   }
-  return { sections: summarySections(text), incidents: incidentBlocks(text) };
+  const header = upgradeLegacyHandoff(text);
+  return { sections: summarySections(header), incidents: incidentBlocks(header) };
 }
+
+/** The tell-the-user line of a note stored in Korean or Chinese. */
+const LEGACY_TELL_USER = /^- (?:사용자에게|对用户)：/u;
 
 const KNOWN_HEADINGS = new Set<string>([
   ...SEGMENT_SUMMARY_HEADINGS,
@@ -71,7 +76,7 @@ function summarySections(header: string): CarriedHandoff['sections'] {
     }));
   }
   // Only the note a segment without a summary writes: nothing to carry.
-  return body.startsWith('（') && body.endsWith('）') && !body.includes('\n')
+  return /^[（(].*[）)]$/u.test(body)
     ? []
     : [{ heading: EMERGENCY_PREVIOUS_SUMMARY_HEADING, body }];
 }
@@ -87,7 +92,7 @@ function incidentBlocks(header: string): string[] {
   const blocks: string[][] = [];
   for (const line of body.split('\n')) {
     const carried =
-      line.startsWith(INCIDENT_TELL_USER_PREFIX) && line !== INCIDENT_TOLD_USER_BEFORE
+      line.startsWith(INCIDENT_TELL_USER_PREFIX) || LEGACY_TELL_USER.test(line)
         ? INCIDENT_TOLD_USER_BEFORE
         : line;
     if (line.startsWith('### ')) blocks.push([line]);

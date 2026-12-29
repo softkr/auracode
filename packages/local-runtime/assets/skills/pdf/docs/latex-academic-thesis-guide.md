@@ -1,7 +1,7 @@
 # Guide: LaTeX Academic Thesis → PDF
 
 Use this route when the user asks to generate, compile, or typeset an academic
-thesis / dissertation / 졸업 논문 / 학사 논문 / 석사 논문 / 박사 논문 using LaTeX,
+thesis / dissertation / graduation thesis / bachelor thesis / master thesis / doctoral thesis using LaTeX,
 especially with a university-provided template or Chinese national standard
 format (GB/T 7714 bibliography, GB/T 7714 title rules, etc.).
 
@@ -16,16 +16,16 @@ formatted PDF.
 
 Match any of these; read the guide before doing anything:
 
-- "LaTeX로 학술 논문 생성/조판"
-- "졸업 논문 LaTeX 템플릿"
-- "학사 논문 PDF 표지 병합"
-- "LaTeX 컴파일해서 PDF 생성"
-- "참고문헌 GB/T 7714 번호"
-- "머리글 바닥글 홀짝 페이지 다르게"
-- "1~3단계 제목이 있는 목차"
-- "삼선표 형식"
-- "학교 논문 형식 A4"
-- "qpdf 표지 PDF 병합"
+- "Generate/typeset an academic paper with LaTeX"
+- "Graduation thesis LaTeX template"
+- "Merge the bachelor thesis PDF cover"
+- "Compile LaTeX to generate a PDF"
+- "GB/T 7714 reference numbering"
+- "Different headers and footers on odd and even pages"
+- "Table of contents with level 1-3 headings"
+- "Three-line table format"
+- "School thesis format A4"
+- "Merge a cover PDF with qpdf"
 
 ---
 
@@ -63,11 +63,11 @@ Before writing any LaTeX or running any compile, collect:
 |---|---|---|
 | University / degree level | Ask user | Determines title formatting, page geometry |
 | Page geometry | A4; top/bottom/left/right mm values | Passed to `geometry` package |
-| Font requirements | e.g. "소4호 SimSun 20pt", "Times New Roman" | Sets `\zihao{}`, `\setCJKmainfont` |
-| Heading hierarchy | e.g. 1단계 소3호 굵게, 2단계 4호, 3단계 소4호 | Sets `\ctexset{section/...}` |
+| Font requirements | e.g. "Small No. 4 SimSun 20pt", "Times New Roman" | Sets `\zihao{}`, `\setCJKmainfont` |
+| Heading hierarchy | e.g. level 1 Small No. 3 bold, level 2 No. 4, level 3 Small No. 4 | Sets `\ctexset{section/...}` |
 | Bibliography style | GB/T 7714-2015 numeric; author-date | Sets `\bibliographystyle{gbt7714-numerical}` |
-| Page numbering breaks | Roman (초록/목차) → Arabic (본문) | Sets `\pagenumbering{roman/arabic}` |
-| Figure/table caption style | e.g. 5호 SimSun, labelsep=space | Sets `\captionsetup` |
+| Page numbering breaks | Roman (abstract/table of contents) → Arabic (body) | Sets `\pagenumbering{roman/arabic}` |
+| Figure/table caption style | e.g. No. 5 SimSun, labelsep=space | Sets `\captionsetup` |
 | Cover page | External PDF or LaTeX built-in? | Determines qpdf merge step |
 | Whether `thebibliography` or BibTeX | Ask user or check source | Changes compile chain |
 | External figure/table dirs | `graphicspath{{../charts/}{../photos/}}` | Resolves `\includegraphics` |
@@ -86,7 +86,7 @@ school name). Keep all formatting commands — only replace content.
 Key formatting blocks in the scaffold:
 
 ```latex
-% Page geometry (난징이공대 학사 논문 spec)
+% Page geometry (Nanjing University of Science and Technology bachelor thesis spec)
 \usepackage[a4paper, top=30mm, bottom=24mm, left=25mm, right=25mm,
   headheight=15pt, headsep=10mm, footskip=20mm]{geometry}
 
@@ -98,7 +98,7 @@ Key formatting blocks in the scaffold:
 \renewcommand{\songti}{\CJKfamily{song}} % the ctex default has no hangul
 \xeCJKsetup{CJKspace=true,CJKecglue={}} % Korean spacing: only the spaces typed in the source
 
-% Title formatting (난징이공대 spec)
+% Title formatting (Nanjing University of Science and Technology spec)
 \ctexset{
   section = { format = \raggedright\songti\bfseries\zihao{-3},
                beforeskip = 18pt, afterskip = 18pt, break = \clearpage },
@@ -174,11 +174,11 @@ pdftotext main.pdf - | head -50
 ### Step 4 — Merge cover PDF (if external)
 
 ```bash
-# 표지 PDF(1쪽)가 앞, 본문 PDF(1-z)가 뒤
-# 올바른 순서: 표지 → 본문
+# Cover PDF (1 page) first, body PDF (1-z) after
+# Correct order: cover → body
 qpdf --empty --pages cover.pdf 1-z body.pdf 1-z -- final.pdf
 
-# 병합 결과 검증
+# Verify the merge result
 pdfinfo final.pdf | grep Pages
 pdftotext final.pdf - | head -20
 # Also open final.pdf and spot-click TOC entries; ensure cover merge did not

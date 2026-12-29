@@ -1,11 +1,11 @@
 
-# sheets +update-filter-view-condition(필터 조건 업데이트)
+# sheets +update-filter-view-condition (update a filter condition)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-이 skill에 대응하는 shortcut: `lark-cli sheets +update-filter-view-condition`.
+Shortcut for this skill: `lark-cli sheets +update-filter-view-condition`.
 
-## 명령
+## Commands
 
 ```bash
 lark-cli sheets +update-filter-view-condition --spreadsheet-token "shtxxxxxxxx" \
@@ -13,15 +13,15 @@ lark-cli sheets +update-filter-view-condition --spreadsheet-token "shtxxxxxxxx" 
   --filter-type "number" --compare-type "between" --expected '["2","10"]'
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--url` | 아니요 | 스프레드시트 URL |
-| `--spreadsheet-token` | 아니요 | 시트 token |
-| `--sheet-id` | 예 | 워크시트 ID |
-| `--filter-view-id` | 예 | 필터 뷰 ID |
-| `--condition-id` | 예 | 열 문자(예: `E`) |
-| `--filter-type` | 아니요 | 필터 유형 |
-| `--compare-type` | 아니요 | 비교 연산자 |
-| `--expected` | 아니요 | 필터 값 JSON 배열 |
+| `--url` | No | Spreadsheet URL |
+| `--spreadsheet-token` | No | Spreadsheet token |
+| `--sheet-id` | Yes | Worksheet ID |
+| `--filter-view-id` | Yes | Filter view ID |
+| `--condition-id` | Yes | Column letter (e.g. `E`) |
+| `--filter-type` | No | Filter type |
+| `--compare-type` | No | Comparison operator |
+| `--expected` | No | JSON array of filter values |

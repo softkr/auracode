@@ -4,15 +4,14 @@ import { readPromptWithBuiltinFallback } from '../../../agent/index.js';
 import type { SessionRecord, SessionRepository } from '../repo/contract.js';
 import { TitleGenerationBudget } from '../title/title-generation-budget.js';
 import {
-  archiveTitleSystemPrompt,
   resolveArchiveTitleLocale,
   archivedRootPrefix,
   ARCHIVE_TITLE_MAX_TOKENS,
   ARCHIVE_TITLE_PER_MESSAGE_CHAR_CAP,
   ARCHIVE_TITLE_RECENT_MESSAGE_LIMIT,
   ARCHIVE_TITLE_TIMEOUT_MS,
-  ARCHIVE_TITLE_SYSTEM_PROMPT_EN_KEY,
-  ARCHIVE_TITLE_SYSTEM_PROMPT_KO_KEY,
+  ARCHIVE_TITLE_SYSTEM_PROMPT,
+  ARCHIVE_TITLE_SYSTEM_PROMPT_KEY,
   buildArchiveTitlePrompts,
   isArchiveTitleFallback,
 } from './archived-root-title.js';
@@ -185,11 +184,8 @@ export class RootArchiveTitleService {
     try {
       const systemPrompt = await readPromptWithBuiltinFallback({
         source: this.options.promptSnapshots,
-        key:
-          locale.split('-')[0]?.toLowerCase() === 'ko'
-            ? ARCHIVE_TITLE_SYSTEM_PROMPT_KO_KEY
-            : ARCHIVE_TITLE_SYSTEM_PROMPT_EN_KEY,
-        builtin: archiveTitleSystemPrompt(locale),
+        key: ARCHIVE_TITLE_SYSTEM_PROMPT_KEY,
+        builtin: ARCHIVE_TITLE_SYSTEM_PROMPT,
       });
       budget.assertActive();
       return await this.options.model.summarize({

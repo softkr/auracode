@@ -1,10 +1,10 @@
 # base +dashboard-block-delete
 
-> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요.
+> **Prerequisite:** first read [lark-base-dashboard.md](lark-base-dashboard.md) to understand the overall workflow.
 
-대시보드의 컴포넌트(Block) 하나를 삭제한다. 복구할 수 없다.
+Deletes one component (Block) of a dashboard. It cannot be recovered.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +dashboard-block-delete \
@@ -13,16 +13,16 @@ lark-cli base +dashboard-block-delete \
   --block-id chtxxxxxxxx
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--dashboard-id <id>` | 예 | 대시보드 ID |
-| `--block-id <id>` | 예 | Block ID |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--base-token <token>` | Yes | Base Token |
+| `--dashboard-id <id>` | Yes | Dashboard ID |
+| `--block-id <id>` | Yes | Block ID |
+| `--dry-run` | No | Preview the API call without executing |
 
-## 반환 예시
+## Return example
 
 ```json
 {
@@ -31,16 +31,16 @@ lark-cli base +dashboard-block-delete \
 }
 ```
 
-## 반환 핵심
+## Return highlights
 
-| 필드 | 설명 |
+| Field | Description |
 |------|------|
-| `block_id` | 삭제된 컴포넌트 ID |
-| `deleted` | 삭제 성공 여부 |
+| `block_id` | ID of the deleted component |
+| `deleted` | Whether deletion succeeded |
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이며 **되돌릴 수 없다** — 실행 전에 반드시 사용자에게 확인해야 한다.
+> This is a **write operation** and is **irreversible** — you must confirm with the user before running it.
 
-## 참고
+## See also
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard module guide

@@ -232,14 +232,14 @@ function lockedLength(summary: string): number {
 /** What the model is told about this space and what it may do. */
 function briefing(target: SpaceTidyTarget): string {
   const sections = spaceContextSections(target.summary).map(
-    (section) => section.heading || '(시작 부분)',
+    (section) => section.heading || '(opening part)',
   );
   return [
-    `업무: ${target.name}`,
-    `현재 summary: ${target.summary.length}자, 권장 한도 ${SPACE_CONTEXT_SUMMARY_SOFT_LIMIT}.`,
-    `소절: ${sections.join(', ')}`,
-    `${SUMMARY_FILE}만 수정하세요. 정리한 뒤에는 반드시 지금보다 짧아야 하고, ${SPACE_CONTEXT_SUMMARY_SOFT_LIMIT}자를 넘으면 안 됩니다.`,
-    `다음 소절은 원래대로 유지하세요: ${SPACE_CONTEXT_LOCKED_SECTIONS.map((heading) => `「${heading}」`).join('')}.`,
+    `Matter: ${target.name}`,
+    `Current summary: ${target.summary.length} characters; recommended limit: ${SPACE_CONTEXT_SUMMARY_SOFT_LIMIT}.`,
+    `Sections: ${sections.join(', ')}`,
+    `Change only ${SUMMARY_FILE}. The tidied text must be shorter than it is now and must not exceed ${SPACE_CONTEXT_SUMMARY_SOFT_LIMIT} characters.`,
+    `Keep these sections exactly as they are: ${SPACE_CONTEXT_LOCKED_SECTIONS.map((heading) => `“${heading}”`).join(', ')}.`,
   ].join('\n');
 }
 

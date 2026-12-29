@@ -1,68 +1,68 @@
 
 # drive +task_result
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-비동기 작업 결과를 조회한다. 이 shortcut은 가져오기, 내보내기, 폴더 이동/삭제, Wiki 노드 / 문서의 Wiki 이전 등 여러 비동기 작업의 결과 조회를 모아 하나의 인터페이스로 호출하기 쉽게 한 것이다.
+Queries the result of an asynchronous task. This shortcut gathers result queries for several asynchronous tasks, such as import, export, folder move/delete and moving a Wiki node / document into Wiki, into one interface for easy calling.
 
 > [!IMPORTANT]
-> `import` 상황에서 `--as bot`을 쓰고 이번 조회가 **이미 최종 온라인 문서 대상을 받았으면**(`ready=true`이고 최종 `token` / `url`을 반환), CLI는 **현재 CLI 사용자에게 해당 리소스의 `full_access`(관리 가능 권한)를 다시 자동 부여하려고 시도한다**.
+> In the `import` scenario, if `--as bot` is used and this query **has already received the final online document target** (`ready=true` with the final `token` / `url` returned), the CLI **again attempts to automatically grant the current CLI user `full_access` (manage permission) on the resource**.
 >
-> 이때 결과에 `permission_grant` 필드가 추가로 반환되어 승인 결과를 명확히 알려 준다:
-> - `status = granted`: 현재 CLI 사용자가 해당 가져오기 결과의 관리 가능 권한을 받았다
-> - `status = skipped`: 로컬에 사용할 수 있는 현재 사용자 `open_id`가 없거나 최종 결과에 승인할 온라인 문서 대상이 없어 자동 승인하지 않는다. 사용자에게 먼저 `lark-cli auth login`을 완료하게 한 뒤, AI / agent가 앱 신원(bot)으로 현재 사용자에게 권한을 부여하도록 안내할 수 있다
-> - `status = failed`: 가져오기 결과는 준비됐지만 사용자 자동 승인에 실패했다. 실패 원인이 함께 오며, 나중에 다시 시도하거나 bot 신원으로 해당 문서를 계속 처리하라고 안내한다
+> In that case a `permission_grant` field is additionally returned in the result and states the authorization result explicitly:
+> - `status = granted`: the current CLI user has received manage permission on the import result
+> - `status = skipped`: no usable current-user `open_id` exists locally, or the final result has no online document target to authorize, so no automatic authorization is performed. You can tell the user to complete `lark-cli auth login` first, then have the AI / agent grant permission to the current user with app identity (bot)
+> - `status = failed`: the import result is ready, but automatically authorizing the user failed. The failure reason is included, along with a suggestion to retry later or keep handling the document with the bot identity
 >
-> `permission_grant.perm = full_access`는 해당 리소스에 "관리 권한"이 부여되었음을 뜻한다.
+> `permission_grant.perm = full_access` means that "manage permission" has been granted on the resource.
 >
-> **owner 이전을 임의로 실행하지 마세요.** 사용자가 owner를 자신에게 이전해야 한다면 반드시 별도로 확인하세요.
+> **Do not transfer the owner on your own.** If the user needs the owner transferred to themselves, you must confirm it separately.
 
-## 명령
+## Commands
 
 ```bash
-# 가져오기 작업 결과 조회
+# Query the result of an import task
 lark-cli drive +task_result \
   --scenario import \
   --ticket <IMPORT_TICKET>
 
-# 내보내기 작업 결과 조회
+# Query the result of an export task
 lark-cli drive +task_result \
   --scenario export \
   --ticket <EXPORT_TICKET> \
   --file-token <SOURCE_DOC_TOKEN>
 
-# 폴더 이동/삭제 작업 상태 조회
+# Query the status of a folder move/delete task
 lark-cli drive +task_result \
   --scenario task_check \
   --task-id <TASK_ID>
 
-# Wiki 이동 작업 결과 조회(wiki +move 비동기 시간 초과 후 이어서 실행)
+# Query the result of a Wiki move task (resume after an asynchronous timeout of wiki +move)
 lark-cli drive +task_result \
   --scenario wiki_move \
   --task-id <TASK_ID>
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--scenario` | 예 | 작업 시나리오. 선택 값: `import` (가져오기 작업), `export` (내보내기 작업), `task_check` (폴더 이동/삭제 작업), `wiki_move` (Wiki 이동 작업) |
-| `--ticket` | 조건부 필수 | 비동기 작업 ticket. **import/export 시나리오에서 필수** |
-| `--task-id` | 조건부 필수 | 비동기 작업 ID. **task_check / wiki_move 시나리오에서 필수** |
-| `--file-token` | 조건부 필수 | 내보내기 작업에 해당하는 원본 문서 token. **export 시나리오에서 필수** |
+| `--scenario` | Yes | Task scenario. Allowed values: `import` (import task), `export` (export task), `task_check` (folder move/delete task), `wiki_move` (Wiki move task) |
+| `--ticket` | Conditionally required | Asynchronous task ticket. **Required in the import/export scenarios** |
+| `--task-id` | Conditionally required | Asynchronous task ID. **Required in the task_check / wiki_move scenarios** |
+| `--file-token` | Conditionally required | Source document token of the export task. **Required in the export scenario** |
 
-## 시나리오 설명
+## Scenarios
 
-| 시나리오 | 설명 | 필요한 파라미터 |
+| Scenario | Description | Required parameters |
 |------|------|----------|
-| `import` | 문서 가져오기 작업(예: 로컬 파일을 클라우드 문서로 가져오기) | `--ticket` |
-| `export` | 문서 내보내기 작업(예: 클라우드 문서를 PDF/Word로 내보내기) | `--ticket`, `--file-token` |
-| `task_check` | 폴더 이동/삭제 작업 | `--task-id` |
-| `wiki_move` | Wiki 이동 작업(`wiki +move`의 docs-to-wiki 비동기 절차. 시간 초과 후 이어서 실행용) | `--task-id` |
+| `import` | Document import task (for example importing a local file as a cloud document) | `--ticket` |
+| `export` | Document export task (for example exporting a cloud document as PDF/Word) | `--ticket`, `--file-token` |
+| `task_check` | Folder move/delete task | `--task-id` |
+| `wiki_move` | Wiki move task (the docs-to-wiki asynchronous flow of `wiki +move`; used to resume after a timeout) | `--task-id` |
 
-## 반환 결과
+## Return results
 
-### Import 시나리오 반환
+### Return of the Import scenario
 
 ```json
 {
@@ -87,16 +87,16 @@ lark-cli drive +task_result \
 }
 ```
 
-**필드 설명:**
-- `ready`: 가져오기가 완료되어 `token` / `url`을 바로 쓸 수 있는지 여부
-- `failed`: 이미 실패했는지 여부
-- `job_status`: 서버가 반환한 원본 상태 코드
-- `job_status_label`: 읽기 쉬운 상태 레이블. 예: `success` / `processing`
-- `token`: 가져온 뒤의 문서 token
-- `url`: 가져온 뒤의 문서 링크
-- `permission_grant`: `--as bot`이고 이번 조회가 이미 최종 온라인 문서 대상을 받았을 때만 반환하며, 현재 CLI 사용자에게 관리 가능 권한을 자동 부여했는지 알려 준다. 아직 `ready=false`이면 이 필드는 반환하지 않는다
+**Field descriptions:**
+- `ready`: whether the import has completed so that `token` / `url` can be used right away
+- `failed`: whether it has already failed
+- `job_status`: raw status code returned by the server
+- `job_status_label`: readable status label. Example: `success` / `processing`
+- `token`: document token after import
+- `url`: document link after import
+- `permission_grant`: returned only with `--as bot` when this query has already received the final online document target; reports whether manage permission was automatically granted to the current CLI user. While still `ready=false`, this field is not returned
 
-### Export 시나리오 반환
+### Return of the Export scenario
 
 ```json
 {
@@ -115,16 +115,16 @@ lark-cli drive +task_result \
 }
 ```
 
-**필드 설명:**
-- `ready`: 내보내기가 완료되어 `file_token`을 바로 쓸 수 있는지 여부
-- `failed`: 이미 실패했는지 여부
-- `job_status`: 서버가 반환한 원본 상태 코드
-- `job_status_label`: 읽기 쉬운 상태 레이블. 예: `success` / `processing`
-- `file_token`: 내보낸 파일의 token. 다운로드에 사용
-- `file_extension`: 내보낸 파일 확장자
-- `file_size`: 내보낸 파일 크기(바이트)
+**Field descriptions:**
+- `ready`: whether the export has completed so that `file_token` can be used right away
+- `failed`: whether it has already failed
+- `job_status`: raw status code returned by the server
+- `job_status_label`: readable status label. Example: `success` / `processing`
+- `file_token`: token of the exported file, used for downloading
+- `file_extension`: extension of the exported file
+- `file_size`: size of the exported file (bytes)
 
-### Task_check 시나리오 반환
+### Return of the Task_check scenario
 
 ```json
 {
@@ -136,12 +136,12 @@ lark-cli drive +task_result \
 }
 ```
 
-**필드 설명:**
-- `status`: 작업 상태. `success`=성공, `failed`=실패, `pending`=처리 중
-- `ready`: 완료 여부
-- `failed`: 이미 실패했는지 여부
+**Field descriptions:**
+- `status`: task status. `success`=succeeded, `failed`=failed, `pending`=in progress
+- `ready`: whether it has completed
+- `failed`: whether it has already failed
 
-### Wiki_move 시나리오 반환
+### Return of the Wiki_move scenario
 
 ```json
 {
@@ -159,7 +159,7 @@ lark-cli drive +task_result \
   "parent_node_token": "",
   "node_type": "origin",
   "origin_node_token": "",
-  "title": "프로젝트 계획",
+  "title": "Project plan",
   "has_child": false,
   "node": {
     "space_id": "<TARGET_SPACE_ID>",
@@ -169,86 +169,86 @@ lark-cli drive +task_result \
     "parent_node_token": "",
     "node_type": "origin",
     "origin_node_token": "",
-    "title": "프로젝트 계획",
+    "title": "Project plan",
     "has_child": false
   },
   "move_results": [
     {
       "status": 0,
       "status_msg": "success",
-      "node": { "...": "위와 동일" }
+      "node": { "...": "same as above" }
     }
   ]
 }
 ```
 
-**필드 설명:**
-- `ready`: 모든 `move_results[].status`가 `0`이면 `true`
-- `failed`: `move_results[].status` 중 하나라도 `0`보다 작으면 `true`
-- `status` / `status_msg`: 첫 번째 move_result의 상태 코드 / 레이블(결과가 없으면 `1` / `processing`으로 폴백)
-- `wiki_token` / `node_token`: Wiki로 옮긴 뒤의 대상 노드 token(첫 결과에 `node.node_token`이 있으면 후속 스크립트가 쓰기 쉽도록 최상위에 복제)
-- `space_id`, `obj_token`, `obj_type`, `title` 등: 바로 참조할 수 있도록 첫 `move_results[0].node`를 최상위에 펼친다
-- `move_results`: 전체 목록 유지(작업 하나로 문서 여러 개를 옮기는 상황에 해당)
+**Field descriptions:**
+- `ready`: `true` if every `move_results[].status` is `0`
+- `failed`: `true` if any `move_results[].status` is less than `0`
+- `status` / `status_msg`: status code / label of the first move_result (falls back to `1` / `processing` if there are no results)
+- `wiki_token` / `node_token`: target node token after moving into Wiki (if the first result has `node.node_token`, it is copied to the top level so that later scripts can use it easily)
+- `space_id`, `obj_token`, `obj_type`, `title` and so on: the first `move_results[0].node` is flattened to the top level so that they can be referenced directly
+- `move_results`: keeps the full list (for cases where one task moves several documents)
 
-## 사용 시나리오
+## Usage scenarios
 
-### +import와 함께 사용
+### Using with +import
 
 ```bash
-# 1. 가져오기 작업 생성
+# 1. Create the import task
 lark-cli drive +import --file ./data.xlsx --type sheet
-# 작업이 빨리 끝나면: token / url을 바로 반환
-# 내장 폴링이 시간 초과되면: ready=false, ticket, next_command 반환
+# If the task finishes quickly: token / url are returned directly
+# If the built-in polling times out: ready=false, ticket and next_command are returned
 
-# 2. 가져오기 결과 폴링
+# 2. Poll the import result
 lark-cli drive +task_result --scenario import --ticket <IMPORT_TICKET>
-# 여기서 ready=true가 반환되고 --as bot을 썼다면 결과에 permission_grant도 포함
+# If this returns ready=true and --as bot was used, the result also includes permission_grant
 ```
 
-### +move와 함께 사용
+### Using with +move
 
 ```bash
-# 1. 폴더 이동(비동기 작업)
+# 1. Move a folder (asynchronous operation)
 lark-cli drive +move --file-token <FOLDER_TOKEN> --type folder --folder-token <TARGET_FOLDER_TOKEN>
-# 폴링 시간 안에 완료되면: ready=true를 바로 반환
-# 내장 폴링이 끝나도 완료되지 않으면: ready=false, task_id, next_command 반환
+# If it completes within the polling window: ready=true is returned directly
+# If it is not complete when the built-in polling ends: ready=false, task_id and next_command are returned
 
-# 2. 이동 결과 폴링
+# 2. Poll the move result
 lark-cli drive +task_result --scenario task_check --task-id <TASK_ID>
 ```
 
-### wiki +move와 함께 사용
+### Using with wiki +move
 
 ```bash
-# 1. Drive 문서를 Wiki로 옮기기(비동기 작업은 task_id를 반환할 수 있음)
+# 1. Move a Drive document into Wiki (an asynchronous task may return a task_id)
 lark-cli wiki +move --obj-type docx --obj-token <DOC_TOKEN> --target-space-id <TARGET_SPACE_ID>
-# 내장 폴링 시간 안에 완료되면: ready=true와 wiki_token을 바로 반환
-# 폴링 시간이 끝나도 완료되지 않으면: ready=false, task_id, timed_out=true, next_command 반환
+# If it completes within the built-in polling window: ready=true and wiki_token are returned directly
+# If it is not complete when the polling window ends: ready=false, task_id, timed_out=true and next_command are returned
 
-# 2. Wiki 이동 결과 이어서 조회(next_command가 바로 아래 명령)
+# 2. Resume querying the Wiki move result (next_command is the command just below)
 lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID> --as user
 ```
 
-> **신원을 일치시킬 것**: 이어서 실행하는 명령의 `--as`는 원래 `wiki +move` 호출과 같아야 한다. `wiki +move`의 `next_command`에는 올바른 `--as`가 이미 자동으로 들어 있다.
+> **Keep the identity consistent**: the `--as` of the resume command must be the same as in the original `wiki +move` call. The `next_command` of `wiki +move` already includes the correct `--as` automatically.
 
-### +export와 함께 사용
+### Using with +export
 
 ```bash
-# 1. 내보내기 시작
+# 1. Start the export
 lark-cli drive +export --token <SOURCE_DOC_TOKEN> --doc-type docx --file-extension pdf
-# 폴링 시간 안에 완료되면: 로컬 파일을 바로 다운로드
-# 내장 폴링이 끝나도 완료되지 않으면: ready=false, ticket, next_command 반환
+# If it completes within the polling window: the local file is downloaded directly
+# If it is not complete when the built-in polling ends: ready=false, ticket and next_command are returned
 
-# 2. 내보내기 결과 계속 조회
+# 2. Keep querying the export result
 lark-cli drive +task_result --scenario export --ticket <EXPORT_TICKET> --file-token <SOURCE_DOC_TOKEN>
 
-# 3. file_token을 얻은 뒤 다운로드
+# 3. Download after obtaining the file_token
 lark-cli drive +export-download --file-token <EXPORTED_FILE_TOKEN>
 ```
 
-## 권한 요건
+## Permission requirements
 
-| 시나리오 | 필요한 scope |
+| Scenario | Required scope |
 |------|-----------|
 | import | `drive:drive.metadata:readonly` |
 | export | `drive:drive.metadata:readonly` |
@@ -256,9 +256,9 @@ lark-cli drive +export-download --file-token <EXPORTED_FILE_TOKEN>
 | wiki_move | `wiki:space:read` |
 
 > [!NOTE]
-> `import` 시나리오에서 `--as bot`이고 작업이 최종 준비되면 협업자 승인을 한 번 더 시도할 수 있다. `permission_grant.status = failed`이면 실패 정보를 바탕으로 앱에 해당 문서 협업자 승인 권한이 있는지 확인한다.
+> In the `import` scenario with `--as bot`, once the task is finally ready, one more attempt at collaborator authorization may be made. If `permission_grant.status = failed`, check from the failure information whether the app has the permission to authorize collaborators on the document.
 
-## 참고
+## See also
 
-- [lark-drive](../SKILL.md) -- Drive 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
+- [lark-drive](../SKILL.md) -- all Drive commands
+- [lark-shared](../../lark-shared/SKILL.md) -- authentication and global parameters

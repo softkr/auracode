@@ -91,7 +91,7 @@ business brief source still belongs here after normalization.
 
 ### APPLY_TEMPLATE
 Use when the user’s real ask is “make this content become that document system”. This includes school
-templates, 공문 형식, house style, and multi-section institutional layouts.
+templates, official government document format, house style, and multi-section institutional layouts.
 
 ### EDIT_FILL_DOCX
 Use when the source DOCX stays the same document and the user wants content mutation. If the real
@@ -115,8 +115,8 @@ Use when the user asks for a before/after or source/template difference analysis
 
 ## Common misroutes
 
-- “Word 보고서 하나 써 줘” is **not** READ_CONTENT
-- “학교 템플릿에 맞춰 줘” is **not** plain EDIT_FILL_DOCX
-- “이 문서는 왜 이상해 보이지” is **not** automatically READ_STRUCTURE — it may be READ_RENDERED or REPAIR_LAYOUT
-- “이 Word 문서의 몇 단락을 고쳐 줘” is **not** CREATE_DOCX
-- “이 docx 두 개는 뭐가 달라” is **not** ordinary READ_CONTENT
+- “Write me a Word report” is **not** READ_CONTENT
+- “Fit it to the school template” is **not** plain EDIT_FILL_DOCX
+- “Why does this document look wrong” is **not** automatically READ_STRUCTURE — it may be READ_RENDERED or REPAIR_LAYOUT
+- “Fix a few paragraphs in this Word document” is **not** CREATE_DOCX
+- “What differs between these two docx files” is **not** ordinary READ_CONTENT

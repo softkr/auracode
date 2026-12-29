@@ -38,14 +38,14 @@ export {
 } from '@mavis/shared/bunny-task-report';
 
 /** The status of a round that ended normally. */
-export const TASK_REPORT_DONE_STATUS = '종료됨';
+export const TASK_REPORT_DONE_STATUS = 'Ended';
 
 /**
  * The status of a round that was stopped before it finished, with no record of the user
  * stopping it. Neutral on purpose: it does not claim nobody stopped it, only that no user stop
  * was recorded.
  */
-export const TASK_REPORT_STOPPED_STATUS = '중단됨(이 턴은 끝나기 전에 중단되었고, 사용자가 직접 중지한 기록은 없음)';
+export const TASK_REPORT_STOPPED_STATUS = 'Stopped (this Turn was stopped before it finished; there is no record of the user stopping it)';
 
 /**
  * The status of a round the user stopped themselves, from any of their stop buttons or an IM
@@ -54,7 +54,7 @@ export const TASK_REPORT_STOPPED_STATUS = '중단됨(이 턴은 끝나기 전에
  * again on its own.
  */
 export const TASK_REPORT_USER_STOPPED_STATUS =
-  '중단됨(사용자가 이 턴을 직접 중지했으며, 시간 초과, 오류, 앱 재시작이 아님). 이것은 사용자의 결정입니다. 이 작업을 임의로 이어서 배정하거나 다시 배정하지 말고, 사용자가 계속하라고 말할 때까지 기다리세요';
+  'Stopped (the user stopped this Turn themselves; it is not a timeout, an error or an app restart). This is the user\'s decision: do not send this task a follow-up dispatch or dispatch it again on your own; wait until the user says to continue';
 
 const REPORT_TITLE = new RegExp(`^${TASK_REPORT_FIELDS.task}(.+?)（`, 'mu');
 const REPORT_STATUS = new RegExp(`^${TASK_REPORT_FIELDS.status}(.+)$`, 'mu');
@@ -88,7 +88,7 @@ export function readTaskReport(stored: string): TaskReportFields {
  * as written, and the search index re-reads them on every rebuild, so reports written before the
  * rename still carry this label.
  */
-const LEGACY_TASK_REPORT_GOAL_FIELD = '목표：';
+const LEGACY_TASK_REPORT_GOAL_FIELD = 'Goal：';
 
 const GOAL_FIELDS = [TASK_REPORT_FIELDS.goal, LEGACY_TASK_REPORT_GOAL_FIELD] as const;
 
@@ -111,9 +111,9 @@ function reportGoal(body: string): string {
 
 /** Section headings of the compaction model's handoff summary, in protocol order. */
 export const SEGMENT_SUMMARY_HEADINGS = [
-  '목표와 현재 주제',
-  '진행 중인 일과 다음 단계',
-  '방금 끝낸 일',
-  '기다리는 일',
-  '검색 단서',
+  'Goal and current topic',
+  'Work in progress and next steps',
+  'Just finished',
+  'Waiting for',
+  'Search clues',
 ] as const;

@@ -17,7 +17,7 @@ export function createBunnyRememberTool(
     name: 'remember',
     source: 'builtin',
     description:
-      'Bunny의 주 기억을 쓰거나 수정하며, 다음 턴부터 적용됩니다. action: add 새로 추가, update 고쳐 쓰기, forget 삭제(백그라운드에서 다시 기록하지 않음). update/forget에는 entry_id가 필수이고, add에는 type이 필수이며, add/update에는 content와 basis가 필수입니다. example은 실제 상황이고, quote는 사용자 원문 조각입니다. 출처는 시스템이 기록합니다. 항목 ID와 내용을 반환합니다. 같은 종류의 항목이 이미 있으면 update를 쓰세요.',
+      "Write or change Bunny's main memory; it takes effect from the next Turn. action: add a new entry, update an entry, forget an entry (it is deleted, and the background does not record it again). update/forget require entry_id; add requires type; add/update require content and basis. type: 프로필 (profile), 성향 (tendencies), 방식 (ways of working), 위치 (location). basis: 사용자 원문 (user's own words), 사용자 확인 (confirmed by the user). example is a real situation; quote is a fragment of the user's own words. The system records the source. Returns the entry ID and content. If an entry of the same kind already exists, use update.",
     schema: Type.Object(
       {
         action: Type.Union([Type.Literal('add'), Type.Literal('update'), Type.Literal('forget')]),

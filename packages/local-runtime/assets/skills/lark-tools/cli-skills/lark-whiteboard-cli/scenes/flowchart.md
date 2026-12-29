@@ -1,48 +1,48 @@
-# 순서도 (Flowchart)
+# Flowchart (Flowchart)
 
-적용 대상: 각종 업무 흐름도, 의사 결정 트리, 결재 흐름, 시퀀스 제어 로직, 조건 분기가 있는 흐름, 시스템 아키텍처 토폴로지 등.
+Applies to: all kinds of business flow diagrams, decision trees, approval flows, timing control logic, flows with conditional branches, system architecture topologies, etc.
 
-공통 필드 의미는 `references/schema.md`, 공통 레이아웃 원칙은 `references/layout.md`를 참조하세요. 이 파일은 순서도 장면의 선택 경계와 패턴만 설명합니다.
+For common field semantics see `references/schema.md`, and for general layout principles see `references/layout.md`. This file describes only the selection boundaries and patterns for the flowchart scene.
 
 > [!IMPORTANT]
-> **순서도는 반드시 DSL 경로를 사용하며, 더 이상 Mermaid를 쓰지 않습니다!**
-> 복잡한 분기, 판단, 루프, 단계를 건너뛰는 관계는 `layout: "dagre"`로 토폴로지를 계산하는 것을 우선합니다. 가지런한 단일 라인 파이프라인이고 자동 토폴로지보다 카드의 강한 정렬이 중요하다면 Flex + 최상위 `connector` 조합으로 구현해도 됩니다.
+> **Flowcharts MUST use the DSL path and no longer use Mermaid!**
+> For complex branches, decisions, loops and level-skipping relationships, prefer computing the topology with `layout: "dagre"`. For a tidy single-line pipeline where strong card alignment matters more than automatic topology, a Flex + top-level `connector` combination may also be used.
 
-## 미관 규격
+## Aesthetic specification
 
-- **초라한 노드를 버리고 전면 카드화를 지향**: 핵심 업무 노드에 순수 텍스트 `rect` 하나만 쓰지 않는다. **Flex 조합 카드를 우선 사용**하여(예: `vertical` frame 안에 【Emoji 제목 항목】과 【보충 설명 항목】을 위아래로 조합) 노드 정보를 구조화하고 층위를 분명히 한다.
-- **의미 기반 색 배치**: 노드 바탕색을 아무렇게나 배정하는 것은 엄금. 상태 의미에 따라 매핑한다: 일반 흐름은 옅은 파랑/옅은 보라, 핵심 리스크 관리/점검은 경고 노랑, 성공 통과는 생명 초록, 실패 차단은 위험 빨강. 테두리는 같은 계열의 더 짙은 색으로 카드 가장자리를 돋보이게 한다.
-- **판정 로직 통일**: 조건 분기는 반드시 `diamond` 마름모 노드를 쓰고, `layoutOptions.edges` 간선 정의의 세 번째 라벨 인자를 **빠뜨리는 것은 엄금**("예/아니요", "통과/거부"를 명확히 써야 함).
-- **형태 다양화**: 의미에 맞게 여러 형태를 조합한다 —— `ellipse`는 외부 엔터티/시작·종료점, `diamond`는 판단 라우팅, `rect`는 업무 처리 노드, `cylinder`는 영속 저장소.
+- **Drop bare nodes and favor cards throughout**: do not use a single plain-text `rect` for a core business node. **Prefer Flex composite cards** (e.g. stack an [Emoji title item] and a [supplementary description item] inside a `vertical` frame) so that node information is structured and clearly layered.
+- **Semantic color arrangement**: assigning node background colors at random is strictly forbidden. Map them by state meaning: light blue/light purple for normal flow, warning yellow for core risk control/checks, life green for successful passes, danger red for failure cut-offs. Borders may be a deeper shade of the same family to set off the card edges.
+- **Unified decision logic**: conditional branches MUST use `diamond` nodes, and it is **strictly forbidden to omit** the third label argument in the `layoutOptions.edges` edge definitions ("Yes/No" or "Pass/Reject" must be written clearly).
+- **Varied shapes**: combine different shapes appropriately to express meaning —— `ellipse` for external entities/start and end points, `diamond` for decision routing, `rect` for business processing nodes, `cylinder` for persistent storage.
 
-## Layout 선택
+## Layout selection
 
-| 패턴             | 적용 조건                                       | 핵심 설정                                                                                                 |
+| Pattern             | When to use                                       | Core configuration                                                                                                 |
 | ---------------- | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| **본체에 Dagre** | 판단, 분기, 루프, 회귀, 단계 건너뛰기가 있는 표준 순서도 | 본체 frame에 `layout: "dagre"`를 설정하고 필요에 따라 `rankdir: "TB"` 또는 `rankdir: "LR"` 구성.                          |
-| **국소 복합 노드** | 흐름의 한 단계가 그 자체로 작은 UI 조합체         | 바깥은 그대로 `dagre`, 복합 단계 내부는 `layout: "vertical"` / `"horizontal"`로 변경. 이런 노드는 **불투명 노드**이며 바깥 연결선은 외곽에만 연결 가능. |
-| **투명 서브그래프**     | 업무 영역별 그룹이 필요하고 연결선이 영역 경계를 넘음           | 하위 컨테이너에 `layout: "dagre"` + `layoutOptions: { isCluster: true }`를 선언해 투명 서브그래프로 만듦. 내부 노드가 바깥 토폴로지 계산에 직접 참여. |
-| **가지런한 파이프라인**   | 기본적으로 단일 라인 A → B → C → D이고 카드 정렬 요구가 매우 높음   | 본체는 Flex로 배치하고 연결선은 최상위 `connector` 사용. "자동"을 위해 억지로 Dagre를 쓰지 않음.                                  |
+| **Dagre for the main body** | Standard flowcharts with decisions, branches, loops, backtracking or level skipping | Set `layout: "dagre"` on the main frame and configure `rankdir: "TB"` or `rankdir: "LR"` as needed.                          |
+| **Local composite node** | A step in the flow is itself a small UI assembly         | The outside stays `dagre`; inside the composite step switch to `layout: "vertical"` / `"horizontal"`. Such a node is an **opaque node**, and outer connectors can attach only to its outer shell. |
+| **Transparent subgraph**     | Grouping by business area is needed and connectors cross area boundaries           | Declare `layout: "dagre"` + `layoutOptions: { isCluster: true }` on the sub-container to make it a transparent subgraph. Internal nodes take part directly in the outer topology computation. |
+| **Tidy pipeline**   | Basically a single line A → B → C → D with very high card alignment requirements   | Lay out the main body with Flex and use top-level `connector` for connectors. Do not force Dagre just to be "automatic".                                  |
 
-## 핵심 속성
+## Core properties
 
-- **`rankdir`**: `TB`(상하) 또는 `LR`(좌우). **`LR` 우선 사용을 강력히 권장**하며, 와이드 화면의 가로 공간을 충분히 활용.
-- **`edges`**: 루트 Dagre의 `layoutOptions.edges`에 `[fromId, toId, "라벨"]` 형태로 선언. **역방향 연결을 지원**해 폐쇄 루프 구현. 모든 edges는 **가장 바깥 루트 Dagre**에 모아 쓰고, cluster 내부에 쓰지 않음.
-- **`ranksep`과 간선 텍스트**: 간선에 설명 글을 달면 **글자 수에 따라 간격을 반드시 키움**: `ranksep = max(60, 한글/CJK 글자 수 × 16)`.
-- **자동 크기**: dagre 컨테이너는 `width: "fit-content"`와 `height: "fit-content"`를 **반드시** 설정.
-- **`clusterTitle`**: 투명 서브그래프는 `clusterTitle`로 플로팅 제목(왼쪽 위에 자동 부착, 굵은 14px)을 선언할 수 있고, `clusterTitleColor`로 제목 색을 지정.
+- **`rankdir`**: `TB` (top to bottom) or `LR` (left to right). **Preferring `LR` is strongly recommended**, to make full use of the horizontal space of wide screens.
+- **`edges`**: declare in `layoutOptions.edges` of the root Dagre as `[fromId, toId, "label"]`. **Reverse connections are supported** for closed loops. Write all edges in the **outermost root Dagre**, not inside a cluster.
+- **`ranksep` and edge text**: if edges carry explanatory text, you **MUST increase the spacing according to the character count**: `ranksep = max(60, character count × 16)`.
+- **Adaptive size**: a dagre container **MUST** set `width: "fit-content"` and `height: "fit-content"`.
+- **`clusterTitle`**: a transparent subgraph can declare a floating title with `clusterTitle` (snaps to the top-left automatically, bold 14px), with `clusterTitleColor` to set the title color.
 
-## 두 가지 중첩 방식
+## Two nesting modes
 
-### 불투명 노드(Opaque Node)
-Dagre 안의 하위 컨테이너는 `isCluster: true`를 선언하지 않으면 바깥 Dagre에게 크기가 확정된 원자 노드다. 바깥 연결선은 내부 하위 노드를 지정할 수 없다. 복잡한 조합 카드(아이콘, 버전 번호, 여러 줄 설명이 있는 업무 모듈 등)를 캡슐화하기에 적합하다.
+### Opaque node (Opaque Node)
+A sub-container inside Dagre is, to the outer Dagre, an atomic node with a definite width and height unless it declares `isCluster: true`. Outer connectors cannot address its internal child nodes. Suited to encapsulating complex composite cards (such as business modules with icons, version numbers and multi-line descriptions).
 
-### 투명 서브그래프(Compound Cluster)
-하위 컨테이너가 `layout: "dagre"`와 `layoutOptions: { isCluster: true }`를 함께 선언하면 바깥 Dagre의 복합 서브그래프가 된다. 내부 하위 노드가 바깥 토폴로지 계산에 직접 참여하고 연결선이 서브그래프 경계를 넘을 수 있다. 네트워크 영역, 기능 계층, 네임스페이스 같은 경계 컨테이너를 나누기에 적합하다. `borderDash: "dashed"` 점선 테두리 + 옅은 배경색과 함께 쓰는 것을 권장한다.
+### Transparent subgraph (Compound Cluster)
+When a sub-container declares both `layout: "dagre"` and `layoutOptions: { isCluster: true }`, it becomes a compound subgraph of the outer Dagre. Its internal child nodes take part directly in the outer topology computation, and connectors can cross the subgraph boundary. Suited to delimiting boundary containers such as network zones, functional layers and namespaces. Pairing it with a `borderDash: "dashed"` dashed border + a pale background color is recommended.
 
-## 골격 예시(권장 모범)
+## Skeleton example (recommended model)
 
-다음은 혼합 아키텍처 토폴로지의 전체 예시다. **투명 서브그래프**(Kubernetes Zone, 연결선 관통 가능)와 **불투명 복합 노드**(DB 클러스터, AI 엔진, 연결선은 외곽에만 연결)의 표준 작성법, 여러 형태(ellipse / diamond / rect / cylinder), 의미 기반 배색 규격을 함께 보여 준다.
+The following is a complete example of a hybrid architecture topology. It shows the standard way to write both **transparent subgraphs** (Kubernetes Zone, connectors can penetrate) and **opaque composite nodes** (DB cluster, AI engine, connectors can attach only to the shell), along with several shapes (ellipse / diamond / rect / cylinder) and a semantic color specification.
 
 ```json
 {
@@ -119,7 +119,7 @@ Dagre 안의 하위 컨테이너는 `isCluster: true`를 선언하지 않으면 
           "children": [
             {
               "type": "text", "id": "db_title",
-              "text": "🗄️ Highly Available DB (불투명)", "fontSize": 14, "textColor": "#14532D"
+              "text": "🗄️ Highly Available DB (opaque)", "fontSize": 14, "textColor": "#14532D"
             },
             {
               "type": "frame", "id": "db_row", "layout": "horizontal", "gap": 20,
@@ -149,7 +149,7 @@ Dagre 안의 하위 컨테이너는 `isCluster: true`를 선언하지 않으면 
           "children": [
             {
               "type": "text", "id": "ai_title",
-              "text": "🧠 Multi-Modal Engine (불투명)", "fontSize": 14, "textColor": "#6B21A8"
+              "text": "🧠 Multi-Modal Engine (opaque)", "fontSize": 14, "textColor": "#6B21A8"
             },
             {
               "type": "rect", "id": "ai_version",
@@ -170,16 +170,16 @@ Dagre 안의 하위 컨테이너는 `isCluster: true`를 선언하지 않으면 
 }
 ```
 
-**모범 요점**:
-- `zone_k8s`는 **투명 서브그래프**(`isCluster: true` + `clusterTitle`)로, 외부 연결선이 점선 경계를 넘어 `k8s_ingress`, `web_pod`, `api_pod`에 바로 닿는다.
-- `db_cluster`와 `ai_service`는 **불투명 노드**(`layout: "vertical"`)로, 내부에서 Flex로 여러 줄의 구조화 정보를 조합했으며 바깥 Dagre에게는 고정 크기의 원자다. 연결선은 외곽 ID에만 연결할 수 있다.
-- 모든 `edges`는 가장 바깥 루트 Dagre의 `layoutOptions`에 모아 쓴다.
-- 이 모범 예시에는 `ellipse`(외부 엔터티), `diamond`(라우팅 판단), `rect`(업무 노드), `cylinder`(데이터베이스 저장소) 네 가지 형태가 쓰였다.
+**Model key points**:
+- `zone_k8s` is a **transparent subgraph** (`isCluster: true` + `clusterTitle`); external connectors cross the dashed boundary and reach `k8s_ingress`, `web_pod` and `api_pod` directly.
+- `db_cluster` and `ai_service` are **opaque nodes** (`layout: "vertical"`) that combine multiple lines of structured information internally with Flex; to the outer Dagre they are atoms of fixed width and height. Connectors can attach only to the shell ID.
+- All `edges` are written together in the `layoutOptions` of the outermost root Dagre.
+- This model uses four shapes: `ellipse` (external entity), `diamond` (routing decision), `rect` (business node) and `cylinder` (database storage).
 
-## 함정과 흔한 오류 방지
+## Avoiding pitfalls and common errors
 
-- **Mermaid 오용**: 사용자가 구체적인 `mermaid` 문법 코드를 주지 않았다면, 설명이 명확히 "순서도"라고 해도 **DSL 체계의 Dagre 패턴을 강제로 사용**한다.
-- **연결선 중복**: `dagre`의 모든 하위 노드 관계는 `edges`로 정의하며 엔진이 연결선을 자동 생성한다. **바깥에서 `connector` 노드로 다시 연결하는 일은 절대 하지 않는다**.
-- **블랙박스 관통**: 일반 하위 컨테이너는 불투명 노드여서 외부 연결선이 내부 하위 노드를 직접 지정할 수 없다(엔진이 자동으로 외곽으로 리디렉션). 관통이 필요하면 `layout: "dagre"`와 `layoutOptions: { isCluster: true }`를 선언해야 한다.
-- **`id` 누락**: `edges`에 나오는 식별자는 `children`에 반드시 같은 `id`의 노드가 있어야 하며, 철자가 완전히 일치해야 한다.
-- **너비 재앙**: Dagre 컨테이너 안의 하위 상자에는 `fill-container`를 쓸 수 없다. dagre 부모 컨테이너 자체가 내용에 의해 늘어나기 때문이다.
+- **Misusing Mermaid**: unless the user supplied concrete `mermaid` syntax code, **force the Dagre pattern of the DSL framework**, even if the description clearly says "flowchart".
+- **Drawing connectors twice**: all child node relationships in `dagre` are defined through `edges`, and the engine generates the connectors automatically. **Never connect them again with a `connector` node in the outer layer**.
+- **Penetrating a black box**: an ordinary sub-container is an opaque node, and external connectors cannot address its internal child nodes directly (the engine automatically redirects to the outer shell). To penetrate it, you must declare `layout: "dagre"` and `layoutOptions: { isCluster: true }`.
+- **Missing `id`**: every identifier that appears in `edges` must have a node with the same `id` in `children`, and the spelling must match exactly.
+- **Width disaster**: child boxes inside a Dagre container must not use `fill-container`, because the dagre parent container is itself stretched by its content.

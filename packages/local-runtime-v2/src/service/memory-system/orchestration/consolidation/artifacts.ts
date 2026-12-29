@@ -424,11 +424,11 @@ function renderChangesMarkdown(
   protectedLines: ReadonlySet<string>,
   kept: readonly SessionStateRow[],
 ): string {
-  const lines = ['# 변경 목록', ''];
+  const lines = ['# Change list', ''];
   const groups: readonly [string, readonly string[]][] = [
     ['added', input.addedSessionIds.map((id) => `${id}.md`)],
     ['updated', input.updatedSessionIds.map((id) => `${id}.md`)],
-    ['removed (일반 세션 항목은 제거됨)', input.removedSessionIds.map((id) => `${id}.md`)],
+    ['removed (ordinary session items already removed)', input.removedSessionIds.map((id) => `${id}.md`)],
     ['note added', input.addedNotePaths],
     ['note updated', input.updatedNotePaths],
     ['note removed', input.removedNotePaths],
@@ -437,17 +437,17 @@ function renderChangesMarkdown(
     lines.push(`## ${name}`, ...paths.map((path) => `- ${path}`), '');
   // 예산 밖이지만 채택 집합에 남은 세션은 이번 회차 자료에 넣지 않고 기존 항목을 모델이 그대로 남긴다. 망각 규칙에 걸리는 내용은 평소대로 제거한다.
   lines.push(
-    '## 이번 회차 밖의 출처 (기존 항목은 그대로 유지)',
+    '## Sources outside this round (existing items stay as they are)',
     ...kept.map(({ sessionId, forgetRules }) => {
       if (forgetRules === undefined) return `- ${sessionId}`;
-      const updated = input.forgetRuleSourceIds.includes(sessionId) ? ' 갱신됨' : '';
-      return `- ${sessionId} (망각 규칙${updated}: ${sessionId}.rules.md)`;
+      const updated = input.forgetRuleSourceIds.includes(sessionId) ? ' updated' : '';
+      return `- ${sessionId} (forgetting rules${updated}: ${sessionId}.rules.md)`;
     }),
     '',
   );
   // 수동 편집 줄은 기준선에 들어가면 diff에 다시 나타나지 않는다. 회차마다 나열해, 망각 규칙을 볼 수 있는 정리 모델이 보존을 책임지게 한다(규칙 8).
-  lines.push('## 보호되는 요약 수동 편집 줄', ...[...protectedLines].map((line) => `    ${line}`), '');
-  lines.push(`산출물에 외부 수정 있음: ${input.artifactsModified ? '예' : '아니요'}`, '');
+  lines.push('## Protected manual lines in the summary', ...[...protectedLines].map((line) => `    ${line}`), '');
+  lines.push(`Artifacts modified externally: ${input.artifactsModified ? 'yes' : 'no'}`, '');
   let remaining = MAX_CHANGES_BYTES;
   let diffBody = '';
   for (const diff of input.diffs) {

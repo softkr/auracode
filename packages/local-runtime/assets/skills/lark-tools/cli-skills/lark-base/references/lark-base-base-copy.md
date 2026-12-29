@@ -1,10 +1,10 @@
 # base +base-copy
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-기존 Base를 복사한다. 내용 없이 구조만 복사할 수도 있다.
+Copies an existing Base. You can also copy only the structure without the content.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +base-copy \
@@ -19,56 +19,56 @@ lark-cli base +base-copy \
   --without-content
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | 원본 Base Token |
-| `--name <name>` | 아니요 | 새 Base 이름 |
-| `--folder-token <token>` | 아니요 | 대상 폴더 token |
-| `--time-zone <tz>` | 아니요 | 시간대, 예: `Asia/Shanghai` |
-| `--without-content` | 아니요 | 구조만 복사하고 내용은 복사하지 않음 |
+| `--base-token <token>` | Yes | Source Base Token |
+| `--name <name>` | No | New Base name |
+| `--folder-token <token>` | No | Target folder token |
+| `--time-zone <tz>` | No | Time zone, e.g. `Asia/Shanghai` |
+| `--without-content` | No | Copy only the structure, not the content |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 POST /open-apis/base/v3/bases/:base_token/copy
 ```
 
-## 반환 핵심
+## Return highlights
 
-- `base`를 반환한다.
-- CLI가 `copied: true`를 추가로 표시한다.
-- 결과를 답변할 때 새 Base의 접근 가능한 링크를 반드시 먼저 알려야 한다:
-  - 반환 결과의 `base.url`을 우선 사용
-  - 새 Base의 token도 함께 반환. 필드 이름은 실제 반환값을 따르며 흔히 `base_token` 또는 `app_token`
-  - 이번 반환에 `url`이 없으면 최소한 새 Base의 이름과 token을 반환
+- Returns `base`.
+- The CLI additionally marks `copied: true`.
+- When replying with the result, you must proactively give an accessible link to the new Base:
+  - Prefer `base.url` from the returned result
+  - Also return the token of the new Base. The field name follows the actual return value, commonly `base_token` or `app_token`
+  - If this return has no `url`, return at least the name and token of the new Base
 
 > [!IMPORTANT]
-> Base를 **앱 신원(bot)으로 복사**한 경우, shortcut은 복사에 성공한 뒤 현재 CLI 사용자에게 해당 Base의 `full_access`(관리자) 권한을 자동으로 추가하려 시도하고 출력에 `permission_grant` 필드를 덧붙인다.
+> If the Base was **copied with the app identity (bot)**, after a successful copy the shortcut automatically attempts to add `full_access` (administrator) permission on that Base for the current CLI user, and attaches a `permission_grant` field to the output.
 >
-> `permission_grant.status`의 의미는 다음과 같다:
-> - `granted`: 현재 CLI 사용자가 해당 Base의 관리자 권한을 받음
-> - `skipped`: Base 복사는 성공했지만 승인할 현재 CLI 사용자가 없거나 복사 결과에 승인 가능한 token이 없음
-> - `failed`: Base 복사는 성공했지만 자동 승인에 실패함. 결과에 실패 원인이 포함되며, 사용자는 나중에 승인을 재시도하거나 앱 신원(bot)으로 해당 Base를 계속 처리할 수 있음
+> `permission_grant.status` means the following:
+> - `granted`: the current CLI user received administrator permission on the Base
+> - `skipped`: the Base copy succeeded, but there is no current CLI user to authorize, or the copy result has no token that can be authorized
+> - `failed`: the Base copy succeeded but automatic authorization failed. The result includes the failure reason, and the user can retry authorization later or continue handling the Base with the app identity (bot)
 >
-> 복사 결과를 답변할 때는 `base token`과 접근 가능한 링크 외에 `permission_grant` 결과도 반드시 사용자에게 명확히 알려야 한다.
+> When replying with the copy result, in addition to `base token` and an accessible link, you must also clearly tell the user the `permission_grant` result.
 >
-> **그래도 owner 이전은 임의로 실행하지 마세요.** 사용자가 owner를 자신에게 옮겨야 하면 반드시 따로 확인해야 한다.
+> **Even so, do not perform an owner transfer on your own.** If the user needs the owner moved to themselves, you must confirm separately.
 
-## 워크플로
+## Workflow
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
+> This is a **write operation** — you must confirm with the user before running it.
 
-1. 먼저 원본 Base Token을 확인한다.
-2. `--name`, `--folder-token`, `--time-zone`은 모두 선택 항목이다. 사용자가 요구하지 않았으면 이 선택 파라미터를 추가로 묻지 마세요.
-3. 구조만 필요하면 `--without-content`를 명시적으로 전달한다.
-4. 복사에 성공하면 새 Base 이름, token, 응답에 있는 접근 가능한 링크를 정리해 반환한다.
+1. First confirm the source Base Token.
+2. `--name`, `--folder-token` and `--time-zone` are all optional. If the user did not ask for them, do not ask additional questions about these optional parameters.
+3. If only the structure is needed, pass `--without-content` explicitly.
+4. On a successful copy, collect and return the new Base name, token, and any accessible link in the response.
 
-## 참고
+## See also
 
-- [lark-base-workspace.md](lark-base-workspace.md) — base / workspace 색인 페이지
-- [lark-base-base-create.md](lark-base-base-create.md) — 완전히 새 Base 생성
+- [lark-base-workspace.md](lark-base-workspace.md) — base / workspace index page
+- [lark-base-base-create.md](lark-base-base-create.md) — create a brand new Base

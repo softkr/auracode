@@ -7,7 +7,7 @@ description: >
   policy/academic/fact verification, and long answers that need source citations.
 descriptions:
   ko: >-
-    외부 정보 검증, 여러 출처 검색, 사실 확인, 인용이 달린 긴 답변이 필요한 복잡하고 개방형인 심층 연구 작업에 사용한다.
+    Use for complex, open-ended deep research tasks that need external information verification, multi-source search, fact checking, and long answers with citations.
 displayNames:
   ko: "심층 연구"
 ---

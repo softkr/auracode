@@ -1,39 +1,39 @@
 
-# contact +search-user(직원 검색)
+# contact +search-user (search employees)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-키워드(이름/이메일/휴대폰 번호 등)로 직원을 검색하며, 결과는 보통 친밀도순으로 정렬된다.
+Search for employees by keyword (name/email/mobile number, etc.); results are usually sorted by closeness.
 
-이 skill에 대응하는 shortcut: `lark-cli contact +search-user`(내부적으로 `GET /open-apis/search/v1/user` 호출).
+The shortcut corresponding to this skill: `lark-cli contact +search-user` (underlying call: `GET /open-apis/search/v1/user`).
 
-## 명령
+## Commands
 
 ```bash
-# 직원 검색(기본값 표 출력)
-lark-cli contact +search-user --query "김민수"
+# Search employees (table output by default)
+lark-cli contact +search-user --query "Alice"
 
-# 페이지 나누기(다음 페이지 가져오기)
-lark-cli contact +search-user --query "김민수" --page-size 50 --page-token <PAGE_TOKEN>
+# Pagination (get the next page)
+lark-cli contact +search-user --query "Alice" --page-size 50 --page-token <PAGE_TOKEN>
 
-# 사람이 읽기 쉬운 형식으로 출력
-lark-cli contact +search-user --query "김민수" --format pretty
+# Human-readable output
+lark-cli contact +search-user --query "Alice" --format pretty
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--query <text>` | 예 | 검색 키워드 |
-| `--page-size <n>` | 아니요 | 페이지 크기(기본값 20, 최대 200) |
-| `--page-token <token>` | 아니요 | 페이지 토큰(다음 페이지 요청) |
-| `--format` | 아니요 | 출력 형식: json(기본값) \| pretty |
+| `--query <text>` | Yes | Search keyword |
+| `--page-size <n>` | No | Page size (default 20, max 200) |
+| `--page-token <token>` | No | Page token (request the next page) |
+| `--format` | No | Output format: json (default) \| pretty |
 
-## 흔한 사용법(AI용)
+## Common usage (for AI)
 
-- 기본 출력은 JSON이며 바로 파싱해 사용자 `open_id`를 얻을 수 있다. `--format pretty`로 사람이 읽기 쉬운 형식을 본다.
-- 결과가 `has_more=true`이면 `page_token`을 계속 전달해 페이지를 넘기고, `page_size`를 무턱대고 키우지 않는다.
+- The default output is JSON, which can be parsed directly to get the user's `open_id`. Use `--format pretty` for human-readable output.
+- If the result has `has_more=true`, keep passing `page_token` to page through; do not blindly increase `page_size`.
 
-## 참고
+## See also
 
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

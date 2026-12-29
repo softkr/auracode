@@ -17,7 +17,7 @@ export function memoryBriefing(input: {
   readonly writable: readonly string[];
   readonly maxMemoryTokens: number;
 }): string {
-  return `오늘은 ${input.today}입니다. 새 주 항목 ID는 m-${String(input.nextEntryNumber).padStart(2, '0')}부터 시작하며, 이전 ID를 재사용해서는 안 됩니다. 먼저 모든 입력을 끝까지 읽고 프롬프트에 따라 파일을 편집하세요. 쓸 수 있는 파일: ${input.writable.join(', ')}. 주 memory는 최대 ${input.maxMemoryTokens} token입니다. 완료하면 도구 호출을 멈추세요. 최종 답변은 산출물로 취급하지 않습니다.`;
+  return `Today is ${input.today}. IDs of new main memory entries start at m-${String(input.nextEntryNumber).padStart(2, '0')}; never reuse an old ID. First read all the inputs to the end, then edit the files as the prompt says. Writable files: ${input.writable.join(', ')}. The main memory may hold at most ${input.maxMemoryTokens} tokens. Stop calling tools when you are done. The final reply does not count as output.`;
 }
 
 /** One message of `conversation.md`; a processed one is there only for understanding. */
@@ -29,28 +29,33 @@ export function conversationInputMessage(message: {
   readonly processed: boolean;
   readonly text: string;
 }): string {
-  return `## ${message.sessionId}/${message.messageId} ${message.at} ${message.role}${message.processed ? ' 처리됨, 이해하는 데만 사용' : ''}\n${message.text}\n`;
+  return `## ${message.sessionId}/${message.messageId} ${message.at} ${message.role}${message.processed ? ' processed, for understanding only' : ''}\n${message.text}\n`;
 }
 
 /** A tool event of the conversation, cut to a line. */
 export function conversationToolEvent(toolName: string, text: string): string {
-  return `[도구 호출] ${toolName} ${text}`;
+  return `[tool call] ${toolName} ${text}`;
 }
 
 // Memory file format errors (bunny/memory/format.ts, file-store.ts).
 
 export function memoryFormatError(diskName: string, reason: string): string {
-  return `기억 파일 memory/${diskName}의 형식이 올바르지 않습니다: ${reason}`;
+  return `The memory file memory/${diskName} is not in the right format. ${reason}`;
 }
 
 export const MEMORY_STATE_BROKEN =
-  'Bunny의 기억 상태 파일 .memory-state.json이 손상되어 당분간 새 내용을 기억할 수 없습니다. Bunny 설정 > 기억을 열고 “기억 복구” 옆의 “복구”를 누르세요. memory/memory.md를 바탕으로 다시 만들며, 기억 내용은 바뀌지 않습니다.';
+  'Bunny\'s memory state file .memory-state.json is damaged, so nothing new can be remembered for now. The user can repair it: open Bunny settings > 기억 (Memory) and press “복구” (Repair) next to “기억 복구” (Repair memory). The file is rebuilt from memory/memory.md, and the memories themselves do not change.';
 
 const META_EXAMPLE =
   '“  근거：사용자 원문 · 출처：mvs_main/msg_1 · 지지 1 회 · 상태：유효 · 최초 2026-10-20 · 갱신 2026-10-20”';
-const ENTRY_EXAMPLE = '“- [m-12] 답변은 결론부터 제시”';
-const FORGOTTEN_ENTRY_EXAMPLE = '“- [m-02] 회의록은 그룹 채팅에 보내기”';
+const ENTRY_EXAMPLE = '“- [m-12] Give the conclusion first in replies”';
+const FORGOTTEN_ENTRY_EXAMPLE = '“- [m-02] Send meeting minutes to the group chat”';
 const FORGOTTEN_SOURCE_EXAMPLE = '“  출처：mvs_main/msg_1 · 삭제 2026-10-31”';
+/** The Korean values the memory files use, each with its meaning. */
+const BASIS_VALUES =
+  '사용자 원문 (user\'s own words), 사용자 확인 (confirmed by the user) or AI 추론 (AI inference)';
+const STATUS_VALUES =
+  '유효 (active), 정리 대기 (waiting to be organized) or 확인 대기 (waiting for confirmation)';
 
 /** The start of a line, short enough to quote in a message. */
 function quote(line: string): string {
@@ -59,75 +64,80 @@ function quote(line: string): string {
 
 /** An entry, by the line it starts on. */
 function entryAt(line: number, id: string): string {
-  return `${line}행의 기억 [${id}] `;
+  return `Line ${line}, memory [${id}]:`;
+}
+
+/** A daily record, by the line it starts on. */
+function recordAt(line: number, id: string): string {
+  return `Line ${line}, record [${id}]:`;
 }
 
 /** A line, with its start quoted. */
 function lineAt(line: number, text: string): string {
-  return `${line}행 ${quote(text)}`;
+  return `Line ${line} ${quote(text)}:`;
 }
 
 /** What is wrong with `memory.md` and how to fix it; the type list is `## 프로필, ## …`. */
 export const MAIN_MEMORY_ERROR = {
   noType: (line: number, id: string, types: string) =>
-    `${entryAt(line, id)}위에 분류 제목이 없습니다. 그 위에 “## 성향” 같은 분류 제목 줄을 추가하세요. 분류는 ${types}만 쓸 수 있습니다.`,
+    `${entryAt(line, id)} there is no type heading above it. Add a type heading line such as “## 성향” above it. The only types are ${types}.`,
   noMeta: (line: number, id: string) =>
-    `${entryAt(line, id)}아래에 “근거” 줄이 없습니다. 이 기억 아래에 다음 줄을 추가하세요: ${META_EXAMPLE}.`,
+    `${entryAt(line, id)} there is no “근거” (basis) line below it. Add this line below the memory: ${META_EXAMPLE}.`,
   badBasis: (line: number, id: string) =>
-    `${entryAt(line, id)}근거가 올바르지 않습니다. “근거：” 뒤에는 사용자 원문, 사용자 확인, AI 추론만 쓸 수 있습니다.`,
+    `${entryAt(line, id)} the basis is wrong. Only ${BASIS_VALUES} may follow “근거：”.`,
   noStatus: (line: number, id: string) =>
-    `${entryAt(line, id)}상태가 없습니다. 근거 줄에 “상태：유효”를 쓰세요. 상태는 유효, 정리 대기, 확인 대기만 쓸 수 있습니다.`,
+    `${entryAt(line, id)} the status is missing. Write “상태：유효” in the 근거 line. The status may only be ${STATUS_VALUES}.`,
   noSource: (line: number, id: string) =>
-    `${entryAt(line, id)}출처가 없습니다. 근거 줄에 “출처：세션 ID/메시지 ID”를 쓰세요. 예: “출처：mvs_main/msg_1”.`,
+    `${entryAt(line, id)} the source is missing. Write “출처：<session ID>/<message ID>” in the 근거 line, for example “출처：mvs_main/msg_1”.`,
   duplicateId: (line: number, id: string) =>
-    `${entryAt(line, id)}번호가 앞의 기억과 중복됩니다. 기억마다 번호가 고유해야 하니, 쓰지 않은 번호로 바꾸세요.`,
+    `${entryAt(line, id)} an earlier memory already has this number. Each memory needs a number of its own; change it to an unused one.`,
   noId: (line: number, text: string) =>
-    `${lineAt(line, text)}에 번호가 없습니다. 각 기억은 “- [m-번호] 내용”으로 시작합니다. 예: ${ENTRY_EXAMPLE}. 번호는 쓰지 않은 숫자로 하세요.`,
+    `${lineAt(line, text)} the number is missing. Each memory starts with “- [m-<number>] <content>”, for example ${ENTRY_EXAMPLE}. Use a number that is not taken.`,
   orphan: (line: number, text: string) =>
-    `${lineAt(line, text)}은(는) 어떤 기억에도 속하지 않습니다. 각 기억은 “- [m-번호] 내용”으로 시작합니다. 이 줄을 어느 기억에 합치거나 삭제하세요.`,
+    `${lineAt(line, text)} this line belongs to no memory. Each memory starts with “- [m-<number>] <content>”. Merge this line into a memory or delete it.`,
   secondExample: (line: number, text: string, id: string) =>
-    `${lineAt(line, text)}: 기억 [${id}]에 이미 “예：” 줄이 있습니다. 기억마다 예시는 최대 한 줄입니다.`,
+    `${lineAt(line, text)} memory [${id}] already has an “예：” (example) line. A memory has at most one example line.`,
   secondMeta: (line: number, text: string, id: string) =>
-    `${lineAt(line, text)}: 기억 [${id}]에 이미 “근거：” 줄이 있습니다. 남는 한 줄을 삭제하세요.`,
+    `${lineAt(line, text)} memory [${id}] already has a “근거：” (basis) line. Delete the extra one.`,
   badLine: (line: number, text: string) =>
-    `${lineAt(line, text)}은(는) 기억의 형식이 아닙니다. 기억 하나에는 세 종류의 줄만 있습니다: “- [m-번호] 내용”, 선택 사항인 “예：……”, “근거：……”. 이 중 하나로 고치거나 삭제하세요.`,
+    `${lineAt(line, text)} this is not in the format of a memory. A memory has only three kinds of lines: “- [m-<number>] <content>”, an optional “예：……”, and “근거：……”. Rewrite the line as one of these or delete it.`,
   badType: (line: number, text: string, types: string) =>
-    `${line}행의 분류 ${quote(text)}은(는) 알 수 없는 분류입니다. 분류는 ${types}만 쓸 수 있습니다.`,
+    `${lineAt(line, text)} unknown type heading. The only types are ${types}.`,
 } as const;
 
 /** What is wrong with `forgotten.md`; `title` is the file's own heading. */
 export const FORGOTTEN_MEMORY_ERROR = {
   noSource: (line: number, id: string) =>
-    `${entryAt(line, id)}아래에 “출처” 줄이 없습니다. 그 아래에 다음 줄을 추가하세요: ${FORGOTTEN_SOURCE_EXAMPLE}.`,
+    `${entryAt(line, id)} there is no “출처” (source) line below it. Add this line below it: ${FORGOTTEN_SOURCE_EXAMPLE}.`,
   badSource: (line: number, id: string) =>
-    `${entryAt(line, id)}출처가 없습니다. “출처：” 뒤에 세션 ID/메시지 ID를 쓰세요. 예: “출처：mvs_main/msg_1”.`,
+    `${entryAt(line, id)} the source is missing. Write <session ID>/<message ID> after “출처：”, for example “출처：mvs_main/msg_1”.`,
   badStart: (line: number, text: string) =>
-    `${lineAt(line, text)}의 시작이 올바르지 않습니다. 삭제한 기억은 각각 “- [m-번호] 내용”으로 시작하고(예: ${FORGOTTEN_ENTRY_EXAMPLE}), 다음 줄에 ${FORGOTTEN_SOURCE_EXAMPLE}을(를) 씁니다. 이 형식으로 고치거나 줄 전체를 삭제하세요.`,
+    `${lineAt(line, text)} the start is wrong. Each deleted memory starts with “- [m-<number>] <content>” (for example ${FORGOTTEN_ENTRY_EXAMPLE}), and the next line is ${FORGOTTEN_SOURCE_EXAMPLE}. Rewrite it in this format or delete the whole line.`,
   orphan: (line: number, text: string, title: string) =>
-    `${lineAt(line, text)}은(는) 삭제한 어떤 기억에도 속하지 않습니다. 이 파일에는 제목 “${title}”과 삭제한 기억들만 있으며, 각 기억은 “- [m-번호] 내용”으로 시작합니다. 이 줄을 어느 기억에 합치거나 삭제하세요.`,
+    `${lineAt(line, text)} this line belongs to no deleted memory. This file holds only the title “${title}” and the deleted memories, each starting with “- [m-<number>] <content>”. Merge this line into a memory or delete it.`,
   badLine: (line: number, text: string) =>
-    `${lineAt(line, text)}은(는) 이 파일의 형식이 아닙니다. 삭제한 기억 하나에는 두 줄만 있습니다: “- [m-번호] 내용”과 다음 줄의 “출처：……”. 이 중 하나로 고치거나 삭제하세요.`,
+    `${lineAt(line, text)} this is not in the format of this file. A deleted memory has only two lines: “- [m-<number>] <content>” and, on the next line, “출처：……”. Rewrite the line as one of these or delete it.`,
   secondSource: (line: number, text: string, id: string) =>
-    `${lineAt(line, text)}: 기억 [${id}]에 이미 “출처：” 줄이 있습니다. 남는 한 줄을 삭제하세요.`,
+    `${lineAt(line, text)} memory [${id}] already has an “출처：” (source) line. Delete the extra one.`,
 } as const;
 
 /** What is wrong with a daily record file. */
 export const DAILY_MEMORY_ERROR = {
-  badTitle: (date: string) => `1행은 이 기록의 날짜인 “# ${date}”이어야 합니다.`,
+  badTitle: (date: string) => `Line 1 must be the date of this record file: “# ${date}”.`,
   badStart: (line: number, text: string) =>
-    `${lineAt(line, text)}의 시작이 올바르지 않습니다. 각 기록은 “- [d-월일-순번] 분류 · 근거 · 상태”로 시작합니다. 예: “- [d-1021-01] 방식 · 사용자 원문 · 관찰 중”.`,
+    `${lineAt(line, text)} the start is wrong. Each record starts with “- [d-<MMDD>-<sequence number>] <type> · <basis> · <status>”, for example “- [d-1021-01] 방식 · 사용자 원문 · 관찰 중”.`,
   badType: (line: number, id: string, type: string) =>
-    `${line}행의 기록 [${id}] 분류 ${quote(type)}이(가) 올바르지 않습니다. 분류는 프로필, 성향, 방식, 위치만 쓸 수 있습니다.`,
+    `${recordAt(line, id)} the type ${quote(type)} is wrong. The type may only be 프로필 (profile), 성향 (tendencies), 방식 (ways of working) or 위치 (location).`,
   badBasis: (line: number, id: string, basis: string) =>
-    `${line}행의 기록 [${id}] 근거 ${quote(basis)}이(가) 올바르지 않습니다. 근거는 사용자 원문, 사용자 확인, AI 추론만 쓸 수 있으며 뒤에 설명을 붙이지 않습니다.`,
+    `${recordAt(line, id)} the basis ${quote(basis)} is wrong. The basis may only be ${BASIS_VALUES}, written in Korean with no explanation after it.`,
   badStatus: (line: number, id: string, status: string) =>
-    `${line}행의 기록 [${id}] 상태 ${quote(status)}이(가) 올바르지 않습니다. 일일 기록의 상태는 관찰 중, 지지 m-xx, 반대 m-xx, 승격됨 m-xx, 무효만 쓸 수 있습니다. “유효” “정리 대기” “확인 대기”는 주 기억 항목의 상태이며 일일 기록에는 쓰지 않습니다.`,
+    `${recordAt(line, id)} the status ${quote(status)} is wrong. The status of a daily record may only be 관찰 중 (under observation), 지지 m-xx (supports), 반대 m-xx (contradicts), 승격됨 m-xx (promoted) or 무효 (invalid). “유효”, “정리 대기” and “확인 대기” are statuses of main memory entries and are not used in daily records.`,
   duplicateId: (line: number, id: string) =>
-    `${line}행의 기록 [${id}] 번호가 중복됩니다. 쓰지 않은 순번으로 바꾸세요.`,
+    `${recordAt(line, id)} this number is already used. Change it to an unused sequence number.`,
   missingFields: (line: number, id: string, fields: readonly string[]) =>
-    `${line}행의 기록 [${id}]에 ${fields.map((field) => `“${field}”`).join(', ')} 줄이 없습니다. 각 기록 아래에는 “현상：” “계기：” “기대：” “출처：” 네 줄이 있어야 하며, 각 줄 앞에 공백 두 칸을 둡니다.`,
+    `${recordAt(line, id)} missing lines: ${fields.map((field) => `“${field}”`).join(', ')}. Below each record there must be four lines, “현상：” (phenomenon), “계기：” (trigger), “기대：” (expectation) and “출처：” (source), each indented by two spaces.`,
   noSource: (line: number, id: string) =>
-    `${line}행의 기록 [${id}]에 출처가 없습니다. “출처：” 뒤에 세션 ID/메시지 ID를 쓰세요. 예: “출처：mvs_main/msg_1”.`,
+    `${recordAt(line, id)} the source is missing. Write <session ID>/<message ID> after “출처：”, for example “출처：mvs_main/msg_1”.`,
 } as const;
 
 /** One entry alone does not fit the main memory, whatever is evicted; the write is refused. */
@@ -136,7 +146,7 @@ export function memoryEntryTooLarge(input: {
   readonly tokens: number;
   readonly limit: number;
 }): string {
-  return `기억 [${input.id}] 하나만으로 ${input.tokens} token이라 주 기억의 상한 ${input.limit} token을 넘어 이번에는 쓰지 않았습니다. ${input.limit} token 이내로 줄인 뒤 다시 쓰세요.`;
+  return `Memory [${input.id}] alone takes ${input.tokens} tokens, over the main memory limit of ${input.limit} tokens, so nothing was written this time. Shorten it to within ${input.limit} tokens and write it again.`;
 }
 
 /**
@@ -144,7 +154,7 @@ export function memoryEntryTooLarge(input: {
  * and the run is discarded unless the model fixes it before it ends.
  */
 export function memoryWriteInvalid(path: string, reason: string): string {
-  return `${path}에 썼지만 검사를 통과하지 못했습니다: ${reason}\n이번 작업 안에서 바로잡으세요. 작업이 끝날 때까지 통과하지 못하면 이번 변경은 모두 무효가 됩니다.`;
+  return `Wrote ${path}, but it did not pass the check: ${reason}\nFix it within this run. If it still does not pass when the run ends, all changes of this run are discarded.`;
 }
 
 /**
@@ -152,12 +162,12 @@ export function memoryWriteInvalid(path: string, reason: string): string {
  * over at the end leaves oldest first.
  */
 export function memoryOverLimitNotice(path: string, tokens: number, limit: number): string {
-  return `${path}에 썼습니다. MEMORY.md는 지금 ${tokens} token으로 상한 ${limit} token을 넘었습니다. 먼저 같은 종류의 항목을 합치세요. 작업이 끝날 때도 넘으면 시스템이 갱신 날짜가 가장 오래된 항목부터 주 기억에서 옮깁니다.`;
+  return `Wrote ${path}. MEMORY.md now takes ${tokens} tokens, over the limit of ${limit} tokens. Merge similar entries first. If it is still over when the run ends, the system moves entries out of the main memory, those with the oldest update date first.`;
 }
 
 /** A file the memory directory does not hold, or one too large to keep. */
 export const MEMORY_FILE_ERROR = {
   notMemory:
-    '이것은 Bunny의 기억 파일이 아닙니다. 기억 디렉터리에는 memory.md, forgotten.md와 daily/년/월/일.md만 있습니다.',
-  tooLarge: '파일이 2 MB를 넘습니다. 내용을 일부 삭제한 뒤 저장하세요.',
+    'This is not one of Bunny\'s memory files. The memory directory holds only memory.md, forgotten.md and daily/<YYYY>/<MM>/<DD>.md.',
+  tooLarge: 'The file is over 2 MB. Delete some of its content, then save it.',
 } as const;

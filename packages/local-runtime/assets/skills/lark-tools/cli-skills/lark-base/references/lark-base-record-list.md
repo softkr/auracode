@@ -1,34 +1,34 @@
 # base +record-list
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-테이블 하나의 레코드를 페이지 단위로 나열한다. 뷰로 필터하거나 필드로 반환 열을 잘라낼 수 있다.
+Lists the records of a table page by page; can filter by view and trim returned columns by field.
 
-> 기본은 `+record-list`를 우선 사용한다. 사용자가 명확한 검색 키워드를 준 경우에만 [lark-base-record-search.md](lark-base-record-search.md)를 사용한다.
+> Prefer `+record-list` by default. Use [lark-base-record-search.md](lark-base-record-search.md) only when the user has given an explicit search keyword.
 
-## 반환 핵심 필드
+## Key returned fields
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `has_more` | boolean | 다음 페이지 데이터 존재 여부. `true`는 계속 넘길 수 있음, `false`는 마지막 페이지에 도달함 |
-| `query_context.record_scope` | string | 레코드 범위: `all_records`(테이블 전체) 또는 `view_filtered_records`(뷰 필터 기준) |
-| `query_context.field_scope` | string | 필드 범위: `selected_fields`(`--field-id` 명시 전달) / `view_visible_fields`(`--field-id` 미전달이며 뷰의 표시 필드 기준) / `all_fields`(`--field-id` 미전달이며 뷰 제한 없음) |
+| `has_more` | boolean | Whether there is a next page of data; `true` means you can keep paging, `false` means the last page has been reached |
+| `query_context.record_scope` | string | Record scope: `all_records` (whole table) or `view_filtered_records` (filtered by view) |
+| `query_context.field_scope` | string | Field scope: `selected_fields` (`--field-id` passed explicitly) / `view_visible_fields` (`--field-id` not passed, based on the fields visible in the view) / `all_fields` (`--field-id` not passed and no view restriction) |
 
-## 필드 반환 우선순위
+## Returned field priority
 
-- `query_context.field_scope`의 우선순위: `selected_fields`(explicit `--field-id`) > `view_visible_fields`(view visible fields) > `all_fields`(table all fields).
+- Priority of `query_context.field_scope`: `selected_fields`(explicit `--field-id`) > `view_visible_fields`(view visible fields) > `all_fields`(table all fields).
 
-## 필요할 때 페이지 넘김 규칙
+## On-demand paging rules
 
-1. 먼저 `+record-list`를 한 번 실행해 첫 결과를 가져온다.
-2. 반환된 `has_more`를 확인한다.
-3. 다음 조건을 모두 충족할 때만 다음 페이지를 진행한다:
+1. First run `+record-list` once to get the first batch of results.
+2. Check the returned `has_more`.
+3. Continue to the next page only when all of the following conditions are met:
    - `has_more = true`
-   - 사용자 질문에 더 많은 데이터가 필요함(예: “전부 내보내기”, “전체 상세 통계”, “다음 페이지 계속 불러오기”)
-4. 사용자가 일부 결과만 원하면(예: “앞의 20건만 먼저”, “예시 데이터 먼저”) `has_more = true`여도 다음 페이지를 진행하지 않는다.
-5. 다음 페이지를 진행할 때 `offset`은 읽은 건수만큼 늘리며, 사용자 요구를 충족하거나 `has_more = false`가 될 때까지 계속한다.
+   - The user question needs more data (e.g. “export everything”, “detailed statistics over all data”, “keep loading the next page”)
+4. If the user only wants partial results (e.g. “just the first 20 for now”, “show sample data first”), do not page further even if `has_more = true`.
+5. When paging further, increase `offset` by the number of entries already read, and continue until the user requirement is met or `has_more = false`.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +record-list \
@@ -42,42 +42,42 @@ lark-cli base +record-list \
   --table-id tblXXX \
   --view-id vewXXX \
   --field-id fldStatus \
-  --field-id 프로젝트명 \
+  --field-id "Project name" \
   --offset 0 \
   --limit 50
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
-| `--view-id <id>` | 아니요 | 뷰 ID. 전달하면 해당 뷰 결과만 읽음 |
-| `--field-id <id_or_name>` | 아니요 | 필드 ID 또는 필드 이름. `--field-id`를 여러 번 전달해 반환 열을 잘라낼 수 있음 |
-| `--offset <n>` | 아니요 | 페이지 오프셋, 기본 `0` |
-| `--limit <n>` | 아니요 | 페이지 크기, 기본 `100`, 범위 `1-200`(최대 `200`, 초과하면 오류) |
+| `--base-token <token>` | Yes | Base Token |
+| `--table-id <id_or_name>` | Yes | Table ID or table name |
+| `--view-id <id>` | No | View ID; when passed, only the results of that view are read |
+| `--field-id <id_or_name>` | No | Field ID or field name; pass `--field-id` several times to trim the returned columns |
+| `--offset <n>` | No | Pagination offset, default `0` |
+| `--limit <n>` | No | Page size, default `100`, range `1-200` (maximum `200`; exceeding it is an error) |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/tables/:table_id/records
 ```
 
-- 조회 파라미터에는 `view_id / field_id(repeatable) / offset / limit`가 붙는다.
+- The query parameters include `view_id / field_id(repeatable) / offset / limit`.
 
 
-## 함정
+## Pitfalls
 
-- ⚠️ `+record-list`는 동시 호출 금지. 여러 뷰나 여러 테이블을 일괄로 가져올 때는 반드시 직렬로 실행.
-- ⚠️ `--limit`는 최대 `200`이며 `200`을 넘는 값을 전달하지 않는다.
-- ⚠️ 페이지 처리 시 반환된 `has_more`를 우선 기준으로 계속 요청할지 판단하고, 전체 데이터를 무작정 미리 가져오지 않는다.
-- ⚠️ `--field-id`는 필드 ID 또는 필드 이름을 받는다.
-- ⚠️ 복잡한 필터는 가급적 뷰에 설정한 뒤 `--view-id`로 읽는다.
+- ⚠️ Do not call `+record-list` concurrently; when fetching several views or tables in batch, you MUST run serially.
+- ⚠️ `--limit` is at most `200`; do not pass values above `200`.
+- ⚠️ When paging, decide whether to keep requesting primarily from the returned `has_more`; do not blindly prefetch all data.
+- ⚠️ `--field-id` accepts a field ID or field name.
+- ⚠️ Preferably put complex filters into a view, then read with `--view-id`.
 
-## 참고
+## See also
 
-- [lark-base-record.md](lark-base-record.md) — record 색인 페이지
-- [lark-base-view-set-filter.md](lark-base-view-set-filter.md) — 필터 설정
+- [lark-base-record.md](lark-base-record.md) — record index page
+- [lark-base-view-set-filter.md](lark-base-view-set-filter.md) — configure filters

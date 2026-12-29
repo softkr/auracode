@@ -1,10 +1,10 @@
 # base +field-list
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-테이블 하나의 필드를 페이지 단위로 나열한다.
+Lists the fields of a table page by page.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +field-list \
@@ -14,31 +14,31 @@ lark-cli base +field-list \
   --limit 100
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
-| `--offset <n>` | 아니요 | 페이지 오프셋, 기본 `0` |
-| `--limit <n>` | 아니요 | 페이지 크기, 기본 `100`, 범위 `1-200` |
+| `--base-token <token>` | Yes | Base Token |
+| `--table-id <id_or_name>` | Yes | Table ID or table name |
+| `--offset <n>` | No | Pagination offset, default `0` |
+| `--limit <n>` | No | Page size, default `100`, range `1-200` |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/tables/:table_id/fields
 ```
 
-## 반환 핵심
+## Return highlights
 
-- 필드 목록과 `offset / limit / count / total`을 반환한다.
+- Returns the field list and `offset / limit / count / total`.
 
-## 함정
+## Pitfalls
 
-- ⚠️ `+field-list`는 동시 호출 금지. 여러 테이블의 필드를 일괄 조회할 때는 직렬로만 실행.
+- ⚠️ Do not call `+field-list` concurrently; when listing fields of several tables in batch, run strictly serially.
 
-## 참고
+## See also
 
-- [lark-base-field.md](lark-base-field.md) — field 색인 페이지
+- [lark-base-field.md](lark-base-field.md) — field index page

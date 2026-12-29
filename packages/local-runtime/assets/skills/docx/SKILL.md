@@ -19,15 +19,15 @@ triggers:
   - Word
   - docx
   - document
-  - 문서
-  - Word 문서
-  - 보고서
-  - 계약서
-  - 공문
-  - 템플릿 적용
-  - 문서 서식
-  - 목차 수정
-  - 머리글 바닥글 수정
+  - document
+  - Word document
+  - report
+  - contract
+  - official document
+  - apply a template
+  - document formatting
+  - fix the table of contents
+  - fix headers and footers
 ---
 
 # docx
@@ -175,7 +175,7 @@ anything on `MINGW*/MSYS*/CYGWIN*` and tell you to switch to `powershell.exe` / 
 
 | Intent | Guide | What happens next |
 |---|---|---|
-| **CREATE_DOCX** — author a new report / proposal / contract / memo / thesis / 공문 | `docs/task-create.md` | normalize source -> choose recipe family -> choose `D`/`S` -> write -> acceptance |
+| **CREATE_DOCX** — author a new report / proposal / contract / memo / thesis / official government document | `docs/task-create.md` | normalize source -> choose recipe family -> choose `D`/`S` -> write -> acceptance |
 | **APPLY_TEMPLATE** — preserve content but move into a template / institutional visual system | `docs/task-apply-template.md` | choose template mode -> align recipe family -> read only the needed structure -> choose `D`/`S` -> write -> strict rendered acceptance |
 | **EDIT_FILL_DOCX** — mutate content in an existing DOCX while keeping it the same document | `docs/task-edit-fill.md` | choose edit mode -> choose `X`/`D`/`S` -> mutate -> acceptance |
 
@@ -209,7 +209,7 @@ Use these after `CREATE_DOCX` / `APPLY_TEMPLATE` is selected:
 | `references/scenario_c_apply_template.md` | template transfer and multi-section rules |
 | `references/typography_guide.md` | font pairings, sizes, spacing, page layout, table rules |
 | `references/design_principles.md` | visual judgment rules when exact specs are missing |
-| `references/cjk_typography.md` | CJK fonts, 글자 호수, mixed-script rules, 중국 공문 defaults |
+| `references/cjk_typography.md` | CJK fonts, Chinese type size names, mixed-script rules, Chinese government document defaults |
 | `scripts/dotnet/AuraDocx.Core/Samples/AestheticRecipeSamples*.cs` | benchmarked recipe families; choose one instead of inventing values |
 
 ## Runtime shorthands

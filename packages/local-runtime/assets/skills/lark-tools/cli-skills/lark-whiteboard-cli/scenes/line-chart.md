@@ -1,60 +1,60 @@
-# 꺾은선 차트
+# Line chart
 
-## Content 제약
+## Content constraints
 
-- 데이터 점 ≤ 15
-- Y축에는 반드시 단위 표기(예: "만 원", "%")
-- 꺾은선 계열 ≤ 3(넘으면 너무 빽빽해 알아보기 어려움)
+- Data points ≤ 15
+- The Y axis must be labeled with a unit (e.g. "10k KRW", "%")
+- Line series ≤ 3 (more becomes too dense to read)
 
-## Layout 선택
+## Layout selection
 
-- **스크립트로 좌표 생성**(권장): .js 스크립트로 데이터 점 좌표와 꺾은선 경로를 계산하고, 스크립트가 JSON 파일을 출력하면 `npx -y @larksuite/whiteboard-cli@^0.2.0`을 호출해 렌더링
+- **Generate coordinates with a script** (recommended): compute the data point coordinates and line paths with a .js script, have the script output a JSON file, then call `npx -y @larksuite/whiteboard-cli@^0.2.0` to render it
 
-## Layout 규칙
+## Layout rules
 
-- 화이트보드 좌표계는 Y축 아래 방향이 양수이므로, 차트의 "바닥 원점"이 가장 큰 Y값을 가지며 데이터 점이 위에 분포할수록 Y가 감소
-- 데이터 점은 작은 ellipse로 표시(width: 12, height: 12)
-- 꺾은선은 connector straight로 인접 데이터 점을 연결, endArrow: "none"
-- 좌표축은 connector 직선, 끝에 화살표(endArrow: "arrow")
-- 눈금선은 점선 connector(lineStyle: "dashed", endArrow: "none")
-- 눈금 표시의 짧은 가로선 connector(endArrow: "none")
-- 값 표기는 데이터 점 위에 배치
-- 범주 라벨은 X축 아래에 데이터 점 가운데에 맞춰 배치
+- In the whiteboard coordinate system downward is positive on the Y axis, so the "bottom origin" of the chart has the largest Y value and Y decreases as data points sit higher
+- Mark data points with small ellipses (width: 12, height: 12)
+- Connect adjacent data points with straight connectors, endArrow: "none"
+- Coordinate axes are straight connectors with an arrow at the end (endArrow: "arrow")
+- Grid lines are dashed connectors (lineStyle: "dashed", endArrow: "none")
+- Tick marks are short horizontal connectors (endArrow: "none")
+- Place value labels above the data points
+- Place category labels below the X axis, centered on the data points
 
-## 좌표와 크기 계산 가이드
+## Coordinate and size calculation guide
 
-화이트보드 좌표계는 **X축 오른쪽이 양수, Y축 아래가 양수**다. 차트의 "바닥 원점"이 가장 큰 Y좌표를 가지며, 데이터 점이 위에 분포할수록 Y좌표는 감소한다.
+In the whiteboard coordinate system, **right is positive on the X axis and down is positive on the Y axis**. The "bottom origin" of the chart has the largest Y coordinate, and the Y coordinate decreases as data points sit higher.
 
-1. **차트 영역 결정**:
-   - 차트 영역의 높이 `chartHeight`와 너비 `chartWidth` 설정
-   - 왼쪽 아래 원점 `(originX, originY)` 설정
-   - 예: originX=80, originY=480, chartWidth=900, chartHeight=400
-2. **Y축 범위 자동 맞춤**:
-   - 데이터의 최솟값 `dataMin`과 최댓값 `dataMax` 찾기
-   - yMin이 꼭 0일 필요는 없음: 데이터가 80-120에 몰려 있으면 Y축을 0부터 시작할 때 꺾은선이 위쪽 좁은 영역에 몰림
-   - 권장: yMin = 적절한 눈금으로 내림(예: dataMin=82 → yMin=80), yMax = 올림(예: dataMax=118 → yMax=120)
-   - 데이터 변동이 아주 작으면(예: 98-102), 꺾은선이 너무 평평하지 않도록 범위를 적절히 넓힘
-3. **데이터 점 좌표 계산**:
-   - X좌표: 사용 가능한 너비 안에 균등 분포. `pointX = originX + (i / (pointCount - 1)) * chartWidth`
-   - Y좌표: 비례로 높이에 매핑. `pointY = originY - ((value - yMin) / (yMax - yMin)) * chartHeight`
-   - ellipse 배치: `ellipseX = pointX - 6, ellipseY = pointY - 6`(원 중심을 데이터 점에 맞춤)
-4. **연결 로직**:
-   - connector straight로 인접 데이터 점 연결
-   - `from` = 점[i]의 (pointX, pointY), `to` = 점[i+1]의 (pointX, pointY)
+1. **Determine the chart area**:
+   - Set the chart area height `chartHeight` and width `chartWidth`
+   - Set the bottom-left origin `(originX, originY)`
+   - Example: originX=80, originY=480, chartWidth=900, chartHeight=400
+2. **Adapt the Y axis range**:
+   - Find the data minimum `dataMin` and maximum `dataMax`
+   - yMin does not have to be 0: if the data clusters around 80-120, starting the Y axis at 0 squeezes the line into a narrow area at the top
+   - Recommended: yMin = round down to a suitable tick (e.g. dataMin=82 → yMin=80), yMax = round up (e.g. dataMax=118 → yMax=120)
+   - When data variation is very small (e.g. 98-102), widen the range somewhat so the line is not too flat
+3. **Compute data point coordinates**:
+   - X coordinate: distribute evenly across the available width. `pointX = originX + (i / (pointCount - 1)) * chartWidth`
+   - Y coordinate: map proportionally to the height. `pointY = originY - ((value - yMin) / (yMax - yMin)) * chartHeight`
+   - ellipse placement: `ellipseX = pointX - 6, ellipseY = pointY - 6` (centers the circle on the data point)
+4. **Connection logic**:
+   - Connect adjacent data points with straight connectors
+   - `from` = (pointX, pointY) of point[i], `to` = (pointX, pointY) of point[i+1]
    - startArrow: "none", endArrow: "none"
-5. **Y축 눈금 계산**:
-   - yMin부터 yMax까지를 4-5개 눈금으로 균등 분할
-   - 각 눈금의 Y좌표: `gridY = originY - ((tickValue - yMin) / (yMax - yMin)) * chartHeight`
+5. **Compute Y axis ticks**:
+   - Divide yMin through yMax evenly into 4-5 ticks
+   - Y coordinate of each tick: `gridY = originY - ((tickValue - yMin) / (yMax - yMin)) * chartHeight`
 
-## 전체 JSON 예시
+## Complete JSON example
 
-아래 예시: 데이터 점 4개, 데이터 [120, 200, 150, 180], yMin=100, yMax=220, originX=80, originY=480, chartWidth=900, chartHeight=400.
+Example below: 4 data points, data [120, 200, 150, 180], yMin=100, yMax=220, originX=80, originY=480, chartWidth=900, chartHeight=400.
 
-- 눈금: 100, 130, 160, 190, 220(30마다 한 칸)
-- 점0 (120): pointX=80, pointY=480-((120-100)/120)*400=480-66.7=413
-- 점1 (200): pointX=80+300=380, pointY=480-((200-100)/120)*400=480-333.3=147
-- 점2 (150): pointX=80+600=680, pointY=480-((150-100)/120)*400=480-166.7=313
-- 점3 (180): pointX=80+900=980, pointY=480-((180-100)/120)*400=480-266.7=213
+- Ticks: 100, 130, 160, 190, 220 (one step every 30)
+- Point 0 (120): pointX=80, pointY=480-((120-100)/120)*400=480-66.7=413
+- Point 1 (200): pointX=80+300=380, pointY=480-((200-100)/120)*400=480-333.3=147
+- Point 2 (150): pointX=80+600=680, pointY=480-((150-100)/120)*400=480-166.7=313
+- Point 3 (180): pointX=80+900=980, pointY=480-((180-100)/120)*400=480-266.7=213
 
 ```json
 {
@@ -63,10 +63,10 @@
     { "type": "rect", "x": 0, "y": 0, "width": 1100, "height": 580 },
 
     { "type": "text", "x": 80, "y": 10, "width": 900, "height": "fit-content",
-      "text": "분기별 매출액 추세", "fontSize": 24, "textAlign": "center" },
+      "text": "Quarterly sales trend", "fontSize": 24, "textAlign": "center" },
 
     { "type": "text", "x": 10, "y": 40, "width": 60, "height": "fit-content",
-      "text": "만 원", "fontSize": 12, "textAlign": "center" },
+      "text": "10k CNY", "fontSize": 12, "textAlign": "center" },
 
     { "type": "connector", "connector": {
       "from": { "x": 80, "y": 480 }, "to": { "x": 80, "y": 55 },
@@ -192,17 +192,17 @@
 }
 ```
 
-좌표 유도 검증:
-- 점0 (Q1, 120): pointX = 80 + (0/3)*900 = 80, pointY = 480 - ((120-100)/120)*400 = 413
-- 점1 (Q2, 200): pointX = 80 + (1/3)*900 = 380, pointY = 480 - ((200-100)/120)*400 = 147
-- 점2 (Q3, 150): pointX = 80 + (2/3)*900 = 680, pointY = 480 - ((150-100)/120)*400 = 313
-- 점3 (Q4, 180): pointX = 80 + (3/3)*900 = 980, pointY = 480 - ((180-100)/120)*400 = 213
-- ellipse 배치: ellipseX = pointX - 6, ellipseY = pointY - 6
+Coordinate derivation check:
+- Point 0 (Q1, 120): pointX = 80 + (0/3)*900 = 80, pointY = 480 - ((120-100)/120)*400 = 413
+- Point 1 (Q2, 200): pointX = 80 + (1/3)*900 = 380, pointY = 480 - ((200-100)/120)*400 = 147
+- Point 2 (Q3, 150): pointX = 80 + (2/3)*900 = 680, pointY = 480 - ((150-100)/120)*400 = 313
+- Point 3 (Q4, 180): pointX = 80 + (3/3)*900 = 980, pointY = 480 - ((180-100)/120)*400 = 213
+- ellipse placement: ellipseX = pointX - 6, ellipseY = pointY - 6
 
-## 함정
+## Pitfalls
 
-- Y축 범위가 부적절: 데이터가 80-120에 몰려 있는데 Y축을 0~120으로 두면 꺾은선이 위쪽 좁은 영역에 몰리므로, yMin을 데이터 최솟값 가까이 설정해야 함
-- Y축 단위 표기가 없어 읽는 사람이 값의 의미를 이해할 수 없음
-- 데이터 점이 너무 빽빽하면 표기가 서로 가림(10개를 넘으면 하나 걸러 표기 검토)
-- 꺾은선 구간에 endArrow: "none" 설정을 잊으면 기본으로 화살표가 붙음
-- 다중 계열에서 꺾은선 색이 비슷해 구분하기 어려움. 대비가 큰 다른 색 계열을 써야 함
+- Unsuitable Y axis range: if the data clusters around 80-120 and the Y axis runs from 0 to 120, the line is squeezed into a narrow area at the top, so set yMin close to the data minimum
+- No unit label on the Y axis, so readers cannot understand what the values mean
+- If data points are too dense, labels hide each other (beyond 10 points, consider labeling every other one)
+- Forgetting to set endArrow: "none" on line segments gives them arrows by default
+- With multiple series, similar line colors are hard to tell apart. Use different color families with high contrast

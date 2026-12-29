@@ -1,73 +1,73 @@
-# drive +create-folder(Drive 폴더 생성)
+# drive +create-folder (create a Drive folder)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Lark Drive에 새 폴더를 만든다. 이 shortcut은 네이티브 `drive files create_folder`를 일상 사용에 더 적합하게 감싼 것이다: `--folder-token`은 생략할 수 있으며, 이때는 호출자의 루트 디렉터리에 만든다. `--as bot`을 쓰면 생성 성공 후 CLI가 새 폴더의 관리 가능 권한을 현재 CLI 사용자에게 자동 부여하려고 시도한다.
+Creates a new folder in Lark Drive. This shortcut wraps the native `drive files create_folder` to suit everyday use better: `--folder-token` may be omitted, in which case the folder is created in the root directory of the caller. With `--as bot`, after successful creation the CLI attempts to automatically grant the current CLI user manage permission on the new folder.
 
-## 명령
+## Commands
 
 ```bash
-# 루트 디렉터리에 폴더 생성
+# Create a folder in the root directory
 lark-cli drive +create-folder \
-  --name "주간 보고 보관"
+  --name "Weekly report archive"
 
-# 지정한 상위 폴더 아래에 하위 폴더 생성
+# Create a subfolder under the specified parent folder
 lark-cli drive +create-folder \
   --folder-token <PARENT_FOLDER_TOKEN> \
   --name "2026-W16"
 
-# 내부 호출 미리 보기
+# Preview the underlying call
 lark-cli drive +create-folder \
   --folder-token <PARENT_FOLDER_TOKEN> \
-  --name "분석 자료" \
+  --name "Analysis materials" \
   --dry-run
 ```
 
-## 반환값
+## Return value
 
-성공하면 JSON 객체를 반환하며, 주요 필드는 다음과 같다:
+On success it returns a JSON object; the main fields are:
 
-- `folder_token`: 새 폴더 token. 이후 `drive +move`, `drive +upload` 등의 명령에 바로 쓸 수 있다
-- `url`: 새 폴더 링크(API가 반환하는 경우)
-- `name`: 폴더 이름
-- `parent_folder_token`: 상위 폴더 token. 빈 문자열이면 루트 디렉터리에 생성했다는 뜻
-- `permission_grant`(선택): `--as bot`일 때만 반환하며, 현재 CLI 사용자에게 관리 가능 권한을 자동 부여했는지 알려 준다
+- `folder_token`: token of the new folder. It can be used directly in later commands such as `drive +move` and `drive +upload`
+- `url`: link to the new folder (if the API returns it)
+- `name`: folder name
+- `parent_folder_token`: parent folder token. An empty string means it was created in the root directory
+- `permission_grant` (optional): returned only with `--as bot`; reports whether manage permission was automatically granted to the current CLI user
 
 > [!IMPORTANT]
-> `lark-cli drive +create-folder --as bot`처럼 폴더를 **앱 신원(bot)으로 만든** 경우, 생성 성공 후 CLI는 **현재 CLI 사용자에게 해당 폴더의 `full_access`(관리 가능 권한)를 자동 부여하려고 시도한다**.
+> When a folder is **created with app identity (bot)**, as with `lark-cli drive +create-folder --as bot`, after successful creation the CLI **attempts to automatically grant the current CLI user `full_access` (manage permission) on the folder**.
 >
-> 앱 신원으로 생성하면 결과에 `permission_grant` 필드가 추가로 반환되어 승인 결과를 명확히 알려 준다.
-> - `status = granted`: 현재 CLI 사용자가 해당 폴더의 관리 가능 권한을 받았다
-> - `status = skipped`: 로컬에 사용할 수 있는 현재 사용자 `open_id`가 없어 자동 승인하지 않음. 사용자에게 먼저 `lark-cli auth login`을 완료하도록 안내한 뒤, AI / agent가 앱 신원(bot)으로 현재 사용자에게 계속 권한을 부여하게 할 수 있음
-> - `status = failed`: 폴더는 생성됐지만 사용자 자동 승인에 실패했다. 실패 원인이 함께 오며, 나중에 다시 시도하거나 bot 신원으로 해당 폴더를 계속 처리하라고 안내한다
+> When creating with app identity, the result additionally returns a `permission_grant` field that states the authorization result explicitly.
+> - `status = granted`: the current CLI user has received manage permission on the folder
+> - `status = skipped`: no usable current-user `open_id` exists locally, so no automatic authorization is performed. You can tell the user to complete `lark-cli auth login` first, then have the AI / agent continue granting permission to the current user with app identity (bot)
+> - `status = failed`: the folder was created, but automatically authorizing the user failed. The failure reason is included, along with a suggestion to retry later or keep handling the folder with the bot identity
 >
-> `permission_grant.perm = full_access`는 해당 리소스에 "관리 권한"이 부여되었음을 뜻한다.
+> `permission_grant.perm = full_access` means that "manage permission" has been granted on the resource.
 >
-> **owner 이전을 임의로 실행하지 마세요.** 사용자가 owner를 자신에게 이전해야 한다면 반드시 별도로 확인하세요.
+> **Do not transfer the owner on your own.** If the user needs the owner transferred to themselves, you must confirm it separately.
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--name` | 예 | 폴더 이름. 비워 둘 수 없으며 최대 256바이트 |
-| `--folder-token` | 아니요 | 상위 폴더 token. 생략하면 호출자의 루트 디렉터리에 생성 |
+| `--name` | Yes | Folder name. Cannot be empty; up to 256 bytes |
+| `--folder-token` | No | Parent folder token. If omitted, created in the root directory of the caller |
 
-## 동작 설명
+## Behavior
 
-- **루트 디렉터리 생성**: `--folder-token`을 전달하지 않으면 shortcut이 API에 빈 문자열 `folder_token=""`을 명시적으로 전달해, 백엔드가 "루트 디렉터리" 의미로 생성하게 한다
-- **bot 자동 승인**: `--as bot`일 때만 결과에 `permission_grant`가 추가된다
-- **네이티브 API도 사용 가능**: 사용자가 내부 API 필드대로 호출하라고 명확히 요청하면 `lark-cli drive files create_folder`를 계속 쓸 수 있다
+- **Creating in the root directory**: if `--folder-token` is not passed, the shortcut explicitly passes an empty string `folder_token=""` to the API so that the backend creates it with "root directory" semantics
+- **Automatic bot authorization**: `permission_grant` is added to the result only with `--as bot`
+- **The native API is also available**: if the user explicitly asks to call according to the underlying API fields, you can still use `lark-cli drive files create_folder`
 
-## 권장 상황
+## Recommended situations
 
-- 사용자가 "Drive에 새 폴더 / 디렉터리 만들어 줘"라고 하면 `drive +create-folder`를 우선 사용한다
-- 사용자가 상위 폴더 링크나 token을 주고 그 아래에 계층 디렉터리를 만들어야 하면 `--folder-token`을 전달한다
-- 이후에 파일 업로드, 파일 이동, 하위 디렉터리 생성을 해야 하면 반환값의 `folder_token`을 우선 재사용한다
+- When the user says "create a new folder / directory in Drive", prefer `drive +create-folder`
+- When the user gives a parent folder link or token and needs a directory hierarchy built under it, pass `--folder-token`
+- If you later need to upload files, move files or create subdirectories, reuse the `folder_token` from the return value first
 
 > [!CAUTION]
-> `drive +create-folder`는 **쓰기 작업**이며, 실행 전에 반드시 사용자의 의도를 확인한다.
+> `drive +create-folder` is a **write operation**; you MUST confirm the intent of the user before running it.
 
-## 참고
+## See also
 
-- [lark-drive](../SKILL.md) -- Drive 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
+- [lark-drive](../SKILL.md) -- all Drive commands
+- [lark-shared](../../lark-shared/SKILL.md) -- authentication and global parameters

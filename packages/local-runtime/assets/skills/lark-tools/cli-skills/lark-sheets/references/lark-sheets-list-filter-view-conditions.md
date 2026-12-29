@@ -1,28 +1,28 @@
 
-# sheets +list-filter-view-conditions(필터 조건 목록 조회)
+# sheets +list-filter-view-conditions (list filter conditions)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-이 skill에 대응하는 shortcut: `lark-cli sheets +list-filter-view-conditions`.
+Shortcut for this skill: `lark-cli sheets +list-filter-view-conditions`.
 
-필터 뷰의 모든 필터 조건을 조회한다.
+Queries all filter conditions of a filter view.
 
-## 명령
+## Commands
 
 ```bash
 lark-cli sheets +list-filter-view-conditions --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --filter-view-id "<fvId>"
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--url` | 아니요 | 스프레드시트 URL |
-| `--spreadsheet-token` | 아니요 | 시트 token |
-| `--sheet-id` | 예 | 워크시트 ID |
-| `--filter-view-id` | 예 | 필터 뷰 ID |
+| `--url` | No | Spreadsheet URL |
+| `--spreadsheet-token` | No | Spreadsheet token |
+| `--sheet-id` | Yes | Worksheet ID |
+| `--filter-view-id` | Yes | Filter view ID |
 
-## 출력
+## Output
 
-JSON, `items[]`(condition_id, filter_type, compare_type, expected)를 포함.
+JSON, containing `items[]` (condition_id, filter_type, compare_type, expected).

@@ -29,6 +29,8 @@ const LEDGER_KINDS = new Set<SegmentLedgerKind>([
   'context_gap',
 ]);
 const CLOSE_REASONS = new Set<SegmentLedgerCloseReason>(['done', 'answered', 'withdrawn']);
+/** The model may write the prefix in the conversation's language. */
+const UNSEEN_MEDIA_PREFIXES = [SEGMENT_UNSEEN_MEDIA_PREFIX, '내용을 보지 못함', '没有看过内容'];
 const MAX_TEXT_CHARS = 4_000;
 
 /**
@@ -201,7 +203,7 @@ function parseMediaLine(line: string, index: number): ParsedMediaDescription {
     throw new SegmentCheckpointFormatError(`${label} seen must be a boolean`);
   }
   const description = requireText(value.description, label);
-  if (!value.seen && !description.startsWith(SEGMENT_UNSEEN_MEDIA_PREFIX)) {
+  if (!value.seen && !UNSEEN_MEDIA_PREFIXES.some((prefix) => description.startsWith(prefix))) {
     throw new SegmentCheckpointFormatError(`${label} must say the content was not seen`);
   }
   return {

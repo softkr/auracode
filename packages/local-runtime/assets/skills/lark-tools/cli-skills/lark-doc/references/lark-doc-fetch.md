@@ -1,120 +1,120 @@
 
-# docs +fetch (Lark 클라우드 문서 가져오기)
+# docs +fetch (fetch a Lark cloud document)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-## 명령
+## Commands
 
 ```bash
-# 문서 내용 가져오기(기본 출력은 Markdown 텍스트)
+# Fetch document content (default output is Markdown text)
 lark-cli docs +fetch --doc "https://xxx.feishu.cn/docx/Z1FjxxxxxxxxxxxxxxxxxxxtnAc"
 
-# token 직접 전달
+# Pass a token directly
 lark-cli docs +fetch --doc Z1FjxxxxxxxxxxxxxxxxxxxtnAc
 
-# 위키 URL도 지원
+# Wiki URLs are also supported
 lark-cli docs +fetch --doc "https://xxx.feishu.cn/wiki/Z1FjxxxxxxxxxxxxxxxxxxxtnAc"
 
-# 페이지 단위로 가져오기(대용량 문서)
+# Fetch page by page (large documents)
 lark-cli docs +fetch --doc Z1FjxxxxxxxxxxxxxxxxxxxtnAc --offset 0 --limit 50
 
-# 사람이 읽기 쉬운 형식으로 출력
+# Human-readable output
 lark-cli docs +fetch --doc Z1FjxxxxxxxxxxxxxxxxxxxtnAc --format pretty
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--doc` | 예 | 문서 URL 또는 token(`/docx/`, `/wiki/` 링크 지원, 시스템이 token을 자동 추출) |
-| `--offset` | 아니요 | 페이지 오프셋 |
-| `--limit` | 아니요 | 페이지 크기 |
-| `--format` | 아니요 | 출력 형식: json(기본값, title, markdown, has_more 등의 필드 포함) \| pretty |
+| `--doc` | Yes | Document URL or token (`/docx/` and `/wiki/` links supported; the system extracts the token automatically) |
+| `--offset` | No | Pagination offset |
+| `--limit` | No | Page size |
+| `--format` | No | Output format: json (default, includes fields such as title, markdown, has_more) \| pretty |
 
-## 중요: 이미지, 파일, 화이트보드 처리
+## Important: handling images, files and whiteboards
 
-**문서 안의 이미지, 파일, 화이트보드는 별도의 media shortcut으로 따로 가져와야 합니다.**
+**Images, files and whiteboards in a document must be retrieved separately with separate media shortcuts.**
 
-### 식별 형식
+### Recognition format
 
-반환된 Markdown에서 미디어 파일은 HTML 태그 형태로 나타난다.
+In the returned Markdown, media files appear as HTML tags.
 
-- **이미지**:
+- **Images**:
   ```html
   <image token="Z1FjxxxxxxxxxxxxxxxxxxxtnAc" width="1833" height="2491" align="center"/>
   ```
 
-- **파일**:
+- **Files**:
   ```html
   <view type="1">
     <file token="Z1FjxxxxxxxxxxxxxxxxxxxtnAc" name="skills.zip"/>
   </view>
   ```
 
-- **화이트보드**:
+- **Whiteboards**:
   ```html
   <whiteboard token="Z1FjxxxxxxxxxxxxxxxxxxxtnAc"/>
   ```
-- 화이트보드 편집: [SKILL.md](../SKILL.md#중요-안내-화이트보드-편집) 참고
+- Editing whiteboards: see [SKILL.md](../SKILL.md#important-note-whiteboard-editing)
 
-### 가져오기 단계
+### Retrieval steps
 
-1. HTML 태그에서 `token` 속성 값 추출
-2. 대상이 이미지/파일 소재이고 사용자가 보거나 미리 보려는 것뿐이라면 [`lark-doc-media-preview`](lark-doc-media-preview.md)(`docs +media-preview`) 호출:
+1. Extract the `token` attribute value from the HTML tag
+2. If the target is an image/file asset and the user only wants to view or preview it, call [`lark-doc-media-preview`](lark-doc-media-preview.md) (`docs +media-preview`):
    ```bash
-   lark-cli docs +media-preview --token "추출한 token" --output ./preview_media
+   lark-cli docs +media-preview --token "extracted token" --output ./preview_media
    ```
-3. 사용자가 다운로드를 명확히 요청했거나 대상이 `<whiteboard token="..."/>`이면 [`lark-doc-media-download`](lark-doc-media-download.md)(`docs +media-download`) 호출:
+3. If the user explicitly asked to download, or the target is `<whiteboard token="..."/>`, call [`lark-doc-media-download`](lark-doc-media-download.md) (`docs +media-download`):
    ```bash
-   lark-cli docs +media-download --token "추출한 token" --output ./downloaded_media
+   lark-cli docs +media-download --token "extracted token" --output ./downloaded_media
    ```
 
-## Wiki URL 처리 전략
+## Wiki URL handling strategy
 
-위키 링크(`/wiki/TOKEN`) 뒤에는 클라우드 문서, 스프레드시트, Base 등 여러 유형의 문서가 있을 수 있다. 유형이 확실하지 않을 때는 **클라우드 문서라고 바로 가정하지 말고** 반드시 먼저 실제 유형을 조회하세요.
+Behind a Wiki link (`/wiki/TOKEN`) there may be various document types, such as a cloud document, spreadsheet or Base. When the type is not certain, **do not assume it is a cloud document**; you MUST query the actual type first.
 
-### 처리 절차
+### Procedure
 
-1. **먼저 lark-wiki를 호출해 wiki token 해석**
-2. **반환된 `node`에서 `obj_type`(실제 문서 유형)과 `obj_token`(실제 문서 token) 가져오기**
-3. **`obj_type`에 따라 해당 도구 호출**:
+1. **First call lark-wiki to resolve the wiki token**
+2. **Get `obj_type` (actual document type) and `obj_token` (actual document token) from the returned `node`**
+3. **Call the corresponding tool according to `obj_type`**:
 
-| obj_type | 도구 | 설명 |
+| obj_type | Tool | Description |
 |----------|------|------|
-| `docx` | `lark-doc-fetch` | 클라우드 문서 |
-| `sheet` | `lark-sheet` | 스프레드시트 |
+| `docx` | `lark-doc-fetch` | Cloud document |
+| `sheet` | `lark-sheet` | Spreadsheet |
 | `bitable` | `lark-base` | Base |
-| 기타 | 사용자에게 아직 지원하지 않는다고 안내 | — |
+| Other | Tell the user it is not yet supported | — |
 
-## 중요: 작업 카드 (task 태그)
+## Important: task cards (task tag)
 
-`docs +fetch`는 기본적으로 문서에 임베드된 작업의 세부 정보(작업 제목, 상태, 담당자 등)를 조회하거나 펼치지 않는다.
-반환되는 Markdown에 작업 참조를 남기고 작업 ID(GUID)를 반환한다. 예:
+By default, `docs +fetch` does not query or expand details of tasks embedded in a document (task title, status, assignee and so on).
+It keeps a task reference in the returned Markdown and returns the task ID (GUID), for example:
 
 ```html
 <task task-id="30597dc9-262e-4597-97f4-f8efcd1aeb95"></task>
 ```
 
-사용자가 해당 작업의 세부 정보를 보려면 반환된 `task-id`로 작업 CLI를 다시 호출해 조회해야 한다.
+If the user wants to see the details of that task, call the task CLI again with the returned `task-id` to query it.
 
 ```bash
 lark-cli task tasks get --as user --params '{"task_guid":"30597dc9-262e-4597-97f4-f8efcd1aeb95"}'
 ```
 
-## 도구 조합
+## Tool combinations
 
-| 필요 | 도구 |
+| Need | Tool |
 |------|------|
-| 문서 텍스트 가져오기 | `docs +fetch` |
-| 이미지/파일 소재 미리보기 | `docs +media-preview` |
-| 이미지/파일/화이트보드 다운로드 | `docs +media-download` |
-| 새 문서 생성 | `docs +create` |
-| 문서 내용 업데이트 | `docs +update` |
+| Fetch document text | `docs +fetch` |
+| Preview image/file assets | `docs +media-preview` |
+| Download images/files/whiteboards | `docs +media-download` |
+| Create a new document | `docs +create` |
+| Update document content | `docs +update` |
 
-## 참고
+## See also
 
-- [lark-doc-create](lark-doc-create.md) — 문서 생성
-- [lark-doc-update](lark-doc-update.md) — 문서 업데이트
-- [lark-doc-media-preview](lark-doc-media-preview.md) — 소재 미리보기
-- [lark-doc-media-download](lark-doc-media-download.md) — 소재/화이트보드 썸네일 다운로드
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-doc-create](lark-doc-create.md) — create a document
+- [lark-doc-update](lark-doc-update.md) — update a document
+- [lark-doc-media-preview](lark-doc-media-preview.md) — preview assets
+- [lark-doc-media-download](lark-doc-media-download.md) — download assets/whiteboard thumbnails
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

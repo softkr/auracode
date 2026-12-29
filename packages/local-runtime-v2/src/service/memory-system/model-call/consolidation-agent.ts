@@ -18,7 +18,7 @@ type Resolution = Awaited<ReturnType<LocalModelResolverLike['resolveModel']>>;
 
 /** 압축 후에 보충하는 이어 작업 설명: 체크포인트는 없으며, 작업 디렉터리의 두 초안이 곧 완료한 진행 상황이다. */
 const RESUME_AFTER_COMPACTION =
-  '작업 디렉터리의 MEMORY.md와 memory_summary.md 초안이 곧 완료한 진행 상황입니다. 이어서 편집하세요.';
+  'The MEMORY.md and memory_summary.md drafts in the working directory are the progress made so far. Continue editing them.';
 
 class ConsolidationBudgetExceeded extends Error {
   constructor() {

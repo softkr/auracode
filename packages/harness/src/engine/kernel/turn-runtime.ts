@@ -81,7 +81,7 @@ function createToolCatalogSource(options: ToolCatalogOptions): LocalTurnToolCata
     build: async (input, history) => {
       const contribution = await options.tools.contribute(toolSourceRequest(input));
       // Resolved before the catalog so a PTC Turn can name them: run_code answers
-      // `tools.working_state` with "직접 호출만 가능" instead of QuickJS's "not a
+      // `tools.working_state` with "can only be called directly" instead of QuickJS's "not a
       // function", which is what a tool appended after the catalog used to get.
       const memoryTools = coordinatorMemoryTools(options, input);
       const built = buildLocalTurnToolCatalog({

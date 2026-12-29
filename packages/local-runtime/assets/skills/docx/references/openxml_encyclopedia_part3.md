@@ -3026,7 +3026,7 @@ var freshNumInstance = new NumberingInstance(
 
 ### 9.6 Link Numbering to Heading Styles (Outline Numbering)
 
-```다시 말해, link numbering to heading styles so that Heading1 starts a new numbering sequence, Heading2 is a sub-item, etc.
+```In other words, link numbering to heading styles so that Heading1 starts a new numbering sequence, Heading2 is a sub-item, etc.
 
 ```csharp
 // This links styles to numbering levels automatically via StyleLink
@@ -3104,7 +3104,7 @@ NumberFormatValues.Ordinal          // 1st, 2nd, 3rd... (locale-dependent)
 NumberFormatValues.OrdinalText      // First, Second, Third... (locale-dependent)
 NumberFormatValues.Hex              // 0, 1, 2... F, 10, 11... (hexadecimal)
 NumberFormatValues.ChicagoManual    // Chapter numbering (I, A, 1, a)
-NumberFormatValues.Kanji           // 일본식 한자 숫자
+NumberFormatValues.Kanji           // Japanese kanji numerals
 NumberFormatValues.KanjiDigit      // 一, 二, 三...
 NumberFormatValues.DoubleByte      // Ideographic: 一, 二, 三
 NumberFormatValues.ArabicFullWidth // Full-width: １, ２, ３

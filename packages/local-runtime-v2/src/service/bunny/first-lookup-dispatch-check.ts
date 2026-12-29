@@ -97,15 +97,15 @@ export function bunnyFirstLookupRefusal(
 ): string {
   if (kind === 'deliverable') {
     return [
-      `이 호출은 실행되지 않았습니다. 이번 턴의 첫 단계가 산출물을 만드는 skill을 로드하는 것이었습니다${skillName ? `(${skillName})` : ''}.`,
-      '<dispatch>에 따라 산출물 제작은 바로 작업을 배정하세요(assignment_create). 사용자의 요구, 제약, 인수 기준을 브리프에 쓰고, 이 skill을 로드해 제작을 끝내는 일은 작업에 맡기세요.',
-      '사용자가 이 skill로 무엇을 할 수 있는지만 묻고 실제 제작이 필요하지 않다면 그대로 계속해도 됩니다. 이번 턴에는 이번 한 번만 막고, 이후 호출은 모두 통과시킵니다.',
+      `This call was not run. The first step of this Turn was to load a skill that makes a deliverable${skillName ? ` (${skillName})` : ''}.`,
+      'Under <dispatch>, making a deliverable goes straight to a task (assignment_create). Write the user\'s requirements, constraints and acceptance criteria in the brief, and leave loading this skill and finishing the deliverable to the task.',
+      'If the user only asks what this skill can do and nothing actually has to be made, you may go on as you were. Only this one call is blocked in this Turn; all later calls are let through.',
     ].join('\n');
   }
   return [
-    '이 호출은 실행되지 않았습니다. 이번 턴의 첫 단계가 여러 기간이나 과거 상태에 걸친 다중 출처 검증이었습니다(날짜, 병합된 기록, tag 또는 버전으로 찾기).',
-    '<dispatch>에 따라 이런 검증은 바로 작업을 배정하세요(assignment_create). 검증할 범위, 출처, 기간과 전달 형식을 브리프에 쓰고, 먼저 직접 살펴보지 마세요.',
-    '사용자가 사실 이미 있는 사실 하나만 원하고 한두 번 읽으면 답할 수 있다면 그대로 계속해도 됩니다. 이번 턴에는 이번 한 번만 막고, 이후 호출은 모두 통과시킵니다.',
+    'This call was not run. The first step of this Turn was a check of several sources across time periods or past states (searching by date, merged records, tag or version).',
+    'Under <dispatch>, such a check goes straight to a task (assignment_create). Write the scope, sources, period and delivery format of the check in the brief, and do not look into it yourself first.',
+    'If the user in fact only wants one existing fact that one or two reads can answer, you may go on as you were. Only this one call is blocked in this Turn; all later calls are let through.',
   ].join('\n');
 }
 

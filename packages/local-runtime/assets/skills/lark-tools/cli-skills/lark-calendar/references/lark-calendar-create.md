@@ -1,109 +1,109 @@
 
 # calendar +create
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-일정을 만들고 필요에 따라 참석자를 초대한다.
+Create an event and invite attendees as needed.
 
-필요한 scopes: ["calendar:calendar.event:create","calendar:calendar.event:update"]
+Required scopes: ["calendar:calendar.event:create","calendar:calendar.event:update"]
 
-## 권장 명령
+## Recommended command
 
 ```bash
-# 일정 생성 + 참석자 초대(ISO 8601 시간)
+# Create an event + invite attendees (ISO 8601 time)
 lark-cli calendar +create \
-  --summary "제품 리뷰" \
+  --summary "Product review" \
   --start "2026-03-12T14:00+08:00" \
   --end "2026-03-12T15:00+08:00" \
   --attendee-ids ou_aaa,ou_bbb
 
-# 참석자 없음
+# No attendees
 lark-cli calendar +create \
-  --summary "점심 식사" \
+  --summary "Lunch" \
   --start "2026-03-12T12:00+08:00" \
   --end "2026-03-12T13:00+08:00"
 
-# 캘린더 지정
+# Specify a calendar
 lark-cli calendar +create --summary "..." --start "..." --end "..." \
   --calendar-id cal_xxx
 ```
 
-파라미터:
+Parameters:
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--summary <text>` | 아니요 | 일정 제목. 주의: 제목에 시간, 장소, 인물 정보를 넣지 않는다 |
-| `--start <time>` | 예 | 시작 시간(ISO 8601, 예: `2026-03-12T14:00+08:00`) |
-| `--end <time>` | 예 | 종료 시간(ISO 8601) |
-| `--description <text>` | 아니요 | 일정 상세 설명. 회의 안건, 활동 내용, 유의 사항, 링크 등을 제공한다. summary와 함께 쓰며 현재 일정 정보만 다룬다 |
-| `--attendee-ids <id_list>` | 아니요 | 참석자 ID 목록(쉼표 구분). 사용자(`ou_`), 그룹(`oc_`), 회의실(`omm_`)을 지원한다. AI가 추출할 때는 해당 접두사를 반드시 유지한다 |
-| `--calendar-id <id>` | 아니요 | 캘린더 ID(생략하면 기본 캘린더 사용) |
-| `--rrule <rrule>` | 아니요 | 반복 일정의 반복 규칙. 설정 방식은 rfc5545를 참고한다. **[⚠️주의: 시스템은 COUNT를 전혀 지원하지 않는다. 반복 횟수를 제한해야 하면 반드시 UNTIL로 바꾼다]**. 예시 값: "FREQ=DAILY;INTERVAL=1" |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--summary <text>` | No | Event title. Note: do not put time, location, or people information in the title |
+| `--start <time>` | Yes | Start time (ISO 8601, e.g. `2026-03-12T14:00+08:00`) |
+| `--end <time>` | Yes | End time (ISO 8601) |
+| `--description <text>` | No | Detailed event description. Provides the meeting agenda, activity content, things to note, links, etc. Used together with summary and covers only the current event's information |
+| `--attendee-ids <id_list>` | No | List of attendee IDs (comma-separated). Supports users (`ou_`), groups (`oc_`), and meeting rooms (`omm_`). When AI extracts them, the corresponding prefix must be kept |
+| `--calendar-id <id>` | No | Calendar ID (the primary calendar is used if omitted) |
+| `--rrule <rrule>` | No | Recurrence rule of a recurring event. See rfc5545 for how to set it. **[⚠️Note: the system does not support COUNT at all. To limit the number of repetitions, you must convert it to UNTIL]**. Example value: "FREQ=DAILY;INTERVAL=1" |
+| `--dry-run` | No | Preview the API call without executing |
 
-> **⚠️ `rrule` 규칙 제한: Lark 캘린더 시스템은 `COUNT` 파라미터를 지원하지 않는다. 반복 횟수 제한 요구가 있으면 반드시 시작 시간과 빈도로 직접 계산해 `UNTIL=<구체적인 날짜>` 형식으로 바꾼다.**
-> `attendee_ability: "can_modify_event"`를 자동 설정해 참석자가 서로를 보고 일정을 편집할 수 있다.
-> `free_busy_status: "busy"`를 자동 설정해 일정의 바쁨/한가함 상태 기본값은 바쁨이다.
-> `reminders: [{"minutes": 5}]`를 자동 설정해 기본적으로 일정 시작 5분 전에 알린다.
-> `vchat: {"vc_type": "vc"}`를 자동 설정해 기본적으로 일정에 Lark 화상 회의가 포함된다. 다른 화상 회의 유형이 필요하거나 화상 회의를 빼려면 전체 API 명령을 사용한다.
-> 실패 보호: 참석자 추가에 실패하면(예: open_id 오류) CLI가 방금 만든 빈 일정을 자동 삭제한다(롤백, 참석자에게 알림 없음).
+> **⚠️ `rrule` restriction: the Lark calendar system does not support the `COUNT` parameter. When there is a requirement to limit the number of repetitions, you must calculate it yourself from the start time and frequency and convert it to the `UNTIL=<specific date>` format.**
+> `attendee_ability: "can_modify_event"` is set automatically, so attendees can see each other and edit the event.
+> `free_busy_status: "busy"` is set automatically, so the event's default free/busy status is busy.
+> `reminders: [{"minutes": 5}]` is set automatically, so by default a reminder is sent 5 minutes before the event starts.
+> `vchat: {"vc_type": "vc"}` is set automatically, so by default the event includes a Lark video meeting. If you need a different video meeting type or no video meeting, use the full API command.
+> Failure protection: if adding attendees fails (e.g. a wrong open_id), the CLI automatically deletes the empty event it just created (rollback; attendees are not notified).
 
-## 고급 사용법(전체 API 명령)
+## Advanced usage (full API commands)
 
-`location`(지리적 위치, 회의실 위치 제외), `visibility`(일정 공개 범위), 사용자 지정 `reminders`(알림 설정), 사용자 지정 `attendee_ability`(참석자 권한), 사용자 지정 `free_busy_status`(일정 바쁨/한가함 상태), 참석자의 선택 참석 상태, 종일 일정 같은 고급 파라미터를 설정하려면 전체 API 명령을 사용한다:
-**주의**:
-- 종일 일정의 시작 날짜와 종료 날짜는 각각 일정이 시작하는 첫날과 끝나는 마지막 날이어야 한다. 하루짜리면 시작 날짜와 종료 날짜가 같다.
+To set advanced parameters such as `location` (geographic location, excluding meeting room location), `visibility` (event visibility), custom `reminders` (reminder settings), custom `attendee_ability` (attendee permissions), custom `free_busy_status` (event free/busy status), optional attendance for attendees, or all-day events, use the full API commands:
+**Note**:
+- The start date and end date of an all-day event must be the first day the event starts and the last day it ends, respectively. For a one-day event, the start date and end date are the same.
 
 ```bash
-# 1단계: 일정 생성(고급 파라미터 포함)
-## 전체 파라미터 정의 확인
+# Step 1: create the event (with advanced parameters)
+## View the full parameter definitions
 lark-cli schema calendar.events.create
-## 일정 생성
+## Create an event
 lark-cli calendar events create --calendar-id primary --data '{
-  "summary": "제품 리뷰",
-  "description": "이번 주 공유 주제: CLI 아키텍처 설계",
+  "summary": "Product review",
+  "description": "Sharing topic for this week: CLI architecture design",
   "start_time": { "timestamp": "1741586400" },
   "end_time": { "timestamp": "1741593600" },
-  "location": { "name": "5F-대회의실" },
+  "location": { "name": "5F-Large meeting room" },
   "attendee_ability": "can_modify_event",
   "reminders": [{ "minutes": 15 }]
 }'
 
-# 2단계: 참석자 추가(1단계에서 반환된 calendar_id와 event_id 사용)
-## 전체 파라미터 정의 확인
+# Step 2: add attendees (use the calendar_id and event_id returned by step 1)
+## View the full parameter definitions
 lark-cli schema calendar.event.attendees.create
-## 참석자 추가
+## Add attendees
 lark-cli calendar event.attendees create \
   --calendar-id <CALENDAR_ID> --event-id <EVENT_ID> \
   --data '{"attendees": [{"type": "user", "user_id": "ou_xxx"}]}'
 
-# 선택 3단계(권장): 2단계가 실패하면 빈 일정을 삭제해 롤백
-## 전체 파라미터 정의 확인
+# Optional step 3 (recommended): if step 2 fails, roll back by deleting the empty event
+## View the full parameter definitions
 lark-cli schema calendar.events.delete
-## 빈 일정 삭제
+## Delete the empty event
 lark-cli calendar events delete \
   --calendar-id <CALENDAR_ID> --event-id <EVENT_ID> \
   --params '{"need_notification":false}'
 
 ```
 
-> 전체 API 명령의 시간 파라미터는 **Unix 초 문자열**이다(ISO 8601 아님).
-> 직접 두 단계로 나눠 실행할 때는 빈 일정이 남지 않도록 "실패 시 롤백 삭제" 3단계를 유지하는 것이 좋다.
+> The time parameters of the full API commands are **Unix second strings** (not ISO 8601).
+> When you run the two steps yourself, keep the third "roll back by deleting on failure" step so no empty event is left behind.
 
-## 참석자 유형
+## Attendee types
 
-| `type` | `user_id` 형식 | 설명 |
+| `type` | `user_id` format | Description |
 |--------|---------------|------|
-| `user` | `ou_xxx`(open_id) | Lark 사용자 |
-| `group` | `oc_xxx` | Lark 그룹 |
-| `resource` | `omm_xxx` | 회의실 |
-| `third_party` | 이메일 주소 | 외부 참석자 |
+| `user` | `ou_xxx`(open_id) | Lark user |
+| `group` | `oc_xxx` | Lark group |
+| `resource` | `omm_xxx` | Meeting room |
+| `third_party` | Email address | External attendee |
 
 > [!CAUTION]
-> 이것은 **쓰기 작업**입니다 -- 실행 전에 반드시 사용자의 의도를 확인하세요.
+> This is a **write operation** -- confirm the user's intent before running it.
 
-## 참고
+## See also
 
-- [lark-calendar](../SKILL.md) -- 캘린더 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
-- [lark-calendar-suggestion](lark-calendar-suggestion.md) -- 불명확한 시간이나 일정 기간을 바탕으로 사용 가능한 시간 블록안을 여러 개 추천
+- [lark-calendar](../SKILL.md) -- all calendar commands
+- [lark-shared](../../lark-shared/SKILL.md) -- authentication and global parameters
+- [lark-calendar-suggestion](lark-calendar-suggestion.md) -- suggest multiple available time block options from an indefinite time or a time period

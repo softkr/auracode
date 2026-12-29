@@ -1,71 +1,71 @@
 
-# sheets +set-style(셀 스타일 설정)
+# sheets +set-style (set cell style)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-이 skill에 대응하는 shortcut: `lark-cli sheets +set-style`.
+Shortcut for this skill: `lark-cli sheets +set-style`.
 
-지정한 범위의 셀에 스타일(글꼴, 색상, 정렬, 테두리 등)을 설정한다.
+Sets styles (font, color, alignment, border, etc.) on the cells in a given range.
 
 > [!CAUTION]
-> 이것은 **쓰기 작업**입니다. 실행 전에 반드시 사용자 의도를 확인하세요. `--dry-run`으로 먼저 미리 볼 수 있습니다.
+> This is a **write operation**. You must confirm the intent of the user before executing. You can preview it first with `--dry-run`.
 
-## 명령
+## Commands
 
 ```bash
-# 굵게 + 빨간 배경 설정
+# Set bold + red background
 lark-cli sheets +set-style --spreadsheet-token "shtxxxxxxxx" \
   --range "<sheetId>!A1:C3" \
   --style '{"font":{"bold":true},"backColor":"#ff0000"}'
 
-# --sheet-id 사용 + 가운데 정렬
+# With --sheet-id + center alignment
 lark-cli sheets +set-style --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --range "A1:D1" \
   --style '{"hAlign":1,"vAlign":1,"font":{"bold":true,"font_size":"12pt/1.5"}}'
 
-# 서식 지우기
+# Clear formatting
 lark-cli sheets +set-style --spreadsheet-token "shtxxxxxxxx" \
   --range "<sheetId>!A1:Z100" --style '{"clean":true}'
 
-# 미리보기만
+# Preview only
 lark-cli sheets +set-style --spreadsheet-token "shtxxxxxxxx" \
   --range "<sheetId>!A1:B2" --style '{"foreColor":"#0000ff"}' --dry-run
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--url <url>` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나) |
-| `--spreadsheet-token <token>` | 아니요 | 시트 token(`--url`과 둘 중 하나) |
-| `--range <range>` | 예 | 셀 범위(`<sheetId>!A1:B2`, 또는 `--sheet-id`와 함께) |
-| `--sheet-id <id>` | 아니요 | 워크시트 ID(상대 범위용) |
-| `--style <json>` | 예 | 스타일 JSON 객체 |
-| `--dry-run` | 아니요 | 파라미터만 출력하고 요청은 실행하지 않음 |
+| `--url <url>` | No | Spreadsheet URL (either this or `--spreadsheet-token`) |
+| `--spreadsheet-token <token>` | No | Spreadsheet token (either this or `--url`) |
+| `--range <range>` | Yes | Cell range (`<sheetId>!A1:B2`, or with `--sheet-id`) |
+| `--sheet-id <id>` | No | Worksheet ID (for relative ranges) |
+| `--style <json>` | Yes | Style JSON object |
+| `--dry-run` | No | Only print parameters; do not execute the request |
 
-### style JSON 필드
+### style JSON fields
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `font.bold` | bool | 굵게 |
-| `font.italic` | bool | 기울임 |
-| `font.font_size` | string | 글자 크기, 예: `"12pt/1.5"` |
-| `font.clean` | bool | 글꼴 서식 지우기 |
-| `textDecoration` | int | 0=없음, 1=밑줄, 2=취소선, 3=둘 다 |
-| `formatter` | string | 숫자 서식 |
-| `hAlign` | int | 가로 정렬: 0=왼쪽, 1=가운데, 2=오른쪽 |
-| `vAlign` | int | 세로 정렬: 0=위, 1=가운데, 2=아래 |
-| `foreColor` | string | 글자 색(hex, 예: `"#000000"`) |
-| `backColor` | string | 배경색(hex) |
-| `borderType` | string | 테두리: FULL_BORDER, OUTER_BORDER, INNER_BORDER, NO_BORDER 등 |
-| `borderColor` | string | 테두리 색(hex) |
-| `clean` | bool | 모든 서식 지우기 |
+| `font.bold` | bool | Bold |
+| `font.italic` | bool | Italic |
+| `font.font_size` | string | Font size, e.g. `"12pt/1.5"` |
+| `font.clean` | bool | Clear font formatting |
+| `textDecoration` | int | 0=none, 1=underline, 2=strikethrough, 3=both |
+| `formatter` | string | Number format |
+| `hAlign` | int | Horizontal alignment: 0=left, 1=center, 2=right |
+| `vAlign` | int | Vertical alignment: 0=top, 1=middle, 2=bottom |
+| `foreColor` | string | Font color (hex, e.g. `"#000000"`) |
+| `backColor` | string | Background color (hex) |
+| `borderType` | string | Border: FULL_BORDER, OUTER_BORDER, INNER_BORDER, NO_BORDER, etc. |
+| `borderColor` | string | Border color (hex) |
+| `clean` | bool | Clear all formatting |
 
-## 출력
+## Output
 
-JSON, `updates`(updatedRange, updatedRows, updatedColumns, updatedCells, revision)를 포함.
+JSON, containing `updates` (updatedRange, updatedRows, updatedColumns, updatedCells, revision).
 
-## 참고
+## See also
 
-- [lark-sheets-batch-set-style](lark-sheets-batch-set-style.md) — 스타일 일괄 설정
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-sheets-batch-set-style](lark-sheets-batch-set-style.md) — set styles in batch
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

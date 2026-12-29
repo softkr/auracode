@@ -1,41 +1,41 @@
-# base shortcut field JSON 규격(lark-base-shortcut-field-properties)
+# base shortcut field JSON specification (lark-base-shortcut-field-properties)
 
-> 적용 명령: `lark-cli base +field-create`, `lark-cli base +field-update`
+> Applicable commands: `lark-cli base +field-create`, `lark-cli base +field-update`
 
-이 문서는 AI가 구버전 `type=숫자 + field_name + property` 구조를 섞어 쓰지 않도록, **shortcut으로 필드를 쓸 때** 권장하는 `--json` 형식을 정의한다.
+This file defines the recommended `--json` format for **writing fields with shortcuts**, so that AI does not mix in the old `type=number + field_name + property` structure.
 
-## 1. 최상위 규칙(반드시 준수)
+## 1. Top-level rules (mandatory)
 
-- `--json`은(는) 반드시 JSON 객체여야 한다.
-- 최상위는 `type` + `name` + 유형별 고유 필드로 통일한다.
-- 필드 설명이 필요하면 `description`을 바로 전달한다. 일반 텍스트와 Markdown 링크를 지원한다.
-- 구버전 구조를 사용하지 않는다: `field_name`, `property`, `ui_type`, 숫자 열거형 `type`.
-- `+field-update`은(는) `PUT` 의미이므로, 먼저 `+field-get`을(를) 한 뒤 대상 필드 구성 전체를 제출하는 것을 권장한다.
-- `type=formula` 또는 `type=lookup`을(를) 생성할 때는 해당 guide를 반드시 먼저 읽는다.
+- `--json` must be a JSON object.
+- At the top level, uniformly use `type` + `name` + type-specific fields.
+- If a field description is needed, pass `description` directly. Plain text and Markdown links are supported.
+- Do not use the old structure: `field_name`, `property`, `ui_type`, numeric enum `type`.
+- `+field-update` has `PUT` semantics, so it is recommended to run `+field-get` first and then submit the full target field configuration.
+- When creating `type=formula` or `type=lookup`, you MUST read the corresponding guide first.
 
 ```json
 {
   "type": "text",
-  "name": "요구 배경",
-  "description": "요구 배경과 알려진 제약을 기록한다. 작성 기준은 [설명 템플릿](https://example.com/spec) 참고"
+  "name": "Requirement background",
+  "description": "Records the requirement background and known constraints. For how to fill it in, see the [description template](https://example.com/spec)"
 }
 ```
 
-## 2. 유형별 형식과 예시
+## 2. Formats and examples by type
 
 ### 2.1 text
 
-**요건**: `name` 필수. `description`은 선택. `style.type`은 선택이며 기본값은 `plain`.
+**Requirements**: `name` is required. `description` is optional. `style.type` is optional and defaults to `plain`.
 
 ```json
 {
   "type": "text",
-  "name": "제목",
+  "name": "Title",
   "style": { "type": "plain" }
 }
 ```
 
-`style.type` 자주 쓰는 값: `plain`, `phone`, `url`, `email`, `barcode`.
+Common `style.type` values: `plain`, `phone`, `url`, `email`, `barcode`.
 
 **Schema**
 
@@ -64,12 +64,12 @@
 
 ### 2.2 number
 
-**요건**: `name` 필수. `style.type`은 주로 `plain/currency/progress/rating`.
+**Requirements**: `name` is required. `style.type` is usually `plain/currency/progress/rating`.
 
 ```json
 {
   "type": "number",
-  "name": "작업 시간",
+  "name": "Work hours",
   "style": {
     "type": "plain",
     "precision": 2,
@@ -82,7 +82,7 @@
 ```json
 {
   "type": "number",
-  "name": "예산",
+  "name": "Budget",
   "style": { "type": "currency", "precision": 2, "currency_code": "CNY" }
 }
 ```
@@ -90,7 +90,7 @@
 ```json
 {
   "type": "number",
-  "name": "완성도",
+  "name": "Completion",
   "style": { "type": "progress", "percentage": true, "color": "Blue" }
 }
 ```
@@ -98,7 +98,7 @@
 ```json
 {
   "type": "number",
-  "name": "평점",
+  "name": "Rating",
   "style": { "type": "rating", "icon": "star", "min": 1, "max": 5 }
 }
 ```
@@ -181,14 +181,14 @@
 }
 ```
 
-### 2.3 select(단일 선택/다중 선택)
+### 2.3 select (single/multi-select)
 
-**요건**: `name` 필수. `multiple`로 단일/다중 선택을 제어한다. `options`는 객체 배열.
+**Requirements**: `name` is required. `multiple` controls single/multi-select. `options` is an array of objects.
 
 ```json
 {
   "type": "select",
-  "name": "상태",
+  "name": "Status",
   "multiple": false,
   "options": [
     { "name": "Todo", "hue": "Blue", "lightness": "Lighter" },
@@ -197,8 +197,8 @@
 }
 ```
 
-- `options[].name` 필수.
-- `options`에 `id`를 전달하지 않는다(생성 시에는 백엔드가 만든다).
+- `options[].name` is required.
+- Do not pass `id` in `options` (on creation the backend generates it).
 
 **Schema**
 
@@ -236,22 +236,22 @@
 
 ### 2.4 datetime / created_at / updated_at
 
-**요건**: `name` 필수. `style.format`은 선택.
+**Requirements**: `name` is required. `style.format` is optional.
 
 ```json
 {
   "type": "datetime",
-  "name": "마감 시간",
+  "name": "Deadline",
   "style": { "format": "yyyy-MM-dd HH:mm" }
 }
 ```
 
 ```json
-{ "type": "created_at", "name": "생성 시간", "style": { "format": "yyyy/MM/dd" } }
+{ "type": "created_at", "name": "Created time", "style": { "format": "yyyy/MM/dd" } }
 ```
 
 ```json
-{ "type": "updated_at", "name": "수정 시간", "style": { "format": "yyyy/MM/dd HH:mm" } }
+{ "type": "updated_at", "name": "Updated time", "style": { "format": "yyyy/MM/dd HH:mm" } }
 ```
 
 **Schema - datetime**
@@ -329,15 +329,15 @@
 ### 2.5 user / created_by / updated_by
 
 ```json
-{ "type": "user", "name": "담당자", "multiple": true }
+{ "type": "user", "name": "Owner", "multiple": true }
 ```
 
 ```json
-{ "type": "created_by", "name": "생성자" }
+{ "type": "created_by", "name": "Creator" }
 ```
 
 ```json
-{ "type": "updated_by", "name": "수정자" }
+{ "type": "updated_by", "name": "Updater" }
 ```
 
 **Schema - user**
@@ -381,15 +381,15 @@
 
 ### 2.6 link
 
-**요건**: `link_table` 필수. `bidirectional`의 기본값은 `false`.
+**Requirements**: `link_table` is required. `bidirectional` defaults to `false`.
 
 ```json
 {
   "type": "link",
-  "name": "연결 작업",
-  "link_table": "작업 테이블",
+  "name": "Linked tasks",
+  "link_table": "Tasks",
   "bidirectional": true,
-  "bidirectional_link_field_name": "역방향 연결"
+  "bidirectional_link_field_name": "Reverse link"
 }
 ```
 
@@ -415,12 +415,12 @@
 
 ### 2.7 formula
 
-**요건**: `expression` 필수.
+**Requirements**: `expression` is required.
 
 ```json
 {
   "type": "formula",
-  "name": "합계",
+  "name": "Total",
   "expression": "1+1"
 }
 ```
@@ -440,19 +440,19 @@
 
 ### 2.8 lookup
 
-**요건**: `from`, `select`, `where` 필수. `aggregate`는 선택. `where.logic`은 `and/or`만 지원하며, `conditions`의 각 항목은 반드시 3요소 튜플 `[field, op, value]`이어야 한다.
+**Requirements**: `from`, `select` and `where` are required. `aggregate` is optional. `where.logic` supports only `and/or`, and each item in `conditions` must be a 3-element tuple `[field, op, value]`.
 
 ```json
 {
   "type": "lookup",
-  "name": "상태 요약",
-  "from": "작업 테이블",
-  "select": "상태",
+  "name": "Status summary",
+  "from": "Tasks",
+  "select": "Status",
   "where": {
     "logic": "and",
     "conditions": [
-      ["담당자", "==", { "type": "field_ref", "field": "현재 담당자" }],
-      ["상태", "non_empty", null]
+      ["Owner", "==", { "type": "field_ref", "field": "Current owner" }],
+      ["Status", "non_empty", null]
     ]
   },
   "aggregate": "raw_value"
@@ -544,7 +544,7 @@
 ```json
 {
   "type": "auto_number",
-  "name": "번호",
+  "name": "Number",
   "style": {
     "rules": [
       { "type": "text", "text": "TASK-" },
@@ -622,15 +622,15 @@
 ### 2.10 attachment / location / checkbox
 
 ```json
-{ "type": "attachment", "name": "첨부 파일" }
+{ "type": "attachment", "name": "Attachment" }
 ```
 
 ```json
-{ "type": "location", "name": "위치" }
+{ "type": "location", "name": "Location" }
 ```
 
 ```json
-{ "type": "checkbox", "name": "완료" }
+{ "type": "checkbox", "name": "Done" }
 ```
 
 **Schema - attachment**
@@ -672,8 +672,8 @@
 }
 ```
 
-## 3. 권장 워크플로
+## 3. Recommended workflow
 
-1. `+field-list` / `+field-get`(으)로 현재 필드 구조를 먼저 가져온다.
-2. 이 규격에 따라 `--json`을(를) 구성한다.
-3. `type=formula/lookup`일 때는 해당 guide를 먼저 읽고 생성한다.
+1. First get the current field structure with `+field-list` / `+field-get`.
+2. Build `--json` according to this specification.
+3. For `type=formula/lookup`, read the corresponding guide first, then create.

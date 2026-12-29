@@ -1,16 +1,16 @@
 # base history shortcuts
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-history 관련 명령 색인.
+Index of history commands.
 
-## 명령 안내
+## Command navigation
 
-| 문서 | 명령 | 설명 |
+| Document | Command | Description |
 |------|------|------|
-| [lark-base-record-history-list.md](lark-base-record-history-list.md) | `+record-history-list` | `table-id + record-id`로 레코드 변경 이력 조회 |
+| [lark-base-record-history-list.md](lark-base-record-history-list.md) | `+record-history-list` | Query record change history by `table-id + record-id` |
 
-## 설명
+## Notes
 
-- 모음 페이지는 목차 역할만 한다. 각 명령의 상세 설명은 해당 명령 문서를 본다.
-- 모든 `+xxx-list` 호출은 직렬로 실행해야 한다. 여러 list 요청을 일괄 실행할 때도 직렬로만 실행한다.
+- The overview page serves only as a directory. For details of each command, see the document of that command.
+- All `+xxx-list` calls must be run serially; when running several list requests in batch, run them only serially.

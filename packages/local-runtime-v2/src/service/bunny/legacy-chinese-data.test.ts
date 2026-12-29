@@ -4,7 +4,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
-import { readTaskReport } from '../coordinator-text/index.js';
+import { readTaskReport, upgradeLegacyHandoff } from '../coordinator-text/index.js';
 import { readSpaceContext } from '../session-system/files/library/space-context.js';
 import {
   parseForgotten,
@@ -50,11 +50,20 @@ describe('stored data with Chinese markers', () => {
     expect(() => validateFiles({ 'daily/2026-03-04.md': daily })).not.toThrow();
   });
 
+  it('reads the headings of a stored handoff header', () => {
+    const today = '## Handoff summary\n### Goal and current topic\nA\n\n## Time clues\nB';
+    expect(upgradeLegacyHandoff('## 交接摘要\n### 目标与当前话题\nA\n\n## 时间线索\nB')).toBe(today);
+    expect(upgradeLegacyHandoff('## 인계 요약\n### 목표와 현재 주제\nA\n\n## 시간 단서\nB')).toBe(today);
+  });
+
   it('reads task reports and space summaries', () => {
     expect(readTaskReport('任务：周报（已完成，会话 ID：mvs_a）\n状态：已结束\n目标：写周报')).toMatchObject({
       goal: '写周报',
       status: '已结束',
     });
+    expect(
+      readTaskReport('작업：주간 보고（업무 · 프로젝트，세션 ID：mvs_b）\n상태：종료됨\n목표：보고서 쓰기'),
+    ).toEqual({ title: '주간 보고', sessionId: 'mvs_b', goal: '보고서 쓰기', status: '종료됨' });
     const directory = mkdtempSync(path.join(tmpdir(), 'legacy-space-'));
     try {
       writeFileSync(

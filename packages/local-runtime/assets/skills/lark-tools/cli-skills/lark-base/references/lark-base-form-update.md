@@ -1,82 +1,82 @@
 # base +form-update
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Base 테이블의 지정한 양식 이름이나 설명을 업데이트한다.
+Updates the name or description of a specified form in a Base table.
 
-## 명령
+## Commands
 
 ```bash
-# 양식 이름 업데이트
+# Update the form name
 lark-cli base +form-update \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --name "새 양식 이름"
+  --name "New form name"
 
-# 설명 업데이트(일반 텍스트)
+# Update the description (plain text)
 lark-cli base +form-update \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --description "새 설명 내용"
+  --description "New description content"
 
-# 설명 업데이트(링크 포함)
+# Update the description (with a link)
 lark-cli base +form-update \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --description "새 설명, [자세히 알아보기](https://example.com)"
+  --description "New description, [learn more](https://example.com)"
 
-# 이름과 설명 동시 업데이트
+# Update the name and description together
 lark-cli base +form-update \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
-  --name "새 양식 이름" \
-  --description "새 설명 내용"
+  --name "New form name" \
+  --description "New description content"
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base App token(base_token) |
-| `--table-id <id>` | 예 | 테이블 ID |
-| `--form-id <id>` | 예 | 양식 ID |
-| `--name <name>` | 아니요 | 새 양식 이름 |
-| `--description <string>` | 아니요 | 새 양식 설명(일반 텍스트 또는 Markdown 링크, 예: `[텍스트](https://example.com)`) |
-| `--format` | 아니요 | 출력 형식: json(기본)\| pretty \| table \| ndjson \| csv |
-| `--as` | 아니요 | 신원: user(기본)\| bot |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--base-token <token>` | Yes | Base App token (base_token) |
+| `--table-id <id>` | Yes | Table ID |
+| `--form-id <id>` | Yes | Form ID |
+| `--name <name>` | No | New form name |
+| `--description <string>` | No | New form description (plain text or a Markdown link, e.g. `[text](https://example.com)`) |
+| `--format` | No | Output format: json (default)\| pretty \| table \| ndjson \| csv |
+| `--as` | No | Identity: user (default)\| bot |
+| `--dry-run` | No | Preview the API call without executing |
 
-> `--name`과 `--description` 중 최소 하나를 전달해야 하며, 그렇지 않으면 실제 변경이 없다.
+> Pass at least one of `--name` and `--description`; otherwise nothing actually changes.
 
-## 출력 형식
+## Output format
 
-업데이트된 양식 정보를 반환한다:
+Returns the updated form information:
 
 ```json
 {
   "ok": true,
   "data": {
     "id": "vewX58te9D",
-    "name": "새 양식 이름",
-    "description": "새 설명 내용"
+    "name": "New form name",
+    "description": "New description content"
   }
 }
 ```
 
-## 워크플로
+## Workflow
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
+> This is a **write operation** — you must confirm with the user before running it.
 
-1. `form_id` 확인(`+form-list`로 획득 가능)
-2. 수정할 필드 확인
-3. 명령을 실행하고 업데이트 후 값 보고
+1. Confirm the `form_id` (obtainable with `+form-list`)
+2. Confirm the fields to modify
+3. Run the command and report the values after the update
 
-## 참고
+## See also
 
-- [lark-base](../SKILL.md) — Base 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base](../SKILL.md) — all Base commands
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

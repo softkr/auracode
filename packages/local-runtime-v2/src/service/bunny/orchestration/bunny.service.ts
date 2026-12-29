@@ -155,7 +155,7 @@ export class BunnyService {
         await this.options.validateTaskModel(model);
       } catch (error) {
         throw new BunnyTaskModelInvalidError(
-          `작업 모델 ${model.providerId}/${model.modelId}을(를) 사용할 수 없어 저장하지 않았습니다: ${
+          `Task model ${model.providerId}/${model.modelId} cannot be used, so it was not saved: ${
             error instanceof Error ? error.message : String(error)
           }`,
         );

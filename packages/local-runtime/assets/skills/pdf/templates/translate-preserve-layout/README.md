@@ -7,7 +7,7 @@
 
 - **EN keywords**: translate document, preserve layout, preserve formatting, email translation,
   report translation, image-preserving translation
-- **CN keywords**: 레이아웃 유지 번역, 이메일 번역, 보고서 번역, 서식 유지, 이미지 유지, 번역본 PDF, 그대로 유지
+- **Korean keywords**: 레이아웃 유지 번역, 이메일 번역, 보고서 번역, 서식 유지, 이미지 유지, 번역본 PDF, 그대로 유지
 - **Sample user asks**:
   - "Translate this report inside an email to Korean and save as a PDF; keep the content and the
     icons intact."

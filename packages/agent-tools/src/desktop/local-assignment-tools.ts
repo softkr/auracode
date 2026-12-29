@@ -787,7 +787,7 @@ async function run(name: string, action: () => Promise<unknown>): Promise<ToolRe
         result = {
           url: formatBunnyLink({ kind: 'task', id: sessionId }),
           replyHint:
-            '이 작업을 사용자에게 보고할 때는 작업 세션 제목을 정식 이름으로 쓰고, 그 이름에 url을 자연스럽게 링크하세요. 단계와 진행 상황은 링크 앞뒤에 쓰고, 같은 작업에 별칭을 붙이지 마세요. 따옴표 안의 작업 이름만 쓰거나 접두어를 따로 나열하지 마세요.',
+            'When you tell the user about this task, use the task session title as its official name and link that name to url naturally in the sentence. Put the stage and progress before or after the link, and do not give the same task an alias. Do not write only the task name in quotation marks or list a separate prefix.',
           ...result,
         };
       }

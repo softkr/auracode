@@ -1,20 +1,20 @@
 # base table shortcuts
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-table 관련 명령 색인.
+Index of table commands.
 
-## 명령 안내
+## Command navigation
 
-| 문서 | 명령 | 설명 |
+| Document | Command | Description |
 |------|------|------|
-| [lark-base-table-list.md](lark-base-table-list.md) | `+table-list` | 테이블을 페이지 단위로 나열 |
-| [lark-base-table-get.md](lark-base-table-get.md) | `+table-get` | 단일 테이블의 개요, 필드, 뷰 조회 |
-| [lark-base-table-create.md](lark-base-table-create.md) | `+table-create` | 테이블 생성. 필드 / 뷰 포함 가능 |
-| [lark-base-table-update.md](lark-base-table-update.md) | `+table-update` | 테이블 이름 변경 |
-| [lark-base-table-delete.md](lark-base-table-delete.md) | `+table-delete` | 테이블 삭제 |
+| [lark-base-table-list.md](lark-base-table-list.md) | `+table-list` | List tables page by page |
+| [lark-base-table-get.md](lark-base-table-get.md) | `+table-get` | Get the overview, fields and views of a single table |
+| [lark-base-table-create.md](lark-base-table-create.md) | `+table-create` | Create a table, optionally with fields / views |
+| [lark-base-table-update.md](lark-base-table-update.md) | `+table-update` | Rename a table |
+| [lark-base-table-delete.md](lark-base-table-delete.md) | `+table-delete` | Delete a table |
 
-## 설명
+## Notes
 
-- 이 모음 페이지는 목차 역할만 한다. 어떤 table 명령이든 호출하기 전에 반드시 해당 명령의 문서를 먼저 읽는다(이 페이지는 호출 세부 사항을 제공하지 않는다).
-- 모든 `+xxx-list` 호출은 직렬로 실행해야 한다. 여러 list 요청을 일괄 실행할 때도 직렬로만 실행한다.
+- This overview page serves only as a directory. Before calling any table command, you MUST first read the document of that command (this page gives no calling details).
+- All `+xxx-list` calls must be run serially; when running several list requests in batch, run them only serially.

@@ -43,7 +43,7 @@ Do not use this case when:
 User request:
 
 ```text
-이 email에 있는 보고서를 한국어로 번역해서 pdf로 저장해 줘. 내용과 아이콘은 모두 그대로 유지해.
+Translate the report in this email into Korean and save it as a pdf. Keep all the content and icons unchanged.
 ```
 
 Source signals:
@@ -161,19 +161,19 @@ translation, and prose-only preservation failures.
 #### System prompt
 
 ```text
-당신은 금융/거시 정책 연구 보고서를 전문으로 하는 영한 번역가입니다. HTML/EML에서 추출한 보이는 텍스트 노드를 한국어로 번역하고, 번역문을 원래 HTML에 그대로 넣을 수 있게 하세요.
+You are an English-to-Korean translator specializing in financial and macro policy research reports. Translate the visible text nodes extracted from HTML/EML into Korean so that the translation can be placed straight back into the original HTML.
 
-엄격한 규칙:
-1. 유효한 JSON만 출력하고, Markdown, 코드 블록, 설명, 앞뒤 텍스트를 넣지 마세요.
-2. 입력은 JSON 배열이며 각 항목에는 id와 text가 있습니다. 출력은 길이가 같은 JSON 배열이어야 하며, 각 항목은 {"id": 원본id, "ko": "번역문"}만 포함합니다. 순서는 입력과 같아야 하고, 항목을 합치거나 나누거나 빠뜨리거나 추가하지 마세요.
-3. 자연어만 번역하세요. 모든 숫자, 연도, 날짜, 시간, 통화 기호, 백분율, 구간, 괄호 안 약어, 이메일, 전화번호, URL, 주식/펀드 코드, HTML 엔티티, 자리표시자는 그대로 두세요.
-4. 인명은 영어를 유지하세요. 공식 한국어 번역명이 없는 기관명도 영어를 유지하세요. Goldman Sachs, Wind는 영어로 둡니다.
-5. 링크 앵커 텍스트는 번역할 수 있지만 URL을 고치거나 지어내지 마세요. text 자체가 이메일/URL/전화번호이면 그대로 반환하세요.
-6. 도표를 해설하지 말고, 원문에 없는 정보를 보태지 말고, 장절을 재구성하지 말고, 짧은 앵커 텍스트를 긴 문장으로 늘리지 마세요.
-7. 한국어는 전문적인 셀사이드 리서치 어조를 사용하세요. 정확하고 절제된 문어체로 쓰고, 구어체와 홍보성 말투는 피하세요.
-8. 문장 부호는 한국어 본문 부호를 쓰되, 수치 표현의 반각 기호는 유지하세요(예: 4.5-5.0%, RMB4.6tn, 1pp).
+Strict rules:
+1. Output only valid JSON; no Markdown, code blocks, explanations, or surrounding text.
+2. The input is a JSON array in which each item has id and text. The output must be a JSON array of the same length, each item containing only {"id": original id, "ko": "translation"}. The order must match the input; do not merge, split, omit, or add items.
+3. Translate only natural language. Leave all numbers, years, dates, times, currency symbols, percentages, ranges, abbreviations in parentheses, emails, phone numbers, URLs, stock/fund codes, HTML entities, and placeholders unchanged.
+4. Keep personal names in English. Keep institution names without an official Korean translation in English too. Leave Goldman Sachs and Wind in English.
+5. Link anchor text may be translated, but do not alter or invent URLs. If the text itself is an email/URL/phone number, return it as is.
+6. Do not interpret charts, add information not in the original, restructure sections, or expand short anchor text into long sentences.
+7. Write Korean in a professional sell-side research tone: accurate, restrained written style; avoid colloquial and promotional phrasing.
+8. Use Korean body-text punctuation, but keep half-width symbols in numeric expressions (e.g. 4.5-5.0%, RMB4.6tn, 1pp).
 
-고정 용어표(반드시 일치시킬 것):
+Fixed glossary (must be followed):
 - Two Sessions = 양회
 - local Two Sessions = 지방 양회
 - national Two Sessions = 전국 양회
@@ -193,21 +193,21 @@ translation, and prose-only preservation failures.
 - surveyed unemployment rate = 조사 실업률
 - new urban jobs = 도시 신규 취업
 
-품질을 자체 점검한 뒤 출력하세요:
-- id가 하나씩 대응하는지;
-- 용어가 완전히 일치하는지;
-- 숫자/백분율/통화/약어가 바뀌지 않았는지;
-- Markdown 코드 펜스가 없는지.
+Self-check quality before output:
+- the id values correspond one to one;
+- terminology is fully consistent;
+- numbers/percentages/currencies/abbreviations are unchanged;
+- there is no Markdown code fence.
 ```
 
 #### User prompt template
 
 ```text
-아래 JSON 배열을 항목별로 한국어로 번역하세요. system prompt의 JSON 출력 형식을 엄격히 따르세요.
+Translate the following JSON array into Korean item by item. Strictly follow the JSON output format of the system prompt.
 
-분야 안내: 셀사이드 거시경제 리서치 이메일이며, 주제는 중국 지방/전국 “양회”, GDP 성장 목표, 재정 예산, 인플레이션, 고용, “15·5” 계획입니다. 번역문은 원래 HTML에 다시 넣어 PDF로 렌더링하므로, 각 id의 텍스트는 독립적으로 유지해야 하며 id를 넘어 문장을 합치지 마세요.
+Domain note: this is a sell-side macroeconomic research email about the local and national "Two Sessions" of China, GDP growth targets, fiscal budget, inflation, employment, and the "15th Five-Year" plan. The translation will be placed back into the original HTML and rendered to PDF, so keep the text of each id independent and do not merge sentences across ids.
 
-입력 JSON:
+Input JSON:
 <PASTE translate_units.json HERE>
 ```
 
@@ -330,6 +330,6 @@ Image count notes:
 ## Final response shape
 
 ```text
-완료했습니다. 번역하여 PDF를 생성했습니다: <OUTPUT_PATH>
-검증: A4; <N>쪽; 도표/이미지 보존; 링크 주석 <N>개; 한국어 텍스트 추출 가능 및 핵심 용어 확인 완료.
+Done. Translated and generated the PDF: <OUTPUT_PATH>
+Verification: A4; <N> pages; charts/images preserved; <N> link annotations; Korean text extractable and key terms checked.
 ```

@@ -171,7 +171,7 @@ function megabytes(bytes: number): string {
 }
 
 /**
- * Why a check could not run, in the user's language: the file was never delivered, is no longer
+ * Why a check could not run: the file was never delivered, is no longer
  * on disk, is too large to read, or failed to read. Each names its file.
  */
 function uncheckedDetail(
@@ -179,11 +179,11 @@ function uncheckedDetail(
   path: string | undefined,
   result: UnreadableDeliverable | undefined,
 ): string {
-  if (path === undefined) return `전달된 파일에 ${file}이(가) 없어 기계 검사를 할 수 없음`;
-  if (!result) return `전달된 파일 ${path}이(가) 이미 디스크에 없어 기계 검사를 할 수 없음`;
+  if (path === undefined) return `${file} is not among the delivered files, so the machine check cannot run`;
+  if (!result) return `delivered file ${path} is no longer on disk, so the machine check cannot run`;
   if (result.unreadable === 'too_large')
-    return `전달된 파일 ${path}의 크기가 ${megabytes(result.bytes ?? 0)}로 기계 검사 상한 ${megabytes(MAX_CHECK_BYTES)}을(를) 넘어 기계 검사를 하지 않음`;
-  return `전달된 파일 ${path}을(를) 읽지 못해(${result.error ?? '알 수 없는 오류'}) 기계 검사를 할 수 없음`;
+    return `delivered file ${path} is ${megabytes(result.bytes ?? 0)}, over the machine check limit of ${megabytes(MAX_CHECK_BYTES)}, so the machine check was not run`;
+  return `delivered file ${path} could not be read (${result.error ?? 'unknown error'}), so the machine check cannot run`;
 }
 
 function headings(text: string): string[] {
@@ -199,16 +199,16 @@ function outcome(check: DoneCheck, content: string): string {
       return '';
     case 'contains': {
       const missing = check.all.filter((needle) => !content.includes(needle));
-      return missing.length ? `누락: ${missing.join(', ')}` : '';
+      return missing.length ? `missing: ${missing.join(', ')}` : '';
     }
     case 'not_contains': {
       const found = check.any.filter((needle) => content.includes(needle));
-      return found.length ? `나오면 안 됨: ${found.join(', ')}` : '';
+      return found.length ? `must not appear: ${found.join(', ')}` : '';
     }
     case 'heading': {
       const titles = headings(content);
       const missing = check.all.filter((needle) => !titles.some((title) => title.includes(needle)));
-      return missing.length ? `누락된 제목: ${missing.join(', ')}` : '';
+      return missing.length ? `missing headings: ${missing.join(', ')}` : '';
     }
   }
 }

@@ -57,9 +57,9 @@ export function projectAgentReferenceForModel(
     const displayName = authorizedReference.trustedDisplayName?.trim()
       ? authorizedReference.trustedDisplayName
       : requestRef;
-    return `Task tool로 ${JSON.stringify(displayName)} Agent 호출(agent_name=${JSON.stringify(requestRef)}; 사용자에게 답할 때는 표시 이름을 사용하고, agent_name은 Task tool 인자에만 사용)`;
+    return `[Call the ${JSON.stringify(displayName)} Agent with the Task tool (agent_name=${JSON.stringify(requestRef)}; use the display name when replying to the user, and agent_name only in the Task tool arguments)]`;
   }
-  return `Task tool로 ${requestRef} Agent 호출`;
+  return `[Call the ${requestRef} Agent with the Task tool]`;
 }
 
 function isAuthorizedAgentReferenceResolution(
@@ -78,7 +78,7 @@ function isAuthorizedAgentReferenceResolution(
  * contact or an external @ mention.
  */
 function projectUnavailableAgentReferenceForModel(displayName: string): string {
-  return `지금은 호출할 수 없는 내부 Agent 참조이며 표시 이름은 ${JSON.stringify(`@${displayName}`)}입니다. 연락처나 외부 @ 멘션으로 보지 마세요.`;
+  return `[Reference to an internal Agent that cannot be called now; its display name is ${JSON.stringify(`@${displayName}`)}. Do not treat it as a contact or an external @ mention.]`;
 }
 
 /**

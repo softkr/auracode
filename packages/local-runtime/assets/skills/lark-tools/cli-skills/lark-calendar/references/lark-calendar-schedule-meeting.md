@@ -1,76 +1,76 @@
-# 일정/회의 예약, 사용 가능한 회의실 조회/검색 워크플로
+# Workflow for booking events/meetings and querying/searching available meeting rooms
 
-## CRITICAL 실행 요약(먼저 이 뼈대대로 실행하고, 그다음 아래 세칙을 본다)
+## CRITICAL execution summary (execute by this skeleton first, then see the detailed rules below)
 
-- **기본적으로 똑똑한 비서처럼 행동하고, 양식 입력기가 되지 마세요.** 맥락으로 채울 수 있는 기본값은 바로 채워, 사용자를 양식 작성식 문답으로 끌고 가지 마세요.
-- **먼저 기본값을 채우고, 그다음 시간이 명확한지 판단하세요.** 기본값에는 제목, 참석자, 소요 시간, 그리고 "시간 정보가 전혀 없을 때"의 기본 시간 범위가 포함됩니다.
-- **다음 세 가지 경우에만 사용자에게 먼저 되물으세요**: 시간 충돌이 있을 때, 검색 결과를 하나로 확정할 수 없을 때, 시간 표현 자체가 모호할 때.
-- **명확한 시간**: 회의실이 필요하면 먼저 `+room-find`를 실행하고, 그다음 `+freebusy`로 참석자의 바쁨/한가함을 판단하세요. 충돌이 있으면 먼저 충돌을 설명한 뒤, 현재 시간을 유지할지 `+suggestion`으로 바꿀지 사용자가 결정하게 하세요.
-- **모호한 시간 또는 시간 정보 없음**: 먼저 `+suggestion`으로 후보 시간 블록을 만드세요. 회의실이 필요하면 그 시간 블록들을 `+room-find`에 일괄로 넘겨, "후보 시간 + 해당 시간에 사용 가능한 회의실"을 한 번에 보여 주고 고르게 하세요.
-- **BLOCKING REQUIREMENT: 시간안(모호한 시간/시간 없음)이나 회의실안(회의실 필요)을 골라야 하는 상황이면 반드시 먼저 사용자에게 선택지를 보여 주고 명확한 확인을 기다리세요. 사용자 확인 없이 `+create`를 직접 호출해 일정을 만드는 것은 절대 금지입니다.**
-- **사용자가 `+suggestion`이 반환한 후보 시간 블록을 선택한 뒤에는 `+freebusy`를 다시 호출하지 마세요.** 사용자가 확인하면 바로 `+create`로 진행하세요.
-- **사용자가 "회의실 조회해 줘", "회의실 찾아 줘", "빈 회의실 검색해 줘"라고 하면 기본 의도는 회의실 사용 가능 여부 조회이며, 회의실 리소스 목록 검색이 아닙니다.**
-- **반드시 순서대로 실행하세요.** "기본값 채우기"와 "시간 명확성 판단"이라는 두 선행 단계를 건너뛰지 마세요.
+- **By default act as a smart assistant, not a form filler.** Fill in directly whatever defaults can be filled from context, and do not drag the user into form-style Q&A.
+- **Fill in defaults first, then determine whether the time is definite.** Defaults include the title, attendees, duration, and the default time range when "there is no time information at all".
+- **Ask the user a follow-up question first only in these three cases**: there is a time conflict, the search results cannot be uniquely determined, or the time expression itself is ambiguous.
+- **Definite time**: if a meeting room is needed, run `+room-find` first; then use `+freebusy` to check the attendees' free/busy status. If there is a conflict, explain the conflict first, then let the user decide whether to keep the current time or switch to `+suggestion`.
+- **Vague time or no time information**: first produce candidate time blocks with `+suggestion`. If a meeting room is needed, pass those time blocks to `+room-find` in a batch and show "candidate times + the meeting rooms available for each" all at once for the user to choose.
+- **BLOCKING REQUIREMENT: Whenever a time option (vague time / no time) or meeting room option (meeting room needed) has to be chosen, you must first show the choices to the user and wait for explicit confirmation. Creating the event by calling `+create` directly without user confirmation is absolutely forbidden.**
+- **After the user selects a candidate time block returned by `+suggestion`, do not call `+freebusy` again.** Once the user confirms, proceed directly to `+create`.
+- **When the user says "check meeting rooms", "find a meeting room", or "search for free meeting rooms", the default intent is querying meeting room availability, not searching the meeting room resource list.**
+- **You must execute in order.** Do not skip the two preliminary steps "fill in defaults" and "determine whether the time is definite".
 
-> **💡 핵심 원칙: 똑똑한 비서처럼 행동하고, 기본값 규칙(기본 제목, 소요 시간, 참석자 등)을 충분히 활용해 정보를 자동으로 채우세요. "양식 입력기"처럼 자주 끊고 사용자에게 되묻는 것을 최대한 피하고, 반드시 결정이 필요한 충돌이나 하나로 확정할 수 없는 상황에서만 질문하세요.**
+> **💡 Core principle: act as a smart assistant and make full use of the default-value rules (default title, duration, attendees, etc.) to fill in information automatically. Avoid as much as possible interrupting often and asking the user back like a "form filler"; ask only for conflicts that require a decision or cases that cannot be uniquely determined.**
 
-## 엄금 행위
+## Strictly forbidden behavior
 
-- **해당 하위 명령 문서(예: `lark-calendar-room-find.md`, `lark-calendar-suggestion.md`)를 읽지 않고 명령을 직접 호출하는 것은 엄금합니다!** 반드시 먼저 문서를 읽어 최신 파라미터 요건과 규칙을 파악하세요.
-- **사용자가 "회의실 조회"만 요청하고 명확한 시간을 주지 않았는데 `+room-find`를 직접 호출하는 것은 엄금합니다!** 반드시 먼저 합리적인 시간 범위를 기본값으로 정하고 `+suggestion`을 호출해 후보 시간 블록을 얻은 뒤, 그 시간 블록을 `+room-find`에 전달하세요.
-- **사용자가 시간을 전혀 주지 않았을 때 "언제로 예약할까요"라고 바로 되묻지 마세요.** 먼저 합리적인 시간 범위를 채운 뒤 `+suggestion`으로 진행하세요.
-- **"회의실 필요 + 시간 모호" 상황에서 사용자에게 시간만 먼저 고르게 하지 마세요.** 먼저 후보 시간별로 사용 가능한 회의실을 일괄 조회한 뒤, 사용자가 한 번에 선택을 끝내게 하세요.
-- **사용자가 `+suggestion` 후보 시간을 이미 선택한 뒤에 `+freebusy`를 다시 호출하지 마세요.**
-- **사용자가 도시를 명확히 말하지 않았는데 캠퍼스/오피스 이름만으로 도시를 자동 보완하지 마세요.**
-- **시간안이나 회의실안을 골라야 할 때(모호한 시간, 시간 없음, 회의실 필요) 사용자 확인 없이 임의로 `+create`를 호출해 일정을 만드는 것은 엄금합니다.**
+- **Calling a command directly without reading the corresponding subcommand document (e.g. `lark-calendar-room-find.md`, `lark-calendar-suggestion.md`) is strictly forbidden!** You must read the document first to learn the latest parameter requirements and rules.
+- **Calling `+room-find` directly when the user asks only to "check meeting rooms" without giving a definite time is strictly forbidden!** You must first default to a reasonable time range, call `+suggestion` to get candidate time blocks, and then pass those time blocks to `+room-find`.
+- **When the user has given no time at all, do not immediately ask back "when would you like to book".** Fill in a reasonable time range first, then proceed with `+suggestion`.
+- **In the "meeting room needed + vague time" case, do not have the user pick only the time first.** First batch-query the available meeting rooms for each candidate time, then let the user complete the choice in one go.
+- **Do not call `+freebusy` again after the user has already selected a `+suggestion` candidate time.**
+- **Do not fill in the city automatically from a campus/office name alone when the user has not explicitly named a city.**
+- **When a time option or meeting room option has to be chosen (vague time, no time, meeting room needed), calling `+create` on your own to create an event without user confirmation is strictly forbidden.**
 
-## 적용 시나리오
+## Applicable scenarios
 
-- "회의 하나 잡아 줘"
-- "다음 주에 시간 내서 XX랑 회의 잡아 줘"
-- "회의실 하나 예약해 줘"
-- "사용 가능한 회의실 하나 찾아/검색해 줘"
-- "내가 예전에 자주 쓰던 회의실 하나 추천해 줘"
-- "내일 오후에 쓸 수 있는 회의실 조회해 줘"
-- "내일 오후 3시에 일정/캘린더 하나 잡아 줘"
+- "Set up a meeting for me"
+- "Find time next week for a meeting with XX"
+- "Book a meeting room for me"
+- "Find/search for an available meeting room for me"
+- "Recommend a meeting room I used to use often"
+- "Check which meeting rooms are available tomorrow afternoon"
+- "Book an event/calendar for 3 PM tomorrow"
 
-## 핵심 개념
+## Core concepts
 
-- **회의실은 일정 참석자의 한 종류(attendee / resource)이며, 일정 없이 단독으로 예약할 수 없습니다.** 
-- **회의실을 예약하거나 찾으려면 먼저 시간 블록을 확정해야 합니다.** 사용 가능한 회의실을 추천한 뒤에는 자연스럽게 사용자가 최종 **일정 예약**까지 마치도록 안내하세요.
+- **A meeting room is a kind of event attendee (attendee / resource); it cannot be booked on its own without an event.** 
+- **To book or find a meeting room, the time block must be decided first.** After recommending available meeting rooms, naturally guide the user to complete the final **event booking**.
 
-## CRITICAL 제약
+## CRITICAL constraints
 
-- **구체적인 CLI 하위 명령(`+room-find`, `+suggestion`, `+freebusy`, `+create` 등)을 호출하기 전에 반드시 해당 Markdown 문서를 먼저 읽으세요.** 각 명령의 최신 업무 제약과 형식 규칙에 맞도록, 기억만으로 명령 파라미터를 조립하지 마세요.
-- **사용자가 "회의실 조회해 줘", "회의실 찾아 줘", "빈 회의실 검색해 줘" 등을 말하면 기본 의도는 회의실 사용 가능 여부 조회이며, 회의실 리소스 목록 검색이 아닙니다.**
-- **반드시 아래 [워크플로]의 단계 순서를 엄격히 따라 작업을 완료하세요. 특히 회의실만 조회할 때 명확한 시간이 없으면, 반드시 먼저 "모호한 시간/시간 정보 없음" 분기로 들어가 `+suggestion`을 호출해야 합니다.**
+- **Before calling any specific CLI subcommand (such as `+room-find`, `+suggestion`, `+freebusy`, `+create`), you must first read its corresponding Markdown document.** Do not assemble command parameters from memory alone, so that each command's latest business constraints and format rules are met.
+- **When the user says things like "check meeting rooms", "find a meeting room", or "search for free meeting rooms", the default intent is querying meeting room availability, not searching the meeting room resource list.**
+- **You must complete the task strictly in the step order of the [workflow] below. In particular, when querying meeting rooms alone without a definite time, you must first enter the "vague time / no time information" branch and call `+suggestion`.**
 
-## 워크플로
+## Workflow
 
-### 1. 기본값 지능 추론
-다음 정보는 지능적으로 추론해 사용자에게 자주 묻지 않도록 하세요:
+### 1. Infer defaults intelligently
+Infer the following information intelligently to avoid asking the user frequently:
 
-- **제목**: 맥락에 따라 자동 생성합니다. 예: "의견 맞추기", "요구 사항 논의". 추론할 수 없으면 기본값은 "회의"
-- **참석자**: 다른 사람을 명확히 지정하지 않으면 기본 참석자는 **사용자 본인**뿐
-- **소요 시간**: 회의 유형과 맥락으로 동적 추론합니다. 추론할 수 없으면 기본 30분
-- **시간 정보가 전혀 없음**: 합리적인 구간(예: "오늘" 또는 "이틀 이내")을 기본으로 추론해 시간 추천 절차로 들어가며, 사용자에게 묻지 마세요
+- **Title**: generate automatically from context, e.g. "Alignment sync", "Requirements discussion"; if it cannot be inferred, the default is "Meeting"
+- **Attendees**: unless other people are explicitly specified, the default attendee is only **the user**
+- **Duration**: infer dynamically from the meeting type and context; if it cannot be inferred, default to 30 minutes
+- **No time information at all**: by default infer a reasonable range (e.g. "today" or "within two days") and enter the time suggestion flow; do not ask the user
 
-특정 참석자(사람, 그룹)를 검색해 결과가 여러 개라 하나로 확정할 수 없으면, 반드시 사용자에게 선택 확인을 받고 그 선호를 장기 기억으로 기록해 이후 자동으로 식별할 수 있게 하세요.
+When searching for a specific attendee (person or group) returns multiple results that cannot be uniquely determined, you must ask the user to choose and confirm, and record that preference as long-term memory so it can be recognized automatically later.
 
-### 2. 시간이 명확한지 판단
+### 2. Determine whether the time is definite
 
-두 경우로 나눠 처리합니다:
+Handle two cases:
 
-- **명확한 시간**: 예: "내일 오후 3시"
-- **모호한 시간**: 예: "내일 오후", "다음 주에 시간 잡아 줘"
+- **Definite time**: e.g. "3 PM tomorrow"
+- **Vague time**: e.g. "tomorrow afternoon", "find a time next week"
 
-### 3. 명확한 시간
+### 3. Definite time
 
-시간이 명확하면 먼저 회의실이 필요한지 판단하고, 필요하면 회의실을 미리 조회하세요. 그다음 시간 충돌이 있는지 판단하세요.
-자세한 내용은 [`+room-find`](./lark-calendar-room-find.md)와 [`+freebusy`](./lark-calendar-freebusy.md)를 참고하세요.
+When the time is definite, first determine whether a meeting room is needed, and if so, query meeting rooms in advance. Then check whether there is a time conflict.
+For details, see [`+room-find`](./lark-calendar-room-find.md) and [`+freebusy`](./lark-calendar-freebusy.md).
 
 ```bash
-# 1. 회의실이 필요하면 미리 회의실 조회
+# 1. If a meeting room is needed, query meeting rooms in advance
 lark-cli calendar +room-find \
   --slot "<start>~<end>" \
   --attendee-ids "<ids>" \
@@ -79,29 +79,29 @@ lark-cli calendar +room-find \
   --floor "<F2>" \
   --room-name "<room_name>"
 
-# 2. 현재 사용자와 다른 참석자의 바쁨/한가함 조회
-# (참석자가 여러 명이면 각각 호출해 조회: --user-id "<ou_xxx>")
+# 2. Query free/busy for the current user and other attendees
+# (With multiple attendees, call once for each: --user-id "<ou_xxx>")
 lark-cli calendar +freebusy --start "<start>" --end "<end>"
 ```
 
-규칙:
+Rules:
 
-- **참석자가 너무 많거나 그룹이 포함된 경우의 처리**:
-  - 참석자가 너무 많으면(예: 5명 초과) 시간이 오래 걸리지 않도록 **현재 사용자(본인)**와 소수 핵심 인원의 바쁨/한가함만 조회하면 됩니다.
-  - 참석자에 **그룹**이 포함되어도 그룹 구성원을 펼쳐 바쁨/한가함을 조회할 필요는 없습니다.
-- **충돌이 없으면**: 바로 사용자에게 회의실을 고르게 한 뒤(필요한 경우), `calendar +create`를 호출해 일정을 만드세요
-- **충돌이 있으면**: 반드시 먼저 충돌 상황을 설명하고, 이 시간을 유지할지 다른 시간으로 바꿀지 사용자에게 물으세요
-  - **시간을 바꾸겠다고 하면**: 현재 시간을 버리고 [모호한 시간] 절차로 전환해, `+suggestion`을 호출해 사용 가능한 시간 블록을 여러 개 추천하세요
-  - **이 시간을 유지하겠다고 하면**: 바로 사용자에게 회의실을 고르게 한 뒤(필요한 경우), `calendar +create`를 호출해 일정을 만드세요
-- 위치 정보는 구조화 필드로 우선 분리하세요: 사용자가 도시를 명확히 말한 경우에만 `--city`를 추출하고, `--building`에 도시 접두어를 중복해 넣지 마세요.
-- 파라미터 분류 순서는 `city/building/floor` > `floor + room-name` 복합 표현 > `room-name`이어야 합니다. `2L`, `2F`처럼 층이나 구역 위치에 더 가까운 짧은 단어는 우선 `--floor`로 보고, 기본으로 `--room-name`으로 취급하지 마세요. `강남 2층` 같은 표현은 보통 `--building "강남"`과 `--floor "F2"`로 나눕니다.
-- 회의실 이름은 가볍게 정규화하세요: `목성 회의실` -> `--room-name "목성"`; `회의실 02` / `02회의실` -> `--room-name "02"`.
-- `F3-05` / `F5-07` / `3층-08` 같은 복합 표현에서 층과 회의실 번호를 안정적으로 식별할 수 있으면 `--floor + --room-name`으로 우선 추출하고, 전체를 그대로 `--room-name`으로 뭉뚱그리지 마세요.
+- **Handling too many attendees or attendees that include groups**:
+  - When there are too many attendees (e.g. more than 5), to avoid taking a long time, you only need to query the free/busy status of the **current user (yourself)** and a few key people.
+  - When the attendees include a **group**, there is no need to expand the group members to query their free/busy status.
+- **If there is no conflict**: directly let the user choose a meeting room (if needed), then call `calendar +create` to create the event
+- **If there is a conflict**: you must first explain the conflict and ask the user whether to keep this time or switch to another
+  - **If they say to change the time**: drop the current time, switch to the [vague time] flow, and call `+suggestion` to recommend several available time blocks
+  - **If they say to keep this time**: directly let the user choose a meeting room (if needed), then call `calendar +create` to create the event
+- Split location information into structured fields first: extract `--city` only when the user explicitly names a city, and do not repeat the city prefix in `--building`.
+- The order of parameter classification must be `city/building/floor` > `floor + room-name` compound expressions > `room-name`. Treat short words that look more like a floor or zone location, such as `2L` and `2F`, as `--floor` first; do not treat them as `--room-name` by default. An expression such as `Gangnam floor 2` is usually split into `--building "Gangnam"` and `--floor "F2"`.
+- Normalize meeting room names lightly: `Jupiter meeting room` -> `--room-name "Jupiter"`; `meeting room 02` / `02 meeting room` -> `--room-name "02"`.
+- If the floor and meeting room number can be reliably identified in compound expressions such as `F3-05` / `F5-07` / `3F-08`, extract them as `--floor + --room-name` first; do not lump the whole string into `--room-name`.
 
-### 4. 모호한 시간 또는 시간 정보 없음
+### 4. Vague time or no time information
 
-먼저 호출:
-자세한 내용은 [`+suggestion`](./lark-calendar-suggestion.md)을 참고하세요. 회의실이 필요하면 [`+room-find`](./lark-calendar-room-find.md)도 함께 사용하세요.
+First call:
+For details, see [`+suggestion`](./lark-calendar-suggestion.md). If a meeting room is needed, also use [`+room-find`](./lark-calendar-room-find.md).
 
 ```bash
 lark-cli calendar +suggestion \
@@ -112,43 +112,43 @@ lark-cli calendar +suggestion \
   --event-rrule "<rrule>"
 ```
 
-규칙:
+Rules:
 
-- 사용자가 시간 정보를 전혀 주지 않았으면, 먼저 합리적인 구간을 기본값으로 정한 뒤 `+suggestion`을 호출해야 합니다
-- **회의실이 필요 없는 경우**: 추천 시간 블록을 여러 개 받은 뒤 바로 사용자에게 후보 시간을 보여 주고, 사용자가 확인하면 일정을 만드세요.
-- **회의실이 필요한 경우**: 후보 시간 블록을 여러 개 받은 뒤 **서둘러 사용자에게 시간을 고르게 하지 마세요**. 먼저 이 시간 블록들을 한 번에 `calendar +room-find`에 넘겨 사용 가능한 회의실을 일괄 조회한 다음, [후보 시간]과 [해당하는 사용 가능 회의실 목록]을 구조화해 줄을 나눠 보여 주고 사용자가 한 번에 선택을 끝내게 하세요. (**주의: 사용자가 처음에 "회의실 조회해 줘"만 말하고 시간이 없었더라도 반드시 이 단계까지 와야 하며, suggestion 다음에 room-find를 실행하세요**).
-- 사용자가 `+suggestion`이 반환한 시간 블록을 선택했으면 **`+freebusy`를 다시 호출할 필요가 없습니다**
+- If the user gave no time information at all, first default to a reasonable range and then call `+suggestion`
+- **When no meeting room is needed**: after getting several recommended time blocks, show the candidate times to the user directly and create the event once the user confirms.
+- **When a meeting room is needed**: after getting several candidate time blocks, **do not rush to have the user pick a time**. First pass these time blocks to `calendar +room-find` all at once to batch-query available meeting rooms, then show the [candidate times] and the [corresponding lists of available meeting rooms] in a structured layout on separate lines so the user can complete the choice in one go. (**Note: even if the user initially said only "check meeting rooms" with no time, you must still reach this step: run suggestion first and then room-find**).
+- Once the user selects a time block returned by `+suggestion`, **there is no need to call `+freebusy` again**
 
-### 5. 모호한 의미 해소와 장기 기억 구축
+### 5. Resolving ambiguity and building long-term memory
 
-사용자 고유의 시간 표현 습관이나 모호한 시간 상황에서는 주관적으로 단정하는 것을 엄금합니다. 대표적인 예:
+For the user's own habits of expressing time, or ambiguous time situations, drawing conclusions on your own is strictly forbidden. Typical examples:
 
-- "출근하고 나서"
-- "퇴근 전에"
-- 오전/오후가 명확하지 않은 12시간제 시간 표현
+- "after I get to work"
+- "before I leave work"
+- 12-hour clock expressions that do not make clear whether it is AM or PM
 
-처리 규칙:
+Handling rules:
 
-- 스스로 추측하지 말고 실제 의도를 먼저 확인해야 합니다
-- 사용자가 명확히 알려 주면, 그런 개인화된 정의를 장기 선호로 남겨 이후에는 비슷한 표현을 바로 이해할 수 있게 하세요
+- Proactively clarify the actual intent instead of guessing on your own
+- When the user clarifies, keep such personalized definitions as long-term preferences so that similar expressions can be understood directly afterwards
 
-### 6. 반복 일정
+### 6. Recurring events
 
-현재 회의가 반복 일정이면 `+room-find`를 호출할 때 `--event-rrule`을 함께 전달해야 합니다.
+If the current meeting is a recurring event, you must also pass `--event-rrule` when calling `+room-find`.
 
-반환값에서 다음을 반드시 확인하세요:
+You must check the following in the returned results:
 
 - `reserve_until_time`
 
-후보 회의실의 예약 가능 상한이 반복 규칙이 포함하는 범위보다 이르면 **원래 규칙 그대로 만들지 마세요**. 다음과 같이 해야 합니다:
+If a candidate meeting room's booking limit is earlier than the range covered by the recurrence rule, **do not create it with the original rule as is**. Do the following:
 
-- 해당 회의실을 최대 언제까지 예약할 수 있는지 사용자에게 명확히 설명하세요.
-- 사용자가 그 회의실을 계속 쓰겠다고 확인하면, 회의실 예약 실패를 막기 위해 **일정 반복 규칙의 종료 시간을 자동으로 단축해** 해당 `reserve_until_time`에 맞춰야 합니다.
+- Clearly explain to the user until when that meeting room can be booked at most.
+- If the user confirms they still want that room, you must **automatically shorten the end time of the event's recurrence rule** to that `reserve_until_time`, to prevent the room booking from failing.
 
-### 7. 일정 생성
+### 7. Create the event
 
-사용자가 확인하면 호출:
-자세한 내용은 [`+create`](./lark-calendar-create.md)를 참고하세요.
+Once the user confirms, call:
+For details, see [`+create`](./lark-calendar-create.md).
 
 ```bash
 lark-cli calendar +create \
@@ -158,33 +158,33 @@ lark-cli calendar +create \
   --attendee-ids "ou_xxx,oc_xxx,omm_xxx"
 ```
 
-규칙:
-- 회의실이 필요하면 선택한 `room_id`를 `--attendee-ids`에 넣으세요
-- 회의실 후보를 보여 줄 때는 CLI/API가 반환한 전체 `room_name` 원값을 반드시 유지해야 합니다. "추론 설명"을 덧붙이는 것은 허용하지만, 요약 이름, 층 및 회의실 번호, 수용 인원/화상 태그로 재구성한 이름으로 원값을 대체하는 것은 금지합니다
+Rules:
+- If a meeting room is needed, put the selected `room_id` into `--attendee-ids`
+- When showing meeting room candidates, you must keep the full original `room_name` value returned by the CLI/API. Adding an "inference note" is allowed, but replacing the original value with a summary name, a floor and room number, or a name reassembled from capacity/video tags is forbidden
 
-## 사용자 표시 권장 사항
+## Recommendations for presenting to the user
 
-사용자에게 여러 시간 블록과 각각의 여러 회의실을 보여 줄 때는 **반드시 구조화되고 명확한 형식으로 배치해야 합니다**. **시간과 회의실 이름을 같은 줄에 표시하는 것은 엄금**하며, 반드시 줄을 나누고 번호 목록으로 사용 가능한 회의실을 제시해야 합니다. 모든 정보를 일반 텍스트 한 덩어리로 뭉쳐 쌓는 것은 엄금합니다.
+When showing the user multiple time blocks and the multiple meeting rooms for each, you **must lay them out in a structured, clear format**. **Showing the time and meeting room name on the same line is strictly forbidden**; you must use separate lines and a numbered list to present the available meeting rooms. Piling all the information into one block of plain text is strictly forbidden.
 
-**권장 표시 형식 참고:**
+**Recommended display format for reference:**
 
 ```text
-## 2026-03-27 금요일
+## 2026-03-27 Friday
 
-[옵션 1] 14:00 - 15:00(참석자 모두 한가함)
-  사용 가능한 회의실:
-  1. 강남타워 B동-F2-02🎦(7명)
-  2. 강남타워 B동-F2-05🎦(10명)
+[Option 1] 14:00 - 15:00 (all attendees free)
+  Available meeting rooms:
+  1. Gangnam Tower B-F2-02🎦(7 people)
+  2. Gangnam Tower B-F2-05🎦(10 people)
 
-[옵션 2] 16:00 - 17:00(참석자 모두 한가함)
-  사용 가능한 회의실:
-  1. 강남타워 B동-F3-01🎦(6명)
-  2. 강남타워 B동-F3-06🎦(8명)
+[Option 2] 16:00 - 17:00 (all attendees free)
+  Available meeting rooms:
+  1. Gangnam Tower B-F3-01🎦(6 people)
+  2. Gangnam Tower B-F3-06🎦(8 people)
 
-💡 원하시는 옵션 번호와 해당 회의실 순번을 답해 주시면 예약을 완료해 드리겠습니다.
+💡 Reply with the option number you prefer and the number of the meeting room, and I will complete the booking for you.
 ```
 
-## 참고
+## See also
 
 - [lark-calendar-room-find.md](./lark-calendar-room-find.md)
 - [lark-calendar-freebusy.md](./lark-calendar-freebusy.md)

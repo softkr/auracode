@@ -1,12 +1,12 @@
 # base +role-delete
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 >
-> **전제 조건:** base에 고급 권한이 켜져 있어야 한다. 이 API를 호출했을 때 고급 권한이 켜져 있지 않다는 응답이 오면 [`lark-base-advperm-enable.md`](lark-base-advperm-enable.md)에서 고급 권한 활성화 규칙을 확인한다.
+> **Prerequisite:** advanced permissions must be enabled on the base. If calling this API returns that advanced permissions are not enabled, see [`lark-base-advperm-enable.md`](lark-base-advperm-enable.md) for the rules on enabling advanced permissions.
 
-지정한 커스텀 역할을 삭제한다. 시스템 역할(editor / reader)은 삭제할 수 없다.
+Deletes the specified custom role. System roles (editor / reader) cannot be deleted.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +role-delete \
@@ -14,43 +14,43 @@ lark-cli base +role-delete \
   --role-id rolxxxxxx4
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token, 27자 영숫자 문자열 |
-| `--role-id <id>` | 예 | 역할 ID. 형식은 `rol` + 영문·숫자 8자리 |
+| `--base-token <token>` | Yes | Base Token, a 27-character alphanumeric string |
+| `--role-id <id>` | Yes | Role ID, in the format `rol` + 8 alphanumeric characters |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 DELETE /open-apis/base/v3/bases/:base_token/roles/:role_id
 ```
 
-**Path 파라미터:**
+**Path parameters:**
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `base_token` | 예 | Base의 고유 식별자 |
-| `role_id` | 예 | 역할 ID |
+| `base_token` | Yes | Unique identifier of the Base |
+| `role_id` | Yes | Role ID |
 
-Query 파라미터와 Request Body는 없다.
+No Query parameters and no Request Body.
 
-## API 출력 파라미터 상세
+## API output parameter details
 
 **Response：**
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `code` | int32 | 오류 코드, 0은 성공 |
-| `message` | string | 오류 메시지 |
-| `data` | string | 삭제에 성공하면 비어 있음 |
+| `code` | int32 | Error code, 0 means success |
+| `message` | string | Error message |
+| `data` | string | Empty on successful deletion |
 
-## 반환값
+## Return value
 
-명령이 성공하면 JSON을 출력한다:
+On success, the command outputs JSON:
 
 ```json
 {
@@ -61,23 +61,23 @@ Query 파라미터와 Request Body는 없다.
 }
 ```
 
-## 워크플로
+## Workflow
 
 > [!CAUTION]
-> 이는 **되돌릴 수 없는 고위험 작업**이다. 삭제 후에는 복구할 수 없으므로 실행 전에 반드시 사용자에게 재확인받는다.
+> This is a **high-risk irreversible operation**. It cannot be recovered after deletion, so you MUST get a second confirmation from the user before running it.
 
-1. 먼저 `+role-list`(으)로 역할이 있는지 확인하는 것을 권장한다
-2. 사용자에게 `--base-token`과(와) `--role-id`을(를) 확인받는다
-3. 명령 실행
-4. `code: 0` 반환을 확인한다
+1. It is recommended to confirm that the role exists with `+role-list` first
+2. Confirm `--base-token` and `--role-id` with the user
+3. Run the command
+4. Confirm that `code: 0` is returned
 
-## 함정
+## Pitfalls
 
-- ⚠️ **커스텀 역할만 삭제 가능**: 시스템 역할(editor / reader)은 삭제할 수 없으며 비즈니스 오류가 난다
-- ⚠️ **되돌릴 수 없는 작업**: 삭제하면 역할과 연결된 멤버 구성을 복구할 수 없다
-- ⚠️ **role_id 출처**: `+role-list`(으)로 가져올 수 있으며 형식은 `rol` + 영문·숫자 8자리이다
+- ⚠️ **Only custom roles can be deleted**: system roles (editor / reader) cannot be deleted and raise a business error
+- ⚠️ **Irreversible operation**: after deletion, the role and its associated member configuration cannot be recovered
+- ⚠️ **Source of role_id**: obtainable with `+role-list`; the format is `rol` + 8 alphanumeric characters
 
-## 참고
+## See also
 
-- [lark-base](../SKILL.md) — Base 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base](../SKILL.md) — all Base commands
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

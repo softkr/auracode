@@ -1,36 +1,36 @@
 # base view shortcuts
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-view 관련 명령 색인.
+Index of view commands.
 
-## 명령 안내
+## Command navigation
 
-| 문서 | 명령 | 설명 |
+| Document | Command | Description |
 |------|------|------|
-| [lark-base-view-list.md](lark-base-view-list.md) | `+view-list` | 뷰를 페이지 단위로 나열 |
-| [lark-base-view-get.md](lark-base-view-get.md) | `+view-get` | 뷰 기본 정보 조회 |
-| [lark-base-view-create.md](lark-base-view-create.md) | `+view-create` | 뷰 생성 |
-| [lark-base-view-delete.md](lark-base-view-delete.md) | `+view-delete` | 뷰 삭제 |
-| [lark-base-view-rename.md](lark-base-view-rename.md) | `+view-rename` | 뷰 이름 변경 |
-| [lark-base-view-get-filter.md](lark-base-view-get-filter.md) | `+view-get-filter` | 필터 구성 읽기 |
-| [lark-base-view-set-filter.md](lark-base-view-set-filter.md) | `+view-set-filter` | 필터 구성 업데이트 |
-| [lark-base-view-get-visible-fields.md](lark-base-view-get-visible-fields.md) | `+view-get-visible-fields` | 표시 필드 목록 읽기 |
-| [lark-base-view-set-visible-fields.md](lark-base-view-set-visible-fields.md) | `+view-set-visible-fields` | 표시 필드 목록 업데이트 |
-| [lark-base-view-get-group.md](lark-base-view-get-group.md) | `+view-get-group` | 그룹 구성 읽기 |
-| [lark-base-view-set-group.md](lark-base-view-set-group.md) | `+view-set-group` | 그룹 구성 업데이트 |
-| [lark-base-view-get-sort.md](lark-base-view-get-sort.md) | `+view-get-sort` | 정렬 구성 읽기 |
-| [lark-base-view-set-sort.md](lark-base-view-set-sort.md) | `+view-set-sort` | 정렬 구성 업데이트 |
-| [lark-base-view-get-timebar.md](lark-base-view-get-timebar.md) | `+view-get-timebar` | 타임라인 구성 읽기 |
-| [lark-base-view-set-timebar.md](lark-base-view-set-timebar.md) | `+view-set-timebar` | 타임라인 구성 업데이트 |
-| [lark-base-view-get-card.md](lark-base-view-get-card.md) | `+view-get-card` | 카드 구성 읽기 |
-| [lark-base-view-set-card.md](lark-base-view-set-card.md) | `+view-set-card` | 카드 구성 업데이트 |
+| [lark-base-view-list.md](lark-base-view-list.md) | `+view-list` | List views page by page |
+| [lark-base-view-get.md](lark-base-view-get.md) | `+view-get` | Get basic view information |
+| [lark-base-view-create.md](lark-base-view-create.md) | `+view-create` | Create a view |
+| [lark-base-view-delete.md](lark-base-view-delete.md) | `+view-delete` | Delete a view |
+| [lark-base-view-rename.md](lark-base-view-rename.md) | `+view-rename` | Rename a view |
+| [lark-base-view-get-filter.md](lark-base-view-get-filter.md) | `+view-get-filter` | Read the filter configuration |
+| [lark-base-view-set-filter.md](lark-base-view-set-filter.md) | `+view-set-filter` | Update the filter configuration |
+| [lark-base-view-get-visible-fields.md](lark-base-view-get-visible-fields.md) | `+view-get-visible-fields` | Read the visible field list |
+| [lark-base-view-set-visible-fields.md](lark-base-view-set-visible-fields.md) | `+view-set-visible-fields` | Update the visible field list |
+| [lark-base-view-get-group.md](lark-base-view-get-group.md) | `+view-get-group` | Read the group configuration |
+| [lark-base-view-set-group.md](lark-base-view-set-group.md) | `+view-set-group` | Update the group configuration |
+| [lark-base-view-get-sort.md](lark-base-view-get-sort.md) | `+view-get-sort` | Read the sort configuration |
+| [lark-base-view-set-sort.md](lark-base-view-set-sort.md) | `+view-set-sort` | Update the sort configuration |
+| [lark-base-view-get-timebar.md](lark-base-view-get-timebar.md) | `+view-get-timebar` | Read the timeline configuration |
+| [lark-base-view-set-timebar.md](lark-base-view-set-timebar.md) | `+view-set-timebar` | Update the timeline configuration |
+| [lark-base-view-get-card.md](lark-base-view-get-card.md) | `+view-get-card` | Read the card configuration |
+| [lark-base-view-set-card.md](lark-base-view-set-card.md) | `+view-set-card` | Update the card configuration |
 
-## AI 의사결정 전 확인
+## Checks before the AI decides
 
-먼저 뷰 유형을 판단한 뒤 API 기능을 고른다. 지원하지 않는 기능은 호출하지 않는다.
+First determine the view type, then choose the API capability; do not call capabilities that are not supported.
 
-| 뷰 유형 | 사용 가능한 기능 |
+| View type | Available capabilities |
 |------|------|
 | `grid` | `group` `sort` `filter` |
 | `kanban` | `group` `sort` `filter` `card` |
@@ -38,7 +38,7 @@ view 관련 명령 색인.
 | `calendar` | `filter` `timebar` |
 | `gantt` | `group` `sort` `filter` `timebar` |
 
-## 설명
+## Notes
 
-- 모음 페이지는 목차 역할만 한다. 각 명령의 상세 설명은 해당 명령 문서를 본다.
-- 모든 `+xxx-list` 호출은 직렬로 실행해야 한다. 여러 list 요청을 일괄 실행할 때도 직렬로만 실행한다.
+- The overview page serves only as a directory. For details of each command, see the document of that command.
+- All `+xxx-list` calls must be run serially; when running several list requests in batch, run them only serially.

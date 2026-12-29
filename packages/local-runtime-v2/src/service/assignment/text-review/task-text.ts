@@ -87,16 +87,16 @@ export async function assertDispatchWritable(
 ): Promise<void> {
   if (!gates) return;
   const fields: readonly (readonly [WriteReviewGate, ReviewedField])[] = [
-    [gates.taskTitle, { label: '작업 배정의 title(작업 제목)', text: input.title }],
-    [gates.taskGoal, { label: '작업 배정의 content(작업 목표)', text: input.content }],
+    [gates.taskTitle, { label: 'title of the dispatch (task title)', text: input.title }],
+    [gates.taskGoal, { label: 'content of the dispatch (task goal)', text: input.content }],
     ...(input.doneWhen ?? []).map(
       (text, index) =>
         [
           gates.doneWhen,
-          { label: `작업 배정의 done_when ${index + 1}번째 항목(완료 기준)`, text },
+          { label: `done_when item ${index + 1} of the dispatch (completion criterion)`, text },
         ] as const,
     ),
-    [gates.userWords, { label: '작업 배정의 user_words(사용자 원문)', text: input.userWords }],
+    [gates.userWords, { label: "user_words of the dispatch (the user's original words)", text: input.userWords }],
   ];
   const byGate = new Map<WriteReviewGate, ReviewedField[]>();
   for (const [gate, field] of fields) byGate.set(gate, [...(byGate.get(gate) ?? []), field]);
@@ -123,7 +123,7 @@ export async function assertCreateInputWritable(
  * @internal Exported for focused tests.
  */
 export const WITHHELD_CONCLUSION =
-  '종결 요약이 기록되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못했습니다. 작업은 평소대로 종결되었습니다. 사용자에게 알려야 하는 결론은 표현을 바꾸어 대화에서 말하세요.';
+  'The conclusion summary was not recorded because it did not pass the pre-write content review. The task was closed as usual. If the user needs to know the conclusion, reword it and say it in the conversation.';
 
 /**
  * What a cancellation records in place of a reason the review refused. The task is stopped all
@@ -131,7 +131,8 @@ export const WITHHELD_CONCLUSION =
  *
  * @internal Exported for focused tests.
  */
-export const WITHHELD_CANCEL_REASON = '취소 이유가 기록되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못했습니다. 작업은 평소대로 취소되었습니다.';
+export const WITHHELD_CANCEL_REASON =
+  'The cancel reason was not recorded because it did not pass the pre-write content review. The task was cancelled as usual.';
 
 /** One conclusion of an `assignment_summary` batch, as far as its review needs it. */
 interface ConclusionEntry {
@@ -269,7 +270,8 @@ export async function replyRefused(
  *
  * @internal Exported for focused tests.
  */
-export const WITHHELD_SUMMARY = '이 턴 답변의 첫 문장이 기록되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못했습니다.';
+export const WITHHELD_SUMMARY =
+  'The first sentence of this Turn’s reply was not recorded because it did not pass the pre-write content review.';
 
 /**
  * A summary the runtime derives from an already reviewed reply (its first sentence), as the task
@@ -290,8 +292,8 @@ export async function writableSummary(
 /** @internal Exported for focused tests. */
 export function withheldReply(sessionId: string): string {
   return (
-    '이 턴의 최종 답변은 전달되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못했습니다. ' +
-    `원문은 여전히 작업 세션에 있으니 필요하면 작업을 열어 보세요: ${formatBunnyLink({ kind: 'task', id: sessionId })}(세션 ${sessionId}). ` +
-    '이를 근거로 사용자 본인이 봐야 하는지 판단하고, 원문 내용을 추측하지 마세요.'
+    'The final reply of this Turn was not passed on because it did not pass the pre-write content review. ' +
+    `The original text is still in the task session; open the task if needed: ${formatBunnyLink({ kind: 'task', id: sessionId })} (session ${sessionId}). ` +
+    'Decide from this whether the user needs to look at it themselves, and do not guess what the original text says.'
   );
 }

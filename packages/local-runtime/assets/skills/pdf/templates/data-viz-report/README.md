@@ -12,7 +12,7 @@
 - **CN
   keywords**: 데이터 시각화, 도표 보고서, 하드웨어 리뷰, 비교 분석, 벤치마크 점수 보고서, 벤치마크 테스트 보고서, 산업 인사이트, 심층 분석, 시각화 브리프
 - **Sample user asks**:
-  - "이 markdown 리뷰 보고서를 데이터 시각화가 더 잘 된 PDF로 만들어 줘."
+  - "Turn this markdown review report into a PDF with better data visualization."
   - "Generate a chart-rich PDF brief for this hardware comparison spreadsheet — I want bars, radar,
     and KPI cards, not just tables."
   - "Turn this benchmark write-up into a designed PDF report with visualizations of the numbers."
