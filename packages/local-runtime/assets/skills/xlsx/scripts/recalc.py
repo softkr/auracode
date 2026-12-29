@@ -1,6 +1,7 @@
 """xlsx formula recalculation using LibreOffice and openpyxl, returning a JSON error list.
 
-Part of the Aura Code xlsx skill (MIT). See LICENSE for terms.
+Parts are adapted from https://github.com/anthropics/skills (Apache-2.0) and modified.
+See office/LICENSE.
 
 The CLI retains the upstream contract:
 
@@ -164,12 +165,12 @@ def recalculate_workbook(
     """Recalculate all workbook formulas and return a JSON dictionary matching the upstream schema."""
     target = Path(workbook_path)
     if not target.exists():
-        return {"error": f"workbook 不存在：{target}"}
+        return {"error": f"workbook이 없습니다: {target}"}
 
     abs_path = str(target.resolve())
 
     if not install_recalc_basic():
-        return {"error": "无法写入 LibreOffice Basic 回算模块"}
+        return {"error": "LibreOffice Basic 재계산 모듈을 쓸 수 없습니다"}
 
     cmd = _wrap_with_timeout(_build_soffice_cmdline(abs_path), timeout_sec)
     # Popen + start_new_session so the Python-side timeout fallback can
@@ -205,7 +206,7 @@ def recalculate_workbook(
     if proc.returncode not in (0, 124):
         stderr_text = stderr_text or "Unknown error during recalculation"
         if "Module1" in stderr_text or "RecalculateAndSave" not in stderr_text:
-            return {"error": "LibreOffice Basic 模块未正确加载"}
+            return {"error": "LibreOffice Basic 모듈이 올바르게 로드되지 않았습니다"}
         return {"error": stderr_text}
 
     # LibreOffice succeeded; openpyxl may still choke on rewritten merged

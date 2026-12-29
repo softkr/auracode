@@ -1,10 +1,11 @@
 # License status
 
-The default license for first-party code is [MIT](LICENSE), including the root workspace and first-party package manifests. Aura Code is based on MiniMax Code, so the root `LICENSE` and `NOTICE` keep the original **MiniMax Code** attribution, as the MIT license requires. Existing third-party and file-level declarations take precedence for those materials; this change does not relicense upstream code, dependencies or assets.
+The default license for first-party code is [MIT](LICENSE), including the root workspace and first-party package manifests. Aura Code is based on MiniMax Code, so the root `LICENSE` and `NOTICE` keep the original **MiniMax Code** attribution, as the MIT license requires, next to the **Aura Code** line that covers this project's own changes. Existing third-party and file-level declarations take precedence for those materials; this change does not relicense upstream code, dependencies or assets.
 
 ## Third-party exceptions
 
 - `third_party/sandbox-runtime` remains **Apache-2.0**, including its retained upstream copyright and modification notices. Its `LICENSE` must accompany distributions containing that component; retain any applicable upstream notices.
+- `packages/local-runtime/assets/skills/xlsx/scripts/office` remains **Apache-2.0** (Anthropic), except its first-party `pack.py` and `unpack.py`. See [Third-party notices](THIRD_PARTY_NOTICES.md).
 - Pi, derived terminal code, the model catalog and bundled assets retain their original declarations. See [Third-party notices](THIRD_PARTY_NOTICES.md) and the relevant file/package notices.
 - `release/dependency-licenses.json` records dependencies' declared licenses without changing their terms. Binary or installer distributions must retain applicable license texts and notices, including those for bundled native dependencies.
 
