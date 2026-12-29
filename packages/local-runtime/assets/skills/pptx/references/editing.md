@@ -1,162 +1,127 @@
-# Editing Existing Presentations
+# Editing an Existing Deck
 
-## Template-Based Workflow
+Use this workflow when the user's deck must keep its masters, layouts and styling. A `.pptx` file is a
+zip of XML parts, and this workflow edits those parts directly. For a small text or value change,
+`python-pptx` is safer and shorter: see `python-pptx-recipes.md`.
 
-When using an existing presentation as a template:
-
-1. **Copy and analyze**:
-   ```bash
-   cp /path/to/user-provided.pptx template.pptx
-   python -m markitdown template.pptx > template.md
-   ```
-   Review `template.md` to see placeholder text and slide structure.
-
-2. **Plan slide mapping**: For each content section, choose a template slide.
-
-   **USE VARIED LAYOUTS** — monotonous presentations are a common failure mode. Don't default to basic title + bullet slides. Actively seek out:
-   - Multi-column layouts (2-column, 3-column)
-   - Image + text combinations
-   - Full-bleed images with text overlay
-   - Quote or callout slides
-   - Section dividers
-   - Stat/number callouts
-   - Icon grids or icon + text rows
-
-   **Avoid:** Repeating the same text-heavy layout for every slide.
-
-   Match content type to layout style (e.g., key points -> bullet slide, team info -> multi-column, testimonials -> quote slide).
-
-3. **Unpack**: Extract the PPTX into an editable XML tree using Python's `zipfile` module. Pretty-print the XML for readability.
-
-4. **Build presentation** (do this yourself, not in worker sessions):
-   - Delete unwanted slides (remove from `<p:sldIdLst>`)
-   - Duplicate slides you want to reuse (copy slide XML, relationships, and update `Content_Types.xml` and `presentation.xml`)
-   - Reorder slides in `<p:sldIdLst>`
-   - **Complete all structural changes before step 5**
-
-5. **Edit content**: Update text in each `slide{N}.xml`.
-   **Parallelize here if a delegation mechanism is available** — slides are separate XML files, so background sub-agent tasks can edit them in parallel. Do NOT spawn new user-visible sessions for this — sessions are reserved for users and external apps.
-
-6. **Clean**: Remove orphaned files — slides not in `<p:sldIdLst>`, unreferenced media, orphaned rels.
-
-7. **Pack**: Repack the XML tree into a PPTX file. Validate, repair, condense XML, re-encode smart quotes.
-
-   Always write to `/tmp/` first, then copy to the final path. Python's `zipfile` module uses `seek` internally, which fails on some volume mounts (e.g. Docker bind mounts). Writing to a local temp path avoids this.
-
-## Output Structure
-
-Copy the user-provided file to `template.pptx` in cwd. This preserves the original and gives a predictable name for all downstream operations.
+## 1. Work on a copy and learn the deck
 
 ```bash
-cp /path/to/user-provided.pptx template.pptx
+cp "/path/to/deck.pptx" source.pptx
+uv run --with python-pptx <skill_dir>/scripts/extract_pptx.py source.pptx > source-text.txt
+uv run --with python-pptx <skill_dir>/scripts/audit_pptx.py source.pptx --sections masters,themes,shapes > source-audit.json
 ```
 
-```text
-./
-├── template.pptx               # Copy of user-provided file (never modified)
-├── template.md                 # markitdown extraction
-├── unpacked/                   # Editable XML tree
-└── edited.pptx                 # Final repacked deck
+Take screenshots too where they are available. Never write to the user's original file.
+
+## 2. Decide what each new slide is built from
+
+List the new slides and, next to each one, the source slide whose structure fits its content. Let the
+content choose: a comparison needs two columns, one strong number needs a callout, a process needs
+steps. If the plan uses the same source slide again and again, look for others in the deck that would
+serve; a run of identical bullet slides reads as unfinished.
+
+Count the slots as well. Three people on a slide built for four means removing the fourth photo, name
+and caption, not leaving them empty.
+
+## 3. Unpack
+
+```bash
+mkdir deck && python3 -m zipfile -e source.pptx deck/
 ```
 
-Minimum expected deliverable: `edited.pptx`.
+| Part | Holds |
+| --- | --- |
+| `ppt/presentation.xml` | Slide order, in `<p:sldIdLst>` |
+| `ppt/_rels/presentation.xml.rels` | Which file each slide `r:id` points to |
+| `ppt/slides/slideN.xml` | One slide's shapes and text |
+| `ppt/slides/_rels/slideN.xml.rels` | That slide's layout, images, charts and notes |
+| `[Content_Types].xml` | The type of every part |
 
-## Slide Operations
+A file number is not a slide position. Follow the ids in `presentation.xml`.
 
-Slide order is in `ppt/presentation.xml` -> `<p:sldIdLst>`.
+## 4. Change the structure first
 
-**Reorder**: Rearrange `<p:sldId>` elements.
+Finish adding, removing and reordering slides before editing any text. Do this step yourself: these
+changes share a few files, and parallel edits to them conflict.
 
-**Delete**: Remove `<p:sldId>`, then clean orphaned files.
+- **Reorder**: move the `<p:sldId>` elements.
+- **Remove**: delete the slide's `<p:sldId>`, its entry in `presentation.xml.rels`, its `<Override>` in
+  `[Content_Types].xml`, the slide file and its `.rels` file. Then delete media, charts and notes that no
+  remaining `.rels` file mentions.
+- **Duplicate**: copy the slide file and its `.rels` file under an unused number. Remove the notes
+  relationship from the copy, because one notes page cannot serve two slides. Add an `<Override>`, a new
+  relationship in `presentation.xml.rels`, and a `<p:sldId>` with an unused `id` of 256 or more.
 
-**Add**: Copy the source slide's XML file, its `.rels` file, and update `Content_Types.xml` and `presentation.xml`. Never manually copy slide files without updating all references — this causes broken notes references and missing relationship IDs.
+A copied slide that contains a chart still points to the original chart. Copy the chart part and its
+workbook as well if the numbers will differ.
 
-## Editing Content
+## 5. Edit the content
 
-**Worker parallelism:** If available, delegate here (after completing step 4). Each slide is a separate XML file, so background sub-agent tasks can edit them in parallel; do NOT spawn new user-visible sessions for this (sessions are reserved for users and external apps). In your prompt to each worker, include:
-- The slide file path(s) to edit
-- **"Use the Edit tool for all changes"**
-- The formatting rules and common pitfalls below
+Each slide is now a separate file, so background sub-agents may take different slides if delegation is
+available. Do not open user-visible sessions for this. Give each one its file paths, its final content
+and the rules below.
 
-For each slide:
-1. Read the slide's XML
-2. Identify ALL placeholder content — text, images, charts, icons, captions
-3. Replace each placeholder with final content
+For every slide, list all the sample content first (text, pictures, chart data, icons, captions), and
+then replace or remove each item. Make targeted edits with the Edit tool. A search-and-replace script
+over raw XML also hits attributes, and misses text that is split across runs.
 
-**Use the Edit tool, not sed or Python scripts.** The Edit tool forces specificity about what to replace and where, yielding better reliability.
+### Keep the source formatting
 
-## Formatting Rules
+- Change the text inside `<a:t>` and leave the run's `<a:rPr>` and the paragraph's `<a:pPr>` alone.
+- Give every item its own `<a:p>`. To add one, copy a neighbouring paragraph, so that spacing and
+  bullets come with it:
 
-- **Bold all headers, subheadings, and inline labels**: Use `b="1"` on `<a:rPr>`. This includes:
-  - Slide titles
-  - Section headers within a slide
-  - Inline labels like (e.g.: "Status:", "Description:") at the start of a line
-- **Never use unicode bullets**: Use proper list formatting with `<a:buChar>` or `<a:buAutoNum>`
-- **Bullet consistency**: Let bullets inherit from the layout. Only specify `<a:buChar>` or `<a:buNone>`.
-
-## Common Pitfalls — Template Editing
-
-### Template Adaptation
-
-When source content has fewer items than the template:
-- **Remove excess elements entirely** (images, shapes, text boxes), don't just clear text
-- Check for orphaned visuals after clearing text content
-- Run content QA with `markitdown` to catch mismatched counts
-
-When replacing text with different length content:
-- **Shorter replacements**: Usually safe
-- **Longer replacements**: May overflow or wrap unexpectedly
-- Verify with `markitdown` after text changes
-- Consider truncating or splitting content to fit the template's design constraints
-
-**Template slots != Source items**: If template has 4 team members but source has 3 users, delete the 4th member's entire group (image + text boxes), not just the text.
-
-### Multi-Item Content
-
-If source has multiple items (numbered lists, multiple sections), create separate `<a:p>` elements for each — **never concatenate into one string**.
-
-**WRONG** — all items in one paragraph:
 ```xml
 <a:p>
-  <a:r><a:rPr .../><a:t>Step 1: Do the first thing. Step 2: Do the second thing.</a:t></a:r>
+  <a:pPr marL="285750" indent="-285750"><a:buFont typeface="Arial"/><a:buChar char="&#8226;"/></a:pPr>
+  <a:r><a:rPr lang="ko-KR" sz="1600" b="1"/><a:t>Owner: </a:t></a:r>
+  <a:r><a:rPr lang="ko-KR" sz="1600"/><a:t>Platform team</a:t></a:r>
 </a:p>
 ```
 
-**CORRECT** — separate paragraphs with bold headers:
-```xml
-<a:p>
-  <a:pPr algn="l"><a:lnSpc><a:spcPts val="3919"/></a:lnSpc></a:pPr>
-  <a:r><a:rPr lang="en-US" sz="2799" b="1" .../><a:t>Step 1</a:t></a:r>
-</a:p>
-<a:p>
-  <a:pPr algn="l"><a:lnSpc><a:spcPts val="3919"/></a:lnSpc></a:pPr>
-  <a:r><a:rPr lang="en-US" sz="2799" .../><a:t>Do the first thing.</a:t></a:r>
-</a:p>
-<a:p>
-  <a:pPr algn="l"><a:lnSpc><a:spcPts val="3919"/></a:lnSpc></a:pPr>
-  <a:r><a:rPr lang="en-US" sz="2799" b="1" .../><a:t>Step 2</a:t></a:r>
-</a:p>
-<!-- continue pattern -->
+- Usually the layout already defines the bullet, and the paragraph needs no bullet element at all. Use
+  `<a:buNone/>` to turn one off. Do not type a bullet character into `<a:t>`.
+- Match the deck's emphasis. If its headings and lead-in labels are bold, yours carry `b="1"` too.
+- Text that starts or ends with a space keeps it as written; DrawingML `<a:t>` does not take
+  `xml:space`.
+- Write `&`, `<` and `>` in text as `&amp;`, `&lt;` and `&gt;`. If an editing tool flattens curly quotes,
+  write them as `&#8220;` `&#8221;` `&#8216;` `&#8217;`.
+
+### Make the content fit
+
+Source boxes were sized for the source text. When the new text is clearly longer, shorten it, or split
+it over two slides, before you reduce the font size. Korean and other CJK text is wider per character
+than Latin text at the same size, so check translated slides closely.
+
+## 6. Repack and check
+
+```bash
+python3 - <<'PY'
+import pathlib, xml.dom.minidom, zipfile
+
+deck = pathlib.Path("deck")
+parts = sorted(p for p in deck.rglob("*") if p.is_file())
+for part in parts:
+    if part.suffix in (".xml", ".rels"):
+        xml.dom.minidom.parse(str(part))  # stops here if a part is malformed
+types = deck / "[Content_Types].xml"
+with zipfile.ZipFile("/tmp/edited.pptx", "w", zipfile.ZIP_DEFLATED) as out:
+    for part in [types, *(p for p in parts if p != types)]:
+        out.write(part, part.relative_to(deck).as_posix())
+PY
+cp /tmp/edited.pptx edited.pptx
+uv run --with python-pptx <skill_dir>/scripts/extract_pptx.py edited.pptx
 ```
 
-Copy `<a:pPr>` from the original paragraph to preserve line spacing. Use `b="1"` on headers.
+The file is built in `/tmp` first because some mounted folders do not support the seeking that zip
+writing needs.
 
-### Smart Quotes
+Then confirm that:
 
-The Edit tool converts smart quotes to ASCII. **When adding new text with quotes, use XML entities:**
+- the slide count and order match the plan;
+- no sample text, spare picture or empty placeholder is left;
+- every edited slide has been looked at as an image, not only as text;
+- the QA process in `pitfalls.md` passes.
 
-```xml
-<a:t>the &#x201C;Agreement&#x201D;</a:t>
-```
-
-| Character | Name | Unicode | XML Entity |
-|-----------|------|---------|------------|
-| \u201c | Left double quote | U+201C | `&#x201C;` |
-| \u201d | Right double quote | U+201D | `&#x201D;` |
-| \u2018 | Left single quote | U+2018 | `&#x2018;` |
-| \u2019 | Right single quote | U+2019 | `&#x2019;` |
-
-### Other
-
-- **Whitespace**: Use `xml:space="preserve"` on `<a:t>` with leading/trailing spaces
-- **XML parsing**: Use `defusedxml.minidom`, not `xml.etree.ElementTree` (corrupts namespaces)
+Deliver `edited.pptx` under a descriptive name, and leave the user's file unchanged.

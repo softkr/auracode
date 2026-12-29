@@ -216,18 +216,16 @@ slide.addShape(pres.shapes.RECTANGLE, { fill: { color: "1a1a2e" } });
 
 ### Recommended Font Pairings
 
-| Header Font | Body Font |
-|-------------|-----------|
-| Georgia | Calibri |
-| Arial Black | Arial |
-| Calibri | Calibri Light |
-| Cambria | Calibri |
-| Trebuchet MS | Calibri |
-| Impact | Arial |
-| Palatino | Garamond |
-| Consolas | Calibri |
+| Titles | Body | Suits |
+|--------|------|-------|
+| Georgia | Verdana | Reports, research |
+| Cambria | Segoe UI | Finance, legal |
+| Trebuchet MS | Tahoma | Product, education |
+| Century Gothic | Calibri | Brand, marketing |
+| Consolas | Segoe UI | Engineering |
 
-**Choose an interesting font pairing** — don't default to Arial for everything. Pick a header font with personality and pair it with a clean body font.
+Using Arial for everything makes a deck look like a default template. Let the title font set the tone and
+keep the body font plain and easy to read.
 
 ### No Bold for Body Text
 

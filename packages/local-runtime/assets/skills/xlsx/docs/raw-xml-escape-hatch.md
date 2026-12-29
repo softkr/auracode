@@ -43,9 +43,9 @@ pptx skills (the OOXML zip layout is identical for all three formats):
 
 | Script | Role | Notes |
 |---|---|---|
-| `scripts/office/unpack.py` | Unzip into a working directory and pretty-print every `*.xml` / `*.rels` so diffs read cleanly | Prints an inventory + a warning when high-risk parts are detected |
-| `scripts/office/pack.py` | Re-zip the working directory back into a valid `.xlsx`, validating XML well-formedness before sealing the archive | Refuses to pack if any XML fails to parse |
-| `scripts/office/validate.py` | Run XSD validation against the bundled OOXML schemas | Flags malformed parts the parsers will choke on |
+| `scripts/office/unpack.py` | Unzip into a working directory and pretty-print every `*.xml` / `*.rels` so diffs read cleanly | Needs `lxml` and a new or empty folder. Lists the parts from §1 that must not be edited |
+| `scripts/office/pack.py` | Re-zip the working directory back into a valid `.xlsx`, validating XML well-formedness before sealing the archive | Refuses to pack if any XML fails to parse or `[Content_Types].xml` does not match the parts |
+| `scripts/office/validate.py` | Run XSD validation against the bundled OOXML schemas | `.docx` / `.pptx` only; for `.xlsx` it checks nothing, so rely on `pack.py` and `recalc.py` |
 
 Standard CLI workflow:
 
@@ -53,7 +53,6 @@ Standard CLI workflow:
 python scripts/office/unpack.py input.xlsx /tmp/work/
 # ... edit raw XML files in /tmp/work/xl/ ...
 python scripts/office/pack.py /tmp/work/ output.xlsx
-python scripts/office/validate.py output.xlsx                    # optional XSD pass
 python scripts/recalc.py output.xlsx 60                          # mandatory before delivery
 ```
 
@@ -158,19 +157,17 @@ Any edit that strays beyond the "may update" column lands you back in
 ## 6. Validation after a raw-XML edit
 
 Always run the full pipeline before delivering an XML-edited workbook —
-the XSD validator + a real recalculation are the only way to catch
-subtle malformations.
+`pack.py` checks the package structure, and a real recalculation catches
+the malformations it cannot see.
 
 ```bash
 python scripts/office/pack.py /tmp/work/ output.xlsx
-python scripts/office/validate.py output.xlsx                  # XSD well-formedness
 python scripts/recalc.py output.xlsx 60                        # LibreOffice headless
 ```
 
 `recalc.py` returns JSON with `status`, `total_errors`, and
 `total_formulas`. A delivery is acceptable only when `total_errors == 0`.
-If `validate.py` flags a malformed part, fix the XML and repeat — do not
-ship a workbook that fails XSD validation.
+If `pack.py` refuses a part, fix the XML and repeat.
 
 For the `recalc.py` JSON schema, the seven Excel error markers, and the
 AF_UNIX sandbox shim, see [`docs/recalc-guide.md`](recalc-guide.md).
