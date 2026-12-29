@@ -415,6 +415,11 @@ const COMMAND_SOURCES: readonly TuiCommandSource[] = [
     ]),
   },
   {
+    name: 'login',
+    description: 'Sign in with ChatGPT to use its models',
+    category: 'Runtime',
+  },
+  {
     name: 'provider',
     description: 'View and edit provider connections',
     category: 'Runtime',

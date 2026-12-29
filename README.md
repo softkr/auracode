@@ -168,7 +168,7 @@ There is no published npm package or installer. Do not install `aura-code` from 
 
 ### 2. Add an API key
 
-Start `aura` and open `/provider`: choose a known provider, add your own endpoint, or sign in with ChatGPT (Codex). `/model` switches models or thinking effort. To add a provider from the shell instead, see below.
+Start `aura` and open `/provider`: choose a known provider or add your own endpoint. `/login` signs in with ChatGPT (Codex) instead of an API key. `/model` switches models or thinking effort. To add a provider from the shell instead, see below.
 
 User data lives in `~/.aura` (`~/.aura-<profile>` when `--profile <profile>` or `AURA_PROFILE` is selected). `AURA_DATA_DIR` or `MAVIS_DATA_DIR` can override it. See [Configuration and data](docs/installation.md#configuration-and-data) before locating or removing configuration and sessions.
 

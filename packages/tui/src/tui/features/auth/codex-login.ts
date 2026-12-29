@@ -125,13 +125,13 @@ export class TuiCodexLogin implements Component {
       this.phase === 'select'
         ? this.methods.renderViewport(layout.contentWidth, layout.bodyHeight)
         : this.body().flatMap((line) => wrapTextWithAnsi(line, layout.contentWidth));
-    return layout.render({ title: 'Connect OpenAI Codex', body }, this.error ? 'error' : 'signal');
+    return layout.render({ title: 'Sign in with ChatGPT', body }, this.error ? 'error' : 'signal');
   }
 
   private body(): string[] {
     if (this.cancelling) return ['Cancelling sign-in…'];
-    if (this.phase === 'loading') return ['Checking Codex sign-in…'];
-    if (this.phase === 'starting') return ['Starting Codex sign-in…'];
+    if (this.phase === 'loading') return ['Checking sign-in…'];
+    if (this.phase === 'starting') return ['Starting sign-in…'];
     if (this.error) return [chalk.hex(colors.error)(this.error)];
     const device = this.status?.deviceCode;
     const url = device?.verificationUri ?? this.status?.authUrl;
@@ -195,7 +195,7 @@ export class TuiCodexLogin implements Component {
     } else if (status.state === 'failed' || status.state === 'hidden') {
       this.phase = 'failed';
       this.error = sanitizeTerminalText(
-        status.error ?? 'Codex sign-in is unavailable in this build.',
+        status.error ?? 'ChatGPT sign-in is turned off (beta.codexOAuth: false in config.yaml).',
       );
     } else {
       this.phase = 'select';
@@ -217,7 +217,7 @@ export class TuiCodexLogin implements Component {
     if (this.disposed) return;
     this.phase = 'failed';
     this.error = sanitizeTerminalText(
-      error instanceof Error ? error.message : 'Codex sign-in failed. Retry to continue.',
+      error instanceof Error ? error.message : 'ChatGPT sign-in failed. Retry to continue.',
     );
     this.options.requestRender();
   }

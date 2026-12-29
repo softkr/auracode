@@ -4362,6 +4362,7 @@
     "packages/tui/test/unit/acp-prompt-content.test.ts",
     "packages/tui/test/unit/application-provider-gate.test.ts",
     "packages/tui/test/unit/cli-skip-permissions.test.ts",
+    "packages/tui/test/unit/embedded-host.test.ts",
     "packages/tui/test/unit/headless-config.test.ts",
     "packages/tui/test/unit/headless-contract.test.ts",
     "packages/tui/test/unit/headless-invocation.test.ts",

@@ -6,7 +6,7 @@ import type {
 } from '../runtime/port.js';
 
 export const AURA_CODE_TUI_PROVIDER_REQUIRED_MESSAGE =
-  'No model provider is configured. Add a provider with /model, then retry.';
+  'No model provider is configured. Sign in with /login or add a provider with /model, then retry.';
 
 export const AURA_CODE_HEADLESS_PROVIDER_REQUIRED_MESSAGE =
   'No model provider is configured. Run `aura provider add`, then retry.';

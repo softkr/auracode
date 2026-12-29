@@ -3,7 +3,7 @@ import type { TuiWorkspaceGitMetadata } from '../../runtime/port.js';
 import type { TuiAgentStatus } from './status-protocol.js';
 import type { TuiStatusLineItem } from './status-line-items.js';
 
-export const TUI_PROVIDER_REQUIRED_STATUS = 'Connect a model with /provider';
+export const TUI_PROVIDER_REQUIRED_STATUS = 'Connect a model with /login or /provider';
 
 export type TuiRuntimeStatus = 'starting' | 'ready' | 'offline' | 'error';
 

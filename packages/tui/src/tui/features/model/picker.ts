@@ -570,21 +570,21 @@ function codexOAuthAction(state: Exclude<AuraCodexOAuthState, 'hidden'>): {
   readonly description: string;
 } {
   if (state === 'connected') {
-    return { label: '✓ OpenAI Codex connected', description: 'OAuth credentials are ready' };
+    return { label: '✓ ChatGPT connected', description: 'OAuth credentials are ready' };
   }
   if (state === 'pending') {
     return {
-      label: '↻ Continue OpenAI Codex sign-in…',
+      label: '↻ Continue ChatGPT sign-in…',
       description: 'Open the browser sign-in again',
     };
   }
   if (state === 'failed') {
     return {
-      label: '↻ Retry OpenAI Codex sign-in…',
+      label: '↻ Retry ChatGPT sign-in…',
       description: 'The previous sign-in failed',
     };
   }
-  return { label: '+ Connect OpenAI Codex…', description: 'Sign in with OpenAI OAuth' };
+  return { label: '+ Sign in with ChatGPT…', description: 'Use the models in your ChatGPT plan' };
 }
 
 function modelKey(model: TuiModel): ModelKey {

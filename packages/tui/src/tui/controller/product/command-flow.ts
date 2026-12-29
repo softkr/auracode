@@ -1432,6 +1432,7 @@ export class TuiCommandFlow {
       },
       model: async ({ args }) => this.options.featureFlow.showModelPicker(args),
       advisor: async ({ args }) => this.options.featureFlow.showAdvisorPicker(args),
+      login: async () => this.options.featureFlow.showCodexLogin('model'),
       provider: async () => this.options.featureFlow.showProviderManager(),
       plugins: async ({ args }) => this.options.featureFlow.showPlugins(args),
       skills: async ({ args }) => this.options.featureFlow.showSkills(args),

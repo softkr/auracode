@@ -54,7 +54,7 @@ export function resolveAuraBuildIdentity(
 
 /**
  * The advisor ships in internal and test packages only.
- * Like Codex OAuth, the package identity decides: the process env does not carry the
+ * The package identity decides: the process env does not carry the
  * internal-package flag, so the config file's resolved value cannot tell them apart.
  */
 export function isAuraInternalFeatureReleased(

@@ -1898,7 +1898,7 @@ describe("createTuiApp", () => {
     app.start();
     await app.ready;
     await vi.waitFor(() =>
-      expect(app.tui.render(80).join("\n")).toContain("Connect a model with /provider"),
+      expect(app.tui.render(80).join("\n")).toContain("Connect a model with /login or /provider"),
     );
     terminal.input?.("Keep this until setup");
     terminal.input?.("\r");
@@ -1912,7 +1912,7 @@ describe("createTuiApp", () => {
         expect.objectContaining({
           kind: "warning",
           content:
-            "No model provider is configured. Add a provider with /model, then retry.",
+            "No model provider is configured. Sign in with /login or add a provider with /model, then retry.",
         }),
       ]),
     );

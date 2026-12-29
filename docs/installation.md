@@ -68,8 +68,8 @@ To remove it, run `bun remove --global @softkr/auracode`. User data remains in p
 
 ## Configuration and data
 
-Add a provider with `aura provider add`, or use `/provider` in the TUI, which also offers ChatGPT
-(Codex) sign-in. See the [model examples](examples.md#2-choose-your-own-model).
+Sign in with ChatGPT (Codex) using `/login` in the TUI, add a provider with `aura provider add`, or
+use `/provider`. See the [model examples](examples.md#2-choose-your-own-model).
 
 The default user data directory is `~/.aura`. A selected profile uses `~/.aura-<profile>`. A non-empty `AURA_DATA_DIR`, then a non-empty `MAVIS_DATA_DIR`,
 overrides the default. The default is defined in
