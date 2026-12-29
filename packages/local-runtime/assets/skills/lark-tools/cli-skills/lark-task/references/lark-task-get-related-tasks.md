@@ -8,7 +8,7 @@
 > In `+get-related-tasks`, `page_token` is the task `updated_at` cursor in microseconds.
 >
 > **Execution Priority:**
-> 1. If the request contains a start/end time boundary (for example, "올해 들어", "최근 한 달", "3월 1일부터"), first convert the **start time** boundary to a microsecond `page_token` and query from that token.
+> 1. If the request contains a start/end time boundary (for example, "since the start of this year", "in the last month", "from March 1"), first convert the **start time** boundary to a microsecond `page_token` and query from that token.
 > 2. Continue pagination using returned `page_token` until `has_more=false`, but never exceed 40 total page fetches.
 > 3. Do NOT default to `--page-all` for time-bounded queries.
 >

@@ -1,67 +1,67 @@
-# 성장 플라이휠 다이어그램 (Flywheel)
+# Growth flywheel diagram (Flywheel)
 
-> **반드시 스크립트로 JSON을 생성해야 합니다.** 플라이휠 다이어그램은 단계 라벨 위치의 극좌표 계산과 SVG 원환 분할이 필요하며, JSON을 직접 손으로 쓰면 동심 원환 구조를 올바르게 구현할 수 없습니다. 아래 스크립트 템플릿을 사용하세요.
+> **You MUST generate the JSON with a script.** A flywheel diagram requires polar coordinate calculation of stage label positions and SVG ring cutting, and writing the JSON by hand cannot implement the concentric ring structure correctly. Use the script template below.
 
-## Content 제약
+## Content constraints
 
-- 단계 4-6개, 단계마다 짧은 라벨(title + 선택적 subtitle/desc)
-- 중앙에 플라이휠 주제 제목 배치
+- 4-6 stages, with a short label per stage (title + optional subtitle/desc)
+- Place the flywheel theme title in the center
 
-## Layout 선택
+## Layout selection
 
-- **스크립트로 좌표 생성**(필수): .js 스크립트에서 극좌표로 단계 라벨 위치와 SVG 원환 분할을 계산하고, 스크립트가 JSON 파일을 출력하면 `npx -y @larksuite/whiteboard-cli@^0.2.0`을 호출해 렌더링
+- **Generate coordinates with a script** (required): compute stage label positions in polar coordinates and the SVG ring cuts in a .js script, and after the script outputs the JSON file, call `npx -y @larksuite/whiteboard-cli@^0.2.0` to render
 
-## Layout 규칙
+## Layout rules
 
-- 동심원 가림 방식으로 원환 구성: 큰 원(바탕색) + 작은 원(흰색 마스크) + 중앙 글자
-- nodes 배열 순서가 z-index를 결정: 큰 원 -> 작은 원 -> 중앙 글자 -> SVG 분할 -> 외곽 카드
-- 단계 라벨은 원환 바깥에 균등 분포하며, 각 라벨에서 원 중심까지의 거리는 동일
-- SVG polyline으로 원환을 잘라 구간 + 화살표 방향감을 형성
-- 단계가 많으면 반지름을 동적으로 키우고, 화살표 꺾임각을 줄이고, 글자 컨테이너를 좁혀야 함
+- Build the ring by concentric circle occlusion: big circle (base color) + small circle (white mask) + center text
+- The order of the nodes array determines z-index: big circle -> small circle -> center text -> SVG cuts -> outer cards
+- Stage labels are distributed evenly outside the ring, each at the same distance from the circle center
+- Cut the ring with SVG polylines to form segments + a sense of arrow direction
+- With many stages, enlarge the radius dynamically, reduce the arrow bend angle and narrow the text containers
 
-### 동심원 가림 방식 상세
+### Concentric circle occlusion in detail
 
-큰 원(플라이휠의 바탕색)을 그린 뒤 정중앙에 작은 원(흰색 `#FFFFFF` 채움)을 그린다. 큰 원과 작은 원 모두 `borderWidth: 0`으로 설정해, 겹쳐 가려서 원환을 만든다.
+Draw a big circle (the base color of the flywheel), then draw a small circle at its exact center (filled white `#FFFFFF`). Set `borderWidth: 0` on both circles and form the ring by overlapping occlusion.
 
-nodes 배열의 레이어 순서(반드시 엄격히 준수):
+Layer order in the nodes array (MUST be followed strictly):
 
-1. **바닥 큰 원** (`type: 'ellipse'`, 색 채움, `borderWidth: 0`)
-2. **마스크 작은 원** (`type: 'ellipse'`, 흰색 채움, `borderWidth: 0`)
-3. **중앙 글자** — 반드시 두 원 뒤에 추가. 그렇지 않으면 흰색 작은 원에 가려짐
-4. **SVG 분할 화살표** — 원환 위에 덮어 흰색 굵은 polyline으로 구간을 자름
-5. **외곽 단계 카드** — 극좌표로 위치 계산
+1. **Bottom big circle** (`type: 'ellipse'`, color fill, `borderWidth: 0`)
+2. **Mask small circle** (`type: 'ellipse'`, white fill, `borderWidth: 0`)
+3. **Center text** — MUST be added after both circles. Otherwise the white small circle covers it
+4. **SVG cutting arrows** — overlaid on the ring, cutting segments with thick white polylines
+5. **Outer stage cards** — positions computed in polar coordinates
 
-### SVG 화살표 선으로 구간 자르기
+### Cutting segments with SVG arrow lines
 
-큰 원 영역을 가득 채우는 `svg` 노드를 삽입하고, 극좌표로 각 구간 경계의 좌표를 계산해 `<polyline>`으로 배경색과 같은 굵은 선(흰색, 너비 20px+)을 그린다. 선은 안쪽 원 가장자리에서 큰 원 가장자리까지 관통하며, 관통하면서 일정 각도로 꺾여(`da` 인자) 시각적으로 원환을 "끊고" 화살표 방향감을 만든다.
+Insert an `svg` node that fills the big circle area, compute the coordinates of each segment boundary in polar coordinates, and draw thick lines in the same color as the background (white, 20px+ wide) with `<polyline>`. The lines run from the edge of the inner circle through the edge of the big circle, bending at an angle as they pass (the `da` argument), which visually "cuts" the ring and creates a sense of arrow direction.
 
-### 외곽 글자 둘러싸기 레이아웃
+### Outer text wrap-around layout
 
-- 극좌표 `x = cx + R * cos(θ)`로 각 구간의 중심 각도를 계산
-- 계산한 좌표점에 `frame` 컨테이너를 배치(`layout: 'vertical'`)
-- 외곽 글자 컨테이너 내부의 `text` 노드는 `width: 'fill-container'`를 쓸 수 없으며, 고정 width를 지정하고 `height: 'fit-content'`와 함께 써야 함
+- Compute the center angle of each segment with polar coordinates `x = cx + R * cos(θ)`
+- Place a `frame` container (`layout: 'vertical'`) at the computed coordinate point
+- A `text` node inside an outer text container cannot use `width: 'fill-container'`; it must be given a fixed width together with `height: 'fit-content'`
 
-### 동적 확대 최적화(단계 수 >= 8이면 필수)
+### Dynamic scaling optimization (required when the number of stages is >= 8)
 
-단계가 많으면(8개, 12개 또는 16개 이상) 반드시 동적으로 조정한다:
+When there are many stages (8, 12, or 16 or more), you MUST adjust dynamically:
 
-- **캔버스와 원환 반지름 확대**: 노드가 많을수록 외곽 글자를 담을 더 긴 원주가 필요하다. `rOut`과 `rIn`을 적절히 키우고(예: 16단계면 `rOut`을 400+로 설정 가능), 경계를 넘지 않도록 `cx`/`cy`도 함께 키운다
-- **화살표 분할 각도 축소**: 구간이 늘면 구간당 끼인각이 작아지므로, 기본 꺾임각을 유지하면 틈이 너무 커진다. `da`를 줄여야 한다(예: `da = 4`)
-- **외곽 글자 컨테이너 좁히기**: `boxWidth`를 좁히고 글꼴 크기를 줄여 인접 텍스트 상자가 서로 덮지 않게 한다
+- **Enlarge the canvas and ring radius**: the more nodes, the longer the circumference needed to hold the outer text. Increase `rOut` and `rIn` appropriately (e.g. with 16 stages `rOut` can be set to 400+) and enlarge `cx`/`cy` accordingly so nothing goes past the boundary
+- **Reduce the arrow cutting angle**: as segments increase, the angle per segment shrinks, so keeping the default bend angle makes the gaps too large. Reduce `da` (e.g. `da = 4`)
+- **Narrow the outer text containers**: narrow `boxWidth` and reduce the font size so adjacent text boxes do not cover each other
 
-## 골격 예시
+## Skeleton examples
 
-이 장면은 반드시 .js 스크립트로 생성한다. Agent는 `stages` 배열과 `centerTitle`/`centerSubtitle`만 수정하면 되며, 나머지 좌표는 모두 자동 계산된다.
+This scene MUST be generated with a .js script. The Agent only needs to modify the `stages` array and `centerTitle`/`centerSubtitle`; all other coordinates are computed automatically.
 
 ```javascript
 const { writeFileSync } = require('fs');
 
 // ══════════════════════════════════════════════════════════════
-// 여기만 수정 -- 사용자가 요구한 단계 데이터와 중앙 제목 입력
+// Modify only here -- enter the stage data and center title the user asked for
 // ══════════════════════════════════════════════════════════════
 
 const centerTitle = '{{CENTER_TITLE}}';
-const centerSubtitle = '{{CENTER_SUBTITLE}}'; // 선택, 필요 없으면 빈 문자열로 둠
+const centerSubtitle = '{{CENTER_SUBTITLE}}'; // Optional, leave as an empty string if not needed
 
 const stages = [
   { title: '{{STAGE_1}}', subtitle: '{{SUB_1}}', desc: '{{DESC_1}}' },
@@ -71,21 +71,21 @@ const stages = [
 ];
 
 // ══════════════════════════════════════════════════════════════
-// 아래는 자동 계산 로직으로 수정할 필요 없음
+// Below is automatic calculation logic; no need to modify
 // ══════════════════════════════════════════════════════════════
 
-// --- 레이아웃 매개변수 ---
+// --- Layout parameters ---
 const numSegments = stages.length;
-const cx = 600, cy = 450; // 캔버스 중심
-const rOut = 240, rIn = 160; // 바깥·안쪽 원 반지름
-const textDist = rOut + 40; // 원 중심에서 글자까지의 거리
-const boxWidth = 220; // 외곽 글자 카드 너비
-const boxHeight = 80; // 추정 높이(오프셋 계산용)
-const da = 8; // 화살표 꺾임각
+const cx = 600, cy = 450; // Canvas center
+const rOut = 240, rIn = 160; // Outer and inner circle radii
+const textDist = rOut + 40; // Distance from the circle center to the text
+const boxWidth = 220; // Outer text card width
+const boxHeight = 80; // Estimated height (for offset calculation)
+const da = 8; // Arrow bend angle
 
 const nodes = [];
 
-// --- 레이어 1: 바닥 큰 원(원환 바탕색) ---
+// --- Layer 1: bottom big circle (ring base color) ---
 nodes.push({
   type: 'ellipse',
   x: cx - rOut, y: cy - rOut,
@@ -93,7 +93,7 @@ nodes.push({
   borderWidth: 0,
 });
 
-// --- 레이어 2: 마스크 작은 원(흰색) ---
+// --- Layer 2: mask small circle (white) ---
 nodes.push({
   type: 'ellipse',
   x: cx - rIn, y: cy - rIn,
@@ -101,7 +101,7 @@ nodes.push({
   borderWidth: 0,
 });
 
-// --- 레이어 3: 중앙 글자(반드시 두 원 뒤) ---
+// --- Layer 3: center text (MUST come after both circles) ---
 nodes.push({
   type: 'text',
   x: cx - rIn, y: cy - (centerSubtitle ? 30 : 20),
@@ -119,7 +119,7 @@ if (centerSubtitle) {
   });
 }
 
-// --- 레이어 4: SVG 분할 화살표 ---
+// --- Layer 4: SVG cutting arrows ---
 let svg = `<svg viewBox="0 0 ${rOut * 2} ${rOut * 2}" xmlns="http://www.w3.org/2000/svg">`;
 for (let i = 0; i < numSegments; i++) {
   const a = -90 + i * (360 / numSegments);
@@ -139,7 +139,7 @@ nodes.push({
   svg: { code: svg },
 });
 
-// --- 레이어 5: 외곽 단계 카드(극좌표로 위치 계산) ---
+// --- Layer 5: outer stage cards (positions computed in polar coordinates) ---
 for (let i = 0; i < numSegments; i++) {
   const stage = stages[i];
   const a = -90 + (360 / numSegments) / 2 + i * (360 / numSegments);
@@ -147,7 +147,7 @@ for (let i = 0; i < numSegments; i++) {
   const tx = cx + textDist * Math.cos(rad);
   const ty = cy + textDist * Math.sin(rad);
 
-  // 동적 오프셋: 각도에 따라 텍스트 상자를 바깥으로 밀어냄
+  // Dynamic offset: push the text box outward according to the angle
   let offsetX = 0, offsetY = 0;
   if (Math.cos(rad) > 0.1) offsetX = 0;
   else if (Math.cos(rad) < -0.1) offsetX = -boxWidth;
@@ -156,7 +156,7 @@ for (let i = 0; i < numSegments; i++) {
   else if (Math.sin(rad) < -0.1) offsetY = -boxHeight;
   else offsetY = -boxHeight / 2;
 
-  const textW = boxWidth - 24; // 카드 padding 12 * 2
+  const textW = boxWidth - 24; // Card padding 12 * 2
   nodes.push({
     type: 'frame',
     x: tx + offsetX, y: ty + offsetY,
@@ -175,7 +175,7 @@ for (let i = 0; i < numSegments; i++) {
   });
 }
 
-// --- 차트 제목 ---
+// --- Chart title ---
 nodes.push({
   type: 'text',
   x: cx - rOut - 100, y: 30,
@@ -187,9 +187,9 @@ nodes.push({
 writeFileSync('diagram.json', JSON.stringify({ version: 2, nodes }, null, 2));
 ```
 
-## 함정
+## Pitfalls
 
-- **중앙 글자가 SVG에 가려짐**: 중앙 글자 노드는 큰 원과 작은 원 뒤, SVG 앞에 추가해 z-index를 올바르게 해야 함
-- **방향 표시 화살표 없음**: SVG polyline 분할선은 각도 꺾임(da 인자)이 있어야 시계/반시계 방향의 화살표 느낌이 남
-- **라벨 위치 비대칭**: 외곽 카드는 극좌표 공식 `x = cx + R * cos(θ)`로 균등 분포해야 하며, 손으로 배치하면 안 됨
-- **외곽 글자 컨테이너 교착**: `layout: 'vertical'` frame 내부의 text 노드는 `width: 'fill-container'`를 쓸 수 없고 고정 width를 지정해야 함
+- **Center text hidden by the SVG**: the center text node must be added after the big and small circles and before the SVG so that z-index is correct
+- **No direction arrows**: the SVG polyline cutting lines must have an angle bend (the da argument) to create a clockwise/counterclockwise arrow feel
+- **Asymmetric label positions**: outer cards must be distributed evenly with the polar coordinate formula `x = cx + R * cos(θ)`, not placed by hand
+- **Outer text container deadlock**: text nodes inside a `layout: 'vertical'` frame cannot use `width: 'fill-container'`; a fixed width must be specified

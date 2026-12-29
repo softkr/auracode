@@ -1,49 +1,49 @@
 # base +table-update
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-테이블 하나의 이름을 바꾼다.
+Renames a table.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +table-update \
   --base-token app_xxx \
   --table-id tbl_xxx \
-  --name "핵심 고객 명단"
+  --name "Key customer list"
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
-| `--name <name>` | 예 | 새 테이블 이름 |
+| `--base-token <token>` | Yes | Base Token |
+| `--table-id <id_or_name>` | Yes | Table ID or table name |
+| `--name <name>` | Yes | New table name |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 PATCH /open-apis/base/v3/bases/:base_token/tables/:table_id
 ```
 
-## 반환 핵심
+## Return highlights
 
-- `table`과 `updated: true`를 반환한다.
-- 현재는 이름 변경만 지원한다.
+- Returns `table` and `updated: true`.
+- Currently only renaming is supported.
 
-## 워크플로
+## Workflow
 
 
-1. 먼저 `+table-get`(으)로 대상 테이블을 확인하는 것을 권장한다.
+1. It is recommended to confirm the target table with `+table-get` first.
 
-## 함정
+## Pitfalls
 
-- ⚠️ 쓰기 작업이므로 실행 전에 반드시 확인해야 한다.
+- ⚠️ This is a write operation; you must confirm before running it.
 
-## 참고
+## See also
 
-- [lark-base-table.md](lark-base-table.md) — table 색인 페이지
-- [lark-base-table-get.md](lark-base-table-get.md) — 테이블 상세 조회
+- [lark-base-table.md](lark-base-table.md) — table index page
+- [lark-base-table-get.md](lark-base-table-get.md) — get table details

@@ -42,8 +42,8 @@ export const REPORT_REPLY_TOKENS = 300;
 export const REPORT_TEXT_ONLY_REPLY_TOKENS = 2_000;
 
 const ROUND_INITIATOR = {
-  assigner: '당신이 배정한 턴',
-  user: '사용자가 작업 세션에서 시작한 턴. 승인으로 치지 않으며 검증할 필요가 없음. 정상적으로 종료된 경우 작업은 이미 “사용자 완료”로 닫힘',
+  assigner: 'you (a Turn you dispatched)',
+  user: 'the user, in the task session. This does not count as an approval and needs no verification; if the Turn ended normally, the task is already “closed (completed by the user)”',
 } as const;
 
 /** One finished round as its report shows it; every text comes escaped. */
@@ -94,11 +94,11 @@ export function renderTaskReport(report: TaskReportText): {
     `${field.link}${taskUrl}`,
     `${field.initiator}${ROUND_INITIATOR[report.initiator]}`,
     ...(report.markedCompleteByUser
-      ? ['사용자가 이미 완료로 표시했습니다. 이것은 종결되기 전에 나온 회신으로 전달 결과만 동기화하며, 재검토하거나 다시 배정할 필요가 없습니다.']
+      ? ['The user has already marked this task complete. This report was produced before the task was closed and only syncs the delivered results; no re-check or new dispatch is needed.']
       : []),
     report.error === undefined
       ? `${field.status}${roundStatus(report.stopped)}`
-      : `${field.status}오류: ${report.error}`,
+      : `${field.status}Error: ${report.error}`,
     // Quoted line by line, like the task's first message, so no line of the user's words can
     // start a field of its own.
     ...(report.userWords
@@ -114,7 +114,7 @@ export function renderTaskReport(report: TaskReportText): {
     ...reportFiles(report),
   ]);
   const reminder = wrapSystemReminder(
-    '이 작업을 사용자에게 보고하려면 시스템 프롬프트의 <task_report> 절에 따라 쓰고, 사용자가 보고에 대해 요구했던 사항을 반영하세요.',
+    'If you report this task to the user, write the report as the <task_report> section of the system prompt describes, and apply what the user has asked for about reports.',
   );
   return { content: `${body}\n${reminder}`, displayContent: body };
 }
@@ -141,7 +141,7 @@ function roundStatus(stopped: TaskReportText['stopped']): string {
 
 /** The line between the head and the tail of a long final reply's preview. */
 export function replyOmissionLine(omittedTokens: number): string {
-  return `……(중간 약 ${String(omittedTokens)} token 생략)……`;
+  return `…… (about ${String(omittedTokens)} tokens omitted in the middle) ……`;
 }
 
 /**
@@ -154,15 +154,15 @@ export function replyPreviewNote(
   sessionId: string,
   shown: 'edges' | 'opening' = 'edges',
 ): string {
-  const kept = shown === 'edges' ? '여기에는 앞부분과 끝부분의 미리보기만 있습니다' : '여기에는 첫 단락만 있고 전문은 작업 세션에 있습니다';
-  return `(최종 답변은 약 ${String(totalTokens)} token입니다. ${kept}. 전문을 읽을 때는 session_id: ${sessionId}을(를) 쓰세요. run_code가 있는 턴은 run_code 안에서 await tools.session_messages(...)로, 그 밖의 턴은 mcp_invoke로 session_messages를 호출해 읽으세요(tool_name에는 session_messages를 씀). 답변이 너무 길면 반환된 offset에 따라 끝까지 나누어 읽으세요. 전문을 다 읽은 뒤에 검증하세요.)`;
+  const kept = shown === 'edges' ? 'only a preview of its beginning and end is shown here' : 'only its opening paragraph is shown here; the full text is in the task session';
+  return `(The final reply is about ${String(totalTokens)} tokens; ${kept}. To read the full text, use session_id: ${sessionId}. In a Turn that has run_code, call await tools.session_messages(...) inside run_code; in any other Turn, call session_messages through mcp_invoke (tool_name is session_messages). If the reply is too long, read it in parts to the end, following the returned offset. Verify only after reading the full text.)`;
 }
 
 /**
  * Why a task's round failed when the app's restart cut it off: its status shows it, and Bunny
  * gets the round back with it as a failed round.
  */
-export const ROUND_INTERRUPTED_BY_RESTART = '앱 재시작으로 이 턴이 중단됨';
+export const ROUND_INTERRUPTED_BY_RESTART = 'this Turn was cut off by an app restart';
 
 /**
  * Why a task's round failed, for a failure the model service reported. A task report and the
@@ -171,18 +171,18 @@ export const ROUND_INTERRUPTED_BY_RESTART = '앱 재시작으로 이 턴이 중�
  * what Bunny's retry rules need: temporary or not, and whether the user has to act.
  */
 export const TASK_ERROR_REASON = {
-  refusal: '모델 서비스가 이 턴의 요청 처리를 거부함(안전 정책 차단). 그대로 다시 시도해도 보통 또 거부됨',
-  refusalCooldown: '모델 서비스가 지난번 거부 후 접수를 일시 중지함. 잠시 뒤에야 다시 시도할 수 있음',
-  busy: '모델 서비스가 혼잡하거나 요청을 제한 중임. 일시적 장애에 해당함',
-  quota: '모델 사용 한도를 모두 소진함. 사용자가 처리해야 함',
-  auth: '모델 서비스 인증에 실패함. 사용자가 로그인이나 모델 키를 확인해야 함',
-  network: '모델 서비스 연결이 시간 초과되거나 네트워크가 끊김. 일시적 장애에 해당함',
-  server: '모델 서비스 내부 오류. 일시적 장애에 해당함',
-  tooLong: '대화 내용이 너무 많아 모델이 이 턴을 계속 처리할 수 없음',
-  outputLimit: '모델 출력이 길이 상한에 도달해 이 턴을 끝까지 쓰지 못함',
-  notFound: '선택한 모델이나 서비스를 찾을 수 없음',
-  badRequest: '모델 서비스가 이번 요청의 형식이나 매개변수를 받아들이지 않음',
-  aborted: '이 턴이 중단됨',
+  refusal: 'the model service refused to process this Turn\'s request (blocked by its safety policy); retrying it unchanged is usually refused again',
+  refusalCooldown: 'the model service paused accepting requests after its last refusal; a retry is possible only after a while',
+  busy: 'the model service is busy or rate limiting; this is a temporary failure',
+  quota: 'the model usage quota is used up; the user has to resolve it',
+  auth: 'model service authentication failed; the user has to check their sign-in or model key',
+  network: 'the connection to the model service timed out or the network dropped; this is a temporary failure',
+  server: 'internal error in the model service; this is a temporary failure',
+  tooLong: 'the conversation is too long for the model to continue this Turn',
+  outputLimit: 'the model output reached its length limit, so this Turn was not finished',
+  notFound: 'the selected model or service was not found',
+  badRequest: 'the model service does not accept the format or parameters of this request',
+  aborted: 'this Turn was aborted',
 } as const;
 
 /** Why a review gave up; the first line of the reason, written for the user. */
@@ -260,26 +260,26 @@ const TURN_ONLY_REMINDER =
   'This reminder applies only to the current Turn. Do not save or generalize it.';
 
 const FREE_CALLS =
-  '작업 배정(assignment_create, run_code 안에서 호출하는 경우 포함), 이어서 배정과 재작업(assignment_send), 종결(assignment_summary), send_to_user, 새 업무 만들기, 그리고 기억, 장부, 예약, 설정, context.md의 쓰기 명령 자체는 라운드에 넣지 않습니다';
+  'Dispatching a task (assignment_create, including calls inside run_code), follow-up dispatch and rework (assignment_send), closing (assignment_summary), send_to_user, creating a matter, and the write commands themselves for memory, the ledger, schedules, settings and context.md do not count as rounds';
 
 export function roundBudgetReminder(rounds: number, blockAt: number | undefined): string {
-  const limit = blockAt === undefined ? '' : `${blockAt}번째 라운드부터는 집계 대상 도구 호출이 거부됩니다.`;
+  const limit = blockAt === undefined ? '' : `From round ${blockAt} on, counted tool calls are refused.`;
   return wrapSystemReminder([
-    `이번 턴의 대화에서 집계 대상 도구 호출을 이미 ${rounds}라운드 썼습니다(집계 방식은 <dispatch>와 같음). <dispatch>에 따라 다음 단계는 작업 배정(assignment_create)이어야 하며, 더는 직접 찾지 마세요. “한 번만 더 찾아보면 분명해진다”도 초과로 칩니다. ${FREE_CALLS}. ${limit}`,
+    `Rounds of counted tool calls already used in this Turn's conversation: ${rounds} (counted as in <dispatch>). Under <dispatch>, the next step must be dispatching a task (assignment_create); stop investigating yourself. “One more investigation step and it will be clear” also counts as exceeding the limit. ${FREE_CALLS}. ${limit}`,
     TURN_ONLY_REMINDER,
   ]);
 }
 
 export function reviewRoundBudgetReminder(rounds: number, blockAt: number | undefined): string {
-  const limit = blockAt === undefined ? '' : `${blockAt}번째 라운드부터는 집계 대상 도구 호출이 거부됩니다.`;
+  const limit = blockAt === undefined ? '' : `From round ${blockAt} on, counted tool calls are refused.`;
   return wrapSystemReminder([
-    `이번 턴의 검증에서 집계 대상 도구 호출을 이미 ${rounds}라운드 썼습니다(집계 방식은 <dispatch>와 같고, <results>의 상한은 3라운드). 검증을 통과했으면 assignment_summary로 결론을 기록하고 send_to_user로 사용자에게 전달하세요. 통과하지 못했거나 증거가 부족하면 assignment_send로 원래 작업에 돌려보내고(또는 verifier 하위 Agent에게 검증을 맡기고), 메인 대화에서 더는 직접 확인하지 마세요. ${FREE_CALLS}. ${limit}`,
+    `Rounds of counted tool calls already used in this Turn's verification: ${rounds} (counted as in <dispatch>; the limit in <results> is 3 rounds). If verification passed, record the conclusion with assignment_summary and deliver it to the user with send_to_user. If it did not pass or evidence is missing, send it back to the original task with assignment_send (or dispatch a verifier sub-Agent to verify it), and stop checking yourself in the main conversation. ${FREE_CALLS}. ${limit}`,
     TURN_ONLY_REMINDER,
   ]);
 }
 
 export function roundBudgetRefusal(rounds: number, blockAt: number): string {
-  return `이번 턴의 대화에서 집계 대상 도구 호출을 이미 ${rounds}라운드 썼으며, ${blockAt}번째 라운드부터는 더 이상 직접 찾을 수 없습니다. 작업을 배정하거나(assignment_create), 원래 작업에 돌려보내거나(assignment_send), 종결하거나(assignment_summary), send_to_user로 사용자에게 현재 상황을 알리세요. ${FREE_CALLS}. 이들은 이 제한을 받지 않습니다.`;
+  return `Rounds of counted tool calls already used in this Turn's conversation: ${rounds}. From round ${blockAt} on you can no longer investigate yourself. Dispatch a task (assignment_create), send it back to the original task (assignment_send), close it (assignment_summary), or tell the user the current situation with send_to_user. ${FREE_CALLS}, and this limit does not apply to them.`;
 }
 
 /**
@@ -288,7 +288,7 @@ export function roundBudgetRefusal(rounds: number, blockAt: number): string {
  * without delivering anything through `send_to_user`.
  */
 export const REVIEW_CONCLUDED_WITHOUT_DELIVERY_FOLLOW_UP = wrapSystemReminder([
-  '이번 턴에 당신은 이미 작업을 검증하고 종결했지만(또는 이번 턴이 끝날 때 돌려보내지 않은 작업은 자동으로 완료됨으로 표시되지만) 아직 send_to_user를 호출하지 않아, 사용자는 어떤 결론도 볼 수 없습니다. send_to_user로 결론을 사용자에게 보내세요. 이번 턴에 종결한 작업의 산출물은 이 답변과 함께 자동으로 표시되므로 다시 첨부할 필요가 없습니다. 여기에 없으면서 사용자에게 전달해야 하는 파일만 <deliver-assets>로 첨부하세요. 마지막 메시지에는 end_turn=true를 붙일 수 있습니다(context.md를 이미 썼으면 다시 쓸 필요 없음). 작업이 아직 검증을 통과하지 못했으면 대신 assignment_send로 원래 작업에 돌려보내세요. 순수한 백그라운드 이벤트이고 사용자에게 알릴 필요가 정말로 없을 때만 send_to_user({ end_turn: true })를 호출해(content 생략) 조용히 끝내세요. 사용자가 보낸 새 메시지, 끼어든 말, 설문 답변에는 모두 보이는 답변이 필요합니다.',
+  'In this Turn you have verified and closed a task (or a task you did not send back will be marked done automatically when this Turn ends), but you have not called send_to_user yet, so the user cannot see any conclusion. Send the conclusion to the user with send_to_user. The deliverables of the tasks closed in this Turn are shown with that reply automatically, so do not attach them again; use <deliver-assets> only for files that are not among them and that the user needs. The last message may carry end_turn=true (if context.md is already written, there is no need to write it again). If the task has not passed verification yet, send it back to the original task with assignment_send instead. Only for a purely background event that the user really does not need to know about, end silently by calling send_to_user({ end_turn: true }) (omit content). A new message, an interjection or a questionnaire answer from the user always needs a visible reply.',
   TURN_ONLY_REMINDER,
 ]);
 
@@ -296,10 +296,10 @@ export const REVIEW_CONCLUDED_WITHOUT_DELIVERY_FOLLOW_UP = wrapSystemReminder([
 
 /** The line naming the space a schedule belongs to, before the schedule's own text. */
 export function scheduleSpacePrefix(spaceName: string): string {
-  return `업무：${spaceName}\n\n`;
+  return `Matter：${spaceName}\n\n`;
 }
 
 /** A schedule whose space was deleted names it so instead of by its raw ID. */
 export function deletedScheduleSpace(spaceId: string): string {
-  return `삭제됨(${spaceId})`;
+  return `deleted (${spaceId})`;
 }

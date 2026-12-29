@@ -3189,7 +3189,7 @@ ParagraphProperties baselineAlignExplicit = new ParagraphProperties(
 // ===========================================================================
 // 4.18 DIV ID (divId)
 // ===========================================================================
-// Associates paragraph with a div for HTML/CSS mapping (거의 사용하지 않음)
+// Associates paragraph with a div for HTML/CSS mapping (rarely used)
 // Used when importing/exporting HTML content
 
 ParagraphProperties divIdPara = new ParagraphProperties(

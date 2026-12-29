@@ -10,7 +10,7 @@
 - **EN keywords**: aggregate articles, blog digest, multi-post
   compilation, monthly digest, TOC + multi-doc, news roundup,
   blog -> PDF
-- **CN keywords**: 글 모음집, blog 모음, 여러 글 요약, 월간 회고, 뉴스 정리, 블로그 묶음
+- **Korean keywords**: 글 모음집, blog 모음, 여러 글 요약, 월간 회고, 뉴스 정리, 블로그 묶음
 - **Sample user asks**:
   - "Compile these source blog posts from January 2026 into a PDF;
     needs a TOC that jumps to each post; one post per page."

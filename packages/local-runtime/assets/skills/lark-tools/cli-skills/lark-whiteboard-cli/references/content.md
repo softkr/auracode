@@ -1,40 +1,40 @@
-# 콘텐츠 기획
+# Content planning
 
-핵심 원칙: **정보량을 사용자가 요구한 상세 수준에 맞춘다.** 사용자가 "간단한 아키텍처 다이어그램을 그려 줘"라고 하면 간단하게, "완전한 마이크로서비스 아키텍처를 그려 줘"라고 해야 복잡하게 그린다. 임의로 **과도하게 확장**하지 않는다.
+Core principle: **match the amount of information to the level of detail the user asks for.** If the user says "draw a simple architecture diagram", draw a simple one; draw a complex one only when they say "draw a complete microservice architecture". Do not **over-expand** on your own initiative.
 
-**사용자 prompt가 짧거나 모호할 때**(예: "퍼널 차트 그려 줘", "아키텍처 다이어그램 그려 줘")는 글자 그대로의 내용만 출력하지 않는다. 해당 분야에 타당한 내용을 적절히 보충해야 한다
+**When the user prompt is short or vague** (e.g. "draw a funnel chart", "draw an architecture diagram"), do not output only the literal content. Add reasonable content from that domain as appropriate
 
-## 정보량 참고
+## Information amount reference
 
-| 사용자 요구 | 적절한 정보량 |
+| User request | Reasonable amount of information |
 |---------|------------|
-| "간단한 XX 아키텍처 다이어그램 그려 줘" | 3계층, 계층당 노드 2-3개, 사이드바 없음 |
-| "XX 아키텍처 다이어그램 그려 줘"(일반 요청) | 3-4계층, 계층당 노드 3-4개 |
-| "완전한/상세한 XX 아키텍처 다이어그램 그려 줘" | 4-5계층, 계층당 노드 4-6개, 사이드바 추가 가능(사이드바는 최대 2-3개 항목)|
-| 순서도 | 6-10단계 + 조건 분기 1-2개 |
-| 비교표 | 4-6개 차원, 칸마다 설명 1-2줄 |
-| 조직 구조 | 3-4계층, 부모 노드마다 하위 노드 2-4개 |
+| "Draw a simple XX architecture diagram" | 3 layers, 2-3 nodes per layer, no sidebar |
+| "Draw an XX architecture diagram" (ordinary request) | 3-4 layers, 3-4 nodes per layer |
+| "Draw a complete/detailed XX architecture diagram" | 4-5 layers, 4-6 nodes per layer, a sidebar may be added (at most 2-3 items in the sidebar)|
+| Flowchart | 6-10 steps + 1-2 conditional branches |
+| Comparison table | 4-6 dimensions, 1-2 lines of explanation per cell |
+| Organization structure | 3-4 layers, 2-4 child nodes per parent node |
 
-**노드 글**: 제목 + 짧은 설명(예: "사용자 서비스\n가입 로그인과 권한 관리"). 긴 단락은 쓰지 않는다. 설명은 12자 이내가 좋다.
+**Node text**: title + short description (e.g. "User service\nSign-up, sign-in and permissions"). Do not write long paragraphs. Descriptions are best kept within 12 characters.
 
-## 그룹화
+## Grouping
 
-그룹당 노드 2-5개. 5개를 넘으면 하위 그룹으로 나눈다.
+2-5 nodes per group. Split into subgroups when there are more than 5.
 
-## 연결선 사전 판단
+## Connector pre-assessment
 
-| 연결선 수 | 전략 |
+| Number of connectors | Strategy |
 |--------|------|
-| ≤8 | 하나씩 그림 |
-| 9-15 | 대표 연결선 |
-| >15 | 계층 대 계층, 또는 단순화로 후퇴 |
+| ≤8 | Draw them one by one |
+| 9-15 | Representative connectors |
+| >15 | Layer to layer, or fall back to simplification |
 
-## 단순화 발동 조건
+## Simplification triggers
 
-레이아웃에 다 들어가지 않을 때만 단순화한다:
+Simplify only when the layout does not fit:
 
-| 문제 | 단순화 방법 |
+| Problem | How to simplify |
 |------|---------|
-| 노드 글이 다 들어가지 않음 | 설명 글 줄이기 |
-| 한 줄의 노드가 5개 초과 | 두 줄로 나누거나 같은 종류 합치기 |
-| 연결선 교차 | 연결선 수 줄이기 |
+| Node text does not fit | Shorten the description text |
+| More than 5 nodes in one row | Split into two rows or merge similar ones |
+| Connectors cross | Reduce the number of connectors |

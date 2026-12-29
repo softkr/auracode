@@ -5,48 +5,50 @@ export const SYSTEM_REMINDER_OPEN = '<system-reminder>';
 export const SYSTEM_REMINDER_CLOSE = '</system-reminder>';
 
 export const TASK_REPORT_FIELDS = {
-  task: '작업：',
-  sessionId: '세션 ID：',
-  link: '작업 링크：',
-  initiator: '시작：',
-  status: '상태：',
-  userWords: '사용자 원문：',
+  task: 'Task：',
+  sessionId: 'Session ID：',
+  link: 'Task link：',
+  initiator: 'Started by：',
+  status: 'Status：',
+  userWords: 'User words：',
   /**
    * Reports written before the report was thinned carried the task description here; new
    * reports leave it in the task session. Kept so the search index can still read old ones.
    */
-  goal: '작업 설명：',
-  criteria: '완료 기준：',
-  finalReply: '최종 답변：',
-  files: '전달된 파일：',
-  deliverables: '산출물：',
-  evidence: '증거：',
-  unlabeled: '역할 미지정：',
+  goal: 'Task description：',
+  criteria: 'Completion criteria：',
+  finalReply: 'Final reply：',
+  files: 'Delivered files：',
+  deliverables: 'Deliverables：',
+  evidence: 'Evidence：',
+  unlabeled: 'Role not set：',
 } as const;
 
-/** Labels of reports stored before they moved from Chinese to Korean; the search index re-reads them. */
-const LEGACY_REPORT_LABELS: readonly (readonly [string, string])[] = [
-  ['任务：', '작업：'],
-  ['任务链接：', '작업 링크：'],
-  ['发起：', '시작：'],
-  ['状态：', '상태：'],
-  ['用户原话：', '사용자 원문：'],
-  ['任务说明：', '작업 설명：'],
-  ['目标：', '목표：'],
-  ['完成标准：', '완료 기준：'],
-  ['最终回复：', '최종 답변：'],
+/** Labels of reports stored in Chinese, then Korean, before they became English; readers re-read them. */
+const LEGACY_REPORT_LABELS: readonly (readonly [string, string, string])[] = [
+  ['任务：', '작업：', 'Task：'],
+  ['任务链接：', '작업 링크：', 'Task link：'],
+  ['发起：', '시작：', 'Started by：'],
+  ['状态：', '상태：', 'Status：'],
+  ['用户原话：', '사용자 원문：', 'User words：'],
+  ['任务说明：', '작업 설명：', 'Task description：'],
+  ['目标：', '목표：', 'Goal：'],
+  ['完成标准：', '완료 기준：', 'Completion criteria：'],
+  ['最终回复：', '최종 답변：', 'Final reply：'],
 ];
 
 export function upgradeLegacyTaskReport(body: string): string {
-  if (!body.trimStart().startsWith('任务：')) return body;
+  if (!/^\s*(?:任务：|작업：)/u.test(body)) return body;
   return body
     .split('\n')
     .map((line) => {
-      const label = LEGACY_REPORT_LABELS.find(([old]) => line.startsWith(old));
-      return label ? `${label[1]}${line.slice(label[0].length)}` : line;
+      for (const [chinese, korean, label] of LEGACY_REPORT_LABELS)
+        for (const old of [chinese, korean])
+          if (line.startsWith(old)) return `${label}${line.slice(old.length)}`;
+      return line;
     })
     .join('\n')
-    .replace('，会话 ID：', '，세션 ID：');
+    .replace(/，(?:会话|세션) ID：/u, '，Session ID：');
 }
 
 const REPORT_STATES = [

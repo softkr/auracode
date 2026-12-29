@@ -1,81 +1,81 @@
-# 스윔레인 다이어그램(Swimlane)
+# Swimlane diagram (Swimlane)
 
-적용 대상: 역할/시스템을 넘나드는 엔드 투 엔드 흐름(사용자/게이트웨이/서비스/저장소/콜백), 다중 레인 협업 흐름, 시스템 상호작용 흐름도.
+Applies to: end-to-end flows across roles/systems (user/gateway/service/storage/callback), multi-lane collaboration flows, and system interaction flow diagrams.
 
-두 가지 방향을 지원한다:
-- **수평 스윔레인**: 레인은 가로 띠(위에서 아래로 배열), 흐름은 왼쪽에서 오른쪽으로 진행
-- **수직 스윔레인**: 레인은 세로 열(왼쪽에서 오른쪽으로 배열), 흐름은 위에서 아래로 진행
+Two orientations are supported:
+- **Horizontal swimlanes**: lanes are horizontal bands (arranged top to bottom) and the flow advances left to right
+- **Vertical swimlanes**: lanes are vertical columns (arranged left to right) and the flow advances top to bottom
 
-## Content 제약
+## Content constraints
 
-- 레인 수(lanes)는 3-7 권장. 7개를 넘으면 가독성이 크게 떨어진다. 더 필요하면 같은 종류를 우선 합치거나 두 그림으로 나눈다
-- 단계 수(stages)는 4-8 권장. 8개를 넘으면 인접 단계를 우선 합치거나 “대표 단계”로 바꾼다
-- 단계마다 레인당 “주 단계 카드”는 최대 1개. 같은 단계에 여러 단계가 필요하면 한 칸 안에서 세로로 쌓는다(2-3개가 상한)
-- 노드 텍스트는 1-2줄 위주. 긴 글은 `\n`으로 직접 줄 바꿈해 한 줄이 너무 길어 카드가 넓어지지 않게 한다
-- 꼭 필요한 연결선만 그린다: 스윔레인 다이어그램의 구조가 이미 “어느 역할/시스템에 속하는지 + 발생 순서”를 표현하므로, 연결선은 레인 간 상호작용, 핵심 인과 관계, 비동기 이벤트 흐름에만 쓴다
+- 3-7 lanes recommended. Beyond 7, readability drops sharply. If more are unavoidable, first merge similar ones or split into two diagrams
+- 4-8 stages recommended. Beyond 8, first merge adjacent stages or switch to “representative stages”
+- At most 1 “main step card” per lane in each stage. If one stage needs several steps, stack them vertically in one cell (2-3 is the limit)
+- Keep node text mainly to 1-2 lines. Wrap long text manually with `\n` so a single over-long line does not make the card too wide
+- Draw only the necessary connectors: the structure of a swimlane diagram already expresses “which role/system it belongs to + order of occurrence”, so use connectors only for cross-lane interactions, key causal relationships, and asynchronous event flows
 
-## Layout 선택
+## Layout selection
 
-| 패턴 | 적용 조건 | 특징 |
+| Pattern | When to use | Characteristics |
 |------|---------|------|
-| **수평 스윔레인** | 기본 권장. 흐름이 자연스럽게 왼→오른쪽으로 진행 | lanes=행, stages=열; 레인이 달라도 같은 단계는 x를 엄격히 정렬 |
-| **수직 스윔레인** | 사용자가 세로 버전을 명확히 요구하거나 캔버스가 세로 스크롤 읽기에 더 적합할 때 | lanes=열, stages=행; 레인이 달라도 같은 단계는 y를 엄격히 정렬 |
+| **Horizontal swimlanes** | Recommended default. The flow naturally advances left→right | lanes=rows, stages=columns; the same stage across lanes is strictly aligned on x |
+| **Vertical swimlanes** | When the user explicitly asks for a vertical version or the canvas suits vertical scroll reading better | lanes=columns, stages=rows; the same stage across lanes is strictly aligned on y |
 
-## Layout 규칙
+## Layout rules
 
-### 공통 규칙(두 방향 모두 적용)
+### Common rules (apply to both orientations)
 
-1. **그리드 정렬이 최우선**: 레인이 달라도 같은 단계는 엄격히 정렬해야 한다(수평은 x, 수직은 y 정렬). 정렬은 “공유 단계 눈금자(stage ruler / stage slots)”로 구현하며, 눈대중이나 노드별 임의 좌표 입력에 의존하지 않는다
-2. **실제 노드만 생성**: 레인 간 단계를 엄격히 정렬하기 위해 모든 단계에 투명한 **stage cell**을 일괄 유지한다. 실제 단계의 cell 안에만 카드 노드를 만들고, 단계 인덱스로 해당 슬롯에 매핑한다
-3. **레인 컨테이너에 배경색 금지**: 각 레인은 눈에 보이는 그룹 컨테이너이며 테두리로만 그룹을 표현한다(옅은 회색의 가는 점선 `borderDash: "dashed"`, `borderWidth: 1`, `borderColor: "#DEE0E3"`로 통일 권장). 시각적 잡음을 줄이기 위해 **어떤 유색 배경도 레인 바탕색으로 쓰면 안 된다**. 시각적 투명을 유지하도록 `fillColor: "transparent"`를 명시해야 한다
-4. **단계 카드**: `rect` 사용. 분명한 시각 층위를 위해 카드는 **반드시 옅은 배경색으로 채우고**(`references/style.md`의 옅은 팔레트 참조, 예: 아주 옅은 테마색), 테두리는 해당 테마 주색(`borderWidth: 1-2`), 글자는 가독성을 위해 짙은 색(예: `#1F2329`)을 사용한다. 둥근 모서리는 통일하고, 너비와 높이는 읽기를 우선해 너무 좁아 줄 바꿈이 많아지지 않게 한다
-5. **간격**: connector 연결선이 있으면 카드 사이 주축 간격은 반드시 `gap >= 40`. 연결선에 글자(`label`)가 있으면 충분한 읽기 공간을 위해 주축 간격은 반드시 `gap >= 64`.
+1. **Grid alignment is the top priority**: the same stage across lanes must be strictly aligned (x for horizontal, y for vertical). Implement alignment with a “shared stage ruler (stage ruler / stage slots)”; do not rely on eyeballing or arbitrary per-node coordinates
+2. **Create only real nodes**: to keep stages strictly aligned across lanes, uniformly keep a transparent **stage cell** for every stage. Create card nodes only inside the cells of real stages, mapped to the matching slot by stage index
+3. **No background color on lane containers**: each lane is a visible group container that expresses grouping with its border only (a uniform thin light-gray dashed line is recommended: `borderDash: "dashed"`, `borderWidth: 1`, `borderColor: "#DEE0E3"`). To reduce visual noise, **no colored background may be used as a lane fill**. You must state `fillColor: "transparent"` explicitly to keep it visually transparent
+4. **Step cards**: use `rect`. For a clear visual hierarchy, cards **must be filled with a light background color** (see the light palette in `references/style.md`, e.g. a very light theme color), with the border in the primary color of that theme (`borderWidth: 1-2`) and dark text for readability (e.g. `#1F2329`). Keep rounded corners uniform, and size width and height for readability so cards are not so narrow that they wrap a lot
+5. **Spacing**: if there are connectors, the main-axis spacing between cards must be `gap >= 40`. If a connector has text (`label`), the main-axis spacing must be `gap >= 64` to give enough reading room.
 
-### 하위 노드 정렬
+### Child node alignment
 
-- **같은 단계는 엄격히 정렬**: 모든 레인이 같은 stage slots 세트를 재사용한다. 카드 자체 너비나 눈대중으로 정렬하지 않는다
-- **카드 너비 일치**: 같은 레인의 단계 카드는 너비를 통일해야 한다. 통일된 고정 너비를 쓰거나 같은 슬롯 너비를 엄격히 재사용하는 것을 권장
-- **stack 컨테이너 통일 사용**: 내용이 있는 단계는 `layout: "vertical"` stack frame(카드 1-3개 세로 쌓기)을 일괄 사용한다. 빈 단계는 stack/카드를 만들지 않되 투명 cell은 남겨 정렬을 보장
-- **세로 가운데 정렬하되 정렬은 유지**: stage cell은 기본 `alignItems: "stretch"`이며, `justifyContent: "center"`로 카드를 cell 안 가운데에 두어 좌우 경계를 엄격히 맞춘다
-- **바탕색으로 행/열을 구분하지 않음**: 단계 그리드는 기본적으로 배경색이 필요 없다. “약한” 행/열 경계 힌트가 필요하면 stage cell에 1px 가는 테두리를 우선 추가한다(`fillColor: "transparent"`는 유지해 시각적으로 투명)
+- **Strictly align the same stage**: all lanes reuse the same set of stage slots. Do not align by the own widths of the cards or by eye
+- **Matching card widths**: step cards in the same lane must have a uniform width. Using one fixed width or strictly reusing the same slot width is recommended
+- **Use stack containers uniformly**: stages with content uniformly use a `layout: "vertical"` stack frame (1-3 cards stacked vertically). Empty stages create no stack/card but keep the transparent cell to guarantee alignment
+- **Center vertically while keeping alignment**: stage cells default to `alignItems: "stretch"`, and `justifyContent: "center"` centers the cards in the cell so the left and right boundaries align strictly
+- **Do not distinguish rows/columns by fill color**: the stage grid needs no background color by default. If a “faint” row/column boundary hint is needed, prefer adding a 1px thin border to the stage cell (keep `fillColor: "transparent"` so it stays visually transparent)
 
-### Flex 그리드 모드(기본)
+### Flex grid mode (default)
 
-- lane body는 Flex 레이아웃 사용: 수평 스윔레인은 `layout: "horizontal"`, 수직 스윔레인은 `layout: "vertical"`
-- 단계마다 **stage cell**(자리 차지 셀)을 생성한다. 빈 단계의 cell은 투명하게 남기고, cell 안에서는 `layout: "vertical"` stack으로 카드 1-3개를 담는다
-- 공통 매개변수: `slotWidth: 180-220`(수평 스윔레인 cell 너비), `slotHeight: 64-104`(수직 스윔레인 cell 높이 권장 구간), `gap: 40-56`(연결선이 있으면 반드시 ≥40), `stackGap: 8`, `lanePadding: 16`
-- 정렬 규칙: 모든 레인이 같은 `slotWidth/slotHeight/gap`을 재사용. 같은 단계는 각 레인에서 같은 cell 인덱스를 써서 엄격한 정렬 보장
-- 크기 의미: lane body의 `width/height`는 `"fit-content"`(Yoga 자동 맞춤), 카드는 `height: "fit-content"`, Flex 컨테이너 안에는 하위 노드 `x/y`를 쓰지 않음
-- 콘텐츠 밀도: 카드 글은 1-2줄, 같은 단계 쌓기 상한은 2-3. 상한을 넘으면 인접 단계로 나누거나 글을 줄이는 것을 우선
+- The lane body uses Flex layout: `layout: "horizontal"` for horizontal swimlanes, `layout: "vertical"` for vertical swimlanes
+- Create a **stage cell** (placeholder cell) for each stage. Cells of empty stages stay transparent, and inside a cell a `layout: "vertical"` stack holds 1-3 cards
+- Common parameters: `slotWidth: 180-220` (cell width for horizontal swimlanes), `slotHeight: 64-104` (recommended cell height range for vertical swimlanes), `gap: 40-56` (must be ≥40 if there are connectors), `stackGap: 8`, `lanePadding: 16`
+- Alignment rule: all lanes reuse the same `slotWidth/slotHeight/gap`. The same stage uses the same cell index in every lane, which guarantees strict alignment
+- Size semantics: the lane body `width/height` is `"fit-content"` (Yoga auto-fit), cards use `height: "fit-content"`, and child `x/y` is not written inside Flex containers
+- Content density: 1-2 lines of card text, a stacking limit of 2-3 per stage. Beyond the limit, prefer splitting into adjacent stages or shortening the text
 
-### 레인 간 간격(lanesGap)
+### Spacing between lanes (lanesGap)
 
-- 루트 컨테이너가 모든 레인을 담음: 수평 스윔레인은 `layout: "vertical"`, 수직 스윔레인은 `layout: "horizontal"`
-- 레인 간 주축 간격 `lanesGap`을 고정(`64-80` 권장). 간격이 넓으면 레인 간 연결선(특히 글자가 있을 때)에 여백이 늘어 겹침이 덜해 보인다
-- 각 레인은 루트 컨테이너의 하위 frame이며, 내부에는 위의 Flex 그리드 stage cell 레이아웃을 사용
-- `lanesGap`은 `lanePadding/stackGap`과 독립적이며, lane 내용의 증감이 레인 간 간격에 영향을 주면 안 됨
-- 4px 기준선 정렬: `lanesGap`, `lanePadding`, cell 크기는 4의 배수 정렬 권장
+- The root container holds all lanes: `layout: "vertical"` for horizontal swimlanes, `layout: "horizontal"` for vertical swimlanes
+- Fix the main-axis spacing between lanes, `lanesGap` (`64-80` recommended). Wider spacing gives cross-lane connectors (especially with text) more whitespace and reduces the sense of overlap
+- Each lane is a child frame of the root container and internally uses the Flex grid stage cell layout above
+- `lanesGap` is independent of `lanePadding/stackGap`, and changes in lane content must not affect the spacing between lanes
+- 4px baseline alignment: aligning `lanesGap`, `lanePadding`, and cell sizes to multiples of 4 is recommended
 
-### 수평 스윔레인(lanes=행, stages=열)
+### Horizontal swimlanes (lanes=rows, stages=columns)
 
-- 루트 컨테이너: `layout: "vertical"`, `gap: lanesGap` 고정, `alignItems: "stretch"`, 제목은 맨 위
-- 각 레인: 눈에 보이는 frame(그룹 컨테이너) 하나, 내부는 `layout: "horizontal"`로 두 부분으로 나눔:
-  - 왼쪽 lane label: 고정 너비 text(예: 100-140), 세로 가운데, 왼쪽 정렬(`textAlign: "left"`). title은 단계 카드보다 눈에 띄어야 하며, `fontSize: 18-20` + `fontWeight: "bold"` + 레인 테두리와 같은 `textColor`로 구현하는 것을 우선
-  - 오른쪽 lane body: `layout: "horizontal"`, 전체 단계 **stage cell** 배열을 포함. cell 너비는 `slotWidth`로 고정, 인접 cell 간 `gap` 통일, 빈 단계 cell은 투명하게 유지
-- 단계 카드: 카드 너비 통일(예: 160-220)을 권장하고, 모든 레인에서 같은 `slotWidth / gap`을 재사용해 레인 간 단계의 x 정렬을 엄격히 보장
+- Root container: `layout: "vertical"`, fixed `gap: lanesGap`, `alignItems: "stretch"`, title at the very top
+- Each lane: one visible frame (group container), split internally into two parts with `layout: "horizontal"`:
+  - Left lane label: fixed-width text (e.g. 100-140), vertically centered, left-aligned (`textAlign: "left"`). The title must stand out more than the step cards; prefer achieving this with `fontSize: 18-20` + `fontWeight: "bold"` + a `textColor` matching the lane border
+  - Right lane body: `layout: "horizontal"`, containing the full array of stage **stage cell** entries. Cell width is fixed at `slotWidth`, `gap` is uniform between adjacent cells, and empty-stage cells stay transparent
+- Step cards: a uniform card width (e.g. 160-220) is recommended, and all lanes reuse the same `slotWidth / gap` to strictly guarantee x alignment of stages across lanes
 
-### 수직 스윔레인(lanes=열, stages=행)
+### Vertical swimlanes (lanes=columns, stages=rows)
 
-- 루트 컨테이너: `layout: "horizontal"`, `gap: lanesGap` 고정, `alignItems: "stretch"`, 제목은 맨 위
-- 각 레인: 눈에 보이는 frame(그룹 컨테이너) 하나, 내부 `layout: "vertical"`:
-  - 상단 lane label: 반드시 별도의 `lane label frame`에 두며, label frame은 `width: "fill-container"`, `alignItems: "center"`, `justifyContent: "center"`를 사용하고 `paddingTop`으로 레인 윗변과의 gap을 확보(`12-16` 권장, 4px 기준선에 맞춤. 예: `padding: [12, 8, 8, 8]`). 내부 text는 `width: "fill-container"` + `textAlign: "center"`로 title이 레인 전체 상단에서 **가로 가운데**에 오게 함
-  - lane body: `layout: "vertical"`, 전체 단계 **stage cell** 배열을 포함. cell 높이는 `slotHeight`로 고정, 인접 cell 간 `gap` 통일, 빈 단계 cell은 투명하게 유지
-  - 내용 가운데 정렬: stage cell에는 `alignItems: "center"` + `justifyContent: "center"`를 권장해 카드가 각 cell 안에서 가로/세로 가운데에 오게 함. 카드 너비는 `slotWidth`를 넘지 않게(또는 고정 너비) 해, `"fill-container"`로 늘어나 “가운데가 아닌 것처럼 보이는” 일을 방지
-- 단계 카드: 카드 높이 통일 또는 `slotHeight / gap` 통일을 권장해 레인 간 단계의 y 정렬을 엄격히 보장
-- 레인 바깥 컨테이너에는 `fillColor: "transparent"`, `borderDash: "dashed"`, `borderWidth: 1`, `borderColor: "#DEE0E3"`(옅은 회색 통일)를 명시해야 한다. 그렇지 않으면 가상 frame으로 컴파일되어 렌더링되지 않음
-- 높이 통일(Flex 자동 맞춤, 선택): 루트 컨테이너에 `alignItems: "stretch"`를 쓰고, 각 레인의 바깥 frame에 `height: "fill-container"`를 사용. 레인 내부는 그대로 lane label + lane body 구조 유지
+- Root container: `layout: "horizontal"`, fixed `gap: lanesGap`, `alignItems: "stretch"`, title at the very top
+- Each lane: one visible frame (group container), internally `layout: "vertical"`:
+  - Top lane label: must go in a separate `lane label frame`; the label frame uses `width: "fill-container"`, `alignItems: "center"`, `justifyContent: "center"` and secures a gap from the top edge of the lane with `paddingTop` (`12-16` recommended, aligned to the 4px baseline, e.g. `padding: [12, 8, 8, 8]`). The inner text uses `width: "fill-container"` + `textAlign: "center"` so the title is **horizontally centered** at the top of the whole lane
+  - lane body: `layout: "vertical"`, containing the full array of stage **stage cell** entries. Cell height is fixed at `slotHeight`, `gap` is uniform between adjacent cells, and empty-stage cells stay transparent
+  - Center the content: `alignItems: "center"` + `justifyContent: "center"` is recommended on stage cells so cards are centered horizontally/vertically within each cell. Keep card width no larger than `slotWidth` (or fixed), to avoid `"fill-container"` stretching it so it “looks off-center”
+- Step cards: a uniform card height or uniform `slotHeight / gap` is recommended to strictly guarantee y alignment of stages across lanes
+- The outer lane container must explicitly set `fillColor: "transparent"`, `borderDash: "dashed"`, `borderWidth: 1`, `borderColor: "#DEE0E3"` (uniform light gray). Otherwise it is compiled as a virtual frame and is not rendered
+- Uniform height (Flex auto-fit, optional): use `alignItems: "stretch"` on the root container and `height: "fill-container"` on the outer frame of each lane. Inside the lane, keep the lane label + lane body structure
 
-예시:
+Examples:
 
 ```json
 {
@@ -147,36 +147,36 @@
 }
 ```
 
-### 레인 배색(기본 팔레트)
+### Lane colors (default palette)
 
-- **레인 테두리**: 모든 레인 바깥 컨테이너는 옅은 회색의 가는 점선으로 통일(`borderColor: "#DEE0E3"`, `borderWidth: 1`, `borderDash: "dashed"`).
-- **레인 제목**: `references/style.md`의 클래식 팔레트에서 레인마다 다른 테마색을 배정하고, 레인 title의 `textColor`에 그 테마색을 사용.
-- **콘텐츠 노드(rect)**: "옅은 바탕색 + 테마색 테두리" 전략을 사용. `fillColor`는 해당 레인 테마색에 대응하는 아주 옅은 색(예: 옅은 파랑, 옅은 보라), `borderColor`는 해당 테마색, 글자 `textColor`는 짙은 색 `#1F2329`로 통일.
-- **연결선(connector)**: 연결선 색은 회색 `#BBBFC4`로 고정하며 레인 색을 따라 바꾸지 않음. 연결선에 글자(`label`)가 있으면, 글자가 테두리에 겹쳐 읽기 어려워지지 않도록 연결선 글자에 순백 배경(`labelFillColor: "#FFFFFF"`)을 설정해 바탕 무늬를 가려야 함.
+- **Lane borders**: all outer lane containers uniformly use a thin light-gray dashed line (`borderColor: "#DEE0E3"`, `borderWidth: 1`, `borderDash: "dashed"`).
+- **Lane titles**: assign each lane a different theme color from the classic palette in `references/style.md`, and use that theme color for `textColor` of the lane title.
+- **Content nodes (rect)**: use a "light fill + theme-color border" strategy. `fillColor` is a very light color matching the theme color of that lane (e.g. light blue, light purple), `borderColor` is the theme color, and `textColor` is uniformly the dark `#1F2329`.
+- **Connectors (connector)**: the connector color is fixed at gray `#BBBFC4` and does not change with the lane color. When a connector has text (`label`), you must set a pure white background on the connector text (`labelFillColor: "#FFFFFF"`) to mask the underlying pattern, so the text does not become hard to read by overlapping a border.
 
-주의: "가상 frame"을 만들지 마세요(`references/schema.md`의 설명 참조). lane 바깥은 컴파일 시 생략되지 않도록 눈에 보이는 속성을 반드시 가져야 합니다.
+Note: do not create "virtual frames" (see the explanation in `references/schema.md`). The outer lane level must have visible properties so it is not skipped at compile time.
 
 
-## 연결선 규칙(connectors.md 강제 참조)
+## Connector rules (mandatory reference to connectors.md)
 
-스윔레인 다이어그램의 모든 연결선 선택과 작성법은 `references/connectors.md`를 엄격히 따라야 하며, 특히 다음을 지키세요:
-- `connector`는 반드시 `WBDocument.nodes` 최상위에 두고 `children`에 중첩할 수 없음
-- 기본적으로 자동 우회 우선 사용: `lineShape: "polyline"` / `"rightAngle"`, `waypoints`는 쓰지 않음
-- `lineShape`를 지정하지 않으면 기본으로 `"rightAngle"` 사용
-- 꼭 필요할 때만 앵커 방향을 강제하며, 앵커 선택은 노드의 상대 위치와 일치해야 함
-- 연결선이 있으면 카드 간격은 반드시 `gap >= 40`. 연결선에 글자(`label`)가 있으면 주축 간격은 반드시 `gap >= 64`
-- 글자가 있는 연결선은 바탕 무늬를 가리도록 `labelFillColor: "#FFFFFF"`를 반드시 설정
+The choice and syntax of every connector in a swimlane diagram must strictly follow `references/connectors.md`; in particular:
+- `connector` must be placed at the top level of `WBDocument.nodes` and cannot be nested in `children`
+- Prefer automatic routing by default: `lineShape: "polyline"` / `"rightAngle"`, and do not write `waypoints`
+- If `lineShape` is not specified, use `"rightAngle"` by default
+- Force anchor directions only when truly necessary, and anchor choice must match the relative positions of the nodes
+- If there are connectors, card spacing must be `gap >= 40`. If a connector has text (`label`), the main-axis spacing must be `gap >= 64`
+- Connectors with text must set `labelFillColor: "#FFFFFF"` to mask the underlying pattern
 
-스윔레인 다이어그램 맥락에서의 적용 제약:
-- **기본적으로 앵커를 쓰지 않고** 엔진의 자동 추론에 맡긴다. "왼→오른쪽 진행 / 위→아래 진행"을 강제해야 할 때만 쓴다
-- "비동기/이벤트 흐름/푸시"(SSE/Chunk 등)를 표현해야 할 때: `lineStyle: "dashed"`를 쓰고 `label`로 의미를 설명. 나머지 매개변수는 connectors.md를 따름
-- "레이아웃 전용이고 최적화로 제거될 수 있는 가상 frame"에는 연결하지 말고, 가능한 한 구체적인 단계 카드의 노드 id에 연결(`references/schema.md`의 가상 frame 함정 참조)
+Practical constraints in the swimlane diagram context:
+- **Do not set anchors by default**; leave them to automatic inference by the engine. Set them only when you must force "left→right progression / top→bottom progression"
+- When you need to express "async/event stream/push" (SSE/Chunk etc.): use `lineStyle: "dashed"` and explain the meaning with `label`. Other parameters follow connectors.md
+- Do not connect to a "layout-only virtual frame that may be optimized away"; connect to concrete step card node ids wherever possible (see the virtual frame pitfall in `references/schema.md`)
 
-## 골격 예시
+## Skeleton examples
 
-> 예시는 레이아웃의 구조와 정렬 방법을 보여 준다. 실제 노드 스타일은 현재 레이아웃 규칙을 만족하는 전제에서 `references/style.md`를 참조한다
+> The examples show the layout structure and alignment method. For actual node styles, refer to `references/style.md`, provided the current layout rules are met
 
-- 수평 스윔레인 예시:
+- Horizontal swimlane example:
 
 ```json
 {
@@ -240,7 +240,7 @@
                   "borderColor": "#5178C6",
                   "borderWidth": 2,
                   "borderRadius": 8,
-                  "text": "[단계 1 노드]",
+                  "text": "[Stage 1 node]",
                   "fontSize": 14,
                   "textColor": "#1F2329",
                   "textAlign": "center",
@@ -322,7 +322,7 @@
                   "borderColor": "#8569CB",
                   "borderWidth": 2,
                   "borderRadius": 8,
-                  "text": "[단계 2 노드]",
+                  "text": "[Stage 2 node]",
                   "fontSize": 14,
                   "textColor": "#1F2329",
                   "textAlign": "center",
@@ -343,7 +343,7 @@
         "lineColor": "#BBBFC4",
         "lineWidth": 2,
         "endArrow": "arrow",
-        "label": "[레인 간 상호작용]",
+        "label": "[Cross-lane interaction]",
         "labelFillColor": "#FFFFFF"
       }
     }
@@ -351,20 +351,20 @@
 }
 ```
 
-- 수직 스윔레인 예시: 위의 "수직 스윔레인" 참조
+- Vertical swimlane example: see "Vertical swimlanes" above
 
-- 모든 레인에서 `slotWidth/slotHeight/gap`을 통일하고, 단계마다 자리 차지용 **stage cell**을 생성(빈 단계 cell은 투명하게 유지)
-- Flex 컨테이너 안에는 하위 노드 `x/y`를 쓰지 않음. 정렬은 cell 인덱스와 통일된 크기로 구현
-- 실제 단계만 해당 cell 안에 카드를 생성. 빈 단계는 카드를 만들지 않되 그리드가 온전하도록 cell은 유지
-- 연결선은 `nodes` 최상위에 두고 구체적인 단계 카드 id에 연결하며, `lane-*-body` 같은 레이아웃 컨테이너에는 연결하지 않음
-- **수평 스윔레인**: 루트 컨테이너는 `layout: "vertical"`로 `lanesGap` 고정; lane body는 `layout: "horizontal"`; cell은 고정 너비 `slotWidth`; 주축 `gap` 통일
-- **수직 스윔레인**: 루트 컨테이너는 `layout: "horizontal"`로 `lanesGap` 고정; lane body는 `layout: "vertical"`; cell은 고정 높이 `slotHeight`; 주축 `gap` 통일
-- **레인 title**: title은 단계 카드보다 눈에 띄게 하되 글꼴 크기, 굵기, 글자색으로만 강조. 레인 title에 배경 띠를 추가하지 않음
+- Unify `slotWidth/slotHeight/gap` across all lanes and create a placeholder **stage cell** for each stage (empty-stage cells stay transparent)
+- Do not write child `x/y` inside Flex containers. Achieve alignment through cell indexes and uniform sizes
+- Create cards only in the cells of real stages. Empty stages create no card but keep the cell so the grid stays complete
+- Place connectors at the top level of `nodes` and connect them to concrete step card ids, not to layout containers such as `lane-*-body`
+- **Horizontal swimlanes**: the root container uses `layout: "vertical"` with fixed `lanesGap`; the lane body uses `layout: "horizontal"`; cells have a fixed width `slotWidth`; uniform main-axis `gap`
+- **Vertical swimlanes**: the root container uses `layout: "horizontal"` with fixed `lanesGap`; the lane body uses `layout: "vertical"`; cells have a fixed height `slotHeight`; uniform main-axis `gap`
+- **Lane title**: make the title stand out more than the step cards, but emphasize it only with font size, weight, and text color. Do not add a background bar to the lane title
 
-## 함정
+## Pitfalls
 
-- **레인마다 재사용하는 stage slots가 다름**: 같은 단계가 어긋남. `slotWidth / slotHeight / gap`은 모든 레인에서 통일해야 함
-- **connector를 children에 넣음**: schema 오류가 나거나 연결되지 않음(connectors.md 참조)
-- **보조 컨테이너를 눈에 보이는 요소로 그림**: lane body 등 지지용 frame은 `fillColor: "transparent"`를 유지하고, 레인 그룹 컨테이너 외에는 테두리를 추가하지 않음
-- **waypoints를 너무 일찍 손으로 작성**: 먼저 엔진의 자동 우회에 맡기고, 꼭 필요할 때만 waypoints로 직접 제어
-- **연결선 과다**: connectors.md의 연결선 수 전략에 따라 줄여야 함. 그렇지 않으면 레인 간 선이 서로 가려 읽을 수 없음
+- **Stage slots reused differently per lane**: the same stage gets misaligned. `slotWidth / slotHeight / gap` must be uniform across all lanes
+- **Putting a connector in children**: causes a schema error or fails to connect (see connectors.md)
+- **Drawing helper containers as visible elements**: supporting frames such as the lane body must keep `fillColor: "transparent"`, and no border is added except on lane group containers
+- **Hand-writing waypoints too early**: let the engine route automatically first, and take manual control with waypoints only when necessary
+- **Too many connectors**: reduce them according to the connector-count strategy in connectors.md. Otherwise cross-lane lines hide each other and become unreadable

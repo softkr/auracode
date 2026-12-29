@@ -1,10 +1,10 @@
 # base +view-get-card
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-카드 구성을 가져온다.
+Gets the card configuration.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +view-get-card \
@@ -13,26 +13,26 @@ lark-cli base +view-get-card \
   --view-id viw_xxx
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
-| `--view-id <id_or_name>` | 예 | 뷰 ID 또는 뷰 이름 |
+| `--base-token <token>` | Yes | Base Token |
+| `--table-id <id_or_name>` | Yes | Table ID or table name |
+| `--view-id <id_or_name>` | Yes | View ID or view name |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/tables/:table_id/views/:view_id/card
 ```
 
-## 반환 핵심
+## Return highlights
 
-- 원본 카드 구성을 반환한다.
+- Returns the raw card configuration.
 
-## 참고
+## See also
 
-- [lark-base-view.md](lark-base-view.md) — view 색인 페이지
+- [lark-base-view.md](lark-base-view.md) — view index page

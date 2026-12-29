@@ -1,124 +1,124 @@
-# Dashboard(대시보드/데이터 현황판) 모듈 안내
+# Dashboard (dashboard/data board) module guide
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Dashboard는 Base의 데이터 시각화 현황판으로, 테이블 데이터를 **컴포넌트**(차트, 지표 카드 등)로 만들어 보여 준다.
+A Dashboard is the data visualization board of a Base; it turns table data into **components** (charts, metric cards, etc.) and displays them.
 
-## 핵심 개념
+## Core concepts
 
-- **Dashboard(대시보드)**: 컨테이너, 여러 컴포넌트를 포함
-- **Block(컴포넌트)**: 대시보드의 개별 시각화 요소(세로 막대, 꺾은선, 원형 차트, 지표 카드 등)
-- **data_config**: 컴포넌트의 데이터 소스 설정(테이블 이름, 필드, 그룹 등)
+- **Dashboard**: a container holding multiple components
+- **Block (component)**: an individual visualization element of a dashboard (column, line, pie chart, metric card, etc.)
+- **data_config**: the data source configuration of a component (table name, fields, grouping, etc.)
 
-## 기능 한눈에 보기
+## Capabilities at a glance
 
-| 하려는 작업 | 사용할 명령 | 핵심 문서 |
+| What you want to do | Commands to use | Key documents |
 |------|-----------|---------|
-| 생성/삭제/이름 변경 | `+dashboard-create/delete/update` | 이 페이지 아래 「대시보드 관리」 |
-| 대시보드에 컴포넌트 추가 | `+dashboard-block-create` | 먼저 [lark-base-dashboard-block-create.md](lark-base-dashboard-block-create.md), 그다음 [dashboard-block-data-config.md](dashboard-block-data-config.md) 읽기 |
-| 컴포넌트 수정 | `+dashboard-block-update` | 먼저 [lark-base-dashboard-block-update.md](lark-base-dashboard-block-update.md), 그다음 [dashboard-block-data-config.md](dashboard-block-data-config.md) 읽기 |
-| 대시보드의 컴포넌트 확인 | `+dashboard-get` 또는 `+dashboard-block-list` | 이 페이지 아래 「대시보드 보기」 |
-| 컴포넌트 레이아웃 지능형 재배치 | `+dashboard-arrange` | [lark-base-dashboard-arrange.md](lark-base-dashboard-arrange.md) |
+| Create/delete/rename | `+dashboard-create/delete/update` | “Dashboard management” further down this page |
+| Add a component to a dashboard | `+dashboard-block-create` | Read [lark-base-dashboard-block-create.md](lark-base-dashboard-block-create.md) first, then [dashboard-block-data-config.md](dashboard-block-data-config.md) |
+| Modify a component | `+dashboard-block-update` | Read [lark-base-dashboard-block-update.md](lark-base-dashboard-block-update.md) first, then [dashboard-block-data-config.md](dashboard-block-data-config.md) |
+| Check the components of a dashboard | `+dashboard-get` or `+dashboard-block-list` | “View a dashboard” further down this page |
+| Intelligently rearrange the component layout | `+dashboard-arrange` | [lark-base-dashboard-arrange.md](lark-base-dashboard-arrange.md) |
 
-## 대표 시나리오 워크플로
+## Typical scenario workflows
 
-### 시나리오 1: 0에서 1까지 대시보드 만들기
+### Scenario 1: Create a dashboard from scratch
 
-예시: 매출 데이터 분석 대시보드 구축
+Example: building a sales data analysis dashboard
 
 ```bash
-# 1단계: 빈 대시보드 생성
-lark-cli base +dashboard-create --base-token xxx --name "매출 데이터 분석"
-# 반환된 dashboard_id 기록
+# Step 1: create an empty dashboard
+lark-cli base +dashboard-create --base-token xxx --name "Sales data analysis"
+# Record the returned dashboard_id
 
-# 2단계: 데이터 소스 정보 가져오기
+# Step 2: get data source information
 lark-cli base +table-list --base-token xxx
 lark-cli base +field-list --base-token xxx --table-id tbl_xxx
 
-# 3단계: 생성할 컴포넌트 계획(사용자 요구에 따라 컴포넌트 유형과 수 결정)
-# 예: 총매출액(지표 카드), 월별 추세(꺾은선 차트), 품목 비중(원형 차트)
+# Step 3: plan the components to create (decide component types and count according to user requirements)
+# e.g. total sales (metric card), monthly trend (line chart), product category share (pie chart)
 
-# 4단계: 컴포넌트를 순서대로 생성(반드시 직렬 실행, 동시 실행 불가)
-# 중요: 컴포넌트 생성 전에 [lark-base-dashboard-block-create.md](lark-base-dashboard-block-create.md)를 읽고 명령 파라미터 파악
-# 이어서 [dashboard-block-data-config.md](dashboard-block-data-config.md)를 읽고 data_config 구조, 컴포넌트 유형, filter 규칙 파악
+# Step 4: create the components in order (must run serially, no concurrent execution)
+# Important: before creating components, read [lark-base-dashboard-block-create.md](lark-base-dashboard-block-create.md) to understand the command parameters
+# Then read [dashboard-block-data-config.md](dashboard-block-data-config.md) to understand the data_config structure, component types and filter rules
 
-# 1번째 컴포넌트
+# Component 1
 lark-cli base +dashboard-block-create \
   --base-token xxx \
   --dashboard-id blk_xxx \
-  --name "총매출액" \
+  --name "Total sales" \
   --type statistics \
-  --data-config '{"table_name":"주문 테이블","series":[{"field_name":"금액","rollup":"SUM"}]}'
+  --data-config '{"table_name":"Orders","series":[{"field_name":"Amount","rollup":"SUM"}]}'
 
-# 2번째 컴포넌트(앞의 것이 끝난 뒤 실행)
+# Component 2 (run after the previous one finishes)
 lark-cli base +dashboard-block-create \
   --base-token xxx \
   --dashboard-id blk_xxx \
-  --name "월별 추세" \
+  --name "Monthly trend" \
   --type line \
-  --data-config '{"table_name":"주문 테이블","series":[{"field_name":"금액","rollup":"SUM"}],"group_by":[{"field_name":"월","mode":"integrated"}]}'
+  --data-config '{"table_name":"Orders","series":[{"field_name":"Amount","rollup":"SUM"}],"group_by":[{"field_name":"Month","mode":"integrated"}]}'
 
-# 나머지 컴포넌트 계속 생성...
+# Continue creating the remaining components...
 
-# 5단계: 컴포넌트 생성이 끝나면 arrange 명령으로 레이아웃 지능형 재배치(선택이지만 권장)
-# 기본 레이아웃은 보기 좋지 않을 수 있으며, arrange가 컴포넌트 수와 유형에 따라 레이아웃을 자동 최적화
+# Step 5: once the components are created, intelligently rearrange the layout with the arrange command (optional but recommended)
+# The default layout may not look good; arrange automatically optimizes the layout according to the number and types of components
 lark-cli base +dashboard-arrange \
   --base-token xxx \
   --dashboard-id blk_xxx
 ```
 
-### 시나리오 2: 기존 대시보드에 새 컴포넌트 추가
+### Scenario 2: Add a new component to an existing dashboard
 
 ```bash
-# 1단계: 대시보드 목록을 조회해 현재 대시보드 찾기
+# Step 1: list dashboards and locate the current dashboard
 lark-cli base +dashboard-list --base-token xxx
-# 대상 dashboard_id 획득
+# Obtain the target dashboard_id
 
-# 2단계: 사용자 요청에 따라 컴포넌트 유형과 데이터 소스 계획
-# 중복 생성을 피하거나 참고하기 위해 현재 대시보드의 기존 컴포넌트를 먼저 확인 권장
+# Step 2: plan the component type and data source according to the user request
+# It is recommended to first check the existing components of the current dashboard, to avoid duplicate creation or for reference
 lark-cli base +dashboard-get --base-token xxx --dashboard-id blk_xxx
 
-# 3단계: 데이터 소스 정보 가져오기
+# Step 3: get data source information
 lark-cli base +table-list --base-token xxx
 lark-cli base +field-list --base-token xxx --table-id tbl_xxx
 
-# 4단계: 새 컴포넌트를 순서대로 생성(반드시 직렬 실행, 동시 실행 불가)
-# 중요: 먼저 [lark-base-dashboard-block-create.md](lark-base-dashboard-block-create.md)를 읽고 명령 파라미터 파악
-# 이어서 [dashboard-block-data-config.md](dashboard-block-data-config.md)를 읽고 data_config 구조 파악
+# Step 4: create the new components in order (must run serially, no concurrent execution)
+# Important: first read [lark-base-dashboard-block-create.md](lark-base-dashboard-block-create.md) to understand the command parameters
+# Then read [dashboard-block-data-config.md](dashboard-block-data-config.md) to understand the data_config structure
 lark-cli base +dashboard-block-create \
   --base-token xxx \
   --dashboard-id blk_xxx \
-  --name "새 컴포넌트 이름" \
+  --name "New component name" \
   --type column \
   --data-config '{...}'
 ```
 
-### 시나리오 3: 기존 컴포넌트 편집
+### Scenario 3: Edit an existing component
 
 > [!IMPORTANT]
-> `+dashboard-block-update`는 **컴포넌트의 `type`(차트 유형)을 수정할 수 없으며**, `name`과 `data_config`만 업데이트할 수 있다.
-> 컴포넌트 유형을 바꾸려면 반드시 삭제한 뒤 다시 생성해야 한다.
+> `+dashboard-block-update` **cannot modify the `type` (chart type) of a component**; it can only update `name` and `data_config`.
+> To change the component type, you must delete the component and then create it again.
 
 ```bash
-# 1단계: 대시보드 목록을 조회해 현재 대시보드 찾기
+# Step 1: list dashboards and locate the current dashboard
 lark-cli base +dashboard-list --base-token xxx
 
-# 2단계: 컴포넌트 목록에서 대상 컴포넌트 찾기
+# Step 2: find the target component in the component list
 lark-cli base +dashboard-block-list --base-token xxx --dashboard-id blk_xxx
-# 대상 block_id 획득
-# 안내: 기존 컴포넌트를 참고하거나, 비슷한 컴포넌트를 중복 생성하는지 확인
+# Obtain the target block_id
+# Note: refer to existing components, or check whether you are creating a similar component twice
 
-# 3단계: 컴포넌트의 현재 상세 조회
+# Step 3: get the current details of the component
 lark-cli base +dashboard-block-get --base-token xxx --dashboard-id blk_xxx --block-id chtxxxxxxxx
 
-# 4단계: 사용자의 편집 요청에 따라 업데이트 준비
-# 편집 요청에 데이터 소스 변경이 포함되면 먼저 데이터 소스 정보를 가져와야 함
+# Step 4: prepare the update according to the edit request of the user
+# If the edit request includes a data source change, you must first get the data source information
 lark-cli base +table-list --base-token xxx
 lark-cli base +field-list --base-token xxx --table-id tbl_xxx
 
-# 5단계: 업데이트 실행
-# 중요: 먼저 [lark-base-dashboard-block-update.md](lark-base-dashboard-block-update.md)를 읽고 명령 파라미터 파악
-# 이어서 [dashboard-block-data-config.md](dashboard-block-data-config.md)를 읽고 data_config 업데이트 규칙 파악
+# Step 5: run the update
+# Important: first read [lark-base-dashboard-block-update.md](lark-base-dashboard-block-update.md) to understand the command parameters
+# Then read [dashboard-block-data-config.md](dashboard-block-data-config.md) to understand the data_config update rules
 lark-cli base +dashboard-block-update \
   --base-token xxx \
   --dashboard-id blk_xxx \
@@ -126,115 +126,115 @@ lark-cli base +dashboard-block-update \
   --data-config '{...}'
 ```
 
-### 시나리오 4: 대시보드 레이아웃 재배치
+### Scenario 4: Rearrange the dashboard layout
 
-사용자가 기존 대시보드의 레이아웃 재배치나 보기 좋게 다듬기를 명확히 요구할 때 사용한다.
+Use when the user explicitly asks to rearrange or beautify the layout of an existing dashboard.
 
 > [!CAUTION]
-> - 배치 결과는 **서버의 지능형 추천**이며 사용자 기대와 완전히 일치하지 않을 수 있음
-> - 구체적인 위치를 지정할 수 없음(예: “첫 줄에 A, 둘째 줄에 B”). 배치 논리는 **적응형**임
-> - 사용자가 명확히 요구하지 않았는데 기존 대시보드에 자동 호출하는 것은 **권장하지 않음**
+> - The arrangement result is an **intelligent recommendation by the server** and may not fully match user expectations
+> - Specific positions cannot be specified (e.g. “A in the first row, B in the second row”). The arrangement logic is **adaptive**
+> - Automatically calling it on an existing dashboard when the user has not explicitly asked is **not recommended**
 
 ```bash
-# 1단계: 대시보드 목록을 조회해 대상 대시보드 찾기
+# Step 1: list dashboards and find the target dashboard
 lark-cli base +dashboard-list --base-token xxx
 
-# 2단계: 지능형 재배치 실행
+# Step 2: run the intelligent rearrangement
 lark-cli base +dashboard-arrange \
   --base-token xxx \
   --dashboard-id blk_xxx
 ```
 
-### 시나리오 5: 대시보드나 컴포넌트의 현황 읽기
+### Scenario 5: Read the current state of a dashboard or component
 
-**조회 방식 선택:**
-- 대시보드 전체 구조(테마, 모든 컴포넌트 이름과 유형 포함)를 보려면 → **방식 A**
-- 어떤 컴포넌트가 있는지만 빠르게 보려면 → **방식 B**
-- 특정 컴포넌트의 상세 data_config 설정을 보려면 → **방식 C**
+**Choose the query approach:**
+- To see the overall dashboard structure (including theme and all component names and types) → **Approach A**
+- To quickly see only which components exist → **Approach B**
+- To see the detailed data_config of a specific component → **Approach C**
 
 ```bash
-# 1단계: 대시보드 목록을 조회해 현재 대시보드 찾기
+# Step 1: list dashboards and locate the current dashboard
 lark-cli base +dashboard-list --base-token xxx
 
-# 2단계: 사용자 요청에 따라 상세 확인
+# Step 2: check details according to the user request
 
-# 방식 A: 대시보드 전체 상황 조회(모든 컴포넌트 목록 포함)
+# Approach A: get the overall state of the dashboard (including the list of all components)
 lark-cli base +dashboard-get --base-token xxx --dashboard-id blk_xxx
 
-# 방식 B: 모든 컴포넌트 나열
+# Approach B: list all components
 lark-cli base +dashboard-block-list --base-token xxx --dashboard-id blk_xxx
 
-# 방식 C: 특정 컴포넌트의 상세 설정 조회
+# Approach C: get the detailed configuration of a specific component
 lark-cli base +dashboard-block-get --base-token xxx --dashboard-id blk_xxx --block-id chtxxxxxxxx
 
-# 마지막: 가져온 현황 정보를 정리해 사용자에게 알리기
+# Finally: organize the current state information you obtained and tell the user
 ```
 
-## 컴포넌트 유형 선택
+## Component type selection
 
-컴포넌트 `type`이 표시 형태를 결정한다:
+The component `type` determines the display form:
 
-| 사용자가 보려는 것 | 선택할 type | 설명 |
+| What the user wants to see | type to choose | Description |
 |-------------|------------|------|
-| 데이터 추세(시간 변화) | line | 꺾은선 차트 컴포넌트 |
-| 카테고리 비교(어느 쪽이 높고 낮은지) | column | 세로 막대 차트 컴포넌트 |
-| 비중 분포(각 부분의 비율) | pie | 원형 차트 컴포넌트 |
-| 단일 핵심 지표 | statistics | 지표 카드 컴포넌트 |
-| 서식 있는 설명/제목/주석 | text | 텍스트 컴포넌트(Markdown 지원) |
+| Data trend (change over time) | line | Line chart component |
+| Category comparison (which is higher or lower) | column | Column chart component |
+| Share distribution (proportion of each part) | pie | Pie chart component |
+| Single key metric | statistics | Metric card component |
+| Rich-text description/title/annotation | text | Text component (Markdown supported) |
 
-컴포넌트 유형 상세와 data_config 전체 규칙: [dashboard-block-data-config.md](dashboard-block-data-config.md)
+Component type details and full data_config rules: [dashboard-block-data-config.md](dashboard-block-data-config.md)
 
-## 자주 묻는 질문
+## Frequently asked questions
 
-**Q: 컴포넌트 생성 명령과 data_config는 어떻게 작성하나?**
+**Q: How do I write the component creation command and data_config?**
 A:
-1. 먼저 [lark-base-dashboard-block-create.md](lark-base-dashboard-block-create.md)를 읽고 `--name`, `--type`, `--data-config` 등의 파라미터 파악
-2. 그다음 [dashboard-block-data-config.md](dashboard-block-data-config.md)를 읽고 다음을 파악:
-   - 모든 컴포넌트 유형의 복사용 템플릿
-   - filter 필터 조건 형식
-   - 필드 유형과 연산자 대응표
+1. First read [lark-base-dashboard-block-create.md](lark-base-dashboard-block-create.md) to understand parameters such as `--name`, `--type`, `--data-config`
+2. Then read [dashboard-block-data-config.md](dashboard-block-data-config.md) to understand:
+   - Copyable templates for all component types
+   - The filter condition format
+   - The field type and operator mapping table
 
-**Q: 컴포넌트 생성은 왜 실패했나?**
-A: 흔한 원인:
-- `table_name`에 테이블 이름 대신 table_id를 사용함(반드시 테이블 이름 사용, 예: “주문 테이블”)
-- `series`와 `count_all`이 동시에 존재함(상호 배타이므로 택일)
-- 필드 이름 철자 오류(`+field-list`로 가져온 실제 필드 이름만 사용하며 추측 금지)
-- 컴포넌트 생성을 동시에 실행함(직렬로, 앞의 것이 끝난 뒤 다음 것 실행)
+**Q: Why did component creation fail?**
+A: Common causes:
+- table_id was used in `table_name` instead of the table name (you must use the table name, e.g. “Orders”)
+- `series` and `count_all` are both present (they are mutually exclusive, so choose one)
+- Field name typo (use only actual field names obtained with `+field-list`; no guessing)
+- Components were created concurrently (run serially, the next one after the previous one finishes)
 
-**Q: 컴포넌트를 한 번에 여러 개 만들 수 있나?**
-A: 불가능하며 직렬로 실행해야 한다. 앞의 `+dashboard-block-create`가 끝난 뒤 다음 것을 실행한다.
+**Q: Can I create multiple components at once?**
+A: No, they must be run serially. Run the next one after the previous `+dashboard-block-create` finishes.
 
-**Q: 컴포넌트의 `type`은 생성 후에 바꿀 수 있나?**
-A: 불가능하다. `+dashboard-block-update`는 `name`과 `data_config`만 수정할 수 있고 `type`은 수정할 수 없다.
+**Q: Can the `type` of a component be changed after creation?**
+A: No. `+dashboard-block-update` can modify only `name` and `data_config`, not `type`.
 
-**Q: 컴포넌트 업데이트 명령과 data_config는 어떻게 작성하나?**
+**Q: How do I write the component update command and data_config?**
 A:
-1. 먼저 [lark-base-dashboard-block-update.md](lark-base-dashboard-block-update.md)를 읽고 업데이트 파라미터 파악
-2. 그다음 [dashboard-block-data-config.md](dashboard-block-data-config.md)를 읽고 data_config 구조 파악
+1. First read [lark-base-dashboard-block-update.md](lark-base-dashboard-block-update.md) to understand the update parameters
+2. Then read [dashboard-block-data-config.md](dashboard-block-data-config.md) to understand the data_config structure
 
-**data_config 업데이트 전략(최상위 key merge)**:
-- 수정할 최상위 필드(예: `series`, `filter`)만 전달
-- 전달하지 않은 최상위 필드(예: `group_by`)는 원래 값이 자동 유지
-- 단, 전달한 각 필드의 내부는 **전체 교체**(예: 새 `filter`를 전달하면 옛 `filter`를 완전히 덮어씀)
+**data_config update strategy (top-level key merge)**:
+- Pass only the top-level fields to modify (e.g. `series`, `filter`)
+- Top-level fields you do not pass (e.g. `group_by`) automatically keep their original values
+- However, the inside of each passed field is **replaced entirely** (e.g. passing a new `filter` completely overwrites the old `filter`)
 
-**Q: 기존 컴포넌트를 확인하면 무엇에 좋은가?**
-A: “새 컴포넌트 추가”나 “컴포넌트 편집” 전에 기존 컴포넌트를 확인하면:
-- 현재 대시보드에 어떤 시각화가 있는지 파악
-- 비슷한 컴포넌트의 중복 생성 방지
-- 기존 컴포넌트의 data_config 구조를 템플릿으로 참고
+**Q: What is the benefit of checking existing components?**
+A: Checking existing components before “adding a new component” or “editing a component” lets you:
+- Understand which visualizations the current dashboard has
+- Avoid creating similar components twice
+- Use the data_config structure of existing components as a template
 
-## 명령 상세 문서
+## Command detail documents
 
-| CLI 명령 | 설명 | 상세 문서 |
+| CLI command | Description | Detail document |
 |----------|------|----------|
-| `+dashboard-list` | 모든 대시보드 나열 | [lark-base-dashboard-list.md](lark-base-dashboard-list.md) |
-| `+dashboard-get` | 대시보드 상세 조회(모든 컴포넌트 포함)| [lark-base-dashboard-get.md](lark-base-dashboard-get.md) |
-| `+dashboard-create` | 대시보드 생성 | [lark-base-dashboard-create.md](lark-base-dashboard-create.md) |
-| `+dashboard-update` | 대시보드 수정 | [lark-base-dashboard-update.md](lark-base-dashboard-update.md) |
-| `+dashboard-delete` | 대시보드 삭제 | [lark-base-dashboard-delete.md](lark-base-dashboard-delete.md) |
-| `+dashboard-arrange` | 레이아웃 지능형 재배치 | [lark-base-dashboard-arrange.md](lark-base-dashboard-arrange.md) |
-| `+dashboard-block-list` | 컴포넌트 나열 | [lark-base-dashboard-block-list.md](lark-base-dashboard-block-list.md) |
-| `+dashboard-block-get` | 단일 컴포넌트 상세 조회 | [lark-base-dashboard-block-get.md](lark-base-dashboard-block-get.md) |
-| `+dashboard-block-create` | 컴포넌트 생성 | [lark-base-dashboard-block-create.md](lark-base-dashboard-block-create.md) |
-| `+dashboard-block-update` | 컴포넌트 업데이트 | [lark-base-dashboard-block-update.md](lark-base-dashboard-block-update.md) |
-| `+dashboard-block-delete` | 컴포넌트 삭제 | [lark-base-dashboard-block-delete.md](lark-base-dashboard-block-delete.md) |
+| `+dashboard-list` | List all dashboards | [lark-base-dashboard-list.md](lark-base-dashboard-list.md) |
+| `+dashboard-get` | Get dashboard details (including all components)| [lark-base-dashboard-get.md](lark-base-dashboard-get.md) |
+| `+dashboard-create` | Create a dashboard | [lark-base-dashboard-create.md](lark-base-dashboard-create.md) |
+| `+dashboard-update` | Modify a dashboard | [lark-base-dashboard-update.md](lark-base-dashboard-update.md) |
+| `+dashboard-delete` | Delete a dashboard | [lark-base-dashboard-delete.md](lark-base-dashboard-delete.md) |
+| `+dashboard-arrange` | Intelligently rearrange the layout | [lark-base-dashboard-arrange.md](lark-base-dashboard-arrange.md) |
+| `+dashboard-block-list` | List components | [lark-base-dashboard-block-list.md](lark-base-dashboard-block-list.md) |
+| `+dashboard-block-get` | Get single component details | [lark-base-dashboard-block-get.md](lark-base-dashboard-block-get.md) |
+| `+dashboard-block-create` | Create a component | [lark-base-dashboard-block-create.md](lark-base-dashboard-block-create.md) |
+| `+dashboard-block-update` | Update a component | [lark-base-dashboard-block-update.md](lark-base-dashboard-block-update.md) |
+| `+dashboard-block-delete` | Delete a component | [lark-base-dashboard-block-delete.md](lark-base-dashboard-block-delete.md) |

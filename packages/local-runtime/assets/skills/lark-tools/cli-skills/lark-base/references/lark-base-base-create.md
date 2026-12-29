@@ -1,68 +1,68 @@
 # base +base-create
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-새 Base를 생성한다. 상위 폴더와 시간대를 지정할 수 있다.
+Creates a new Base. A parent folder and time zone can be specified.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +base-create \
   --name "New Base"
 
 lark-cli base +base-create \
-  --name "프로젝트 관리" \
+  --name "Project management" \
   --folder-token fld_xxx \
   --time-zone Asia/Shanghai
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--name <name>` | 예 | 새 Base 이름 |
-| `--folder-token <token>` | 아니요 | 대상 폴더 token |
-| `--time-zone <tz>` | 아니요 | 시간대, 예: `Asia/Shanghai` |
+| `--name <name>` | Yes | New Base name |
+| `--folder-token <token>` | No | Target folder token |
+| `--time-zone <tz>` | No | Time zone, e.g. `Asia/Shanghai` |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 POST /open-apis/base/v3/bases
 ```
 
-## 반환 핵심
+## Return highlights
 
-- `base`를 반환한다.
-- CLI가 `created: true`를 추가로 표시한다.
-- 결과를 답변할 때 새 Base의 접근 가능한 링크를 반드시 먼저 알려야 한다:
-  - 반환 결과의 `base.url`을 우선 사용
-  - 새 Base의 token도 함께 반환. 필드 이름은 실제 반환값을 따르며 흔히 `base_token` 또는 `app_token`
-  - 이번 반환에 `url`이 없으면 최소한 새 Base의 이름과 token을 반환
+- Returns `base`.
+- The CLI additionally marks `created: true`.
+- When replying with the result, you must proactively give an accessible link to the new Base:
+  - Prefer `base.url` from the returned result
+  - Also return the token of the new Base. The field name follows the actual return value, commonly `base_token` or `app_token`
+  - If this return has no `url`, return at least the name and token of the new Base
 
 > [!IMPORTANT]
-> Base를 **앱 신원(bot)으로 생성**한 경우, shortcut은 생성에 성공한 뒤 현재 CLI 사용자에게 해당 Base의 `full_access`(관리자) 권한을 자동으로 추가하려 시도하고 출력에 `permission_grant` 필드를 덧붙인다.
+> If the Base was **created with the app identity (bot)**, after successful creation the shortcut automatically attempts to add `full_access` (administrator) permission on that Base for the current CLI user, and attaches a `permission_grant` field to the output.
 >
-> `permission_grant.status`의 의미는 다음과 같다:
-> - `granted`: 현재 CLI 사용자가 해당 Base의 관리자 권한을 받음
-> - `skipped`: Base 생성은 성공했지만 승인할 현재 CLI 사용자가 없거나 생성 결과에 승인 가능한 token이 없음
-> - `failed`: Base 생성은 성공했지만 자동 승인에 실패함. 결과에 실패 원인이 포함되며, 사용자는 나중에 승인을 재시도하거나 앱 신원(bot)으로 해당 Base를 계속 처리할 수 있음
+> `permission_grant.status` means the following:
+> - `granted`: the current CLI user received administrator permission on the Base
+> - `skipped`: the Base was created successfully, but there is no current CLI user to authorize, or the creation result has no token that can be authorized
+> - `failed`: the Base was created successfully but automatic authorization failed. The result includes the failure reason, and the user can retry authorization later or continue handling the Base with the app identity (bot)
 >
-> 생성 결과를 답변할 때는 `base token`과 접근 가능한 링크 외에 `permission_grant` 결과도 반드시 사용자에게 명확히 알려야 한다.
+> When replying with the creation result, in addition to `base token` and an accessible link, you must also clearly tell the user the `permission_grant` result.
 >
-> **그래도 owner 이전은 임의로 실행하지 마세요.** 사용자가 owner를 자신에게 옮겨야 하면 반드시 따로 확인해야 한다.
+> **Even so, do not perform an owner transfer on your own.** If the user needs the owner moved to themselves, you must confirm separately.
 
-## 워크플로
+## Workflow
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
+> This is a **write operation** — you must confirm with the user before running it.
 
-1. 먼저 Base 이름을 확인한다.
-2. `--folder-token`, `--time-zone`은 모두 선택 항목이다. 사용자가 요구하지 않았으면 추가로 묻지 마세요.
-3. 생성에 성공하면 Base 이름, token, 응답에 있는 접근 가능한 링크를 정리해 반환한다.
+1. First confirm the Base name.
+2. `--folder-token` and `--time-zone` are both optional. If the user did not ask for them, do not ask additional questions.
+3. On successful creation, collect and return the Base name, token, and any accessible link in the response.
 
-## 참고
+## See also
 
-- [lark-base-workspace.md](lark-base-workspace.md) — base / workspace 색인 페이지
-- [lark-base-base-copy.md](lark-base-base-copy.md) — Base 복사
+- [lark-base-workspace.md](lark-base-workspace.md) — base / workspace index page
+- [lark-base-base-copy.md](lark-base-base-copy.md) — copy a Base

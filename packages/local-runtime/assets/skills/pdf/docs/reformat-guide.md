@@ -165,12 +165,12 @@ re-themes the whole document.
 REFORMAT renders prose. It does **not** add charts, KPI cards, status pills,
 versus comparisons, or any of the visual primitives in
 `data-viz-report`. If the user's source has tables of numbers and they
-explicitly asked for a "data report" or "시각화 보고서":
+explicitly asked for a "data report" or "visualization report":
 
 | Source signal | What to do |
 |---|---|
-| Markdown with 3+ tables of numbers, "시각화", "도표" | **CREATE** with `data-viz-report` — hand-author HTML, drop chart cards |
-| Markdown with KPI grid, "패널", "dashboard" | **CREATE** with `data-viz-report` |
+| Markdown with 3+ tables of numbers, "visualization", "chart" | **CREATE** with `data-viz-report` — hand-author HTML, drop chart cards |
+| Markdown with KPI grid, "panel", "dashboard" | **CREATE** with `data-viz-report` |
 | Plain markdown article (one user post, blog, memo) | **REFORMAT** with `default` |
 | Multiple articles to merge | **CREATE** with `multi-article-aggregator` |
 | Multi-country / multi-jurisdiction prose | **CREATE** with `multilang-research-report` |

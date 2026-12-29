@@ -1,49 +1,49 @@
 # base +dashboard-arrange
 
-> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요
+> **Prerequisite:** first read [lark-base-dashboard.md](lark-base-dashboard.md) to understand the overall workflow
 
-대시보드 컴포넌트 레이아웃을 자동으로 재배치한다. 서버가 컴포넌트 수와 유형에 따라 레이아웃을 지능적으로 최적화한다.
+Automatically rearranges the layout of dashboard components. The server intelligently optimizes the layout according to the number and types of components.
 
-## 사용 시나리오
+## Usage scenarios
 
-| 시나리오 | 설명 |
+| Scenario | Description |
 |------|------|
-| **0에서 1까지 구축한 뒤** | `+dashboard-create`와 `+dashboard-block-create`로 대시보드를 만든 뒤 기본 레이아웃이 정돈되어 보이지 않을 수 있으므로, 이 명령으로 전체를 한 번 재배치하는 것을 권장 |
-| **사용자가 명확히 요구** | 사용자가 기존 대시보드의 레이아웃 재배치나 보기 좋게 다듬기를 직접 요청할 때 |
+| **After building from scratch** | After creating a dashboard with `+dashboard-create` and `+dashboard-block-create`, the default layout may not look tidy, so rearranging the whole thing once with this command is recommended |
+| **User explicitly asks** | When the user directly asks to rearrange or beautify the layout of an existing dashboard |
 
 > [!CAUTION]
-> - 사용자가 명확히 요구하지 않았는데 기존 대시보드에 이 명령을 자동 호출하는 것은 **권장하지 않음**
-> - 배치 결과는 **서버의 지능형 추천**이며 사용자 기대와 완전히 일치하지 않을 수 있음
-> - 구체적인 위치를 지정할 수 없음(예: “첫 줄에 A, 둘째 줄에 B”). 배치 논리는 **적응형**임
+> - Automatically calling this command on an existing dashboard when the user has not explicitly asked is **not recommended**
+> - The arrangement result is an **intelligent recommendation by the server** and may not fully match user expectations
+> - Specific positions cannot be specified (e.g. “A in the first row, B in the second row”). The arrangement logic is **adaptive**
 
-## 권장 명령
+## Recommended command
 
 ```bash
-# 기본 사용법
+# Basic usage
 lark-cli base +dashboard-arrange \
   --base-token xxx \
   --dashboard-id blk_xxx
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--dashboard-id <id>` | 예 | 대시보드 ID |
-| `--user-id-type <type>` | 아니요 | 사용자 ID 유형: open_id / union_id / user_id |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--base-token <token>` | Yes | Base Token |
+| `--dashboard-id <id>` | Yes | Dashboard ID |
+| `--user-id-type <type>` | No | User ID type: open_id / union_id / user_id |
+| `--dry-run` | No | Preview the API call without executing |
 
-## 반환 예시
+## Return example
 
 ```json
 {
   "dashboard_id": "blk_xxx",
-  "name": "데이터 분석",
+  "name": "Data analysis",
   "blocks": [
     {
       "block_id": "chtbxxxx",
-      "block_name": "총매출액",
+      "block_name": "Total sales",
       "block_type": "statistics",
       "layout": {
         "x": 0,
@@ -54,7 +54,7 @@ lark-cli base +dashboard-arrange \
     },
     {
       "block_id": "chtbcrxxxx",
-      "block_name": "월별 추세",
+      "block_name": "Monthly trend",
       "block_type": "column",
       "layout": {
         "x": 6,
@@ -68,16 +68,16 @@ lark-cli base +dashboard-arrange \
 }
 ```
 
-## 반환 핵심
+## Return highlights
 
-| 필드 | 설명 |
+| Field | Description |
 |------|------|
-| `blocks[].layout` | 재배치 후 레이아웃 정보, x/y/w/h 포함 |
-| `arranged` | 재배치 성공 여부 |
+| `blocks[].layout` | Layout information after rearranging, including x/y/w/h |
+| `arranged` | Whether the rearrangement succeeded |
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
+> This is a **write operation** — you must confirm with the user before running it.
 
-## 참고
+## See also
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard module guide

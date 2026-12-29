@@ -11,12 +11,12 @@ here unless the user explicitly asks for an academic thesis.
 
 ## Trigger signatures
 
-- “한국어 기술서 LaTeX 템플릿”
-- “이 HTML 페이지들을 책 한 권으로 정리해 줘”
-- “소스 코드 분석서 / 엔지니어링 실무서 / 다중 Agent 플랫폼 원고”
-- “B5 / 16절 기술 출판물”
-- “O'Reilly 스타일 표지 / 동물 표지 / 기술서 표지”
-- “코드 블록, 목차, 머리글 바닥글, 인용 상자, 구조도 모두 책처럼”
+- “Korean technical book LaTeX template”
+- “Organize these HTML pages into a single book”
+- “Source code analysis book / engineering practice book / multi-Agent platform manuscript”
+- “B5 / 16mo technical publication”
+- “O'Reilly-style cover / animal cover / technical book cover”
+- “Code blocks, table of contents, headers and footers, quote boxes, and architecture figures all like a book”
 
 ---
 
@@ -70,7 +70,7 @@ image that is absent, tell the user instead of pretending the image exists.
 
 Use semantic mappings rather than literal CSS copying:
 
-- `p.dropcap`, `span.dropcap` → `\fancydropcap{첫}{나머지 글자}` for Korean prose only; skip
+- `p.dropcap`, `span.dropcap` → `\fancydropcap{first}{remaining letters}` for Korean prose only; skip
   ASCII/digit starts.
 - `div.pullquote`, `.pull-quote`, `blockquote` → `pullquotebox`.
 - `ul.timeline` with `.year` → `diagramBox` plus `description`.

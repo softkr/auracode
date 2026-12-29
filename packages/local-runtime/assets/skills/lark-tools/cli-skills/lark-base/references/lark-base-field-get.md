@@ -1,10 +1,10 @@
 # base +field-get
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-필드 하나의 전체 설정을 조회한다.
+Gets the full configuration of a single field.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +field-get \
@@ -13,30 +13,30 @@ lark-cli base +field-get \
   --field-id fld_xxx
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
-| `--field-id <id_or_name>` | 예 | 필드 ID 또는 필드 이름 |
+| `--base-token <token>` | Yes | Base Token |
+| `--table-id <id_or_name>` | Yes | Table ID or table name |
+| `--field-id <id_or_name>` | Yes | Field ID or field name |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/tables/:table_id/fields/:field_id
 ```
 
-## 반환 핵심
+## Return highlights
 
-- 전체 필드 설정을 반환하며, 업데이트 전 기준으로 삼기에 적합하다.
+- Returns the full field configuration, suitable as the baseline before an update.
 
-## 함정
+## Pitfalls
 
-- ⚠️ 이름이 같은 필드가 있으면 `fld_xxx` 전달을 우선 권장한다.
+- ⚠️ When fields share a name, prefer passing `fld_xxx`.
 
-## 참고
+## See also
 
-- [lark-base-field.md](lark-base-field.md) — field 색인 페이지
+- [lark-base-field.md](lark-base-field.md) — field index page

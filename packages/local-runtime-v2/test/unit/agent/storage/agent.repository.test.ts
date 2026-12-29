@@ -325,7 +325,7 @@ describe("Local Agent reference resolver integration", () => {
             agentReferences.resolveDelegatable(requestRef),
         },
       }),
-    ).resolves.toBe("Task tool로 agent:coder Agent 호출 로그인 문제 고쳐 줘");
+    ).resolves.toBe("[Call the agent:coder Agent with the Task tool] 로그인 문제 고쳐 줘");
   });
 });
 

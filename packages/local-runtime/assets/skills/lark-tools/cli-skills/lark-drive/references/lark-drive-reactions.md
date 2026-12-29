@@ -1,89 +1,89 @@
 # drive reactions
 
-> **전제 조건:** 먼저 [`../SKILL.md`](../SKILL.md)를 읽어 Drive 댓글 카드 모델, 댓글 수/답글 수 집계 기준, `file_token` / `file_type` 규칙을 파악하고, 이어서 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽어 인증, 전역 파라미터, 안전 규칙을 파악하세요.
+> **Prerequisite:** first read [`../SKILL.md`](../SKILL.md) to understand the Drive comment card model, the counting rules for comments/replies and the `file_token` / `file_type` rules, then read [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and safety rules.
 
-문서 댓글 / 답글의 reaction(좋아요, 이모지, 이모지별 개수, 누가 무엇을 눌렀는지, 이모지 추가/삭제)을 처리한다. 흔한 상황은 아니지만 규칙이 비교적 모여 있다: 조회할 때는 사용자가 reaction 정보를 명확히 필요로 할 때만 `need_reaction=true`를 붙이고, 쓰기는 `drive file.comment.reply.reactions update_reaction`으로 통일하며, 작업 대상은 항상 `reply_id`다.
+Handles reactions (likes, emoji, count per emoji, who reacted with what, adding/removing emoji) on document comments / replies. It is not a common situation, but the rules are fairly concentrated: when querying, add `need_reaction=true` only when the user clearly needs reaction information; writing is done uniformly with `drive file.comment.reply.reactions update_reaction`; and the object operated on is always `reply_id`.
 
 > [!IMPORTANT]
-> **`reaction_type`은 이 문서 아래 "전체 `reaction_type` 목록"에 정의된 열거 값만 사용할 수 있다.**
-> 자유롭게 채우지 말고, 자연어를 바탕으로 즉석에서 지어내지 말고, 목록의 mixed-case 값을 다른 대소문자 형태로 고쳐 쓰지도 마세요. 쓰기가 필요하면 아래 열거에서 원본 그대로 골라 전달해야 합니다.
+> **Only the enum values defined in the "Full `reaction_type` list" below in this document may be used for `reaction_type`.**
+> Do not fill it in freely, do not make one up on the spot from natural language, and do not rewrite the mixed-case values in the list into another letter case. When writing is needed, pick one from the enum below and pass it exactly as is.
 
-## 사용 시점
+## When to use
 
-- 사용자가 댓글 / 답글의 reaction(이모지) 확인을 명확히 요청한 경우.
-- 사용자가 어떤 댓글 카드에 어떤 이모지가 있는지, 이모지별 개수를 집계하거나, 누가 무엇을 눌렀는지 보려는 경우.
-- 사용자가 댓글이나 답글에 reaction을 추가 / 삭제하려는 경우.
+- The user explicitly asks to check the reactions (emoji) on comments / replies.
+- The user wants to see which emoji a comment card has, count each emoji, or see who reacted with what.
+- The user wants to add / remove a reaction on a comment or reply.
 
-## 조회 규칙
+## Query rules
 
-- `drive file.comments list`, `drive file.comments batch_query`, `drive file.comment.replys list`는 모두 `need_reaction`을 지정해 reaction 정보를 조회할 수 있다.
-- `need_reaction`은 사용자가 reaction 정보를 명확히 필요로 할 때만 붙인다. 사용자가 댓글 본문, 답글 본문, 댓글 수 / 답글 수에만 관심이 있으면 기본적으로 붙이지 않는다.
-- 댓글 카드를 순회하면서 reaction도 함께 가져오기: `drive file.comments list` 사용.
-- 댓글 ID를 알고 reaction을 일괄 확인하기: `drive file.comments batch_query`를 사용하고 요청 본문에 `need_reaction=true`를 넣는다.
-- 어떤 댓글 카드의 reply reaction을 페이지를 넘겨 계속 가져오기: `drive file.comment.replys list` 사용.
-- `drive file.comments list`가 반환한 어떤 `item.has_more=true`이고 사용자가 전체 reply reaction 데이터를 원하면, 이후 `drive file.comment.replys list`의 모든 페이지에 `need_reaction=true`를 계속 붙여야 한다.
+- `drive file.comments list`, `drive file.comments batch_query` and `drive file.comment.replys list` can all query reaction information by specifying `need_reaction`.
+- Add `need_reaction` only when the user clearly needs reaction information. If the user cares only about comment bodies, reply bodies or the number of comments / replies, do not add it by default.
+- To iterate over comment cards and fetch reactions too: use `drive file.comments list`.
+- To check reactions in batch when you know the comment IDs: use `drive file.comments batch_query` and put `need_reaction=true` in the request body.
+- To keep paging through and fetching the reply reactions of a comment card: use `drive file.comment.replys list`.
+- If some `item.has_more=true` returned by `drive file.comments list` and the user wants the complete reply reaction data, you must keep adding `need_reaction=true` to every subsequent page of `drive file.comment.replys list`.
 
-## 조회 예시
+## Query examples
 
 ```bash
-# 댓글 카드를 순회하며 reaction도 함께 가져오기
+# Iterate over comment cards and fetch reactions too
 lark-cli drive file.comments list \
   --params '{"file_token":"<DOC_TOKEN>","file_type":"docx","need_reaction":true}'
 
-# comment_id를 알 때 댓글 카드 reaction 일괄 조회
+# Batch query comment card reactions when the comment_id is known
 lark-cli drive file.comments batch_query \
   --params '{"file_token":"<DOC_TOKEN>","file_type":"docx"}' \
   --data '{"comment_ids":["<COMMENT_ID>"],"need_reaction":true}'
 
-# 어떤 댓글 카드의 replies를 계속 넘기며 reaction도 함께 가져오기
+# Keep paging through the replies of a comment card and fetch reactions too
 lark-cli drive file.comment.replys list \
   --params '{"file_token":"<DOC_TOKEN>","comment_id":"<COMMENT_ID>","file_type":"docx","need_reaction":true}'
 ```
 
-## 쓰기 규칙
+## Write rules
 
-- reaction을 추가 / 삭제할 때는 `drive file.comment.reply.reactions update_reaction`을 사용한다.
-- 요청에는 반드시 올바른 `file_type`을 넣고, body에 `action=add|delete`, `reply_id`, `reaction_type`을 전달한다.
-- `update_reaction`의 작업 대상은 `comment_id`가 아니라 `reply_id`다.
-- 사용자가 "이 댓글"에 reaction을 달거나 지워 달라고 하면, 보통 해당 댓글 카드의 첫 reply의 `reply_id`를 찾아 작업해야 한다.
+- Use `drive file.comment.reply.reactions update_reaction` to add / remove a reaction.
+- The request MUST include the correct `file_type`, and `action=add|delete`, `reply_id` and `reaction_type` are passed in the body.
+- The object `update_reaction` operates on is `reply_id`, not `comment_id`.
+- If the user asks to add or remove a reaction on "this comment", you usually need to find the `reply_id` of the first reply of that comment card and operate on it.
 
-## 쓰기 예시
+## Write examples
 
 ```bash
-# 어떤 reply에 좋아요 reaction 추가
+# Add a like reaction to a reply
 lark-cli drive file.comment.reply.reactions update_reaction \
   --params '{"file_token":"<DOC_TOKEN>","file_type":"docx"}' \
   --data '{"action":"add","reply_id":"<REPLY_ID>","reaction_type":"THUMBSUP"}'
 
-# 어떤 reply의 기존 DONE reaction 삭제
+# Delete the existing DONE reaction of a reply
 lark-cli drive file.comment.reply.reactions update_reaction \
   --params '{"file_token":"<DOC_TOKEN>","file_type":"docx"}' \
   --data '{"action":"delete","reply_id":"<REPLY_ID>","reaction_type":"DONE"}'
 ```
 
 > [!CAUTION]
-> `update_reaction`은 쓰기 작업이다. 실행 전에 반드시 사용자의 의도를 확인하고, 기본으로 사용자 대신 이모지를 누르지 않는다.
+> `update_reaction` is a write operation. Confirm the intent of the user before running it, and by default do not react with emoji on behalf of the user.
 
-## `reaction_type` 사용 규칙
+## Rules for using `reaction_type`
 
-- `reaction_type`은 반드시 플랫폼이 정의한 열거 문자열을 전달해야 하며 대소문자를 구분한다.
-- mixed-case 값을 임의로 전부 대문자로 바꾸지 않는다. 예를 들어 `Yes`, `No`, `Get`, `EatingFood`, `CheckMark`, `CrossMark`는 모두 원래 값 그대로 전달해야 한다.
-- **목록에 없는 `reaction_type`을 지어내지 말고, 자연어 설명을 바탕으로 플랫폼에 정의되지 않은 새 열거를 만들어 내지도 않는다**.
-- 사용자가 자연어 의미(예: "좋아요", "처리 중", "확인")를 주면 아래 열거 목록에서 의미가 가장 가까운 기존 값을 고를 수 있다. 근사 매핑이면 실행할 때 사용자에게 명확히 알려야 한다.
+- `reaction_type` MUST be an enum string defined by the platform, and it is case-sensitive.
+- Do not arbitrarily convert mixed-case values to all uppercase. For example, `Yes`, `No`, `Get`, `EatingFood`, `CheckMark` and `CrossMark` must all be passed with their original values.
+- **Do not invent a `reaction_type` that is not in the list, and do not fabricate a new enum undefined by the platform from a natural-language description**.
+- When the user gives a natural-language meaning (for example "like", "in progress", "confirm"), you may choose the existing value in the enum list below that is closest in meaning. If it is an approximate mapping, tell the user clearly when executing.
 
-## 흔한 의미 연상
+## Common meaning associations
 
-- `Yes`: 확인 / 동의 / 승인.
-- `No`: 거절 / 반대 / 부정.
-- `DONE`: 완료함 / 처리함.
-- `Typing`: 입력 중 / 처리 중 / 후속 조치 중(근사 의미).
-- `OK`: 알겠음 / 접수 / 확인.
-- `THUMBSUP`: 좋아요 / 인정.
-- `LGTM`: 문제없어 보임 / 계속 진행해도 됨.
+- `Yes`: confirm / agree / approve.
+- `No`: reject / disagree / negate.
+- `DONE`: completed / handled.
+- `Typing`: typing / in progress / following up (approximate meaning).
+- `OK`: understood / received / confirm.
+- `THUMBSUP`: like / endorse.
+- `LGTM`: looks fine / OK to proceed.
 
-## 전체 `reaction_type` 목록
+## Full `reaction_type` list
 
-다음 열거는 현재 Drive 댓글 reaction 지침에 따라 관리하며, 사용할 때는 원본 그대로 유지한다:
+The following enum is maintained according to the current Drive comment reaction guidelines; keep the values exactly as they are when using them:
 
 ```text
 ANGRY, APPLAUSE, ATTENTION, AWESOME, BEAR, BEER, BETRAYED, BIGKISS
@@ -107,7 +107,7 @@ OKR, Drumstick, BubbleTea, Loudspeaker, Pin, Coffee, Alarm, Trophy
 Music, Typing, Pepper, CheckMark, CrossMark
 ```
 
-## 참고
+## See also
 
-- [lark-drive](../SKILL.md) -- Drive 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
+- [lark-drive](../SKILL.md) -- all Drive commands
+- [lark-shared](../../lark-shared/SKILL.md) -- authentication and global parameters

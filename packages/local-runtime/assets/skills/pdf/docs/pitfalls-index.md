@@ -26,16 +26,16 @@
 
 | # | Match keywords | Slots | Canonical §|
 |---|---|---|---|
-| **P1** | brand guide / cover / poster / 브랜드 가이드 / 디자인 규격 from a website | `BRAND_URL`, `OUTPUT_PATH`, `BRAND_NAME`, `PAGE_COUNT(default 2)`, `AUDIENCE(intl/US)` | §P1 |
-| **P2** | bilingual menu / 2개 국어 메뉴 / formal printed deliverable / certificate / two-pager | `LANG_A`, `LANG_B`, `RESTAURANT_TYPE`, `ITEMS_JSON`, `OUTPUT_PATH`, `AUDIENCE` | §P2 |
-| **P3** | markdown→PDF / convert structured text to chart-rich PDF / 시각화 보고서 / data brief | `INPUT_PATH(.md/.csv)`, `OUTPUT_PATH`, `CHART_COUNT`, `THEME(default light)` | §P3 |
-| **P4** | research report across N jurisdictions / multi-region regulatory survey / 다국가 규제 | `TOPIC`, `JURISDICTIONS[]`, `OUTPUT_PDF`, `DEADLINE_MIN(default 30)` | §P4 |
-| **P5** | translate this <EML/PDF> to <lang> preserving layout / 레이아웃 보존 번역 | `INPUT_PATH(.eml/.pdf)`, `TARGET_LANG`, `OUTPUT_PATH` | §P5 |
-| **P6** | find <X> in this <100+ page PDF> / 긴 PDF 맞춤 추출 / extract specific data from annual report | `PDF_PATH`, `TARGET_QUERY`, `MAX_OUTPUT_PAGES(optional)` | §P6 |
-| **P7** | convert <240-page financial PDF> to Excel/Word/Markdown / 복잡한 금융 조판 PDF 형식 변환 | `PDF_PATH`, `OUTPUT_FORMAT`, `OUTPUT_PATH`, `STATEMENTS[]` | §P7 |
-| **P8** | fill out this PDF form / AcroForm / visa / tax / contract / 양식 작성 | `FORM_PDF`, `MATERIALS[]`, `OUTPUT_PDF`, `MISSING_FIELDS_REPORT(true)` | §P8 |
-| **P9** | export 10k+ row spreadsheet as PDF / 큰 표 인쇄 / tabular → PDF | `INPUT_XLSX`, `OUTPUT_PDF`, `ORIENTATION`, `REPEAT_HEADER`, `FULL_OR_PREVIEW` | §P9 |
-| **P10** | convert <DOCX/PDF/MD/HTML> to <formats> with fidelity loss report / 양방향 변환 | `INPUT_PATH`, `TARGET_FORMATS[]`, `OUTPUT_DIR` | §P10 |
+| **P1** | brand guide / cover / poster / brand guidelines / design specification from a website | `BRAND_URL`, `OUTPUT_PATH`, `BRAND_NAME`, `PAGE_COUNT(default 2)`, `AUDIENCE(intl/US)` | §P1 |
+| **P2** | bilingual menu / two-language menu / formal printed deliverable / certificate / two-pager | `LANG_A`, `LANG_B`, `RESTAURANT_TYPE`, `ITEMS_JSON`, `OUTPUT_PATH`, `AUDIENCE` | §P2 |
+| **P3** | markdown→PDF / convert structured text to chart-rich PDF / visualization report / data brief | `INPUT_PATH(.md/.csv)`, `OUTPUT_PATH`, `CHART_COUNT`, `THEME(default light)` | §P3 |
+| **P4** | research report across N jurisdictions / multi-region regulatory survey / multi-country regulation | `TOPIC`, `JURISDICTIONS[]`, `OUTPUT_PDF`, `DEADLINE_MIN(default 30)` | §P4 |
+| **P5** | translate this <EML/PDF> to <lang> preserving layout / layout-preserving translation | `INPUT_PATH(.eml/.pdf)`, `TARGET_LANG`, `OUTPUT_PATH` | §P5 |
+| **P6** | find <X> in this <100+ page PDF> / targeted extraction from a long PDF / extract specific data from annual report | `PDF_PATH`, `TARGET_QUERY`, `MAX_OUTPUT_PAGES(optional)` | §P6 |
+| **P7** | convert <240-page financial PDF> to Excel/Word/Markdown / converting the format of a complex financial-layout PDF | `PDF_PATH`, `OUTPUT_FORMAT`, `OUTPUT_PATH`, `STATEMENTS[]` | §P7 |
+| **P8** | fill out this PDF form / AcroForm / visa / tax / contract / form filling | `FORM_PDF`, `MATERIALS[]`, `OUTPUT_PDF`, `MISSING_FIELDS_REPORT(true)` | §P8 |
+| **P9** | export 10k+ row spreadsheet as PDF / printing a large table / tabular → PDF | `INPUT_XLSX`, `OUTPUT_PDF`, `ORIENTATION`, `REPEAT_HEADER`, `FULL_OR_PREVIEW` | §P9 |
+| **P10** | convert <DOCX/PDF/MD/HTML> to <formats> with fidelity loss report / two-way conversion | `INPUT_PATH`, `TARGET_FORMATS[]`, `OUTPUT_DIR` | §P10 |
 
 ---
 
@@ -43,9 +43,9 @@
 
 ### Match signatures
 
-- "{BRAND_NAME}({BRAND_URL})의 brand guide / 브랜드 가이드 PDF 만들어 줘"
+- "Make a brand guide / brand guidelines PDF for {BRAND_NAME}({BRAND_URL})"
 - "make a brand-guide / cover / poster PDF from {BRAND_URL}"
-- "{site}에서 수집한 브랜드 요소를 두 쪽짜리 PDF로 정리해 줘"
+- "Organize the brand elements collected from {site} into a two-page PDF"
 - "create a 2-page design system overview for {company}"
 
 ### Canonical query
@@ -106,7 +106,7 @@ CONSTRAINTS (universal — do not violate):
 
 ### Match signatures
 
-- "{LANG_A}-{LANG_B} 2개 국어 {RESTAURANT_TYPE} 메뉴 PDF 만들어 줘"
+- "Make a {LANG_A}-{LANG_B} bilingual {RESTAURANT_TYPE} menu PDF"
 - "make a {LANG_A}/{LANG_B} bilingual menu / wine list / certificate"
 - "design a 2-page formal printed PDF for {use_case}"
 
@@ -122,7 +122,7 @@ STEP 1 — Preflight
 STEP 2 — Use the canonical template (do not author from scratch)
   cp <SKILL>/templates/bilingual-menu-premium/skeleton.html <TMP>/menu.html
   # Inject ITEMS_JSON: each item has {LANG_A_name, LANG_B_name, price, category}
-  # Categories ≥ 3 (e.g. 전채/Sushi/디저트). Pricing follows pricing_model.
+  # Categories ≥ 3 (e.g. Appetizers/Sushi/Desserts). Pricing follows pricing_model.
 
 STEP 3 — CJK font cascade verification
   # If LANG_A or LANG_B ∈ {zh, ja, ko}, the HTML MUST declare:
@@ -161,10 +161,10 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "{INPUT_PATH} (markdown/csv)를 도표가 있는 PDF 보고서로 변환해 줘"
+- "Convert {INPUT_PATH} (markdown/csv) into a PDF report with charts"
 - "convert this benchmark / dataset / md into a visualized PDF"
 - "make a data brief from {INPUT_PATH}"
-- "시각화 보고서 / 도해 보고서 / 평가 보고서 / data report"
+- "visualization report / illustrated report / evaluation report / data report"
 
 ### Canonical query
 
@@ -237,7 +237,7 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "{JURISDICTIONS}의 {TOPIC} {regulatory|market|enforcement} 현황을 조사해 줘"
+- "Research the {regulatory|market|enforcement} situation of {TOPIC} in {JURISDICTIONS}"
 - "deep research on {topic} across {N} regions, output a synthesised PDF"
 - "multi-country survey of {policy area}, parallel workers"
 
@@ -298,7 +298,7 @@ STEP 5 — Final verify (after synthesis renders)
 
 CONSTRAINTS:
   - NEVER launch the fan-out without an explicit timeout-with-degrade rule.
-  - Sub-agent prompts MUST be specific. "전면 연구" / "전면 분석" = guaranteed stall.
+  - Sub-agent prompts MUST be specific. "comprehensive research" / "comprehensive analysis" = guaranteed stall.
   - Don't suppress stderr in any sub-agent prompt — log to <TMP>/<worker>.log.
 ```
 
@@ -308,9 +308,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "이 {INPUT_PATH} (.eml/.pdf)를 레이아웃을 유지해 {TARGET_LANG}(으)로 번역해 줘"
+- "Translate this {INPUT_PATH} (.eml/.pdf) into {TARGET_LANG}, preserving the layout"
 - "translate this {Goldman Sachs / formal} report to {lang}, output PDF"
-- "레이아웃 보존 번역 / preserve-layout translation"
+- "layout-preserving translation / preserve-layout translation"
 
 ### Canonical query
 
@@ -379,7 +379,7 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "이 {PDF_PATH}({N}쪽 연차보고서/투자설명서)에서 {TARGET_QUERY}를 찾아 줘"
+- "Find {TARGET_QUERY} in this {PDF_PATH}({N}-page annual report/prospectus)"
 - "extract {metric/section} from this annual report / prospectus / white paper"
 - "what does {long PDF} say about {topic}"
 
@@ -449,7 +449,7 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "이 {PDF_PATH}(240쪽 financial report / 10-K / 투자설명서)를 {Excel/Word/Markdown}(으)로 변환해 줘"
+- "Convert this {PDF_PATH}(240-page financial report / 10-K / prospectus) into {Excel/Word/Markdown}"
 - "convert balance sheet / income statement / cash-flow from {PDF} to {format}"
 - "extract financial tables from {annual report}"
 
@@ -511,9 +511,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "이 {FORM_PDF} (visa / tax / contract)를 작성해 줘. 자료는 {MATERIALS[]}야"
+- "Fill out this {FORM_PDF} (visa / tax / contract). The materials are {MATERIALS[]}"
 - "fill out PDF form / AcroForm with the supplied values"
-- "{employment_letter / itinerary}의 정보를 {visa_form}에 채워 줘"
+- "Fill the information from {employment_letter / itinerary} into {visa_form}"
 
 ### Canonical query
 
@@ -604,9 +604,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "이 {INPUT_XLSX}({N}행)를 PDF로 내보내기 / 인쇄해 줘"
+- "Export this {INPUT_XLSX}({N} rows) to PDF / print it"
 - "export 10k+ rows as PDF, landscape, repeat header"
-- "{xlsx}를 인쇄 가능한 PDF로 변환"
+- "Convert {xlsx} into a printable PDF"
 
 ### Canonical query
 
@@ -685,9 +685,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "이 {INPUT_PATH} (.docx/.pdf/.md)를 {TARGET_FORMATS[]}(으)로 변환하고 fidelity loss를 평가해 줘"
+- "Convert this {INPUT_PATH} (.docx/.pdf/.md) into {TARGET_FORMATS[]} and assess fidelity loss"
 - "convert {contract / report} to PDF + MD + HTML, tell me what's lost"
-- "DOCX 양방향 변환 / round-trip"
+- "DOCX two-way conversion / round-trip"
 
 ### Canonical query
 

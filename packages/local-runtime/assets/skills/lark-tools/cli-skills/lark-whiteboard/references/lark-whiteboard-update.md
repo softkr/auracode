@@ -1,40 +1,40 @@
-# whiteboard +update(화이트보드 업데이트)
+# whiteboard +update (update a whiteboard)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-화이트보드 내용을 업데이트하며, 세 가지 입력 형식을 지원한다:
+Updates whiteboard content; supports three input formats:
 
-- `raw`: Lark OpenAPI 네이티브 화이트보드 노드 형식, 직접 편집은 권장하지 않음.
-- `plantuml`: PlantUML 코드
-- `mermaid`: Mermaid 코드
+- `raw`: Lark OpenAPI native whiteboard node format; direct editing is not recommended.
+- `plantuml`: PlantUML code
+- `mermaid`: Mermaid code
 
-입력 내용은 파이프로 stdin에서 읽거나 `--source`로 파일을 지정할 수 있다.
+Input content can be read from stdin through a pipe, or a file can be specified with `--source`.
 
-## 파라미터
+## Parameters
 
-| 매개변수                   | 필수 | 설명                                         |
+| Parameter                   | Required | Description                                         |
 |----------------------|----|--------------------------------------------|
-| `--whiteboard-token` | 예  | 화이트보드 token, 화이트보드 편집 권한이 필요                       |
-| `--idempotent-token` | 아니요  | 멱등 token, 업데이트 작업의 멱등성을 보장, 최소 길이 10자              |
-| `--overwrite`        | 아니요  | 덮어쓰기 업데이트, 업데이트 전에 기존 내용을 모두 삭제, 기본값 false                |
-| `--source`           | 예  | 입력할 화이트보드 내용, `@path`로 파일에서 읽거나 `-`로 stdin에서 읽기 지원 |
-| `--input_format`     | 아니요  | 입력 형식: `raw`, `plantuml`, `mermaid`, 기본값 `raw`  |
+| `--whiteboard-token` | Yes  | Whiteboard token; edit permission on the whiteboard is required                       |
+| `--idempotent-token` | No  | Idempotency token that keeps the update operation idempotent, minimum length 10 characters              |
+| `--overwrite`        | No  | Overwrite update: deletes all existing content before updating, default false                |
+| `--source`           | Yes  | Whiteboard content to input; supports reading from a file with `@path` or from stdin with `-` |
+| `--input_format`     | No  | Input format: `raw`, `plantuml`, `mermaid`, default `raw`  |
 
-### raw(OpenAPI 네이티브 화이트보드 노드 형식)로 작성하기
+### Authoring in raw (OpenAPI native whiteboard node format)
 
-**json 문법을 직접 생성하는 방식으로 raw 형식의 Lark OpenAPI 네이티브 화이트보드 노드 매개변수를 작성하지 마세요**
+**Do not author raw-format Lark OpenAPI native whiteboard node parameters by generating json syntax directly**
 
-마인드맵, 시퀀스 다이어그램, 클래스 다이어그램, 원형 차트, 순서도 등의 차트는 Mermaid/PlantUML 문법으로 그리는 것을 권장한다.
+For charts such as mind maps, sequence diagrams, class diagrams, pie charts, and flowcharts, drawing with Mermaid/PlantUML syntax is recommended.
 
-아키텍처 다이어그램, 조직도, 스윔레인 다이어그램, 비교도, 피시본 다이어그램, 세로 막대 차트, 꺾은선 차트, 트리 차트, 퍼널 차트, 피라미드 다이어그램, 순환/플라이휠 다이어그램, 마일스톤 또는 그 밖의 비교적 복잡한 차트를 그려야 할 때는 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md)를 참조해
-whiteboard-cli 도구로 작성하는 것을 권장한다.
+When you need to draw architecture diagrams, organization charts, swimlane diagrams, comparison charts, fishbone diagrams, bar charts, line charts, treemaps, funnel charts, pyramid diagrams, cycle/flywheel diagrams, milestones, or other fairly complex charts, referring to [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md) and
+authoring with the whiteboard-cli tool is recommended.
 
-## 예시
+## Examples
 
-### 예시 1: PlantUML 코드로 화이트보드 업데이트(stdin에서 읽기)
+### Example 1: Update a whiteboard with PlantUML code (read from stdin)
 
 ```bash
-# PlantUML 코드 작성
+# Write PlantUML code
 cat > diagram.puml << 'EOF'
 @startuml
 Alice -> Bob: Hello
@@ -42,55 +42,55 @@ Bob -> Alice: Hi
 @enduml
 EOF
 
-# 파이프로 명령에 전달
+# Pass to the command through a pipe
 cat diagram.puml | lark-cli whiteboard +update \
-  --whiteboard-token <화이트보드Token> \
+  --whiteboard-token <whiteboardToken> \
   --input_format plantuml --source -\
   --overwrite --yes --as user
 ```
 
-### 예시 2: Mermaid 코드로 화이트보드 업데이트(파일에서 읽기)
+### Example 2: Update a whiteboard with Mermaid code (read from a file)
 
 ```bash
-# Mermaid 코드 작성
+# Write Mermaid code
 cat > diagram.mmd << 'EOF'
 graph TD
-    A[시작] --&gt; B{판단}
-    B --&gt;|예| C[처리]
-    B --&gt;|아니요| D[종료]
+    A[Start] --&gt; B{Decision}
+    B --&gt;|Yes| C[Process]
+    B --&gt;|No| D[End]
     C --&gt; D
 EOF
 
-# 파일에서 읽어 업데이트
+# Read from the file and update
 lark-cli whiteboard +update \
-  --whiteboard-token <화이트보드Token> \
+  --whiteboard-token <whiteboardToken> \
   --input_format mermaid \
   --source @./diagram.mmd \
   --overwrite --yes --as user
 ```
 
-### 예시 3: whiteboard-cli로 화이트보드 DSL을 직접 사용해 화이트보드 업데이트
+### Example 3: Update a whiteboard using the whiteboard DSL directly with whiteboard-cli
 
-whiteboard-cli 도구의 구체적인 사용법은 [../lark-whiteboard-cli/SKILL.md](../lark-whiteboard-cli/SKILL.md)를 참조한다
+For detailed usage of the whiteboard-cli tool, see [../lark-whiteboard-cli/SKILL.md](../lark-whiteboard-cli/SKILL.md)
 
 ```bash
-# whiteboard-cli로 OpenAPI 형식을 생성해 파이프로 전달
-npx -y @larksuite/whiteboard-cli@^0.1.0 --to openapi -i <화이트보드 DSL> --format json | lark-cli whiteboard +update \
-  --whiteboard-token <화이트보드Token> \
+# Generate the OpenAPI format with whiteboard-cli and pass it through a pipe
+npx -y @larksuite/whiteboard-cli@^0.1.0 --to openapi -i <whiteboard DSL> --format json | lark-cli whiteboard +update \
+  --whiteboard-token <whiteboardToken> \
   --input_format raw --source -\
   --overwrite --yes --as user
 ```
 
-### 예시 4: whiteboard-cli로 화이트보드 DSL에서 Raw 형식 Json을 생성하고, 이를 사용해 화이트보드 업데이트
+### Example 4: Generate Raw-format Json from the whiteboard DSL with whiteboard-cli and update the whiteboard with it
 
-whiteboard-cli 도구의 구체적인 사용법은 [../lark-whiteboard-cli/SKILL.md](../lark-whiteboard-cli/SKILL.md)를 참조한다
+For detailed usage of the whiteboard-cli tool, see [../lark-whiteboard-cli/SKILL.md](../lark-whiteboard-cli/SKILL.md)
 
 ```bash
-# whiteboard-cli로 OpenAPI 형식을 생성해 파이프로 전달
-npx -y @larksuite/whiteboard-cli@^0.1.0 --to openapi -i <화이트보드 DSL> -o ./temp.json
+# Generate the OpenAPI format with whiteboard-cli and pass it through a pipe
+npx -y @larksuite/whiteboard-cli@^0.1.0 --to openapi -i <whiteboard DSL> -o ./temp.json
 
 lark-cli whiteboard +update \
-  --whiteboard-token <화이트보드Token> \
+  --whiteboard-token <whiteboardToken> \
   --input_format raw \
   --source @./temp.json \
   --overwrite --yes --as user

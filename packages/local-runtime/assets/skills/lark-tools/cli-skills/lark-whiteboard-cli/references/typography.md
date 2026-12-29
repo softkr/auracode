@@ -1,48 +1,48 @@
-# 타이포그래피 규칙
+# Typography rules
 
-## 글꼴 크기 계층표
+## Font size hierarchy table
 
-| 계층 | 글꼴 크기 | 용도 | 정렬 |
+| Level | Font size | Use | Alignment |
 |------|------|------|------|
-| H1 | 24-28 | 차트 제목(그림당 하나) | center |
-| H2 | 18-20 | 영역/계층 라벨 | right(측면 라벨) 또는 center(상단 라벨) |
-| H3 | 15-16 | 그룹 제목, 카드 제목 | center 또는 left |
-| Body | 14 | 본문, 노드 글자 | center(짧은 라벨) 또는 left(긴 글) |
-| Caption | 13 | 보조 설명, 주석 | left |
+| H1 | 24-28 | Chart title (one per chart) | center |
+| H2 | 18-20 | Area/layer label | right (side label) or center (top label) |
+| H3 | 15-16 | Group title, card title | center or left |
+| Body | 14 | Body text, node text | center (short label) or left (long text) |
+| Caption | 13 | Auxiliary description, annotation | left |
 
-규칙:
-- 한 그림에서 글꼴 크기 계층은 3개를 넘지 않는다
-- 같은 수준의 노드는 fontSize가 완전히 같아야 한다
-- 인접 계층의 글꼴 크기 차이 >= 4px
+Rules:
+- No more than 3 font size levels in one chart
+- Nodes at the same level must have exactly the same fontSize
+- Font size difference between adjacent levels >= 4px
 
 ---
 
-## 정렬 규칙
+## Alignment rules
 
-Shape 노드는 기본적으로 `textAlign: 'center'` + `verticalAlign: 'middle'`이다(CSS와 반대). 왼쪽 정렬이 필요하면 명시해야 한다.
+Shape nodes default to `textAlign: 'center'` + `verticalAlign: 'middle'` (the opposite of CSS). If left alignment is needed, it must be declared explicitly.
 
-| 콘텐츠 유형 | 정렬 방식 |
+| Content type | Alignment |
 |---------|---------|
-| 짧은 글(<=15자) | center |
-| 긴 글(>15자) | left |
-| 측면 라벨(계층명, 영역명) | right |
-| 차트 제목 | center |
-| 여러 줄 설명/단락 | left |
+| Short text (<=15 characters) | center |
+| Long text (>15 characters) | left |
+| Side label (layer name, area name) | right |
+| Chart title | center |
+| Multi-line description/paragraph | left |
 
 ---
 
-## 차트 제목
+## Chart title
 
-독립 text 노드를 쓰고, frame의 `title` 속성은 쓰지 않는다.
+Use a standalone text node, not the `title` property of a frame.
 
-- Flex 레이아웃: 가장 바깥 frame의 첫 번째 child에 두고 `width: "fill-container"`
-- 절대 위치: width를 차트 전체 너비로 설정, `textAlign: "center"`
+- Flex layout: place it as the first child of the outermost frame with `width: "fill-container"`
+- Absolute positioning: set width to the overall chart width, `textAlign: "center"`
 
 ---
 
-## 제목과 설명은 두 노드로 분리
+## Split the title and description into two nodes
 
-카드 하나에 이름과 설명을 함께 보여 줄 때는 frame으로 text 노드 두 개를 감싸고, 한 shape에 몰아넣지 않는다:
+When one card shows a name and a description together, wrap two text nodes in a frame; do not cram them into one shape:
 
 ```json
 {
@@ -51,23 +51,23 @@ Shape 노드는 기본적으로 `textAlign: 'center'` + `verticalAlign: 'middle'
   "borderWidth": 2, "borderRadius": 8,
   "children": [
     { "type": "text", "width": "fill-container", "height": "fit-content",
-      "text": "사용자 서비스", "fontSize": 16 },
+      "text": "User service", "fontSize": 16 },
     { "type": "text", "width": "fill-container", "height": "fit-content",
-      "text": "가입, 로그인, 개인정보 관리 처리", "fontSize": 13 }
+      "text": "Handles sign-up, sign-in and personal information management", "fontSize": 13 }
   ]
 }
 ```
 
 ---
 
-## 아이콘+글자 조합
+## Icon+text combination
 
-icon + text를 세로로 배열할 때: icon 너비·높이 36-48px, 아래 글자 fontSize 12-13, 바깥 frame gap 4-8. icon이 글자보다 2-3배 클 때 시각 비율이 가장 좋다.
+When arranging icon + text vertically: icon width and height 36-48px, text below at fontSize 12-13, outer frame gap 4-8. The visual proportion is best when the icon is 2-3 times larger than the text.
 
 ---
 
-## 크기 규칙
+## Size rules
 
-글자가 있는 노드의 `height`는 반드시 `'fit-content'`를 쓴다. 높이를 고정하면 글자가 잘린다.
+The `height` of a node with text MUST be `'fit-content'`. A hard-coded height truncates the text.
 
-모든 노드는 `width`와 `height`를 명시해야 한다.
+All nodes MUST declare `width` and `height` explicitly.

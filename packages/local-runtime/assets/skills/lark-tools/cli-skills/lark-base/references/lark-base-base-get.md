@@ -1,39 +1,39 @@
 # base +base-get
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Base 하나의 상세 정보를 읽는다.
+Reads the details of one Base.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +base-get \
   --base-token app_xxx
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
+| `--base-token <token>` | Yes | Base Token |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token
 ```
 
-## 반환 핵심
+## Return highlights
 
-- `base`를 반환하며 보통 `base_token / name / url` 등의 정보를 포함한다.
+- Returns `base`, which usually includes information such as `base_token / name / url`.
 
-## 함정
+## Pitfalls
 
-- ⚠️ 전달하는 값이 `workspace_token`이 아니라 `base_token`인지 먼저 확인하세요.
-- ⚠️ 최초 입력이 `/wiki/...`에서 왔으면 `wiki_token`을 `--base-token`으로 바로 쓰지 마세요. `param baseToken is invalid` / `base_token invalid`가 나오면 먼저 `lark-cli wiki spaces get_node`로 `node.obj_token`을 가져온 뒤 `+base-get`을 재시도하세요.
+- ⚠️ First check that the value you pass is a `base_token`, not a `workspace_token`.
+- ⚠️ If the original input came from `/wiki/...`, do not use `wiki_token` directly as `--base-token`. If you get `param baseToken is invalid` / `base_token invalid`, first get `node.obj_token` with `lark-cli wiki spaces get_node`, then retry `+base-get`.
 
-## 참고
+## See also
 
-- [lark-base-workspace.md](lark-base-workspace.md) — base 색인 페이지
+- [lark-base-workspace.md](lark-base-workspace.md) — base index page

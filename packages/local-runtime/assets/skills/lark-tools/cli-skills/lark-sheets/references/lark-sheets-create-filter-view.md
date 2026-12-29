@@ -1,42 +1,42 @@
 
-# sheets +create-filter-view(필터 뷰 생성)
+# sheets +create-filter-view (create a filter view)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-이 skill에 대응하는 shortcut: `lark-cli sheets +create-filter-view`.
+Shortcut for this skill: `lark-cli sheets +create-filter-view`.
 
-워크시트에 필터 뷰를 만든다. 워크시트당 최대 150개.
+Creates a filter view in a worksheet; up to 150 filter views per worksheet.
 
 > [!CAUTION]
-> 이것은 **쓰기 작업**입니다. 실행 전에 반드시 사용자 의도를 확인하세요. `--dry-run`으로 먼저 미리 볼 수 있습니다.
+> This is a **write operation**. You must confirm the intent of the user before executing. You can preview it first with `--dry-run`.
 
-## 명령
+## Commands
 
 ```bash
 lark-cli sheets +create-filter-view --spreadsheet-token "shtxxxxxxxx" \
   --sheet-id "<sheetId>" --range "<sheetId>!A1:H14"
 
-# 이름 지정
+# Specify a name
 lark-cli sheets +create-filter-view --spreadsheet-token "shtxxxxxxxx" \
-  --sheet-id "<sheetId>" --range "<sheetId>!A1:H14" --filter-view-name "내 필터"
+  --sheet-id "<sheetId>" --range "<sheetId>!A1:H14" --filter-view-name "My filter"
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--url` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나) |
-| `--spreadsheet-token` | 아니요 | 시트 token |
-| `--sheet-id` | 예 | 워크시트 ID |
-| `--range` | 예 | 필터 범위(예: `sheetId!A1:H14`) |
-| `--filter-view-name` | 아니요 | 표시 이름(최대 100자) |
-| `--filter-view-id` | 아니요 | 사용자 지정 10자리 영숫자 ID(전달하지 않으면 자동 생성) |
+| `--url` | No | Spreadsheet URL (either this or `--spreadsheet-token`) |
+| `--spreadsheet-token` | No | Spreadsheet token |
+| `--sheet-id` | Yes | Worksheet ID |
+| `--range` | Yes | Filter range (e.g. `sheetId!A1:H14`) |
+| `--filter-view-name` | No | Display name (up to 100 characters) |
+| `--filter-view-id` | No | Custom 10-character alphanumeric ID (auto-generated if not passed) |
 
-## 출력
+## Output
 
-JSON, `filter_view`(filter_view_id, filter_view_name, range)를 포함.
+JSON, containing `filter_view` (filter_view_id, filter_view_name, range).
 
-## 참고
+## See also
 
-- [lark-sheets-list-filter-views](lark-sheets-list-filter-views.md) — 모든 필터 뷰 조회
-- [lark-sheets-create-filter-view-condition](lark-sheets-create-filter-view-condition.md) — 필터 조건 추가
+- [lark-sheets-list-filter-views](lark-sheets-list-filter-views.md) — query all filter views
+- [lark-sheets-create-filter-view-condition](lark-sheets-create-filter-view-condition.md) — add a filter condition

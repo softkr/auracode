@@ -1,56 +1,56 @@
 # base +advperm-enable
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-지정한 Base의 고급 권한을 활성화한다. 활성화하면 사용자 지정 역할 등 고급 권한 기능을 사용할 수 있다.
+Enables advanced permissions of the specified Base. Once enabled, advanced permission features such as custom roles can be used.
 
-## 권장 명령
+## Recommended command
 
 ```bash
-# 고급 권한 활성화
+# Enable advanced permissions
 lark-cli base +advperm-enable \
   --base-token VwGh**************Mnod
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token, 27자 영숫자 문자열 |
+| `--base-token <token>` | Yes | Base Token, a 27-character alphanumeric string |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 PUT /open-apis/base/v3/bases/:base_token/advperm/enable?enable=true
 ```
 
-**Path 파라미터:**
+**Path parameters:**
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `base_token` | 예 | Base의 고유 식별자, 27자 영숫자 문자열 |
+| `base_token` | Yes | Unique identifier of the Base, a 27-character alphanumeric string |
 
-**Query 파라미터:**
+**Query parameters:**
 
-| 파라미터 | 필수 | 유형 | 설명 |
+| Parameter | Required | Type | Description |
 |------|------|------|------|
-| `enable` | 예 | bool | `true`로 고정. 고급 권한 활성화를 의미 |
+| `enable` | Yes | bool | Fixed to `true`. Means enabling advanced permissions |
 
-## API 출력 파라미터 상세
+## API output parameter details
 
 **Response：**
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `code` | int32 | 오류 코드, 0은 성공 |
-| `message` | string | 오류 메시지 |
-| `data` | string | 성공 시 비어 있음 |
+| `code` | int32 | Error code, 0 means success |
+| `message` | string | Error message |
+| `data` | string | Empty on success |
 
-## 반환값
+## Return value
 
-명령이 성공하면 JSON을 출력한다:
+On success, the command outputs JSON:
 
 ```json
 {
@@ -61,20 +61,20 @@ PUT /open-apis/base/v3/bases/:base_token/advperm/enable?enable=true
 }
 ```
 
-## 워크플로
+## Workflow
 
-1. 사용자에게 `--base-token` 확인
-2. 명령 실행
-3. `code: 0`이 반환되면 활성화 성공으로 확인
+1. Confirm `--base-token` with the user
+2. Run the command
+3. Confirm the enable succeeded when `code: 0` is returned
 
-## 함정
+## Pitfalls
 
-- ⚠️ **작업 사용자는 반드시 Base 관리자여야 함**: 관리자가 아니면 권한 오류가 반환된다
-- ⚠️ **API 경로 버전**: 이 인터페이스는 `base/v3`를 사용한다. 경로는 반드시 원본 문서에서 추출하고 WebSearch로 채우지 마세요
-- ⚠️ **data 필드는 JSON 문자열**: 응답의 `data`는 string 유형(object 아님)이므로 이중 파싱이 필요하다
-- ⚠️ **활성화해야 역할을 관리할 수 있음**: `+role-create / +role-update / +role-delete` 등 역할 작업은 먼저 고급 권한을 활성화해야 한다
+- ⚠️ **The operating user must be a Base administrator**: a permission error is returned for non-administrators
+- ⚠️ **API path version**: this interface uses `base/v3`. The path must be taken from the original document; do not fill it in with WebSearch
+- ⚠️ **The data field is a JSON string**: `data` in the response is of type string (not object), so double parsing is required
+- ⚠️ **Roles can be managed only after enabling**: role operations such as `+role-create / +role-update / +role-delete` require advanced permissions to be enabled first
 
-## 참고
+## See also
 
-- [lark-base](../SKILL.md) — Base 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base](../SKILL.md) — all Base commands
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

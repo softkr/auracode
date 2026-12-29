@@ -9,11 +9,11 @@
 
 - **EN keywords**: reformat, restyle, markdown to PDF, document conversion,
   prose report, make this look good
-- **CN keywords**: 재조판, PDF 변환, markdown PDF 변환, 이 문서 보기 좋게 만들기
+- **Korean keywords**: 재조판, PDF 변환, markdown PDF 변환, 이 문서 보기 좋게 만들기
 - **Sample user asks**:
-  - "이 .md 파일을 PDF로 변환해 줘."
+  - "Convert this .md file to PDF."
   - "Reformat my markdown notes into a clean PDF."
-  - "PDF 문서가 하나 있는데 다시 조판해 줘."
+  - "I have a PDF document, please re-typeset it."
 
 This template is **automatically selected** when the user runs
 `bash make.sh reformat` without `--template`. Other reformat-* templates can be

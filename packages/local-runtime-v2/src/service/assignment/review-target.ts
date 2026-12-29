@@ -78,42 +78,42 @@ const safe = escapeAssignmentData;
 
 /** The materials line when the named round could not be located. */
 const UNLOCATED_MATERIALS_LINE =
-  '회신 내용: 사용할 수 없음(이 report_key에 해당하는 턴을 찾지 못함. 다른 어떤 턴의 답변이나 파일도 주입하지 않음)';
+  'Report content: unavailable (the Turn for this report_key was not found; no reply or file from any other Turn was injected)';
 
 /** The materials line when the round was found but its reply was refused by the write review. */
 const WITHHELD_MATERIALS_LINE =
-  '회신 내용: 일부 사용할 수 없음(최종 답변이 쓰기 전 내용 심사를 통과하지 못해 당신에게 전달되지 않음. 목표, 완료 기준, 전달된 파일은 평소대로 제공됨)';
+  'Report content: partly unavailable (the final reply did not pass the pre-write content review and was not passed to you; the goal, completion criteria and delivered files are given as usual)';
 
 /** What the reviewer reads in place of a reply the write review refused. */
 const WITHHELD_REPLY_LINE =
-  '최종 답변：당신에게 전달되지 않았습니다. 쓰기 전 내용 심사를 통과하지 못했습니다. 원문은 검증 대상 작업의 세션에만 있으며 당신은 열 수 없습니다. ' +
-  '목표, 완료 기준, 전달된 파일만 근거로 검증하세요. 이것만으로 판단할 수 없는 부분은 결론을 partial로 하고 이유를 밝히세요. ' +
-  '답변 내용을 추측하지 마세요.';
+  'Final reply：not passed to you, because it did not pass the pre-write content review. The original text exists only in the session of the task under verification, which you cannot open. ' +
+  'Verify only from the goal, completion criteria and delivered files. For any part these cannot settle, conclude partial and state why. ' +
+  'Do not guess what the reply says.';
 
 /**
  * The block as the review task's first message carries it, or `''` for a target with nothing
  * recorded — a dispatch that names `reviewOf` always names a Session, so the ID is always there.
  */
 export function renderReviewTarget(target: ReviewTarget): string {
-  const lines: string[] = [REVIEW_TARGET_OPEN, `세션 ID：${safe(target.sessionId)}`];
-  appendScalar(lines, '회신 report_key', target.reportKey);
-  appendScalar(lines, '검증 턴 turn_id', target.roundTurnId);
+  const lines: string[] = [REVIEW_TARGET_OPEN, `Session ID：${safe(target.sessionId)}`];
+  appendScalar(lines, 'Report report_key', target.reportKey);
+  appendScalar(lines, 'Verified Turn turn_id', target.roundTurnId);
   if (target.materialsUnavailable)
     lines.push(target.replyWithheld ? WITHHELD_MATERIALS_LINE : UNLOCATED_MATERIALS_LINE);
-  appendScalar(lines, '목표', target.goal);
-  appendBlock(lines, '완료 기준', criteriaLines(target.doneWhen));
-  appendBlock(lines, '최종 답변', replyLines(target.finalReply));
+  appendScalar(lines, 'Goal', target.goal);
+  appendBlock(lines, 'Completion criteria', criteriaLines(target.doneWhen));
+  appendBlock(lines, 'Final reply', replyLines(target.finalReply));
   if (target.replyWithheld) lines.push(WITHHELD_REPLY_LINE);
   if (target.deliverables === undefined && target.evidence === undefined) {
-    appendBlock(lines, '전달된 파일', fileLines(target.files));
+    appendBlock(lines, 'Delivered files', fileLines(target.files));
   } else {
-    appendBlock(lines, '산출물', fileLines(target.deliverables));
-    appendBlock(lines, '증거', fileLines(target.evidence));
-    appendBlock(lines, '역할 미지정', fileLines(target.files));
+    appendBlock(lines, 'Deliverables', fileLines(target.deliverables));
+    appendBlock(lines, 'Evidence', fileLines(target.evidence));
+    appendBlock(lines, 'Role not set', fileLines(target.files));
   }
   appendBlock(
     lines,
-    '사용자 인용 및 선택 영역(user_selection_refs)',
+    'User quotes and selections (user_selection_refs)',
     selectionRefLines(target.userSelectionRefs),
   );
   lines.push(REVIEW_TARGET_CLOSE);
@@ -162,7 +162,7 @@ function renderSelectionRef(ref: ReviewSelectionRef): string {
   const parts: string[] = [];
   if (ref.messageId) parts.push(`message_id=${safe(ref.messageId)}`);
   if (ref.surface) parts.push(`surface=${safe(ref.surface)}`);
-  if (ref.summary) parts.push(`요약=${safe(ref.summary)}`);
+  if (ref.summary) parts.push(`summary=${safe(ref.summary)}`);
   return parts.join(' ');
 }
 
@@ -184,23 +184,23 @@ function renderSelectionRef(ref: ReviewSelectionRef): string {
  * Only while `bunny.verdictGate` is on — see {@link reviewTargetSection}.
  */
 const REVIEW_VERDICT_CONTRACT = [
-  '검증 결론의 출력 형식(이 턴을 종결하는 근거이며 반드시 지켜야 합니다):',
-  '이 턴 답변의 맨 끝에 ```json 코드 블록 하나로 검증 결론을 제시하세요. 필드는 다음과 같습니다. 시스템은 이 JSON에서만 결론을 읽습니다.',
-  '읽지 못하면 partial로 기록하고 「구조화된 결론이 아님」으로 표시합니다. 나열한 증거는 모두 사라져 검증하지 않은 것과 같아집니다.',
+  'Output format of the verdict (mandatory; this Turn is concluded from it):',
+  'At the very end of this Turn’s reply, give your verdict in one ```json code block with the fields below. The system reads the verdict only from this JSON.',
+  'If it cannot be read, the verdict is recorded as partial and marked “not a structured verdict”, and all the evidence you listed is lost, as if you had verified nothing.',
   '{',
   '  "outcome": "pass | fail | partial",',
-  '  "summary": "한 문장 결론",',
+  '  "summary": "one-sentence conclusion",',
   '  "evidence": [',
   '    {',
   '      "kind": "file | command | output | url | other",',
-  '      "ref": "경로:줄 번호, 실행한 명령, URL 또는 출력 위치",',
-  '      "detail": "거기서 무엇을 보았는지"',
+  '      "ref": "path:line, a command you ran, a URL or the output location",',
+  '      "detail": "what you saw there"',
   '    }',
   '  ]',
   '}',
-  'outcome의 의미: pass=완료 기준 충족. fail=충족하지 못함, 어디가 부족한지 콕 집어 밝힐 것. partial=자료가 부족하거나 일부만 검증해 판단할 수 없음.',
-  'evidence에는 실제로 열어 본 것을 최소 하나 제시하고 위치를 밝히세요. 증거 없는 pass는 검증 통과로 인정하지 않습니다.',
-  '이 JSON이 이 작업을 닫을 수 있는지를 결정하므로, 실제로 검증한 내용만 쓰고 보지 않은 것을 보았다고 쓰지 마세요.',
+  'Meaning of outcome: pass = the completion criteria are met; fail = they are not met, and you must name exactly what falls short; partial = the material is insufficient or only part was verified, so it cannot be judged.',
+  'In evidence, give at least one thing you actually opened, with its location. A pass without evidence does not count as passing verification.',
+  'This JSON decides whether the task can be closed, so write only what you actually verified, and never claim to have seen something you did not.',
 ].join('\n');
 
 /**

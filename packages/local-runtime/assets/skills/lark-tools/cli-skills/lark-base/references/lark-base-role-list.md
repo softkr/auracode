@@ -1,67 +1,67 @@
 # base +role-list
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 >
-> **전제 조건:** base에 고급 권한이 켜져 있어야 한다. 이 API를 호출했을 때 고급 권한이 켜져 있지 않다는 응답이 오면 [`lark-base-advperm-enable.md`](lark-base-advperm-enable.md)에서 고급 권한 활성화 규칙을 확인한다..
+> **Prerequisite:** advanced permissions must be enabled on the base. If calling this API returns that advanced permissions are not enabled, see [`lark-base-advperm-enable.md`](lark-base-advperm-enable.md) for the rules on enabling advanced permissions..
 
-지정한 Base의 모든 역할(시스템 역할과 커스텀 역할 포함) 요약 목록을 가져오며 role_id / role_name / role_type을 반환한다.
+Gets a summary list of all roles (including system roles and custom roles) in the specified Base, returning role_id / role_name / role_type.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +role-list --base-token VwGhb**************fMnod
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token, 27자 영숫자 문자열 |
-| `--format <fmt>` | 아니요 | 출력 형식: json / pretty / table / csv / ndjson |
+| `--base-token <token>` | Yes | Base Token, a 27-character alphanumeric string |
+| `--format <fmt>` | No | Output format: json / pretty / table / csv / ndjson |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/roles
 ```
 
-**Path 파라미터:**
+**Path parameters:**
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `base_token` | 예 | Base의 고유 식별자 |
+| `base_token` | Yes | Unique identifier of the Base |
 
-Query 파라미터와 Request Body는 없다.
+No Query parameters and no Request Body.
 
-## API 출력 파라미터 상세
+## API output parameter details
 
-**Response `data` 필드(JSON 문자열, 두 번 파싱해야 함):**
+**Response `data` field (a JSON string; must be parsed twice):**
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `base_roles` | []string | AIBaseRoleRef의 JSON 문자열 배열 |
-| `total` | int32 | 역할 총수 |
+| `base_roles` | []string | Array of AIBaseRoleRef JSON strings |
+| `total` | int32 | Total number of roles |
 
-**AIBaseRoleRef 구조:**
+**AIBaseRoleRef structure:**
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `role_id` | string | 역할 ID. 예: `rolxxxxxx1` |
-| `role_name` | string | 역할 이름 |
-| `role_type` | string | 역할 유형: `editor` / `reader` / `custom_role` |
+| `role_id` | string | Role ID, e.g. `rolxxxxxx1` |
+| `role_name` | string | Role name |
+| `role_type` | string | Role type: `editor` / `reader` / `custom_role` |
 
-## 반환값
+## Return value
 
-명령이 성공하면 JSON을 출력한다:
+On success, the command outputs JSON:
 
 ```json
 {
   "ok": true,
   "data": {
     "base_roles": [
-      "{\"role_id\":\"rolxxxxxx1\",\"role_name\":\"기술 관리자\",\"role_type\":\"custom_role\"}",
+      "{\"role_id\":\"rolxxxxxx1\",\"role_name\":\"Technical administrator\",\"role_type\":\"custom_role\"}",
       "{\"role_id\":\"rolxxxxxx2\",\"role_name\":\"编辑者\",\"role_type\":\"editor\"}"
     ],
     "total": 4
@@ -69,13 +69,13 @@ Query 파라미터와 Request Body는 없다.
 }
 ```
 
-## 함정
+## Pitfalls
 
-- ⚠️ **data는 JSON 문자열**: 응답 `data`는 string 타입이며, 내부 `base_roles` 배열의 각 요소도 JSON 문자열이므로 여러 단계로 파싱해야 한다
-- ⚠️ **요약 정보 반환**: 이 API는 role_id / role_name / role_type만 반환하며 전체 권한 구성은 포함하지 않는다. 전체 구성은 `+role-get`(으)로 가져온다
-- ⚠️ **시스템 역할 포함**: 반환 결과에 editor / reader 두 시스템 역할이 포함된다
+- ⚠️ **data is a JSON string**: the response `data` is of type string, and each element of the inner `base_roles` array is also a JSON string, so multiple levels of parsing are needed
+- ⚠️ **Returns summary information**: this API returns only role_id / role_name / role_type, not the full permission configuration. Get the full configuration with `+role-get`
+- ⚠️ **Includes system roles**: the result includes the two system roles editor / reader
 
-## 참고
+## See also
 
-- [lark-base](../SKILL.md) — Base 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base](../SKILL.md) — all Base commands
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

@@ -1,94 +1,94 @@
 # DSL Schema
 
-> 이 파일은 **DSL에 무엇을 쓸 수 있는지**만 설명한다: 노드 유형, 필드, 열거 값, 강제 제약. 레이아웃 전략, 조합 방법, Dagre/Flex 사고 모델은 `references/layout.md`에 모아 둔다.  
-> `?`는 해당 필드가 schema 계층에서 optional임을 뜻한다. 안정적인 결과가 필요하면 해당 scene 또는 layout 파일의 모범 사례를 추가로 참조한다.
+> This file explains only **what can be written in the DSL**: node types, fields, enum values and hard constraints. Layout strategies, combination methods and the Dagre/Flex mental model are collected in `references/layout.md`.  
+> `?` means the field is optional at the schema level. If stable output is needed, also consult the best practices in the corresponding scene or layout file.
 
-**📝 레이아웃 엔진 핵심 법칙**:
-- **기본 동작은 Flexbox와 동일**: Frame 레이아웃은 Yoga 엔진 기반이다. `layout: 'horizontal'` = `flex-direction: row`, `fill-container` = `flex: 1`, `fit-content` = `width: auto`이며, `gap` / `padding` / `alignItems` / `justifyContent`의 의미가 같다.
-- **열거 값에 flex- 접두사 없음**: 네이티브 CSS의 `'flex-start'` / `'flex-end'`가 아니라 항상 `'start'` / `'end'`를 사용한다.
-- **기본 정렬의 차이**: `alignItems`의 기본값은 `'start'`다(네이티브 CSS 기본값은 `stretch`). 따라서 같은 줄의 카드 높이를 맞추려면 `alignItems: 'stretch'`를 **반드시 명시해야** 한다.
-- **Dagre 엔진의 특수성**: `layout: 'dagre'`는 토폴로지 연결 전용 엔진으로 자체적으로 `fill-container` 너비·높이를 지원하지 않으며, 부모 컨테이너에게는 내용에 맞춰 감싸는 블랙박스다.
+**📝 Layout engine core rules**:
+- **Basic behavior is the same as Flexbox**: Frame layout is based on the Yoga engine. `layout: 'horizontal'` = `flex-direction: row`, `fill-container` = `flex: 1`, `fit-content` = `width: auto`, and `gap` / `padding` / `alignItems` / `justifyContent` have the same semantics.
+- **Enum values have no flex- prefix**: always use `'start'` / `'end'`, not the native CSS `'flex-start'` / `'flex-end'`.
+- **Default alignment differs**: the default of `alignItems` is `'start'` (the native CSS default is `stretch`). So when cards in the same row need equal height, you **MUST explicitly declare** `alignItems: 'stretch'`.
+- **Peculiarity of the Dagre engine**: `layout: 'dagre'`, as a dedicated topology connection engine, does not itself support `fill-container` width and height; to its parent container it is a self-adapting (shrink-wrapping) black box.
 
 ## WBDocument
 
 ```typescript
 interface WBDocument {
   version: 2;
-  nodes: WBNode[];   // 최상위 노드. connector는 반드시 여기에 두며 children 안에 중첩할 수 없음
+  nodes: WBNode[];   // Top-level nodes. A connector MUST be placed here and cannot be nested in children
 }
 ```
 
-## 노드 유형
+## Node types
 
-### Frame(컨테이너)
+### Frame (container)
 
-하위 노드를 가질 수 있는 유일한 유형. 그룹화, 레이아웃, 배경에 사용한다.
+The only type that can contain child nodes. Used for grouping, layout and backgrounds.
 
 ```typescript
 {
   type: 'frame';
   id?: string;
-  x?: number; y?: number;       // Flex 하위 노드에는 x/y가 필요 없음
+  x?: number; y?: number;       // Flex child nodes do not need x/y
   width: WBSizeValue;
   height: WBSizeValue;
-  layout: 'horizontal' | 'vertical' | 'none' | 'dagre';  // 레이아웃 모드
-  gap: number;                    // 반드시 명시(쓰지 않으면 노드가 붙어 버그가 나기 쉬움)
-  padding: number | [number, number] | [number, number, number, number]; // 반드시 명시(쓰지 않으면 내용이 가장자리에 붙음)
+  layout: 'horizontal' | 'vertical' | 'none' | 'dagre';  // Layout mode
+  gap: number;                    // Must be written explicitly (nodes stick together otherwise and bugs are likely)
+  padding: number | [number, number] | [number, number, number, number]; // Must be written explicitly (content sticks to the edge otherwise)
   justifyContent?: 'start' | 'center' | 'end' | 'space-between' | 'space-around';
   alignItems?: 'start' | 'center' | 'end' | 'stretch';
-  layoutOptions?: {                 // layout이 'dagre'일 때만 적용
+  layoutOptions?: {                 // Takes effect only when layout is 'dagre'
     rankdir?: 'TB' | 'BT' | 'LR' | 'RL';
     nodesep?: number;
     edgesep?: number;
     ranksep?: number;
-    edges?: Array<[string, string] | [string, string, string]>; // [fromId, toId, label?] 엔진이 하위 노드를 자동 배치하고 베지어 곡선 연결선을 생성
-    isCluster?: boolean;            // 투명 서브그래프. true면 하위 노드가 부모 Dagre 토폴로지 계산에 참여하고 연결선이 경계를 넘을 수 있음
-    clusterTitle?: string;          // 서브그래프 플로팅 제목(왼쪽 위에 자동 부착)
-    clusterTitleColor?: string;     // 제목 색상 (HEX 형식, 예: "#8B5CF6")
+    edges?: Array<[string, string] | [string, string, string]>; // [fromId, toId, label?] The engine lays out child nodes automatically and generates Bezier curve connectors
+    isCluster?: boolean;            // Transparent subgraph. When true, child nodes take part in the parent Dagre topology computation and connectors can cross the boundary
+    clusterTitle?: string;          // Floating subgraph title (snaps to the top-left automatically)
+    clusterTitleColor?: string;     // Title color (HEX format, e.g. "#8B5CF6")
   };
   fillColor?: string;
   borderColor?: string;
   borderWidth?: number;
   borderDash?: 'solid' | 'dashed' | 'dotted';
   borderRadius?: number;
-  children?: WBNode[];           // connector를 포함할 수 없음
+  children?: WBNode[];           // Cannot contain a connector
 }
 ```
 
-**Dagre 중첩 배치 규칙**:
+**Dagre nested layout rules**:
 
-1. **불투명 노드(Opaque Node)**: Dagre 안의 하위 컨테이너는 `layout`이 `flex`, `absolute`, `dagre` 중 무엇이든 `isCluster: true`를 선언하지 않으면 바깥 Dagre에게 크기가 확정된 불투명 원자 노드다. 바깥 연결선은 내부 하위 노드를 지정할 수 없다.
-2. **연결선 폴백 리디렉션(Edge Redirect Fallback)**: `edges`가 어떤 불투명 노드 내부의 하위 노드 ID를 참조하면, 엔진이 해당 끝점을 가장 가까운 불투명 상위 노드로 자동 리디렉션한다. 오류도 없고 끊어진 연결선도 생기지 않는다.
-3. **투명 서브그래프(Compound Cluster)**: 하위 컨테이너가 `layout: "dagre"`와 `layoutOptions: { isCluster: true }`를 함께 선언하면 바깥 Dagre의 복합 서브그래프가 된다. 내부 하위 노드가 바깥 토폴로지 계산에 직접 참여하고 연결선이 서브그래프 경계를 넘을 수 있다. 서브그래프는 독립 배치를 하지 않으며, 크기는 바깥 Dagre가 내부 노드의 경계 상자에 맞춰 자동으로 늘린다.
+1. **Opaque node (Opaque Node)**: a sub-container inside Dagre, whether its `layout` is `flex`, `absolute` or `dagre`, is to the outer Dagre an opaque atomic node with a definite width and height unless it declares `isCluster: true`. Outer connectors cannot address its internal child nodes.
+2. **Connector fallback redirection (Edge Redirect Fallback)**: when `edges` reference a child node ID inside an opaque node, the engine automatically redirects that endpoint to its nearest opaque ancestor. No error is raised and no dangling connector is produced.
+3. **Transparent subgraph (Compound Cluster)**: when a sub-container declares both `layout: "dagre"` and `layoutOptions: { isCluster: true }`, it becomes a compound subgraph of the outer Dagre. Its internal child nodes take part directly in the outer topology computation, and connectors can cross the subgraph boundary. The subgraph performs no independent layout; its size is stretched automatically by the outer Dagre according to the bounding box of the internal nodes.
 
-**isCluster 최소 사용법**:
+**Minimal isCluster usage**:
 ```json
 {
   "type": "frame", "id": "cluster_a",
   "layout": "dagre", "layoutOptions": { "isCluster": true },
   "fillColor": "#F0FDF4", "borderColor": "#86EFAC", "borderWidth": 2, "borderDash": "dashed", "borderRadius": 16,
   "children": [
-    { "type": "text", "text": "영역 제목", "fontSize": 11, "textColor": "#15803D" },
-    { "type": "rect", "id": "node_inside", "width": 120, "height": 40, "text": "내부 노드" }
+    { "type": "text", "text": "Area title", "fontSize": 11, "textColor": "#15803D" },
+    { "type": "rect", "id": "node_inside", "width": 120, "height": 40, "text": "Internal node" }
   ]
 }
 ```
-> 주의: `edges`는 **가장 바깥 루트 Dagre**의 `layoutOptions`에 써야 하며, cluster 내부에 쓰지 않는다.
-**기타 제약**:
-- `layout / gap / padding`은 schema 계층에서 optional이지만, 기본 동작에 의존하지 않도록 실제 생성 시에는 명시하는 것을 권장한다.
-- `layoutOptions`는 `layout: 'dagre'`일 때만 적용된다.
-- `children`에는 `connector`가 올 수 없다.
+> Note: `edges` MUST be written in the `layoutOptions` of the **outermost root Dagre**, not inside the cluster.
+**Other constraints**:
+- `layout / gap / padding` are optional at the schema level, but writing them explicitly in actual generation is recommended to avoid relying on default behavior.
+- `layoutOptions` takes effect only when `layout: 'dagre'`.
+- A `connector` cannot appear in `children`.
 
-> **가상 frame 함정**: `fillColor`, `borderColor`, `borderWidth`가 없는 frame은 컴파일 시 순수 레이아웃 컨테이너로 간주되어 생략될 수 있다(하위 노드가 부모로 바로 올라감). 이런 frame에 `id`를 주고 외부 connector를 연결하면, 컴파일 후 frame이 사라져 connector 참조가 깨진다. 이 frame을 유지해야 하면 최적화로 제거되지 않는 외형 속성을 추가한다.
+> **Virtual frame trap**: a frame without `fillColor`, `borderColor` or `borderWidth` may be treated as a pure layout container at compile time and skipped (its child nodes are promoted directly to the parent). If you give such a frame an `id` and connect an external connector to it, the frame disappears after compilation and the connector reference breaks. When this frame must be kept, add an appearance property that will not be optimized away.
 
-### 기본 도형
+### Basic shapes
 
 ```typescript
 {
   type: 'rect' | 'ellipse' | 'cylinder' | 'diamond' | 'triangle' | 'trapezoid';
   id?: string;
   x?: number; y?: number;
-  opacity?: number;              // 0-1, fillColor의 불투명도에만 영향(frame/text/stickyNote에는 무효)
+  opacity?: number;              // 0-1, affects only the opacity of fillColor (no effect on frame/text/stickyNote)
   vFlip?: boolean;
   hFlip?: boolean;
   width: WBSizeValue;
@@ -98,25 +98,25 @@ interface WBDocument {
   borderWidth?: number;
   borderDash?: 'solid' | 'dashed' | 'dotted';
   borderRadius?: number;
-  topWidth?: number;             // triangle / trapezoid에만 유효, 사다리꼴 윗변 너비 또는 삼각형 꼭짓점 절단 너비
-  text?: string | WBTextRun[];   // 일반 텍스트 또는 서식 있는 텍스트
+  topWidth?: number;             // Valid only for triangle / trapezoid: top edge width of a trapezoid or truncation width of a triangle apex
+  text?: string | WBTextRun[];   // Plain text or rich text
   fontSize?: number;
   textColor?: string;
-  textAlign?: 'left' | 'center' | 'right';     // Shape 기본값 'center'(CSS와 다름)
-  verticalAlign?: 'top' | 'middle' | 'bottom';  // Shape 기본값 'middle'(CSS와 다름)
+  textAlign?: 'left' | 'center' | 'right';     // Shape default 'center' (differs from CSS)
+  verticalAlign?: 'top' | 'middle' | 'bottom';  // Shape default 'middle' (differs from CSS)
 }
 ```
 
-> **cylinder 제약**: cylinder의 곡률은 16px로 고정되며 너비에 따라 확대되지 않는다. 너비가 너무 크면 납작한 타원이 된다. `width: "fill-container"`는 금지이며, 고정 너비 + `height: "fit-content"`를 사용해야 한다. 너비는 글자 길이에 따라 고르며 보통 120-200px.
+> **cylinder constraint**: the curvature of a cylinder is fixed at 16px and does not scale with width. If it is too wide it becomes a flat ellipse. `width: "fill-container"` is forbidden; you MUST use a fixed width + `height: "fit-content"`. Choose the width according to text length, usually 120-200px.
 
-> **Shape 안쪽 여백(TEXT_INSET)**: Shape 노드에는 강제 안쪽 여백이 있으며, fit-content가 자동으로 보정한다.
-> - rect / ellipse / diamond / triangle: 상하좌우 각 12px
-> - cylinder: 위 곡면 32px + 아래 곡면 10px(세로 +42px), 좌우 각 7px
+> **Shape inner padding (TEXT_INSET)**: Shape nodes have a forced inner padding, which fit-content compensates for automatically.
+> - rect / ellipse / diamond / triangle: 12px on each of top, bottom, left and right
+> - cylinder: top curve 32px + bottom curve 10px (+42px vertically), 7px on each of left and right
 >
-> 고정 크기를 직접 계산해야 할 때: `실제 글자 너비/높이 + 해당 inset`.
-> 예: rect 안 14px 글꼴 두 줄의 높이 ~32px → `height >= 32 + 24 = 56px`
+> When you need to compute a fixed size by hand: `actual text width/height + the corresponding inset`.
+> Example: two lines of 14px font inside a rect are ~32px high → `height >= 32 + 24 = 56px`
 
-### Text(순수 텍스트 노드)
+### Text (pure text node)
 
 ```typescript
 {
@@ -133,7 +133,7 @@ interface WBDocument {
 }
 ```
 
-### StickyNote(메모지)
+### StickyNote
 
 ```typescript
 {
@@ -142,7 +142,7 @@ interface WBDocument {
   x?: number; y?: number;
   width: WBSizeValue;
   height: WBSizeValue;
-  fillColor?: '#FEF1CE' | '#F5D1A7' | '#DFF5E5' | '#CDF7CC' | '#C9E8EF' | '#D6DCF3' | '#D3CCEE' | '#F1C5E7' | '#F6C8C8'; // 메모지 바탕색(이 9가지만 지원)
+  fillColor?: '#FEF1CE' | '#F5D1A7' | '#DFF5E5' | '#CDF7CC' | '#C9E8EF' | '#D6DCF3' | '#D3CCEE' | '#F1C5E7' | '#F6C8C8'; // Sticky note background color (only these 9 are supported)
   text?: string | WBTextRun[];
   fontSize?: number;
   textColor?: string;
@@ -151,28 +151,28 @@ interface WBDocument {
 }
 ```
 
-### Connector(연결선)
+### Connector
 
-반드시 최상위 `nodes` 배열에 두며, frame의 `children` 안에 중첩할 수 없다.
+MUST be placed in the top-level `nodes` array and cannot be nested inside the `children` of a frame.
 
 ```typescript
 {
   type: 'connector';
   id?: string;
   connector: {
-    from: string | { x: number; y: number };   // 노드 id 또는 좌표
+    from: string | { x: number; y: number };   // Node id or coordinates
     to:   string | { x: number; y: number };
     fromAnchor?: 'top' | 'right' | 'bottom' | 'left';
     toAnchor?:   'top' | 'right' | 'bottom' | 'left';
-    lineShape?:  'straight' | 'polyline' | 'curve' | 'rightAngle'; // 직선, 둥근 꺾은선, 곡선, 직각 꺾은선
+    lineShape?:  'straight' | 'polyline' | 'curve' | 'rightAngle'; // Straight line, rounded polyline, curve, right-angle polyline
     lineColor?: string;
     lineWidth?: number;
     lineStyle?: 'solid' | 'dashed' | 'dotted';
     startArrow?: 'none' | 'arrow' | 'triangle' | 'circle' | 'diamond';
     endArrow?:   'none' | 'arrow' | 'triangle' | 'circle' | 'diamond';
-    waypoints?: { x: number; y: number }[];  // polyline 경유점
-    label?: string;                          // 연결선 중간의 라벨 글자
-    labelPosition?: number;                  // 라벨 위치, 0-1, 기본값 0.5(중점)
+    waypoints?: { x: number; y: number }[];  // Points the polyline passes through
+    label?: string;                          // Label text in the middle of the connector
+    labelPosition?: number;                  // Label position, 0-1, default 0.5 (midpoint)
   };
 }
 ```
@@ -187,34 +187,34 @@ interface WBDocument {
   opacity?: number;
   width: WBSizeValue;
   height: WBSizeValue;
-  svg: { code: string };         // SVG 코드 문자열
+  svg: { code: string };         // SVG code string
 }
 ```
 
-#### 렌더링 규격
+#### Rendering specification
 
-SVG는 `image/svg+xml` Blob으로 캔버스에 로드되며 **HTML DOM 안에 있지 않으므로** 엄격한 제한이 있다:
+SVG is loaded onto the canvas through an `image/svg+xml` Blob and is **not in the HTML DOM**, so there are strict limitations:
 
-**필수**:
-- `viewBox` 속성 포함(예: `viewBox="0 0 24 24"`). 엔진이 좌표계를 정할 때 이에 의존한다
-- `xmlns="http://www.w3.org/2000/svg"` 포함(SVG를 독립 `image/svg+xml`로 파싱할 때 XML 규격상 네임스페이스 선언이 필요)
+**Required**:
+- Include a `viewBox` attribute (e.g. `viewBox="0 0 24 24"`). The engine relies on it to determine the coordinate system
+- Include `xmlns="http://www.w3.org/2000/svg"` (when SVG is parsed as standalone `image/svg+xml`, the XML specification requires a namespace declaration)
 
-**허용 요소**(순수 기하 그리기):
-- 기본 도형: `<rect>` `<circle>` `<ellipse>` `<line>` `<polyline>` `<polygon>` `<path>`
-- 그라데이션/필터: `<defs>` `<linearGradient>` `<radialGradient>` `<filter>` `<feGaussianBlur>` `<feMerge>`
-- 구조: `<g>` `<clipPath>` `<mask>` `<use>`
+**Allowed elements** (pure geometric drawing):
+- Basic shapes: `<rect>` `<circle>` `<ellipse>` `<line>` `<polyline>` `<polygon>` `<path>`
+- Gradients/filters: `<defs>` `<linearGradient>` `<radialGradient>` `<filter>` `<feGaussianBlur>` `<feMerge>`
+- Structure: `<g>` `<clipPath>` `<mask>` `<use>`
 
-**금지 요소**(글꼴과 외부 리소스는 Blob 샌드박스에서 로드할 수 없음):
-- `<text>` `<tspan>`(같은 계층의 DSL rect 노드 + text 속성으로 대체)
-- `<image>`(같은 계층의 DSL image 노드로 대체)
+**Forbidden elements** (fonts and external resources cannot be loaded in the Blob sandbox):
+- `<text>` `<tspan>` (replace with a DSL rect node at the same level + the text property)
+- `<image>` (replace with a DSL image node at the same level)
 - `<foreignObject>`
-- 외부 URL을 참조하는 모든 속성(`xlink:href`가 원격 리소스를 가리키는 경우 등)
+- Any attribute that references an external URL (such as `xlink:href` pointing to a remote resource)
 
-#### 대표 사용법 두 가지
+#### Two typical usages
 
-**1. 배경 장식 SVG**(큰 크기, frame과 같은 크기)
+**1. Background decoration SVG** (large, same size as the frame)
 
-연결선, 곡선, 발광 효과 등 기하 배경을 그리는 데 쓴다. 글자 정보는 같은 frame 안의 rect 노드를 겹쳐 올린다:
+Used to draw geometric backgrounds such as connectors, curves and glow effects. Text information is overlaid with rect nodes inside the same frame:
 
 ```json
 {
@@ -228,47 +228,47 @@ SVG는 `image/svg+xml` Blob으로 캔버스에 로드되며 **HTML DOM 안에 �
 }
 ```
 
-**2. 인라인 아이콘 SVG**(24-48px, Feather/Lucide 스타일)
+**2. Inline icon SVG** (24-48px, Feather/Lucide style)
 
-카드/버튼 안의 작은 아이콘용, 순수 stroke 선:
+For small icons in cards/buttons, pure stroke lines:
 
 ```json
 { "type": "svg", "width": 32, "height": 32,
   "svg": { "code": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#3B82F6\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"10\"/><polyline points=\"12 6 12 12 16 14\"/></svg>" } }
 ```
 
-### Icon(내장 아이콘)
+### Icon (built-in icons)
 
-화이트보드 내장 아이콘 라이브러리의 아이콘을 참조한다. SVG를 직접 쓰는 것보다 간단하며 `name`만 지정하면 된다.
+References an icon from the built-in icon library of the whiteboard. Simpler than writing SVG by hand — only `name` needs to be specified.
 
 ```typescript
 {
   type: 'icon';
   id?: string;
   x?: number; y?: number;
-  width?: WBSizeValue;          // 기본값 48
-  height?: WBSizeValue;         // 기본값 48, 정사각형 유지
-  name: string;                 // 아이콘 이름, npx -y @larksuite/whiteboard-cli@^0.2.0 --icons 출력에서 선택
-  color?: string;               // 색상 덮어쓰기(선택), '#FF6600' 같은 hex 형식
+  width?: WBSizeValue;          // Default 48
+  height?: WBSizeValue;         // Default 48, stays square
+  name: string;                 // Icon name, picked from the output of npx -y @larksuite/whiteboard-cli@^0.2.0 --icons
+  color?: string;               // Optional color override, hex format such as '#FF6600'
 }
 ```
 
-**사용 가능한 아이콘 가져오기**: 내용과 레이아웃을 계획한 뒤, 아래 명령으로 모든 아이콘 이름을 확인하고 골라 쓴다:
+**Getting the available icons**: after planning the content and layout, run the following command to see all available icon names and pick from them:
 ```bash
 npx -y @larksuite/whiteboard-cli@^0.2.0 --icons
 ```
 
-사용법:
+Usage:
 ```json
 { "type": "icon", "id": "db", "name": "database", "width": 48, "height": 48 }
 ```
 
-**사용 권장 사항**:
-- 차트의 노드가 구체적인 대상(서버, 사용자, 데이터베이스 등)을 나타낼 때는 아이콘이 글자만 있는 상자보다 직관적이다
-- 그림 하나에 아이콘 3-8개가 적당하다. 핵심 컴포넌트에 아이콘을 달고, 부차 노드는 일반 도형을 쓴다
-- `color`로 아이콘에 알맞은 색을 지정한다. 예: 속한 컨테이너의 배색과 맞춤
-- 아이콘은 frame 하위 요소로 두어 flex 레이아웃에 참여시킬 수 있고, 연결선은 id로 아이콘에 연결할 수 있다
-- 아이콘+글자 조합: frame(vertical)에 icon + text를 넣어 풍부한 컴포넌트를 만든다
+**Usage recommendations**:
+- When the nodes in a chart represent concrete things (servers, users, databases, etc.), icons are more intuitive than text-only boxes
+- 3-8 icons per chart is appropriate. Give key components icons and use ordinary shapes for secondary nodes
+- Give icons a suitable color with `color`, e.g. one that matches the color scheme of the containing container
+- Icons can be placed as frame children to take part in flex layout, and connectors can attach to icons by id
+- Icon+text combination: put icon + text in a frame(vertical) to form a rich component
 
 ```json
 {
@@ -283,51 +283,51 @@ npx -y @larksuite/whiteboard-cli@^0.2.0 --icons
 
 ---
 
-## 서식 있는 텍스트 WBTextRun
+## Rich text WBTextRun
 
-`text` 필드는 일반 문자열 또는 `WBTextRun[]` 배열일 수 있다. HTML 인라인 스타일과 비슷하다: bold는 `<b>`, italic은 `<i>`, listType은 `<ol>/<ul>`에 해당한다. run 하나가 스타일을 가진 글 조각 하나다:
+The `text` field can be a plain string or a `WBTextRun[]` array. Similar to HTML inline styles: bold corresponds to `<b>`, italic to `<i>`, and listType to `<ol>/<ul>`. Each run is a piece of styled text:
 
 ```typescript
 interface WBTextRun {
-  content: string;               // 글 내용, \n 줄 바꿈 포함 가능
+  content: string;               // Text content, may contain \n line breaks
   bold?: boolean;
   italic?: boolean;
   underline?: boolean;
   strikeThrough?: boolean;
   fontSize?: number;
-  color?: string;                // 글자 색상
-  backgroundColor?: string;     // 글자 강조 배경
+  color?: string;                // Text color
+  backgroundColor?: string;     // Text highlight background
   hyperlink?: string;
   listType?: 'none' | 'ordered' | 'unordered';
-  indent?: number;               // 들여쓰기 단계
-  quote?: boolean;               // 인용 블록
+  indent?: number;               // Indent level
+  quote?: boolean;               // Quote block
 }
 ```
 
-예시:
+Examples:
 
 ```json
 {
   "text": [
-    { "content": "제목 글자\n", "bold": true, "fontSize": 16 },
-    { "content": "본문 내용, ", "fontSize": 14 },
-    { "content": "강조 부분", "backgroundColor": "#FEF1CE", "fontSize": 14 }
+    { "content": "Title text\n", "bold": true, "fontSize": 16 },
+    { "content": "Body content, ", "fontSize": 14 },
+    { "content": "Highlighted part", "backgroundColor": "#FEF1CE", "fontSize": 14 }
   ]
 }
 ```
 
-`text`와 `content`에 나오는 큰따옴표는 반드시 `\"`로 써야 한다. JSON 규격 요구 사항이다. 줄 바꿈은 `\n`을 쓴다(JSON에서는 `"첫째 줄\n둘째 줄"`로 쓰며, `\\n`으로 이중 이스케이프하지 않는다).
+Double quotes appearing in `text` and `content` MUST be written as `\"`. This is a requirement of the JSON specification. Use `\n` for line breaks (in JSON write `"first line\nsecond line"`; do not double-escape as `\\n`).
 
 ---
 
-## 크기 값 WBSizeValue
+## Size values WBSizeValue
 
-| 값                    | 의미                        | 주의                                   |
+| Value                    | Meaning                        | Note                                   |
 | --------------------- | --------------------------- | -------------------------------------- |
-| `number`              | 고정 픽셀                    | 모든 장면                               |
-| `'fit-content'`       | 내용에 따라 크기 결정              | 부모에 Flex 레이아웃 필요                     |
-| `'fit-content(N)'`    | 위와 같음, 내용이 없으면 fallback N   | 위와 같음                                   |
-| `'fill-container'`    | 부모의 남은 공간을 채움            | 부모에 Flex 레이아웃이 필요하고, 상위 체인에 고정 너비가 있어야 함 |
-| `'fill-container(N)'` | 위와 같음, Flex가 없으면 fallback N | —                                      |
+| `number`              | Fixed pixels                    | Any scene                               |
+| `'fit-content'`       | Size determined by content              | The parent needs a Flex layout                     |
+| `'fit-content(N)'`    | Same as above, fallback N when there is no content   | Same as above                                   |
+| `'fill-container'`    | Fills the remaining space of the parent            | The parent needs a Flex layout, and the ancestor chain must have a fixed width |
+| `'fill-container(N)'` | Same as above, fallback N when there is no Flex | —                                      |
 
-`fill-container`는 `layout: 'none'`(절대 위치)에서는 무효다. `fit-content`는 글자가 있는 노드에는 여전히 쓸 수 있다(엔진이 Yoga measureFunc로 글자 크기를 측정).
+`fill-container` has no effect under `layout: 'none'` (absolute positioning). `fit-content` can still be used on nodes with text (the engine measures text size through Yoga measureFunc).

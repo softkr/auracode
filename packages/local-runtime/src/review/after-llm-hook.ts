@@ -84,7 +84,7 @@ export function createReviewAfterLlmHook(
         return {
           type: 'retry',
           reason: 'review_candidate_missing',
-          prompt: buildMissingCandidateRetryPrompt(prepared),
+          prompt: buildMissingCandidateRetryPrompt(),
         };
       }
       validation.recordExhausted(validationIdentity);
@@ -128,7 +128,7 @@ export function createReviewAfterLlmHook(
         return {
           type: 'retry',
           reason: 'review_candidate_missing',
-          prompt: buildMissingCandidateRetryPrompt(prepared),
+          prompt: buildMissingCandidateRetryPrompt(),
         };
       }
       validation.recordExhausted(validationIdentity);
@@ -161,7 +161,7 @@ export function createReviewAfterLlmHook(
         return {
           type: 'retry',
           reason: 'review_candidate_invalid',
-          prompt: buildFindingCorrectionPrompt(prepared, partition.invalid, state.delivery),
+          prompt: buildFindingCorrectionPrompt(partition.invalid, state.delivery),
         };
       }
       if (partition.annotations.length > 0) {
@@ -391,7 +391,6 @@ function projectionContext(prepared: PreparedReview): ReviewProjectionContext {
 }
 
 function buildFindingCorrectionPrompt(
-  prepared: PreparedReview,
   invalid: InvalidReviewFinding[],
   delivery: ReviewTurnState['delivery'],
 ): string {
@@ -412,29 +411,17 @@ function buildFindingCorrectionPrompt(
   const serialized = JSON.stringify(payload, null, 2);
   const discoveryInstruction =
     delivery === 'git-discovery'
-      ? prepared.responseLanguage === 'ko'
-        ? '미리 계산한 변경 목록은 생략되었습니다. Git으로 현재 로컬 Git diff를 확인해 각 후보 항목의 파일과 줄 범위를 다시 확인하세요. 현재 diff에 속하는지 확인할 수 없으면 반드시 action="drop"을 사용하세요.'
-        : 'The precomputed change manifest was omitted. Inspect the current local Git diff to confirm each candidate file and line range; use action="drop" when the candidate cannot be confirmed in the current diff.'
+      ? 'The precomputed change manifest was omitted. Inspect the current local Git diff to confirm each candidate file and line range; use action="drop" when the candidate cannot be confirmed in the current diff.'
       : undefined;
-  return prepared.responseLanguage === 'ko'
-    ? [
-        '다음 코드 리뷰 후보 항목은 런타임 위치 검증을 통과하지 못했습니다. 이 후보 항목만 수정하고, 이미 검증을 통과한 후보 항목은 다시 출력하지 마세요.',
-        '삭제 자체에 문제가 있으면 target을 해당 old 측 삭제 줄에 지정하세요. 댓글이 현재 남아 있는 new 측 코드에 달려야 하면 relatedChange로 문제를 일으킨 로컬 변경을 가리키세요.',
-        ...(discoveryInstruction ? [discoveryInstruction] : []),
-        '',
-        serialized,
-        '',
-        '<review-candidate-corrections version="1"> XML 문서 하나만 반환하세요. 각 항목은 candidate-key를 그대로 복사하고, action="replace"로 수정한 <finding>을 제공하거나 action="drop"으로 성립하지 않는 문제를 버려야 합니다. title과 content에는 일반 XML 텍스트 노드를 사용하세요. 출력하기 전에 먼저 &를 &amp;로, 그다음 <를 &lt;로, >를 &gt;로 이스케이프하고, 텍스트 노드에 이스케이프하지 않은 &, < 또는 >를 출력하지 마세요. XML 속성 값에서는 "를 &quot;로, \'를 &apos;로도 이스케이프하세요. 새 candidate-key를 추가하지 말고, Markdown이나 XML 밖의 텍스트를 출력하지 마세요.',
-      ].join('\n')
-    : [
-        'The following code review candidates failed runtime location validation. Correct only these candidates; do not repeat candidates that already passed.',
-        'When the deletion itself is defective, target the corresponding deleted lines on the old side. When the comment belongs on surviving new-side code, use relatedChange to identify the local change that introduced the issue.',
-        ...(discoveryInstruction ? [discoveryInstruction] : []),
-        '',
-        serialized,
-        '',
-        'Return exactly one <review-candidate-corrections version="1"> XML document. Copy each candidate-key exactly and use action="replace" with a corrected <finding>, or action="drop" for an issue that is not valid. Use ordinary XML text nodes for title and content. Escape & as &amp; first, then < as &lt; and > as &gt;; never emit a raw &, <, or > inside those text nodes. In XML attribute values, also escape " as &quot; and \' as &apos;. Do not add candidate keys or output Markdown or text outside the XML.',
-      ].join('\n');
+  return [
+    'The following code review candidates failed runtime location validation. Correct only these candidates; do not repeat candidates that already passed.',
+    'When the deletion itself is defective, target the corresponding deleted lines on the old side. When the comment belongs on surviving new-side code, use relatedChange to identify the local change that introduced the issue.',
+    ...(discoveryInstruction ? [discoveryInstruction] : []),
+    '',
+    serialized,
+    '',
+    'Return exactly one <review-candidate-corrections version="1"> XML document. Copy each candidate-key exactly and use action="replace" with a corrected <finding>, or action="drop" for an issue that is not valid. Use ordinary XML text nodes for title and content. Escape & as &amp; first, then < as &lt; and > as &gt;; never emit a raw &, <, or > inside those text nodes. In XML attribute values, also escape " as &quot; and \' as &apos;. Do not add candidate keys or output Markdown or text outside the XML.',
+  ].join('\n');
 }
 
 function buildDocumentRetryPrompt(prepared: PreparedReview, error: unknown): string {
@@ -442,38 +429,23 @@ function buildDocumentRetryPrompt(prepared: PreparedReview, error: unknown): str
     prepared.context.workspace,
     '<workspace>',
   );
-  const escapingChecklist = buildXmlEscapingRetryChecklist(prepared.responseLanguage);
-  return prepared.responseLanguage === 'ko'
-    ? `리뷰 후보 XML을 파싱할 수 없거나 최상위 schema가 올바르지 않습니다: ${detail}\n수정한 <review-candidates version="2"> XML 하나만 반환하세요.\n${escapingChecklist}\n유효한 문제가 없으면 verdict="pass"이고 findings가 비어 있는 후보 XML을 반환하세요. Markdown이나 XML 밖의 텍스트를 출력하지 마세요.`
-    : `The review candidate XML could not be parsed or its top-level schema was invalid: ${detail}\nReturn exactly one corrected <review-candidates version="2"> XML document.\n${escapingChecklist}\nIf there are no valid findings, return candidate XML with verdict="pass" and empty findings. Do not output Markdown or text outside the XML.`;
+  const escapingChecklist = buildXmlEscapingRetryChecklist();
+  return `The review candidate XML could not be parsed or its top-level schema was invalid: ${detail}\nReturn exactly one corrected <review-candidates version="2"> XML document.\n${escapingChecklist}\nIf there are no valid findings, return candidate XML with verdict="pass" and empty findings. Do not output Markdown or text outside the XML.`;
 }
 
-function buildXmlEscapingRetryChecklist(language: 'ko' | 'en'): string {
-  return language === 'ko'
-    ? [
-        '파서가 알려 준 한 곳만 고치지 말고, XML 전체에 다음 이스케이프 규칙을 모두 적용하세요:',
-        '- 일반 텍스트 노드(summary, title, content): 원본 &는 반드시 &amp;로, 원본 <는 반드시 &lt;로, 원본 >는 반드시 &gt;로 쓰세요.',
-        '- XML 속성 값: 위 세 가지에 더해 원본 큰따옴표는 반드시 &quot;로, 원본 작은따옴표는 반드시 &apos;로 쓰세요.',
-        '- 텍스트와 속성 값만 이스케이프하고 <review-candidates>, <finding>, <target> 같은 XML 구조 태그는 이스케이프하지 마세요.',
-        '- 코드 조각, 백틱 안의 텍스트, 오류 메시지도 같은 규칙을 따라야 합니다. 백틱이라고 해서 XML 이스케이프가 면제되지 않습니다.',
-        '- 원본 텍스트 기준으로 &를 먼저 처리한 뒤 <와 >를 처리하세요. 이미 올바른 XML entity(&amp;, &lt;, &gt;, &quot;, &apos;)를 다시 이스케이프하지 마세요.',
-        '- 예: 원본 텍스트 x < 3 && y > 0은 반드시 x &lt; 3 &amp;&amp; y &gt; 0으로 출력해야 합니다.',
-        '- 반환하기 전에 모든 summary, title, content, 속성 값을 하나씩 훑어 이스케이프하지 않은 &, <, >가 없고 속성 값에 이스케이프하지 않은 따옴표도 없는지 확인하세요.',
-      ].join('\n')
-    : [
-        'Apply this complete escaping checklist to the entire XML document, not only the location reported by the parser:',
-        '- Ordinary text nodes (summary, title, content): write raw & as &amp;, raw < as &lt;, and raw > as &gt;.',
-        '- XML attribute values: in addition to those three mappings, write raw double quotes as &quot; and raw single quotes as &apos;.',
-        '- Escape only text and attribute values. Do not escape structural XML tags such as <review-candidates>, <finding>, or <target>.',
-        '- Code snippets, backtick-delimited text, and error messages follow the same rules; backticks do not exempt XML escaping.',
-        '- Starting from raw text, escape & before < and >. Do not double-escape valid XML entities (&amp;, &lt;, &gt;, &quot;, &apos;).',
-        '- Example: raw text x < 3 && y > 0 must be emitted as x &lt; 3 &amp;&amp; y &gt; 0.',
-        '- Before returning, scan every summary, title, content, and attribute value for raw &, <, or >, and for raw quotes inside attribute values.',
-      ].join('\n');
+function buildXmlEscapingRetryChecklist(): string {
+  return [
+    'Apply this complete escaping checklist to the entire XML document, not only the location reported by the parser:',
+    '- Ordinary text nodes (summary, title, content): write raw & as &amp;, raw < as &lt;, and raw > as &gt;.',
+    '- XML attribute values: in addition to those three mappings, write raw double quotes as &quot; and raw single quotes as &apos;.',
+    '- Escape only text and attribute values. Do not escape structural XML tags such as <review-candidates>, <finding>, or <target>.',
+    '- Code snippets, backtick-delimited text, and error messages follow the same rules; backticks do not exempt XML escaping.',
+    '- Starting from raw text, escape & before < and >. Do not double-escape valid XML entities (&amp;, &lt;, &gt;, &quot;, &apos;).',
+    '- Example: raw text x < 3 && y > 0 must be emitted as x &lt; 3 &amp;&amp; y &gt; 0.',
+    '- Before returning, scan every summary, title, content, and attribute value for raw &, <, or >, and for raw quotes inside attribute values.',
+  ].join('\n');
 }
 
-function buildMissingCandidateRetryPrompt(prepared: PreparedReview): string {
-  return prepared.responseLanguage === 'ko'
-    ? '코드 리뷰는 반드시 후보 XML을 반환해야 합니다. <review-candidates version="2"> XML 하나만 반환하세요. summary, title, content에는 일반 XML 텍스트 노드를 사용하세요. 출력하기 전에 먼저 &를 &amp;로, 그다음 <를 &lt;로, >를 &gt;로 이스케이프하고, 텍스트 노드에 이스케이프하지 않은 &, < 또는 >를 출력하지 마세요. XML 속성 값에서는 "를 &quot;로, \'를 &apos;로도 이스케이프하세요. 유효한 문제가 없으면 verdict="pass"이고 findings가 비어 있는 후보 XML을 반환하세요. Markdown이나 XML 밖의 텍스트를 출력하지 마세요.'
-    : 'Code review must return candidate XML. Return exactly one <review-candidates version="2"> XML document. Use ordinary XML text nodes for summary, title, and content. Escape & as &amp; first, then < as &lt; and > as &gt;; never emit a raw &, <, or > inside those text nodes. In XML attribute values, also escape " as &quot; and \' as &apos;. If there are no valid findings, return candidate XML with verdict="pass" and empty findings. Do not output Markdown or text outside the XML.';
+function buildMissingCandidateRetryPrompt(): string {
+  return 'Code review must return candidate XML. Return exactly one <review-candidates version="2"> XML document. Use ordinary XML text nodes for summary, title, and content. Escape & as &amp; first, then < as &lt; and > as &gt;; never emit a raw &, <, or > inside those text nodes. In XML attribute values, also escape " as &quot; and \' as &apos;. If there are no valid findings, return candidate XML with verdict="pass" and empty findings. Do not output Markdown or text outside the XML.';
 }

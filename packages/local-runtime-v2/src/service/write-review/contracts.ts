@@ -109,12 +109,12 @@ export class WriteReviewBlockedError extends Error {
  */
 function blockedMessage(label: string, hit: WriteReviewHit): string {
   const where = !hit.located
-    ? `위치: 정확히 특정하지 못했습니다. ${hit.index + 1}번째 문자부터 ${hit.length}자 안에 문제가 있습니다`
-    : `위치: ${hit.index + 1}번째 문자부터, 길이 ${hit.length}`;
+    ? `Location: could not be pinned down exactly; the problem lies within the ${hit.length} characters starting at character ${hit.index + 1}`
+    : `Location: starts at character ${hit.index + 1}, length ${hit.length}`;
   return [
-    `${label}을(를) 기록하지 않았습니다. 쓰기 전 콘텐츠 심사를 통과하지 못했습니다.`,
+    `${label} was not written: it did not pass the content review before writing.`,
     where,
-    '이 기록은 전혀 쓰이지 않았고 일부만 쓰이지도 않았습니다. 해당 부분의 표현을 중립적이고 개괄적인 말로 바꾼 뒤 다시 시도하세요.',
-    '거부된 내용을 그대로 반복하지 마세요.',
+    'Nothing of it was written, not even in part. Reword that part in neutral, general terms and try again.',
+    'Do not repeat the refused content verbatim.',
   ].join('\n');
 }

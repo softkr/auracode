@@ -134,13 +134,13 @@ For `empty` / `non_empty`, the value can be omitted (2-element tuple):
 **Constant value** — for fixed conditions (e.g., "status is completed"):
 
 ```json
-["상태", "==", { "type": "constant", "value": "완료" }]
+["Status", "==", { "type": "constant", "value": "Done" }]
 ```
 
 **Field reference** — for dynamic per-row matching (e.g., "match current row's project"):
 
 ```json
-["프로젝트명", "==", { "type": "field_ref", "field": "프로젝트명" }]
+["Project Name", "==", { "type": "field_ref", "field": "Project Name" }]
 ```
 
 **Decision guide**: Fixed condition (e.g., "status is completed") → `constant`. Dynamic condition (e.g., "match current record's project ID") → `field_ref`.
@@ -151,7 +151,7 @@ The `value` inside `{ "type": "constant", "value": ... }` varies by field type:
 
 | Field type | Constant value format | Example |
 |-----------|----------------------|---------|
-| Text / Phone / Email / Url | String | `"완료"` |
+| Text / Phone / Email / Url | String | `"Done"` |
 | Number / Currency / Progress / Rating | Number | `100`, `0.8` |
 | DateTime / CreatedTime / ModifiedTime | Duration tuple | `["ExactDate", "2025-01-01"]`, `["Today"]`, `["Yesterday"]`, `["Tomorrow"]` |
 | SingleSelect / MultiSelect | Option ID or ID array | `"opt_xxx"`, `["opt_xxx", "opt_yyy"]` |

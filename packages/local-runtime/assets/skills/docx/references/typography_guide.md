@@ -44,7 +44,7 @@
 | **Contract / Legal** | 12pt | 14pt bold caps | 12pt bold | 12pt bold | 10pt |
 | **Academic (APA 7)** | 12pt | 12pt bold center | 12pt bold left | 12pt bold italic | 10pt |
 | **Resume / CV** | 10-11pt | 14-16pt | 12pt bold | 11pt bold | 8-9pt |
-| **Chinese 공문** | 3호(16pt) | 2호(22pt) | 3호(16pt) | 4호(14pt) | 소4호(12pt) |
+| **Chinese government document** | No. 3 (16pt) | No. 2 (22pt) | No. 3 (16pt) | No. 4 (14pt) | Small No. 4 (12pt) |
 
 ### OpenXML `w:sz` Values (half-points)
 
@@ -52,14 +52,14 @@
 |-----------|-----------|------------|
 | 9pt | 18 | Footnotes, captions |
 | 10pt | 20 | Compact body text |
-| 10.5pt (5호) | 21 | CJK body small |
+| 10.5pt (No. 5) | 21 | CJK body small |
 | 11pt | 22 | Standard body (Calibri) |
-| 12pt (소4호) | 24 | Standard body (TNR), CJK |
-| 14pt (4호) | 28 | CJK body, subheading |
-| 16pt (3호) | 32 | CJK heading, western H2 |
-| 18pt (소2호) | 36 | Western H1 |
-| 22pt (2호) | 44 | CJK document title |
-| 26pt (1호) | 52 | Large title |
+| 12pt (Small No. 4) | 24 | Standard body (TNR), CJK |
+| 14pt (No. 4) | 28 | CJK body, subheading |
+| 16pt (No. 3) | 32 | CJK heading, western H2 |
+| 18pt (Small No. 2) | 36 | Western H1 |
+| 22pt (No. 2) | 44 | CJK document title |
+| 26pt (No. 1) | 52 | Large title |
 
 ---
 
@@ -72,7 +72,7 @@
 | 1.15 | `line="276"` lineRule="auto" | Business reports — best general default |
 | 1.5 | `line="360"` lineRule="auto" | Some academic, drafts for markup |
 | Double (2.0) | `line="480"` lineRule="auto" | APA/MLA manuscripts, legal briefs |
-| Fixed 28pt | `line="560"` lineRule="exact" | Chinese 공문 (GB/T 9704) |
+| Fixed 28pt | `line="560"` lineRule="exact" | Chinese government document (GB/T 9704) |
 
 **`lineRule` values**: `auto` = proportional (240 = 1 line), `exact` = fixed height, `atLeast` = minimum.
 
@@ -103,7 +103,7 @@
 | **Standard business** | 1 in | 1 in | 1 in | 1 in | 1440 all |
 | **Academic (APA/MLA)** | 1 in | 1 in | 1 in | 1 in | 1440 all |
 | **Thesis (binding)** | 1 in | 1 in | 1.5 in | 1 in | T/B:1440 L:2160 R:1440 |
-| **Chinese 공문** | 37mm | 35mm | 28mm | 26mm | T:2098 B:1984 L:1588 R:1474 |
+| **Chinese government document** | 37mm | 35mm | 28mm | 26mm | T:2098 B:1984 L:1588 R:1474 |
 | **Narrow modern** | 0.75 in | 0.75 in | 0.75 in | 0.75 in | 1080 all |
 | **Wide** | 1 in | 1 in | 2 in | 2 in | T/B:1440 L/R:2880 |
 
@@ -126,7 +126,7 @@
 | Bottom right | Footer, right-aligned | Business reports |
 | "Page X of Y" | Footer, right-aligned | Contracts, legal |
 | Bottom outside | Alternating L/R for odd/even | Books, bound reports |
-| Chinese 공문 | Bottom center, format "-X-" | Government documents |
+| Chinese government document | Bottom center, format "-X-" | Government documents |
 
 ---
 
@@ -136,7 +136,7 @@
 
 | Style | Description | When to Use |
 |-------|------------|-------------|
-| **Three-line (삼선표)** | Top rule + header-bottom rule + bottom rule only, no vertical lines | Academic, scientific — gold standard |
+| **Three-line** | Top rule + header-bottom rule + bottom rule only, no vertical lines | Academic, scientific — gold standard |
 | **Banded rows** | Alternating white/light-gray, no borders | Modern corporate |
 | **Light grid** | Thin 0.5pt gray borders all cells | Business reports |
 | **Header-accent** | Dark/colored header row, no other borders | Modern templates |
@@ -183,14 +183,14 @@
 
 All text **#000000** (black). Color only in figures/charts.
 
-### Chinese Government (중국 공문)
+### Chinese Government (official documents)
 
 | Element | Color |
 |---------|-------|
 | All body text | Black (required) |
-| 홍두 agency name | Red #FF0000 |
-| 붉은 선 separator | Red #FF0000 |
-| 관인 seal | Red |
+| Red header agency name | Red #FF0000 |
+| Red line separator | Red #FF0000 |
+| Official seal | Red |
 
 ### Accessibility
 
@@ -223,9 +223,9 @@ All text **#000000** (black). Color only in figures/charts.
 I. → A. → 1. → a. → (1) → (a)
 ```
 
-**Chinese government (중국 공문):**
+**Chinese government (official documents):**
 ```
-一、(SimHei) → （一）(KaiTi) → 1.(FangSong 굵게) → (1)(FangSong)
+一、(SimHei) → （一）(KaiTi) → 1.(FangSong bold) → (1)(FangSong)
 ```
 
 ### Typography Emphasis
@@ -278,17 +278,17 @@ I. → A. → 1. → a. → (1) → (a)
 | Margins | 1 in all | 1440 DXA all |
 | Page numbers | Top right | Header, right-aligned |
 
-### Chinese Government (중국 공문 GB/T 9704)
+### Chinese Government (official documents GB/T 9704)
 
 | Parameter | Value | OpenXML |
 |-----------|-------|---------|
-| Body font | FangSong_GB2312 3호 | sz="32", EastAsia="FangSong_GB2312" |
-| Title | XiaoBiaoSong 2호 centered | sz="44" |
-| L1 heading | SimHei 3호 | sz="32", EastAsia="SimHei" |
-| L2 heading | KaiTi 3호 | sz="32", EastAsia="KaiTi_GB2312" |
+| Body font | FangSong_GB2312 No. 3 | sz="32", EastAsia="FangSong_GB2312" |
+| Title | XiaoBiaoSong No. 2 centered | sz="44" |
+| L1 heading | SimHei No. 3 | sz="32", EastAsia="SimHei" |
+| L2 heading | KaiTi No. 3 | sz="32", EastAsia="KaiTi_GB2312" |
 | Line spacing | Fixed 28pt | line="560" lineRule="exact" |
 | Margins | T:37mm B:35mm L:28mm R:26mm | T:2098 B:1984 L:1588 R:1474 |
 | Page size | A4 | 11906×16838 |
-| Page numbers | Bottom center, SimSun 4호, "-X-" | sz="28" |
+| Page numbers | Bottom center, SimSun No. 4, "-X-" | sz="28" |
 | Chars/line | 28 | |
 | Lines/page | 22 | |

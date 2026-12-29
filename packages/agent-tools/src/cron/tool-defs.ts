@@ -113,7 +113,7 @@ function cronCreateDescription(idField: 'cron_id' | 'task_id'): string {
     'Create a user-requested recurring or one-time task.',
     'Clarify unclear task content or timing with ask_user.',
     ...(idField === 'cron_id' ? [SCHEDULED_HIGH_RISK_WRITE_GATE] : []),
-    'Describe fixed mode as a separate task-owned conversation (작업 전용 대화), reused across runs.',
+    'Describe fixed mode as a separate task-owned conversation, reused across runs.',
     'Use self_reminder for follow-up on the current work.',
     'Do not repeat a successful creation.',
   ].join(' ');
@@ -273,7 +273,7 @@ export function withCoordinatorCronSpace(def: ToolDefinition): ToolDefinition {
     schema: Type.Object(
       {
         cron_name: cron_name!,
-        space: Type.Optional(nonblank('Bunny 예약에 연결된 업무 ID. 시간이 되면 현재 Bunny 메인 대화를 깨웁니다')),
+        space: Type.Optional(nonblank('ID of the matter (task space) this Bunny schedule belongs to. When due, it wakes the current Bunny main conversation')),
         ...rest,
       },
       { additionalProperties: false },

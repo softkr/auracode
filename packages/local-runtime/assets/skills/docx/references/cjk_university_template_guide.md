@@ -1,4 +1,4 @@
-# Chinese University Thesis Template Guide (중국 대학 논문 템플릿 가이드)
+# Chinese University Thesis Template Guide
 
 ## Why This Guide Exists
 
@@ -14,9 +14,9 @@ fail repeatedly. This guide documents the ACTUAL patterns found in Chinese templ
 |--------------|---------|--------|-----------|
 | Normal body | `a` | "Normal" | — |
 | Default paragraph font | `a0` | "Default Paragraph Font" | — |
-| Heading 1 (장 제목) | `1` | "heading 1" | `a` |
-| Heading 2 (절 제목) | `2` | "heading 2" | `a` |
-| Heading 3 (소절 제목) | `3` | "heading 3" | `a` |
+| Heading 1 (chapter title) | `1` | "heading 1" | `a` |
+| Heading 2 (section title) | `2` | "heading 2" | `a` |
+| Heading 3 (subsection title) | `3` | "heading 3" | `a` |
 | TOC 1 | `11` | "toc 1" | `a` |
 | TOC 2 | `21` | "toc 2" | `a` |
 | TOC 3 | `31` | "toc 3" | `a` |
@@ -31,9 +31,9 @@ Standard Heading1/Heading2/Heading3/Normal — these follow the Western pattern.
 Some templates define custom styles with Chinese names:
 | Style Purpose | styleId | w:name |
 |--------------|---------|--------|
-| 논문 제목 | `lunwenbiaoti` | "论文标题" |
-| 장 제목 | `zhangbiaoti` | "章标题" |
-| 본문 | `zhengwen` | "正文" |
+| Thesis title | `lunwenbiaoti` | "论文标题" |
+| Chapter title | `zhangbiaoti` | "章标题" |
+| Body text | `zhengwen` | "正文" |
 
 ### How to Identify Which Pattern
 
@@ -55,42 +55,42 @@ Chinese university theses follow a highly standardized structure:
 
 ```
 ┌─────────────────────────────────────┐
-│ 표지 (Cover Page)                    │  ← Usually 1-2 pages
-│   - 학교명, 교표                     │
-│   - 논문 제목 (title)                 │
-│   - 저자, 지도교수, 학과, 날짜         │
+│ Cover Page                           │  ← Usually 1-2 pages
+│   - University name, emblem          │
+│   - Thesis title                     │
+│   - Author, advisor, department, date│
 ├─────────────────────────────────────┤
-│ 학술 윤리 서약서 / 독창성 선언         │  ← 1 page
+│ Academic Integrity / Originality     │  ← 1 page
 │   (Academic Integrity Declaration)   │
 ├─────────────────────────────────────┤
-│ 중국어 초록 (Chinese Abstract)       │  ← 1-2 pages
+│ Chinese Abstract                     │  ← 1-2 pages
 │   - "摘 要" heading                  │
 │   - Abstract body                    │
 │   - "关键词：" line                  │
 ├─────────────────────────────────────┤
-│ 영문 초록 (English Abstract)         │  ← 1-2 pages
+│ English Abstract                     │  ← 1-2 pages
 │   - "ABSTRACT" heading              │
 │   - Abstract body                    │
 │   - "Keywords:" line                 │
 ├─────────────────────────────────────┤
-│ 목차 (Table of Contents)             │  ← 1-3 pages
+│ Table of Contents                    │  ← 1-3 pages
 │   - Often inside SDT block           │
 │   - Static example entries           │
 │   - TOC field code                   │
 ├─────────────────────────────────────┤
-│ 본문 (Body)                          │  ← Main content
-│   제1장 서론                          │
-│   1.1 연구 배경                       │
-│   1.2 연구 목적과 의의                 │
-│   제2장 선행 연구 검토                 │
+│ Body                                 │  ← Main content
+│   Chapter 1 Introduction             │
+│   1.1 Research background            │
+│   1.2 Research aims and significance │
+│   Chapter 2 Literature review        │
 │   ...                                │
-│   제N장 결론 및 전망                   │
+│   Chapter N Conclusion and outlook   │
 ├─────────────────────────────────────┤
-│ 참고문헌 (References)                │  ← Styled differently
+│ References                           │  ← Styled differently
 ├─────────────────────────────────────┤
-│ 감사의 글 (Acknowledgments)         │  ← Optional
+│ Acknowledgments                      │  ← Optional
 ├─────────────────────────────────────┤
-│ 부록 (Appendices)                    │  ← Optional
+│ Appendices                           │  ← Optional
 └─────────────────────────────────────┘
 ```
 
@@ -120,21 +120,21 @@ Templates contain EXAMPLE content that must be replaced. Here's how to find the 
 
 ### Zone C (Back matter) — KEEP from template (or remove)
 - Starts after: 参考文献
-- Contains: 감사의 글, 부록, final sectPr
+- Contains: Acknowledgments, Appendices, final sectPr
 
 ## Font Expectations in Chinese Thesis Templates
 
-| Element | Font | Size (글자 호수) | Size (pt) | w:sz |
+| Element | Font | Size (Chinese size name) | Size (pt) | w:sz |
 |---------|------|------------|-----------|------|
-| 논문 제목 | STZhongsong or SimHei | 2호 or 소2호 | 22pt or 18pt | 44 or 36 |
-| 장 제목 (H1) | SimHei | 3호 | 16pt | 32 |
-| 절 제목 (H2) | SimHei | 4호 | 14pt | 28 |
-| 소절 제목 (H3) | SimHei | 소4호 | 12pt | 24 |
-| 본문 | SimSun | 소4호 | 12pt | 24 |
-| 머리글 | SimSun | 5호 | 10.5pt | 21 |
-| 바닥글/쪽 번호 | SimSun | 5호 | 10.5pt | 21 |
-| 표 내용 | SimSun | 5호 | 10.5pt | 21 |
-| 참고문헌 항목 | SimSun | 5호 | 10.5pt | 21 |
+| Thesis title | STZhongsong or SimHei | No. 2 or Small No. 2 | 22pt or 18pt | 44 or 36 |
+| Chapter title (H1) | SimHei | No. 3 | 16pt | 32 |
+| Section title (H2) | SimHei | No. 4 | 14pt | 28 |
+| Subsection title (H3) | SimHei | Small No. 4 | 12pt | 24 |
+| Body text | SimSun | Small No. 4 | 12pt | 24 |
+| Header | SimSun | No. 5 | 10.5pt | 21 |
+| Footer/page number | SimSun | No. 5 | 10.5pt | 21 |
+| Table content | SimSun | No. 5 | 10.5pt | 21 |
+| Reference entries | SimSun | No. 5 | 10.5pt | 21 |
 
 ## RunFonts for CJK Body Text
 

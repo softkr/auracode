@@ -185,10 +185,10 @@ function conflictContent(
 /** What the caller should do with what came back. */
 function conflictNextStep(headings: readonly string[] | undefined, truncated: boolean): string {
   const merge = headings
-    ? 'current_sections의 해당 절 변경 사항을 작성하려는 sections에 합치고'
-    : 'current_summary의 변경 사항을 작성하려는 summary에 합치고';
-  const step = `${merge}, current_revision으로 다시 쓰세요. 이번에는 아무것도 쓰이지 않았으니 그대로 다시 보내지 마세요.`;
-  return truncated ? `반환된 내용이 상한에 걸려 잘렸습니다. 먼저 bunny_task_space_context_read로 전체 내용을 읽으세요. ${step}` : step;
+    ? 'Merge the changes in the matching sections of current_sections into the sections you are about to write'
+    : 'Merge the changes in current_summary into the summary you are about to write';
+  const step = `${merge}, then write again with current_revision. Nothing was written this time, so do not resend the same write unchanged.`;
+  return truncated ? `The returned content was cut at its limit. Read the full content with bunny_task_space_context_read first. ${step}` : step;
 }
 
 export function spaceContextRevision(summary: string): string {

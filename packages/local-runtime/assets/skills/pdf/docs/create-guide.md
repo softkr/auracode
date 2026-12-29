@@ -55,7 +55,7 @@ keywords. Match by user intent first, then by document shape:
 |---|---|
 | Restaurant menu, bilingual omakase | `bilingual-menu-premium` |
 | Brand guide / style guide / 2-page identity | `brand-guide-2page` |
-| Data report / benchmark / 데이터 시각화 / 평가 | `data-viz-report` |
+| Data report / benchmark / data visualization / evaluation | `data-viz-report` |
 | Article digest / blog anthology / newsletter | `multi-article-aggregator` |
 | Multi-country research / regulatory survey | `multilang-research-report` (for AI voice cloning / legal-regulatory surveys, read `docs/ai-voice-cloning-regulatory-report-case.md`) |
 | Plain markdown report (REFORMAT path) | `reformat-default` |
@@ -100,33 +100,33 @@ hand-concatenate strings.
     "paper": "#FBFAF7"
   },
   "kpis": [
-    {"label": "영업수익", "value": "2.94조", "delta": "전년 대비 -2.5%", "tone": "neutral"},
-    {"label": "지배주주 순이익", "value": "1,646.84억", "delta": "전년 대비 +2.0%", "tone": "good"}
+    {"label": "Operating revenue", "value": "2.94T", "delta": "-2.5% YoY", "tone": "neutral"},
+    {"label": "Net profit attributable to parent", "value": "164.684B", "delta": "+2.0% YoY", "tone": "good"}
   ],
   "sections": [
     {
       "id": "financials",
-      "title": "주요 재무 지표",
-      "lead": "별도 표기가 없으면 단위는 백만 위안입니다.",
+      "title": "Key financial indicators",
+      "lead": "Unless otherwise noted, figures are in RMB millions.",
       "tables": [
         {
-          "caption": "최근 5개년 주요 재무 지표",
-          "columns": ["항목", "2024", "2023", "2022"],
+          "caption": "Key financial indicators for the past five years",
+          "columns": ["Item", "2024", "2023", "2022"],
           "rows": [
-            ["영업수익", "2,937,981", "3,012,812", "3,240,951"],
-            ["순이익", "183,755", "180,563", "163,493"]
+            ["Operating revenue", "2,937,981", "3,012,812", "3,240,951"],
+            ["Net profit", "183,755", "180,563", "163,493"]
           ],
-          "source": "연차보고서 5쪽"
+          "source": "Annual report, page 5"
         }
       ],
       "charts": [
-        {"id": "trend", "title": "재무 추세", "image": "trend.png", "alt": "5개년 수익 및 이익 추세"}
+        {"id": "trend", "title": "Financial trends", "image": "trend.png", "alt": "Five-year revenue and profit trend"}
       ],
-      "takeaways": ["수익은 전년 대비 감소했지만 이익은 견조함을 유지했다."]
+      "takeaways": ["Revenue fell year on year, but profit remained resilient."]
     }
   ],
   "footnotes": [
-    "본 요약은 감사받은 연차보고서 전문을 대체하지 않습니다."
+    "This summary does not replace the full audited annual report."
   ]
 }
 ```
@@ -258,7 +258,7 @@ Every primitive below ships in `templates/data-viz-report/skeleton.html`
 ### Section header (eyebrow + H2 + accent rule)
 
 ```html
-<span class="section-num">PART 01 · 하드웨어 분석</span>
+<span class="section-num">PART 01 · Hardware analysis</span>
 <h2 class="section">Apple M-series Hardware Analysis</h2>
 <div class="section-line"></div>
 ```

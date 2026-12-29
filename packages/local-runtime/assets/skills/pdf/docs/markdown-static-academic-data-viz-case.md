@@ -18,7 +18,7 @@ Source: `Apple_M시리즈_칩_AI_배포_종합_분석_보고서.md`.
 
 Initial ask:
 
-> 이 md는 텍스트와 표 위주인데, 더 보기 편하도록 데이터 시각화가 잘 된 도해 중심 pdf 보고서를 만들어 줘
+> This md is mostly text and tables, so make me a figure-centered pdf report with good data visualization that is easier to read
 
 Strict acceptance criteria added after first attempt:
 

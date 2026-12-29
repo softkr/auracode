@@ -1,50 +1,50 @@
 
-# docs +media-download (문서 소재/화이트보드 썸네일 다운로드)
+# docs +media-download (download document assets/whiteboard thumbnails)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-문서 안의 이미지/파일 소재(`file_token`)를 다운로드하거나 화이트보드 썸네일(`whiteboard_id`)을 다운로드한다. `--output`에 확장자가 없으면 응답의 `Content-Type`에 따라 확장자를 자동으로 붙인다.
+Download image/file assets (`file_token`) in a document or download a whiteboard thumbnail (`whiteboard_id`). If `--output` has no extension, one is added automatically based on the `Content-Type` of the response.
 
-## 선택 규칙
+## Selection rules
 
-- 사용자가 "소재 다운로드"라고 명확히 말하면 `docs +media-download` 사용
-- 사용자가 이미지나 파일 소재를 보거나 미리 보려는 것뿐이면 [`docs +media-preview`](lark-doc-media-preview.md) 우선 사용
-- 대상이 화이트보드 / whiteboard / 화이트보드 썸네일이 분명하면 계속 `docs +media-download --type whiteboard` 사용. `+media-preview`는 화이트보드 미지원
+- When the user explicitly says "download the asset", use `docs +media-download`
+- When the user only wants to view or preview an image or file asset, prefer [`docs +media-preview`](lark-doc-media-preview.md)
+- If the target is clearly a whiteboard / whiteboard thumbnail, keep using `docs +media-download --type whiteboard`. `+media-preview` does not support whiteboards
 
-## 명령
+## Commands
 
 ```bash
-# 이미지/파일 소재 다운로드(기본 type=media)
+# Download an image/file asset (default type=media)
 lark-cli docs +media-download --token "Z1Fjxxxxxxxx" --output ./asset
 
-# 출력 파일 이름 지정(확장자를 주면 자동으로 붙이지 않음)
+# Specify the output file name (if you give an extension, none is added automatically)
 lark-cli docs +media-download --token "Z1Fjxxxxxxxx" --output ./asset.png
 
-# 화이트보드 썸네일 다운로드(whiteboard token)
+# Download a whiteboard thumbnail (whiteboard token)
 lark-cli docs +media-download --type whiteboard --token "wbcnxxxxxxxx" --output ./whiteboard
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--token <token>` | 예 | 리소스 token: 소재는 `file_token`, 화이트보드는 `whiteboard_id` |
-| `--output <path>` | 예 | 로컬 저장 경로. 확장자가 없으면 자동으로 붙임 |
-| `--type <type>` | 아니요 | `media`(기본값) 또는 `whiteboard` |
+| `--token <token>` | Yes | Resource token: `file_token` for assets, `whiteboard_id` for whiteboards |
+| `--output <path>` | Yes | Local save path. An extension is added automatically if missing |
+| `--type <type>` | No | `media` (default) or `whiteboard` |
 
-## token은 어디서 얻나
+## Where to get the token
 
-- 문서 내용에서 추출하는 경우: `lark-doc-fetch`가 반환한 Markdown에 다음이 포함될 수 있다.
-  - 이미지: `<image token="..." .../>`
-  - 파일: `<file token="..." name="..."/>`
-  - 화이트보드: `<whiteboard token="..."/>`
+- When extracting it from document content: the Markdown returned by `lark-doc-fetch` may contain the following.
+  - Images: `<image token="..." .../>`
+  - Files: `<file token="..." name="..."/>`
+  - Whiteboards: `<whiteboard token="..."/>`
 
-## 문제 해결
+## Troubleshooting
 
-- 오류 반환 정보에 `HTTP 403`이 있고 대상이 이미지/파일 소재라면, [`docs +media-preview`](lark-doc-media-preview.md)를 호출해 내용을 먼저 미리 볼 수 있는지 확인해 보세요
+- If the returned error information contains `HTTP 403` and the target is an image/file asset, try calling [`docs +media-preview`](lark-doc-media-preview.md) to check whether the content can be previewed first
 
-## 참고
+## See also
 
-- [lark-doc-fetch](lark-doc-fetch.md) — 문서 내용 가져오기(token 추출용)
-- [lark-doc-media-preview](lark-doc-media-preview.md) — 소재 미리보기
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-doc-fetch](lark-doc-fetch.md) — fetch document content (for extracting tokens)
+- [lark-doc-media-preview](lark-doc-media-preview.md) — preview assets
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

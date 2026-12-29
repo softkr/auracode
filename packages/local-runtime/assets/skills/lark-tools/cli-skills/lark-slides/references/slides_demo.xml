@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <presentation xmlns="http://www.larkoffice.com/sml/2.0" height="540" width="960">
-    <title>제조 현장의 지능화 고도화</title>
+    <title>Intelligent upgrade of the manufacturing floor</title>
     <theme>
         <textStyles>
             <headline fontColor="rgb(255,255,255)" fontFamily="思源黑体" fontSize="36"/>
@@ -19,7 +19,7 @@
                 <content>
                     <p>
                         <strong>
-                            <span color="rgb(255, 215, 0)" fontFamily="黑体" fontSize="28">시대 배경</span>
+                            <span color="rgb(255, 215, 0)" fontFamily="黑体" fontSize="28">Historical background</span>
                         </strong>
                     </p>
                 </content>
@@ -29,13 +29,13 @@
                     <fillColor color="rgba(0,0,0,0.2)"/>
                 </fill>
             </shape>
-            <img alpha="0.4" alt="10월 혁명 장면" height="180" rotation="0" src="https://example.com/images/scene-1.png" topLeftX="48" topLeftY="95" width="288">
+            <img alpha="0.4" alt="Scene from the October Revolution" height="180" rotation="0" src="https://example.com/images/scene-1.png" topLeftX="48" topLeftY="95" width="288">
                 <crop type="rect"/>
             </img>
-            <img alpha="0.4" alt="레닌의 연설을 그린 유화" height="180" rotation="0" src="https://example.com/images/scene-2.png" topLeftX="336" topLeftY="95" width="288">
+            <img alpha="0.4" alt="Oil painting of Lenin giving a speech" height="180" rotation="0" src="https://example.com/images/scene-2.png" topLeftX="336" topLeftY="95" width="288">
                 <crop type="rect"/>
             </img>
-            <img alpha="0.4" alt="10월 혁명 전투 장면" height="180" rotation="0" src="https://example.com/images/scene-3.png" topLeftX="624" topLeftY="95" width="288">
+            <img alpha="0.4" alt="Battle scene from the October Revolution" height="180" rotation="0" src="https://example.com/images/scene-3.png" topLeftX="624" topLeftY="95" width="288">
                 <crop type="rect"/>
             </img>
             <shape height="2" rotation="0" topLeftX="90" topLeftY="180" type="rect" width="780">
@@ -61,14 +61,14 @@
             <shape height="22" rotation="0" topLeftX="60" topLeftY="200" type="text" width="200">
                 <content>
                     <p textAlign="center">
-                        <span color="rgb(230, 230, 230)" fontFamily="宋体" fontSize="16">10월 혁명</span>
+                        <span color="rgb(230, 230, 230)" fontFamily="宋体" fontSize="16">October Revolution</span>
                     </p>
                 </content>
             </shape>
             <shape height="40" rotation="0" topLeftX="60" topLeftY="225" type="text" width="200">
                 <content verticalAlign="top">
                     <p textAlign="center">
-                        <span color="rgb(156, 163, 175)" fontSize="12">차르 전제 종식, 소비에트 정권 수립</span>
+                        <span color="rgb(156, 163, 175)" fontSize="12">End of tsarist autocracy, establishment of Soviet power</span>
                     </p>
                 </content>
             </shape>
@@ -90,14 +90,14 @@
             <shape height="22" rotation="0" topLeftX="380" topLeftY="200" type="text" width="200">
                 <content>
                     <p textAlign="center">
-                        <span color="rgb(230, 230, 230)" fontFamily="宋体" fontSize="16">내전</span>
+                        <span color="rgb(230, 230, 230)" fontFamily="宋体" fontSize="16">Civil war</span>
                     </p>
                 </content>
             </shape>
             <shape height="40" rotation="0" topLeftX="380" topLeftY="225" type="text" width="200">
                 <content verticalAlign="top">
                     <p textAlign="center">
-                        <span color="rgb(156, 163, 175)" fontSize="12">혁명과 반혁명의 처절한 투쟁</span>
+                        <span color="rgb(156, 163, 175)" fontSize="12">A brutal struggle between revolution and counter-revolution</span>
                     </p>
                 </content>
             </shape>
@@ -119,14 +119,14 @@
             <shape height="22" rotation="0" topLeftX="740" topLeftY="200" type="text" width="200">
                 <content>
                     <p textAlign="center">
-                        <span color="rgb(230, 230, 230)" fontFamily="宋体" fontSize="16">사회주의 건설</span>
+                        <span color="rgb(230, 230, 230)" fontFamily="宋体" fontSize="16">Socialist construction</span>
                     </p>
                 </content>
             </shape>
             <shape height="40" rotation="0" topLeftX="740" topLeftY="225" type="text" width="200">
                 <content verticalAlign="top">
                     <p textAlign="center">
-                        <span color="rgb(156, 163, 175)" fontSize="12">신경제 정책과 공업화 모색</span>
+                        <span color="rgb(156, 163, 175)" fontSize="12">The New Economic Policy and the search for industrialization</span>
                     </p>
                 </content>
             </shape>
@@ -138,7 +138,7 @@
             <shape height="24" rotation="0" topLeftX="48" topLeftY="320" type="text" width="280">
                 <content>
                     <p>
-                        <span color="rgb(230, 230, 230)" fontFamily="宋体" fontSize="18">작가: 오스트롭스키</span>
+                        <span color="rgb(230, 230, 230)" fontFamily="宋体" fontSize="18">Author: Ostrovsky</span>
                     </p>
                 </content>
             </shape>
@@ -150,7 +150,7 @@
             <shape height="20" topLeftX="76" topLeftY="358" type="text" width="260">
                 <content verticalAlign="middle">
                     <p>
-                        <span color="rgb(209, 213, 219)" fontSize="13">노동자 가정에서 태어나 혁명의 물결에 투신</span>
+                        <span color="rgb(209, 213, 219)" fontSize="13">Born to a working-class family, he threw himself into the tide of revolution</span>
                     </p>
                 </content>
             </shape>
@@ -162,7 +162,7 @@
             <shape height="20" topLeftX="76" topLeftY="388" type="text" width="260">
                 <content verticalAlign="middle">
                     <p>
-                        <span color="rgb(209, 213, 219)" fontSize="13">전장에서 부상으로 장애를 입고 삶이 어둠에 빠짐</span>
+                        <span color="rgb(209, 213, 219)" fontSize="13">Wounded and disabled on the battlefield, his life fell into darkness</span>
                     </p>
                 </content>
             </shape>
@@ -174,7 +174,7 @@
             <shape height="20" topLeftX="76" topLeftY="418" type="text" width="260">
                 <content verticalAlign="middle">
                     <p>
-                        <span color="rgb(209, 213, 219)" fontSize="13">전신 마비와 양안 실명</span>
+                        <span color="rgb(209, 213, 219)" fontSize="13">Total paralysis and blindness in both eyes</span>
                     </p>
                 </content>
             </shape>
@@ -186,18 +186,18 @@
             <shape height="20" topLeftX="76" topLeftY="448" type="text" width="260">
                 <content verticalAlign="middle">
                     <p>
-                        <span color="rgb(209, 213, 219)" fontSize="13">문학을 무기 삼아 구술로 작품 완성</span>
+                        <span color="rgb(209, 213, 219)" fontSize="13">With literature as his weapon, he completed his work by dictation</span>
                     </p>
                 </content>
             </shape>
-            <img alt="청년 시절의 오스트롭스키" height="213" rotation="0" src="https://example.com/images/ostrovsky.png" topLeftX="360" topLeftY="320" width="160">
+            <img alt="Ostrovsky as a young man" height="213" rotation="0" src="https://example.com/images/ostrovsky.png" topLeftX="360" topLeftY="320" width="160">
                 <border color="rgba(255, 215, 0, 0.5)" width="2"/>
                 <crop type="rect"/>
             </img>
             <shape height="24" rotation="0" topLeftX="552" topLeftY="320" type="text" width="360">
                 <content>
                     <p>
-                        <span color="rgb(230, 230, 230)" fontFamily="宋体" fontSize="18">창작 동기</span>
+                        <span color="rgb(230, 230, 230)" fontFamily="宋体" fontSize="18">Creative motivation</span>
                     </p>
                 </content>
             </shape>
@@ -209,17 +209,17 @@
             <shape height="120" rotation="0" topLeftX="562" topLeftY="350" type="text" width="350">
                 <content lineSpacing="multiple:1.6" verticalAlign="top">
                     <p>
-                        <span color="rgb(209, 213, 219)" fontSize="13">양안 실명과 전신 마비의 역경 속에서 오스트롭스키는 자신의 경험을 밑그림 삼아 강인한 의지로 구술해 이 불후의 대작을 완성했다. 그는 문학 창작을 생명의 연장이자 싸움의 무기로 여겼고, 파벨 코르차긴이라는 인물을 통해 젊은 세대에게 꺾이지 않는 혁명 신념과 개인의 고통을 넘어서는 숭고한 인생관을 전하고자 했다.</span>
+                        <span color="rgb(209, 213, 219)" fontSize="13">In the adversity of blindness and total paralysis, Ostrovsky drew on his own experience and, with strong willpower, dictated this immortal masterpiece. He saw literary creation as a continuation of life and a weapon of struggle, and through the character of Pavel Korchagin he sought to pass on to the younger generation an unbreakable revolutionary faith and a noble outlook on life that rises above personal suffering.</span>
                     </p>
                 </content>
             </shape>
         </data>
         <note>
             <content>
-                <p>안녕하세요. 이 페이지에서는 《강철은 어떻게 단련되었는가》라는 대작이 탄생한 격동의 시대로 돌아가 보겠습니다.</p>
-                <p>위쪽은 1917년 10월 혁명부터 1930년대 소련의 사회주의 건설까지 이어지는 거대한 역사의 흐름을 보여 줍니다. 급격한 사회 변혁과 처절한 투쟁의 시대이자 영웅주의와 이상주의 정신이 뜨겁게 타오르던 시대였습니다. 바로 이런 배경이 이 소설의 영혼을 낳았습니다.</p>
-                <p>아래쪽에서는 작가 오스트롭스키의 개인적인 경험에 초점을 맞춥니다. 그의 일생 자체가 소설보다 더 큰 울림을 주는 전설입니다. 혁명에 뛰어든 청년에서 부상으로 장애를 입은 전사로, 다시 운명에 맞선 문학의 거장으로 이어집니다. 그의 창작 동기는 꺾이지 않는 자신의 투쟁 정신에서 비롯했습니다. 그는 파벨의 이야기로 후대를 북돋아, 어떤 곤경에서도 이상을 버리지 말고 유한한 생명을 인류 해방을 위해 싸우는 무한한 사업에 바치기를 바랐습니다.</p>
-                <p>이 역사와 작가의 생애를 알면 《강철은 어떻게 단련되었는가》라는 작품의 위대함을 더 깊이 이해할 수 있습니다.</p>
+                <p>Hello everyone. This page takes us back to the turbulent era that gave birth to the great work How the Steel Was Tempered.</p>
+                <p>The upper part shows the grand sweep of history from the 1917 October Revolution to Soviet socialist construction in the 1930s. It was an age of drastic social change and brutal struggle, and also an age in which the spirit of heroism and idealism burned fiercely. This very background gave the novel its soul.</p>
+                <p>In the lower part, we focus on the personal experience of the author, Ostrovsky. His life itself is a legend more moving than any novel: from a young man who joined the revolution, to a soldier disabled by his wounds, to a literary giant who fought against fate. His motivation to write came from his own unyielding fighting spirit. He hoped that the story of Pavel would inspire later generations never to abandon their ideals in any hardship, and to devote their finite lives to the infinite cause of fighting for the liberation of humanity.</p>
+                <p>Knowing this history and the life of the author lets us understand more deeply what makes How the Steel Was Tempered great.</p>
             </content>
         </note>
     </slide>

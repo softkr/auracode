@@ -275,7 +275,7 @@ Format: Each comparison shows the **BAD** version first (the mistake), then the 
 </w:tcBorders>
 ```
 
-**GOOD: Three-line table (삼선표) — top thick, header-bottom medium, table-bottom thick**
+**GOOD: Three-line table — top thick, header-bottom medium, table-bottom thick**
 ```
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━  ← 1.5pt top border
   Name    Dept    Score   Grade
@@ -667,7 +667,7 @@ For nested lists, increment by 360 twips per level:
 ```
 CJK glyphs have no true italic form. The renderer applies a synthetic slant that looks broken and ugly — characters appear to lean awkwardly.
 
-**GOOD: Use bold or emphasis dots (강조점) for Chinese emphasis**
+**GOOD: Use bold or emphasis dots for Chinese emphasis**
 ```xml
 <!-- Option A: Bold emphasis -->
 <w:rPr>
@@ -711,7 +711,7 @@ For formal/academic Chinese documents:
 <w:rPr>
   <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman"
             w:eastAsia="SimSun"/>
-  <w:sz w:val="24"/>  <!-- 소4호 12pt -->
+  <w:sz w:val="24"/>  <!-- Small No. 4 12pt -->
 </w:rPr>
 ```
 **Why better:** Setting `w:eastAsia` ensures Chinese characters render in a font designed for CJK glyphs, with correct stroke widths, spacing, and metrics.
@@ -726,15 +726,15 @@ For formal/academic Chinese documents:
 ```
 CJK characters are taller and denser than Latin letters. At 1.15x, lines of Chinese text feel cramped and hard to read.
 
-**GOOD: 1.5x line spacing or fixed 28pt for CJK body at 12pt (소4호)**
+**GOOD: 1.5x line spacing or fixed 28pt for CJK body at 12pt (Small No. 4)**
 ```xml
 <!-- Option A: 1.5x proportional -->
 <w:spacing w:line="360" w:lineRule="auto"/>  <!-- 360/240 = 1.5x -->
 
-<!-- Option B: Fixed 28pt (standard for 소4호/12pt CJK body) -->
+<!-- Option B: Fixed 28pt (standard for Small No. 4/12pt CJK body) -->
 <w:spacing w:line="560" w:lineRule="exact"/>  <!-- 28pt = 560 twips -->
 ```
-For 중국 공문 (government documents) at 3호/16pt body:
+For Chinese government documents at No. 3/16pt body:
 ```xml
 <w:spacing w:line="580" w:lineRule="exact"/>  <!-- 29pt fixed line spacing -->
 ```

@@ -1,89 +1,89 @@
 # calendar +room-find
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽으세요.
+> **Prerequisite:** read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) first.
 
-하나 이상의 시간 블록에서 사용 가능한 회의실을 조회/검색한다. 회의실은 일정의 리소스형 참석자이며, 일정 없이 단독으로 예약할 수 없다.
+Query/search available meeting rooms for one or more time blocks. A meeting room is a resource-type attendee of an event and cannot be booked on its own without an event.
 
-필요한 scopes: ["calendar:calendar.free_busy:read"]
+Required scopes: ["calendar:calendar.free_busy:read"]
 
-## 적용 시나리오
+## Applicable scenarios
 
-- 후보 시간 블록이 하나 이상 정해져 있고 사용 가능한 회의실을 찾아야 할 때
+- When one or more candidate time blocks are already decided and you need to find available meeting rooms
 
-## 명령
+## Commands
 
 ```bash
 lark-cli calendar +room-find \
   --slot "2026-03-27T14:00:00+08:00~2026-03-27T15:00:00+08:00" \
   --slot "2026-03-27T16:00:00+08:00~2026-03-27T17:00:00+08:00" \
   --attendee-ids "ou_xxx,ou_yyy" \
-  --city "서울" \
-  --building "강남타워 B동" \
+  --city "Seoul" \
+  --building "Gangnam Tower B" \
   --floor "F2" \
   --event-rrule "FREQ=DAILY;INTERVAL=1"
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--slot <start~end>` | 예 | 조회할 시간 블록. 형식은 `시작 시간~종료 시간`을 따라야 한다. 후보 시간 블록이 여러 개면 이 파라미터를 반복해 전달할 수 있다. |
-| `--city <text>` | 아니요 | 회의실 소재 도시의 강한 제약. 사용자가 구체적인 도시(예: 서울, 부산)를 명확히 말한 경우에**만** 추출하며, 캠퍼스나 건물 이름으로 임의 연상하거나 보완하는 것은 **엄금**한다. |
-| `--building <text>` | 아니요 | 회의실 소재 건물의 강한 제약. 도시 아래, 층 위 단위의 오피스/캠퍼스/건물 설명을 담는다.|
-| `--floor <text>` | 아니요 | 회의실이 있는 층을 거르는 데만 쓴다. 먼저 정규화한 뒤 표준값을 전달한다. 예: `2층` / `이층` / `2F`는 `F2`로 통일한다. 주의: 이 파라미터는 층만 거르며, 구역 위치(예: "A구역")나 구체적인 회의실 번호를 섞어 넣지 않는다. |
-| `--room-name <text>` | 아니요 | 회의실 이름의 강한 제약. 사용자가 회의실 고유명이나 번호(예: "목성", "02")를 명확히 언급한 경우에만 쓴다. 접미사와 군더더기를 뺀 표준 이름을 우선 전달한다. 예: `목성 회의실` → `목성`, `회의실 02` / `02회의실` → `02`. |
-| `--min-capacity <n>` | 아니요 | 회의실의 최소 수용 인원. 사용자가 참석 인원을 명확히 밝히거나 "최소 N명 수용" 같은 요구를 하면 숫자를 추출해 이 파라미터에 넣으며, 양의 정수여야 한다. |
-| `--max-capacity <n>` | 아니요 | 회의실의 최대 수용 인원. 지나치게 큰 공간을 거르는 데 쓰며, 양의 정수여야 한다. |
-| `--attendee-ids <id_list>` | 아니요 | 참석 대상 ID 목록. 사용자 ID(`ou_` 접두사)와 그룹 ID(`oc_` 접두사)를 지원하며, 여러 ID는 쉼표로 구분한다. |
-| `--event-rrule <rrule>` | 아니요 | 반복 일정의 반복 규칙. 설정 방식은 rfc5545를 참고한다. **[⚠️주의: 시스템은 COUNT를 전혀 지원하지 않는다. 반복 횟수를 제한해야 하면 반드시 UNTIL로 바꾼다]**. 예시 값: "FREQ=DAILY;INTERVAL=1" |
-| `--timezone <tz>` | 아니요 | 대화에서 명확히 언급된 예약 일정의 시간대(기본값은 사용자 기기의 시간대, 예: `Asia/Shanghai`) |
+| `--slot <start~end>` | Yes | Time block to query. The format must be `start time~end time`. If there are multiple candidate time blocks, this parameter can be passed repeatedly. |
+| `--city <text>` | No | Hard constraint on the city of the meeting room. Extract it **only** when the user explicitly names a specific city (e.g. Seoul, Busan); associating or filling it in on your own from a campus or building name is **strictly forbidden**. |
+| `--building <text>` | No | Hard constraint on the building of the meeting room. Holds office/campus/building descriptions below city level and above floor level.|
+| `--floor <text>` | No | Used only to filter by the floor of the meeting room. Normalize first, then pass the standard value; e.g. unify `floor 2` / `second floor` / `2F` to `F2`. Note: this parameter filters floors only; do not mix in a zone location (e.g. "Zone A") or a specific meeting room number. |
+| `--room-name <text>` | No | Hard constraint on the meeting room name. Use only when the user explicitly mentions a meeting room's proper name or number (e.g. "Jupiter", "02"). Prefer passing the standard name with suffixes and redundancy removed, e.g. `Jupiter meeting room` → `Jupiter`, `meeting room 02` / `02 meeting room` → `02`. |
+| `--min-capacity <n>` | No | Minimum capacity of the meeting room. When the user states the number of attendees or a requirement such as "holds at least N people", extract the number into this parameter; it must be a positive integer. |
+| `--max-capacity <n>` | No | Maximum capacity of the meeting room. Used to filter out overly large spaces; must be a positive integer. |
+| `--attendee-ids <id_list>` | No | List of attendee IDs. Supports user IDs (`ou_` prefix) and group IDs (`oc_` prefix); separate multiple IDs with commas. |
+| `--event-rrule <rrule>` | No | Recurrence rule of a recurring event. See rfc5545 for how to set it. **[⚠️Note: the system does not support COUNT at all. To limit the number of repetitions, you must convert it to UNTIL]**. Example value: "FREQ=DAILY;INTERVAL=1" |
+| `--timezone <tz>` | No | Time zone of the event being booked, as explicitly mentioned in the conversation (default: the user's device time zone, e.g. `Asia/Shanghai`) |
 
-## 규칙
+## Rules
 
-- 여러 `--slot`은 CLI가 내부에서 단일 시간 블록 API를 동시에 호출한 뒤 하나의 출력으로 합친다
-- `+room-find`의 시간 입력은 반드시 **확정된 시간 블록**이어야 하며, 시간 구간 검색이 아니다.
-- 반복 일정이면 반환값의 `reserve_until_time`(해당 회의실을 예약할 수 있는 가장 늦은 시간)이 `event-rrule`의 반복 범위를 포함하는지 반드시 검증한다.
-- `--city`는 사용자가 도시를 명확히 말한 경우에만 추출한다. `성수 오피스`, `판교 캠퍼스`, `마포 오피스` 같은 지명만으로 도시를 자동 보완하지 않는다.
-- `--city`를 이미 추출했다면 `--building`에 도시 접두어를 중복해 넣지 않는다. 예를 들어 사용자가 `서울 강남타워 B동`이라고 하면 `--city "서울"`과 `--building "강남타워 B동"`으로 추출하고, `서울 강남타워 B동` 전체를 그대로 `--building`에 넣지 않는다.
-- 같은 의미 슬롯에는 표준값 하나만 남긴다. 예를 들어 사용자가 "2층"이라고 하면 `--floor "F2"`로 변환하며, `2층 F2`처럼 층 정보를 중복 전달하는 것은 **금지**한다.
-- 파라미터 분류 순서는 `city/building/floor` > `floor + room-name` 복합 표현 > `room-name`이다. 짧은 단어가 층/구역 위치에 더 가까우면(예: `2L`, `2F`) `--floor`에 우선 넣고, `--room-name`에 기본으로 넣지 않는다. `강남 2층` 같은 표현은 보통 `--building "강남"`과 `--floor "F2"`로 나눈다.
-- 회의실 이름은 가볍게 정규화한다: `목성 회의실`은 `--room-name "목성"`으로, `회의실 02` / `02회의실`은 `--room-name "02"`로 추출한다.
-- 복합 회의실 번호는 구조화된 정보로 우선 분리한다: `F3-05` / `F5-07` / `3층-08` 같은 표현에서 층과 회의실 번호를 안정적으로 식별할 수 있으면 `--floor "F3"` + `--room-name "05"`, `--floor "F5"` + `--room-name "07"`, `--floor "F3"` + `--room-name "08"`로 추출하고, 전체를 그대로 `--room-name`에 넣지 않는다.
-- 회의실 검색 필터 조건을 주더라도 반환 결과가 검색어와 문자 그대로 완전히 일치한다고 **보장되지 않는다**. 내부에서 인접 층을 함께 추천할 수 있다. 예를 들어 사용자가 `2층`을 검색했을 때 `2층`에 빈 회의실이 없어도 가까운 `3층` 후보가 반환될 수 있다. 이를 API 반환 이상으로 오판하지 않는다.
+- For multiple `--slot` values, the CLI calls the single time block API concurrently and merges the results into one output
+- The time input of `+room-find` must be a **definite time block**; it is not a time range search.
+- For a recurring event, you must verify that the returned `reserve_until_time` (the latest time the meeting room can be booked) covers the recurrence range of `event-rrule`.
+- Extract `--city` only when the user explicitly names a city. Do not fill in the city automatically from a place name alone, such as `Seongsu office`, `Pangyo campus`, or `Mapo office`.
+- If `--city` has already been extracted, do not repeat the city prefix in `--building`. For example, if the user says `Seoul Gangnam Tower B`, extract `--city "Seoul"` and `--building "Gangnam Tower B"`; do not pass `Seoul Gangnam Tower B` whole into `--building`.
+- Keep only one standard value per semantic slot. For example, if the user says "floor 2", convert it to `--floor "F2"`; passing duplicate floor information such as `floor 2 F2` is **forbidden**.
+- The order of parameter classification is `city/building/floor` > `floor + room-name` compound expressions > `room-name`. If a short word looks more like a floor/zone location (e.g. `2L`, `2F`), put it into `--floor` first and do not default it to `--room-name`. An expression such as `Gangnam floor 2` is usually split into `--building "Gangnam"` and `--floor "F2"`.
+- Normalize meeting room names lightly: extract `Jupiter meeting room` as `--room-name "Jupiter"`, and `meeting room 02` / `02 meeting room` as `--room-name "02"`.
+- Split compound meeting room numbers into structured information first: if the floor and room number can be reliably identified in expressions such as `F3-05` / `F5-07` / `3F-08`, extract `--floor "F3"` + `--room-name "05"`, `--floor "F5"` + `--room-name "07"`, `--floor "F3"` + `--room-name "08"`; do not put the whole string into `--room-name`.
+- Even when meeting room search filters are given, the returned results are **not guaranteed** to match the search terms literally. Adjacent floors may be recommended as well. For example, when the user searches for `floor 2` and there is no free meeting room on `floor 2`, nearby candidates on `floor 3` may be returned. Do not misjudge this as an API anomaly.
 
-## 출력 형식
+## Output format
 
-**반환된 후보 회의실은 읽기 쉬운 구조화된 배치로 정리해 사용자에게 보여 주세요. 시간과 회의실 이름을 같은 줄에 표시하는 것은 엄금하며, 반드시 줄을 나누고 번호 목록으로 사용 가능한 회의실을 제시해야 합니다. 일반 텍스트 한 덩어리로 뭉쳐 쌓는 것은 엄금합니다.**
+**Organize the returned candidate meeting rooms into an easy-to-read structured layout and show it to the user. Showing the time and meeting room name on the same line is strictly forbidden; you must use separate lines and a numbered list to present the available meeting rooms. Piling them into one block of plain text is strictly forbidden.**
 
 ```text
-## 2026-03-27 금요일
+## 2026-03-27 Friday
 
-[옵션 1] 14:00 - 15:00
-  사용 가능한 회의실:
-  1. 강남타워 B동-F2-02🎦(7명)
-  2. 강남타워 B동-F3-05🎦(11명)
+[Option 1] 14:00 - 15:00
+  Available meeting rooms:
+  1. Gangnam Tower B-F2-02🎦(7 people)
+  2. Gangnam Tower B-F3-05🎦(11 people)
 
-💡 원하시는 옵션 번호와 해당 회의실 순번을 답해 주시면 예약을 완료해 드리겠습니다.
+💡 Reply with the option number you prefer and the number of the meeting room, and I will complete the booking for you.
 ```
 
-> **AI 행동 지침:**
-> - **시간 블록과 회의실을 구조화해 표시**: 기본적으로 "시간 블록 -> 회의실 후보" 계층 구조로 표시한다. **시간과 회의실 이름을 같은 줄에 출력하는 것은 엄금**한다. 명확히 줄을 나눈 목록으로 사용 가능한 회의실을 제시하고, 사용자에게 의향을 직접 묻는다. 기본적으로 전체 `room_name`을 그대로 표시하며, 임의로 줄이거나 자르거나 고쳐 쓰거나 층과 회의실 번호만 뽑아 전체 이름을 대체하지 않는다.
-> - **`room_name`은 글자 그대로 전달해야 한다**: 사용자에게 보여 주는 회의실 이름은 CLI/API가 반환한 `room_name` 원값을 그대로 써야 한다. 층, 회의실 번호, 수용 인원, 화상 기능을 뽑아 새 이름으로 재구성하는 것을 금지하며, 의역, 축약, 접두사 제거, 접미사 제거, "읽기 편한" 요약 이름만 남기는 것도 금지한다.
-> - **반복 일정은 차단 이유와 자동 단축을 명확히 한다**: 어떤 후보 회의실의 `reserve_until_time`이 반복 일정을 다 포함하지 못하면, 그 회의실을 최대 언제까지 예약할 수 있는지 사용자에게 **반드시** 명확히 알린다. 사용자가 그 회의실을 계속 쓰겠다고 확인하면, 회의실 예약 실패를 막기 위해 일정 반복 규칙의 종료 시간을 해당 `reserve_until_time`까지 **자동으로 단축**해야 한다. 원래 규칙 그대로 진행할 수 없다.
-> - **추천 결과를 올바르게 설명한다**: 반환 결과가 사용자 입력 조건과 문자 그대로 완전히 일치하지 않으면, 내부에서 인접한 위치나 비슷한 조건의 추천 후보를 반환할 수 있음을 먼저 설명하고, 곧바로 이상으로 판정하지 않는다.
-> - **기본적으로 사용자의 입력 부담을 줄인다**: 처음부터 상세한 회의실 검색 조건을 줄 필요가 없다고 능동적으로 안내한다. 시간 블록만 정해졌으면 사용자가 "회의실 예약하고 싶어"라고만 해도 충분하며, 현재 정보로 먼저 후보를 조회한다. 사용자가 결과에 만족하지 않을 때만 더 구체적인 건물, 층, 회의실 이름, 수용 인원 조건을 보충하도록 안내한다.
+> **AI behavior guidelines:**
+> - **Show time blocks and meeting rooms in a structured way**: by default use a "time block -> meeting room candidates" hierarchy. **Printing the time and meeting room name on the same line is strictly forbidden**. Present the available meeting rooms as a clearly line-separated list and ask the user directly for their preference. By default show the full `room_name` as is; do not shorten, truncate, or rewrite it on your own, or replace the full name with just the floor and room number.
+> - **`room_name` must be passed through verbatim**: the meeting room name shown to the user must be the original `room_name` value returned by the CLI/API. Do not extract the floor, room number, capacity, or video capability and reassemble a new name; do not paraphrase, abbreviate, strip prefixes or suffixes, or keep only an "easy to read" summary name.
+> - **For recurring events, state the blocking reason and shorten automatically**: if a candidate meeting room's `reserve_until_time` cannot cover the whole recurring event, you **must** clearly tell the user until when that room can be booked at most. If the user confirms they still want that room, you must **automatically shorten** the end time of the event's recurrence rule to that `reserve_until_time`, to prevent the room booking from failing. You cannot proceed with the original rule as is.
+> - **Explain recommendation results correctly**: if the returned results do not literally match the user's input conditions, first explain that recommended candidates at nearby locations or with similar conditions may be returned; do not immediately judge it an anomaly.
+> - **Reduce the user's input effort by default**: proactively let the user know they do not need to give detailed meeting room search conditions up front. Once the time block is decided, the user simply saying "I want to book a meeting room" is enough; query candidates with the current information first. Only when the user is not satisfied with the results, guide them to add more specific building, floor, room name, or capacity conditions.
 
-**필드 설명:**
+**Field descriptions:**
 
-| 필드 이름 | 설명 |
+| Field name | Description |
 | :--- | :--- |
-| `room_id` | 회의실의 고유 식별자. 이후 일정을 만들 때 회의실 참석자로 추가하는 데 쓴다. |
-| `room_name` | 회의실 이름. 기본적으로 원본 그대로 전체를 사용자에게 보여 주며, 임의로 줄이거나 자르거나 고쳐 쓰지 않고, 층과 회의실 번호 요약으로 원값을 대체하지도 않는다. |
-| `capacity` | 회의실의 최대 수용 인원. |
-| `reserve_until_time` | 해당 회의실을 현재 예약할 수 있는 가장 늦은 시점. 반복 일정이 기한을 넘는지 검증하는 데 쓴다. |
+| `room_id` | Unique identifier of the meeting room, used to add it as a meeting room attendee when creating the event later. |
+| `room_name` | Meeting room name. By default show it to the user in full exactly as returned; do not shorten, truncate, or rewrite it on your own, and do not replace the original value with a floor and room number summary. |
+| `capacity` | Maximum capacity of the meeting room. |
+| `reserve_until_time` | Latest point in time for which the meeting room can currently be booked; used to verify whether a recurring event exceeds the limit. |
 
-## 참고
+## See also
 
 - [lark-calendar-create](lark-calendar-create.md)
 - [lark-calendar-suggestion](lark-calendar-suggestion.md)
-- [lark-calendar](../SKILL.md) — 캘린더 전체 API
+- [lark-calendar](../SKILL.md) — complete calendar API

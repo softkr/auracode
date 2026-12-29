@@ -172,10 +172,6 @@ export function toSurfaceRenderInput(input: BuiltinSurfaceRenderInput): BuiltinR
   };
 }
 
-export function defaultLocale(): string {
-  return Intl.DateTimeFormat().resolvedOptions().locale || 'en';
-}
-
 export function canonicalBuiltinName(name: string): string {
   const normalized = name.trim().toLowerCase();
   return normalized === LEGACY_PRIMARY_AGENT_NAME ? PRIMARY_AGENT_NAME : normalized;

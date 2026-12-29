@@ -1,44 +1,44 @@
 # base +view-rename
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-뷰 하나의 이름을 바꾼다.
+Renames a view.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +view-rename \
   --base-token app_xxx \
   --table-id tbl_xxx \
   --view-id viw_xxx \
-  --name "진행 중 고객"
+  --name "Customers in progress"
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
-| `--view-id <id_or_name>` | 예 | 뷰 ID 또는 뷰 이름 |
-| `--name <name>` | 예 | 새 뷰 이름 |
+| `--base-token <token>` | Yes | Base Token |
+| `--table-id <id_or_name>` | Yes | Table ID or table name |
+| `--view-id <id_or_name>` | Yes | View ID or view name |
+| `--name <name>` | Yes | New view name |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 PATCH /open-apis/base/v3/bases/:base_token/tables/:table_id/views/:view_id
 ```
 
-## 반환 핵심
+## Return highlights
 
-- 업데이트된 `view` 데이터를 반환한다.
+- Returns the updated `view` data.
 
-## 함정
+## Pitfalls
 
-- ⚠️ 쓰기 작업이므로 실행 전에 반드시 확인해야 한다.
+- ⚠️ This is a write operation; you must confirm before running it.
 
-## 참고
+## See also
 
-- [lark-base-view.md](lark-base-view.md) — view 색인 페이지
+- [lark-base-view.md](lark-base-view.md) — view index page

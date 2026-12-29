@@ -10,7 +10,7 @@
 
 - **EN keywords**: fill PDF form, acroform, form-fill, visa form, application form, tax form,
   official form, populate PDF form
-- **CN keywords**: 양식 작성, 서식 기입, acroform, 비자 신청서, 신청서, 세금 신고서, PDF 양식 작성, 자동 양식 작성
+- **Korean keywords**: 양식 작성, 서식 기입, acroform, 비자 신청서, 신청서, 세금 신고서, PDF 양식 작성, 자동 양식 작성
 - **Sample user asks**:
   - "Fill in the Italian visa application from my source documents. Leave blanks for missing data
     and tell me what is missing."

@@ -5,7 +5,7 @@ description: >
   Use this skill when: the content involves diagrams (flowcharts, architecture, sequence diagrams),
   data comparisons (tables, charts), timelines, interactive demos, visual layouts, or any scenario
   where a simple webpage would communicate more clearly than markdown text.
-  Also use when the user explicitly asks for a visual page, a webpage, or says "show me" / "그림 그려 줘" / "페이지 만들어 줘" / "시각화".
+  Also use when the user explicitly asks for a visual page, a webpage, or says "show me" / "draw me a picture" / "make me a page" / "visualize it".
   This skill should be used proactively by the model — do not wait for the user to ask.
 descriptions:
   ko: "일반 텍스트로 표현하기 어려울 때 시각화 HTML 페이지를 능동적으로 만듭니다. 도표, 흐름, 타임라인, 대화형 데모, 레이아웃 설명에 적합합니다."
@@ -35,7 +35,7 @@ When the user asks to revise or update a page, edit the existing HTML file direc
 
 **Aesthetics is the goal, not decoration.** A page that "works" but looks cheap is a failure. The reader's eyes judge in 2 seconds before reading a single word. Treat beauty as a non-negotiable requirement equal to data correctness.
 
-**도표 먼저, 글은 보조.** Charts, diagrams, and illustrations are the PRIMARY communication tool — they let readers grasp the point in seconds. Text exists to annotate details that visuals can't convey alone. When building a page, start from "what chart/diagram tells this story?" not "what paragraphs explain this?" If a section has 3+ paragraphs without a visual, you're doing it wrong — find the chart, flow, or illustration that replaces most of that text.
+**Charts first, text in support.** Charts, diagrams, and illustrations are the PRIMARY communication tool — they let readers grasp the point in seconds. Text exists to annotate details that visuals can't convey alone. When building a page, start from "what chart/diagram tells this story?" not "what paragraphs explain this?" If a section has 3+ paragraphs without a visual, you're doing it wrong — find the chart, flow, or illustration that replaces most of that text.
 
 **Design for the reader.** You are guiding a human eye, not displaying your work. One H1, one core conclusion, F-pattern scanning. Empty space is a feature. Charts and inline SVG beat dense paragraphs for any structured comparison or hierarchy.
 

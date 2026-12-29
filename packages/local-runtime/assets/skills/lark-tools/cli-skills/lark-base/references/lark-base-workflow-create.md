@@ -1,105 +1,105 @@
 # base +workflow-create
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Base에 새 자동화 워크플로를 만든다. 생성 직후 상태는 `disabled`이며, 활성화하려면 `+workflow-enable`을 호출해야 한다.
+Creates a new automation workflow in a Base. Its status right after creation is `disabled`; call `+workflow-enable` to enable it.
 
-## ⚠️ 실행 전 필독
+## ⚠️ Required reading before running
 
-워크플로를 만들기 전에 다음 순서대로 완료하세요:
+Before creating a workflow, complete the following in order:
 
-1. **이 문서를 먼저 읽고** `--json` 파라미터 형식과 `client_token` 필수 요건을 파악한다
-2. **[workflow-guide.md](lark-base-workflow-guide.md)를 읽고** Loop, IfElseBranch, SwitchBranch 등의 **전체 예시**를 확인한다
-3. **[workflow-schema.md](lark-base-workflow-schema.md)를 참고해** 구체적인 필드 정의를 조회한다
-4. **`+workflow-list`를 먼저 호출할 필요는 없다**. 생성 작업은 기존 워크플로 목록에 의존하지 않는다
-5. **필요에 따라 `+table-list`와 `+field-list`를 호출해** 테이블 이름과 필드 이름을 가져온다(필요할 때만 호출)
-6. **단일/다중 선택 필드가 있으면 `+field-get` 명령을 호출해** 옵션 상세를 가져올 수 있다
-7. **명령을 호출할 때 body 데이터는 --json으로 직접 전달한다. 임시 파일을 만드는 것은 금지이다. 즉 --json @filename 사용 금지**
+1. **Read this document first** to learn the `--json` parameter format and the requirement that `client_token` is mandatory
+2. **Read [workflow-guide.md](lark-base-workflow-guide.md)** for **complete examples** of Loop, IfElseBranch, SwitchBranch and so on
+3. **Refer to [workflow-schema.md](lark-base-workflow-schema.md)** to look up specific field definitions
+4. **There is no need to call `+workflow-list` first**; creation does not depend on the list of existing workflows
+5. **Call `+table-list` and `+field-list` as needed** to get table names and field names (call them only when needed)
+6. **If there are single/multi-select fields, you can call the `+field-get` command** to get option details
+7. **When calling the command, pass the body data directly through --json. Creating any temporary file is forbidden, that is, do not use --json @filename**
 
-**흔한 오류**:
-- ❌ `client_token` 누락 → 오류: `client token is empty`
-- ❌ StepType 추측 → 오류: `unknown step type 'CreateTrigger'`(`AddRecordTrigger`여야 함)
-- ❌ 필드 참조 경로 오류 → 오류: `prompt references an unknown reference`
+**Common errors**:
+- ❌ Missing `client_token` → error: `client token is empty`
+- ❌ Guessing the StepType → error: `unknown step type 'CreateTrigger'` (it should be `AddRecordTrigger`)
+- ❌ Wrong field reference path → error: `prompt references an unknown reference`
 
-> 💡 **팁**: 복잡한 시나리오(반복, 분기, 다단계 조합)의 전체 예시는 [workflow-guide.md](lark-base-workflow-guide.md)를 바로 읽는다. 이 문서에는 기본 사용법만 있다.
+> 💡 **Tip**: for complete examples of complex scenarios (loops, branches, multi-step combinations), read [workflow-guide.md](lark-base-workflow-guide.md) directly. This document covers only basic usage.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +workflow-create \
   --base-token BascXxxxxx \
-  --json '{"client_token":"1704067200","title":"새 주문 자동 알림","steps":[{"id":"trigger_1","type":"AddRecordTrigger","title":"새 주문 감시","next":"action_1","data":{"table_name":"주문 테이블","watched_field_name":"주문 번호"}},{"id":"action_1","type":"LarkMessageAction","title":"알림 전송","next":null,"data":{"receiver":[{"value_type":"user","value":{"id":"ou_xxxx"}}],"send_to_everyone":false,"title":[{"value_type":"text","value":"새 주문 알림"}],"content":[{"value_type":"text","value":"새 주문이 접수되었습니다"}],"btn_list":[]}}]}'
+  --json '{"client_token":"1704067200","title":"Automatic new order notification","steps":[{"id":"trigger_1","type":"AddRecordTrigger","title":"Watch new orders","next":"action_1","data":{"table_name":"Orders","watched_field_name":"Order number"}},{"id":"action_1","type":"LarkMessageAction","title":"Send notification","next":null,"data":{"receiver":[{"value_type":"user","value":{"id":"ou_xxxx"}}],"send_to_everyone":false,"title":[{"value_type":"text","value":"New order alert"}],"content":[{"value_type":"text","value":"A new order has been received"}],"btn_list":[]}}]}'
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base의 Base Token(`Basc`로 시작) |
-| `--json <body>` | 예 | 워크플로 body JSON. `title`과 `steps`를 담는다 |
+| `--base-token <token>` | Yes | Base Token of the Base (starts with `Basc`) |
+| `--json <body>` | Yes | Workflow body JSON, containing `title` and `steps` |
 
-## 링크에서 파라미터를 추출하는 방법
+## How to extract parameters from a link
 
-사용자는 보통 다음과 같은 URL을 제공한다:
+Users usually provide a URL like this:
 
 ```
 https://example.feishu.cn/base/<base_token>
 ```
 
-- `--base-token`: `/base/` 뒤의 문자열(`Basc`로 시작)
+- `--base-token`: the string after `/base/` (starts with `Basc`)
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 POST /open-apis/base/v3/bases/:base_token/workflows
 ```
 
-**Path 파라미터:**
+**Path parameters:**
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `base_token` | 예 | Base의 Base Token |
+| `base_token` | Yes | Base Token of the Base |
 
 **Request Body（JSON）：**
 
-| 필드 | 유형 | 필수 | 설명 |
+| Field | Type | Required | Description |
 |------|------|------|------|
-| `client_token` | string | **예** | 멱등 키. 생성할 때마다 고유한 임의 값(예: 타임스탬프 `"1704067200"`)을 전달해 중복 제출을 막는다. 없으면 오류가 난다 |
-| `title` | string | 아니요 | 워크플로 제목 |
-| `steps` | WorkflowStep[] | 아니요 | 단계 목록 |
-| `user_id_type` | string | 아니요 | 사용자 ID 유형: `open_id` / `union_id` / `user_id`, 기본값 `open_id` |
+| `client_token` | string | **Yes** | Idempotency key. Pass a unique random value on every creation (e.g. the timestamp `"1704067200"`) to prevent duplicate submission; an error is raised if it is missing |
+| `title` | string | No | Workflow title |
+| `steps` | WorkflowStep[] | No | List of steps |
+| `user_id_type` | string | No | User ID type: `open_id` / `union_id` / `user_id`, default `open_id` |
 
-> **단계 데이터 구조는 매우 복잡하다. [lark-base-workflow-schema.md](lark-base-workflow-schema.md) 참고**
+> **The step data structure is very complex; see [lark-base-workflow-schema.md](lark-base-workflow-schema.md)**
 
-**Request Body 예시:**
+**Request Body example:**
 ```json
 {
   "client_token": "124131231421312312",
-  "title": "새 주문 자동 알림",
+  "title": "Automatic new order notification",
   "steps": [
     {
       "id": "trigger_1",
       "type": "AddRecordTrigger",
-      "title": "새 주문 감시",
+      "title": "Watch new orders",
       "next": "action_1",
       "data": {
-        "table_name": "주문 테이블",
-        "watched_field_name": "주문 번호"
+        "table_name": "Orders",
+        "watched_field_name": "Order number"
       }
     },
     {
       "id": "action_1",
       "type": "LarkMessageAction",
-      "title": "알림 전송",
+      "title": "Send notification",
       "next": null,
       "data": {
         "receiver": [{ "value_type": "user", "value": {"id": "ou_xxxx"} }],
         "send_to_everyone": false,
-        "title": [{ "value_type": "text", "value": "새 주문 알림" }],
+        "title": [{ "value_type": "text", "value": "New order alert" }],
         "content": [
-          { "value_type": "text", "value": "새 주문이 접수되었습니다. 고객: " },
+          { "value_type": "text", "value": "A new order has been received. Customer: " },
           { "value_type": "ref", "value": "$.trigger_1.fldCustomerName" }
         ],
         "btn_list": []
@@ -109,29 +109,29 @@ POST /open-apis/base/v3/bases/:base_token/workflows
 }
 ```
 
-## API 출력 파라미터 상세
+## API output parameter details
 
-**Response `data` 필드:**
+**Response `data` field:**
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `workflow_id` | string | 새 워크플로의 고유 ID(`wkf`로 시작) |
-| `title` | string | 워크플로 제목 |
-| `status` | string | 워크플로 상태. 새로 만들면 항상 `disabled` |
-| `steps` | WorkflowStep[] | 전체 단계 목록 |
-| `creator_id` | string | 생성자 OpenID |
-| `updater_id` | string | 마지막 수정자 OpenID |
-| `create_time` | number | 생성 시간(Unix 초 단위 타임스탬프) |
-| `update_time` | number | 업데이트 시간(Unix 초 단위 타임스탬프) |
+| `workflow_id` | string | Unique ID of the new workflow (starts with `wkf`) |
+| `title` | string | Workflow title |
+| `status` | string | Workflow status; always `disabled` when newly created |
+| `steps` | WorkflowStep[] | Complete list of steps |
+| `creator_id` | string | OpenID of the creator |
+| `updater_id` | string | OpenID of the last modifier |
+| `create_time` | number | Creation time (Unix timestamp in seconds) |
+| `update_time` | number | Update time (Unix timestamp in seconds) |
 
-## 반환값
+## Return value
 
 ```json
 {
   "ok": true,
   "data": {
     "workflow_id": "wkfosaYTS1V6rhjF",
-    "title": "새 주문 자동 알림",
+    "title": "Automatic new order notification",
     "status": "disabled",
     "steps": [...],
     "creator_id": "ou_xxxx",
@@ -142,39 +142,39 @@ POST /open-apis/base/v3/bases/:base_token/workflows
 }
 ```
 
-## 워크플로
+## Workflow
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
+> This is a **write operation** — you must confirm with the user before running it.
 
-1. 사용자에게 `--base-token`과 워크플로 정의(`--json` 내용)를 확인받는다
-2. 명령을 실행하고 반환된 `workflow_id`(`wkf`로 시작)를 보고한다
-3. 사용자에게 안내한다: 새 워크플로의 초기 상태는 `disabled`이며, `+workflow-enable --workflow-id <반환된 workflow_id>`를 호출해야 동작한다
+1. Confirm `--base-token` and the workflow definition (the `--json` content) with the user
+2. Run the command and report the returned `workflow_id` (starts with `wkf`)
+3. Tell the user: the initial status of a new workflow is `disabled`, and `+workflow-enable --workflow-id <returned workflow_id>` must be called for it to take effect
 
-## 함정
+## Pitfalls
 
-> ⚠️ **【중요】client_token 필수 전달**: 없으면 `[code=800004006] client token is empty`가 반환된다. 이는 **권한 문제가 아니라** **JSON body의 필드 누락**이다. 요청마다 고유한 값을 전달하면 된다(예: `"$(date +%s)"` 또는 `"1743078000"`)
+> ⚠️ **【Important】client_token is mandatory**: if missing, `[code=800004006] client token is empty` is returned. This is **not a permission problem**; it is a **missing field in the JSON body**. Just pass a unique value on each request (e.g. `"$(date +%s)"` or `"1743078000"`)
 
-- ⚠️ **생성 직후 기본 비활성**: `status`는 항상 `disabled`로 반환되며, 워크플로가 동작하려면 `+workflow-enable`을 추가로 호출해야 한다. "생성 성공 즉시 활성화"라고 잘못 보고하지 않는다
-- ⚠️ **steps의 id 필드는 고유해야 함**: 각 단계의 `id`는 호출자가 지정하며 워크플로 안에서 고유해야 한다. `next`와 `children.links[].to`가 참조하는 ID는 같은 steps 배열에 있어야 하며, 없으면 서버가 `[2200] Internal Error`를 반환한다
-- ⚠️ **필드 유형 검증**: 필드 값을 설정할 때 `value_type`은 필드의 실제 유형과 일치해야 한다:
-   - **select 유형 필드**(단일 선택/다중 선택/단계): 반드시 `option`을 사용하며 `text`는 사용할 수 없다
+- ⚠️ **Disabled by default after creation**: `status` is always returned as `disabled`, and `+workflow-enable` must additionally be called for the workflow to take effect; do not wrongly report "enabled as soon as created"
+- ⚠️ **The id field in steps must be unique**: the `id` of each step is specified by the caller and must be unique within the workflow; the IDs referenced by `next` and `children.links[].to` must exist in the same steps array, otherwise the server returns `[2200] Internal Error`
+- ⚠️ **Field type validation**: when setting a field value, `value_type` must match the actual type of the field:
+   - **select type fields** (single select/multi-select/stage): you MUST use `option`; `text` cannot be used
      ```json
-     // ✅ 올바름
-     { "field_name": "지역", "value": [{"value_type": "option", "value": {"name": "수도권"}}] }
-     // ❌ 잘못됨 - valueType 'text' not allowed for fieldType '3' 오류가 난다
-     { "field_name": "지역", "value": [{"value_type": "text", "value": "수도권"}] }
+     // ✅ Correct
+     { "field_name": "Region", "value": [{"value_type": "option", "value": {"name": "East China"}}] }
+     // ❌ Wrong - raises the error valueType 'text' not allowed for fieldType '3'
+     { "field_name": "Region", "value": [{"value_type": "text", "value": "East China"}] }
      ```
-   - **SetRecordTrigger의 field_watch_info**도 같은 제한을 받는다. select 유형 필드의 value는 반드시 `option`을 사용한다
-     자주 쓰는 action 출력: `FindRecordAction` → `$.step_id.recordNum`(레코드 수), `$.step_id.fieldRecords`(찾은 레코드 목록); `AddRecordAction` → `$.step_id.recordId`
-- ⚠️ **권한 부족**: `permission denied`가 나면 먼저 현재 신원(bot 또는 user)에 해당 Base 편집 권한이 있는지 확인하고, scope가 활성화되었는지 점검한다. [lark-shared](../../lark-shared/SKILL.md)의 권한 부족 처리 절차 참고
-- ⚠️ **user_id_type**: 사용자를 다루는 `value_type: "user"`의 value 필드에는 OpenID를 전달하며, 서버는 `user_id_type`(기본값 `open_id`)에 따라 해석한다. `user_id` 형식을 전달하려면 body에 `"user_id_type": "user_id"`를 명시해야 한다
+   - **field_watch_info of SetRecordTrigger** is subject to the same restriction: the value of a select type field must use `option`
+     Common action outputs: `FindRecordAction` → `$.step_id.recordNum` (record count), `$.step_id.fieldRecords` (list of records found); `AddRecordAction` → `$.step_id.recordId`
+- ⚠️ **Insufficient permission**: on `permission denied`, first confirm that the current identity (bot or user) has edit permission on the Base, then check whether the scope has been enabled. See the insufficient-permission handling procedure in [lark-shared](../../lark-shared/SKILL.md)
+- ⚠️ **user_id_type**: for user-related `value_type: "user"`, pass an OpenID in the value field; the server parses it according to `user_id_type` (default `open_id`). To pass the `user_id` format, you must declare `"user_id_type": "user_id"` explicitly in the body
 
-## 참고
+## See also
 
-- [lark-base-workflow-schema.md](lark-base-workflow-schema.md) — 전체 Workflow 데이터 구조
-- [lark-base-workflow-update](lark-base-workflow-update.md) — 워크플로 전체 업데이트
-- [lark-base-workflow-enable](lark-base-workflow-enable.md) — 워크플로 활성화
-- [lark-base-workflow-list](lark-base-workflow-list.md) — 전체 워크플로 나열
-- [lark-base](../SKILL.md) — Base 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base-workflow-schema.md](lark-base-workflow-schema.md) — complete Workflow data structure
+- [lark-base-workflow-update](lark-base-workflow-update.md) — full workflow update
+- [lark-base-workflow-enable](lark-base-workflow-enable.md) — enable a workflow
+- [lark-base-workflow-list](lark-base-workflow-list.md) — list all workflows
+- [lark-base](../SKILL.md) — all Base commands
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

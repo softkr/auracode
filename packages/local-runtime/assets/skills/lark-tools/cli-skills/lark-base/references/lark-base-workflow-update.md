@@ -1,101 +1,101 @@
 # base +workflow-update
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Base의 기존 워크플로 정의(`title` 및/또는 `steps`)를 전체 교체한다. PUT 의미를 사용하므로 전달한 내용이 원래 정의를 완전히 덮어쓴다.
+Fully replaces the definition (`title` and/or `steps`) of an existing workflow in a Base. It uses PUT semantics, so the content passed in completely overwrites the original definition.
 
-## ⚠️ 실행 전 필독
+## ⚠️ Required reading before running
 
-워크플로를 업데이트하기 전에 다음 순서대로 완료하세요:
+Before updating a workflow, complete the following in order:
 
-1. **이 문서를 먼저 읽고** `--json` 파라미터 형식과 PUT 전체 덮어쓰기 의미를 파악한다
-2. **[workflow-guide.md](lark-base-workflow-guide.md)를 읽고** Loop, IfElseBranch, SwitchBranch 등의 **전체 예시**를 확인한다(생성 시나리오와 동일한 단계 구조를 사용)
-3. **[workflow-schema.md](lark-base-workflow-schema.md)를 참고해** 구체적인 필드 정의를 조회한다
-4. **필요에 따라 `+workflow-list`를 호출해** 워크플로 ID(`wkf`로 시작)를 가져온다
-5. **기존 워크플로를 바탕으로 수정해야 하면**, 먼저 `+workflow-get`을 호출해 현재 정의를 내보낸 뒤 그것을 바탕으로 수정한다
+1. **Read this document first** to understand the `--json` parameter format and the PUT full-overwrite semantics
+2. **Read [workflow-guide.md](lark-base-workflow-guide.md)** for **complete examples** of Loop, IfElseBranch, SwitchBranch, etc. (the step structure is the same as in the create scenario)
+3. **Refer to [workflow-schema.md](lark-base-workflow-schema.md)** to look up specific field definitions
+4. **Call `+workflow-list` as needed** to get the workflow ID (starts with `wkf`)
+5. **If you need to modify an existing workflow**, first call `+workflow-get` to export the current definition, then modify it from there
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +workflow-update \
   --base-token BascXxxxxx \
   --workflow-id wkfosaYTS1V6rhjF \
-  --json '{"title":"새 제목","steps":[{"id":"trigger_1","type":"AddRecordTrigger","title":"새 주문 감시","next":"action_1","data":{"table_name":"주문 테이블","watched_field_name":"주문 번호"}},{"id":"action_1","type":"LarkMessageAction","title":"알림 전송","next":null,"data":{"receiver":[{"value_type":"user","value":{"id":"ou_xxxx"}}],"send_to_everyone":false,"title":[{"value_type":"text","value":"새 주문 알림"}],"content":[{"value_type":"text","value":"새 주문이 접수되었습니다"}],"btn_list":[]}}]}'
+  --json '{"title":"New title","steps":[{"id":"trigger_1","type":"AddRecordTrigger","title":"Watch new orders","next":"action_1","data":{"table_name":"Orders","watched_field_name":"Order Number"}},{"id":"action_1","type":"LarkMessageAction","title":"Send notification","next":null,"data":{"receiver":[{"value_type":"user","value":{"id":"ou_xxxx"}}],"send_to_everyone":false,"title":[{"value_type":"text","value":"New order alert"}],"content":[{"value_type":"text","value":"A new order has been received"}],"btn_list":[]}}]}'
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base의 Base Token(`Basc`로 시작) |
-| `--workflow-id <id>` | 예 | 워크플로 ID(`wkf`로 시작). `+workflow-list`에서 가져올 수 있다 |
-| `--json <body>` | 예 | 워크플로 body JSON. `title` 및/또는 `steps`를 담는다|
+| `--base-token <token>` | Yes | Base Token of the Base (starts with `Basc`) |
+| `--workflow-id <id>` | Yes | Workflow ID (starts with `wkf`); can be obtained from `+workflow-list` |
+| `--json <body>` | Yes | Workflow body JSON, containing `title` and/or `steps`|
 
-## 링크에서 파라미터를 추출하는 방법
+## How to extract parameters from a link
 
-사용자는 보통 다음과 같은 URL을 제공한다:
+Users usually provide a URL like this:
 
 ```
 https://example.feishu.cn/base/<base_token>?table=<table_or_workflow_id>
 ```
 
-- `--base-token`: `/base/` 뒤의 문자열(`Basc`로 시작)
-- `--workflow-id`: `?table=` 뒤의 값을 사용한다. `wkf`로 시작하면 workflow_id이다
+- `--base-token`: the string after `/base/` (starts with `Basc`)
+- `--workflow-id`: use the value after `?table=`; when it starts with `wkf`, it is a workflow_id
 
-> ⚠️ **ID 접두사 구분에 주의**: table_id는 `tbl`, workflow_id는 `wkf`로 시작한다.
+> ⚠️ **Watch the ID prefixes**: table_id starts with `tbl`, workflow_id starts with `wkf`.
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 PUT /open-apis/base/v3/bases/:base_token/workflows/:workflow_id
 ```
 
-**Path 파라미터:**
+**Path parameters:**
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `base_token` | 예 | Base의 Base Token |
-| `workflow_id` | 예 | 워크플로 고유 식별자(`wkf`로 시작) |
+| `base_token` | Yes | Base Token of the Base |
+| `workflow_id` | Yes | Unique workflow identifier (starts with `wkf`) |
 
 **Request Body（JSON）：**
 
-| 필드 | 유형 | 필수 | 설명 |
+| Field | Type | Required | Description |
 |------|------|------|------|
-| `title` | string | 아니요 | 워크플로 제목 |
-| `steps` | WorkflowStep[] | 아니요 | 단계 목록(PUT 의미, 전체 교체) |
-| `user_id_type` | string | 아니요 | 사용자 ID 유형: `open_id` / `union_id` / `user_id`, 기본값 `open_id` |
+| `title` | string | No | Workflow title |
+| `steps` | WorkflowStep[] | No | List of steps (PUT semantics, full replacement) |
+| `user_id_type` | string | No | User ID type: `open_id` / `union_id` / `user_id`, default `open_id` |
 
-> **단계 데이터 구조는 매우 복잡하다. [lark-base-workflow-schema.md](lark-base-workflow-schema.md) 참고**
+> **The step data structure is very complex; see [lark-base-workflow-schema.md](lark-base-workflow-schema.md)**
 
-**Request Body 예시:**
+**Request Body example:**
 
 ```json
 {
-  "title": "새 주문 자동 알림(업데이트판)",
+  "title": "Automatic new order notification (updated)",
   "steps": [
     {
       "id": "trigger_1",
       "type": "AddRecordTrigger",
-      "title": "새 주문 감시",
+      "title": "Watch new orders",
       "next": "action_1",
       "data": {
-        "table_name": "주문 테이블",
-        "watched_field_name": "주문 번호"
+        "table_name": "Orders",
+        "watched_field_name": "Order number"
       }
     },
     {
       "id": "action_1",
       "type": "LarkMessageAction",
-      "title": "알림 전송",
+      "title": "Send notification",
       "next": null,
       "data": {
         "receiver": [{ "value_type": "user", "value": {"id": "ou_xxxx"} }],
         "send_to_everyone": false,
-        "title": [{ "value_type": "text", "value": "새 주문 알림" }],
+        "title": [{ "value_type": "text", "value": "New order alert" }],
         "content": [
-          { "value_type": "text", "value": "새 주문이 접수되었습니다. 고객: " },
+          { "value_type": "text", "value": "A new order has been received. Customer: " },
           { "value_type": "ref", "value": "$.trigger_1.fldCustomerName" }
         ],
         "btn_list": []
@@ -105,31 +105,31 @@ PUT /open-apis/base/v3/bases/:base_token/workflows/:workflow_id
 }
 ```
 
-> **주의**: Trigger와 Action 노드에는 `children` 필드를 설정하지 않는다. Branch(IfElseBranch, SwitchBranch 등)와 System(Loop 등) 노드만 분기나 반복 구조를 표현하기 위해 `children`이 필요하다.
+> **Note**: Do not set the `children` field on Trigger and Action nodes. Only Branch (such as IfElseBranch, SwitchBranch) and System (such as Loop) nodes need `children` to describe branch or loop structures.
 
-## API 출력 파라미터 상세
+## API output parameter details
 
-**Response `data` 필드:**
+**Response `data` field:**
 
-| 필드 | 유형 | 설명 |
+| Field | Type | Description |
 |------|------|------|
-| `workflow_id` | string | 워크플로 고유 ID(`wkf`로 시작) |
-| `title` | string | 업데이트된 워크플로 제목 |
-| `status` | string | 현재 상태: `enabled` / `disabled` |
-| `steps` | WorkflowStep[] | 전체 단계 목록(업데이트 후) |
-| `creator_id` | string | 생성자 OpenID |
-| `updater_id` | string | 마지막 수정자 OpenID |
-| `create_time` | number | 생성 시간(Unix 초 단위 타임스탬프) |
-| `update_time` | number | 업데이트 시간(Unix 초 단위 타임스탬프) |
+| `workflow_id` | string | Unique workflow ID (starts with `wkf`) |
+| `title` | string | Updated workflow title |
+| `status` | string | Current status: `enabled` / `disabled` |
+| `steps` | WorkflowStep[] | Complete list of steps (after the update) |
+| `creator_id` | string | OpenID of the creator |
+| `updater_id` | string | OpenID of the last modifier |
+| `create_time` | number | Creation time (Unix timestamp in seconds) |
+| `update_time` | number | Update time (Unix timestamp in seconds) |
 
-## 반환값
+## Return value
 
 ```json
 {
   "ok": true,
   "data": {
     "workflow_id": "wkfosaYTS1V6rhjF",
-    "title": "새 주문 자동 알림(업데이트판)",
+    "title": "Automatic new order notification (updated)",
     "status": "disabled",
     "steps": [...],
     "creator_id": "ou_xxxx",
@@ -140,28 +140,28 @@ PUT /open-apis/base/v3/bases/:base_token/workflows/:workflow_id
 }
 ```
 
-## 워크플로
+## Workflow
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이다. 실행 전에 반드시 사용자에게 확인받아야 한다. PUT 의미이므로 기존 워크플로 정의를 **완전히 덮어쓴다**.
+> This is a **write operation** — you must confirm with the user before running it. PUT semantics **completely overwrite** the existing workflow definition.
 
-1. `--base-token`과 `--workflow-id`를 확인한다(먼저 `+workflow-list`로 ID를 조회하는 것을 권장)
-2. `--json`의 전체 내용을 확인한다. PUT은 전체를 덮어쓰므로 `steps`를 빠뜨리면 모든 단계가 지워진다
-3. 명령을 실행하고 반환된 `workflow_id`와 `update_time`을 보고한다
+1. Confirm `--base-token` and `--workflow-id` (looking up the ID with `+workflow-list` first is recommended)
+2. Confirm the complete content of `--json` — PUT overwrites everything, so omitting `steps` clears all steps
+3. Run the command and report the returned `workflow_id` and `update_time`
 
-## 함정
+## Pitfalls
 
-- ⚠️ **PUT은 전체 덮어쓰기**: 전달한 것이 그대로 기록된다. `title`만 전달하고 `steps`를 전달하지 않으면 기존 steps가 지워진다. 제목만 바꾸려면 PATCH API를 사용한다(현재 대응하는 shortcut이 없으므로 API 문서를 참고해 직접 호출할 수 있다)
-- ⚠️ **workflow_id 접두사**: `wkf`로 시작하며 URL의 `?table=wkf...`에서 추출한다. table_id(`tbl`로 시작)와 혼동하면 `[2200] Internal Error`가 난다
-- ⚠️ **steps의 id 필드는 고유해야 함**: 각 단계의 `id`는 같은 워크플로 안에서 고유해야 한다. `next`와 `children.links[].to`가 참조하는 ID는 steps 배열에 있어야 한다
-- ⚠️ **업데이트는 enabled 상태에 영향 없음**: `+workflow-update`는 워크플로의 `enabled/disabled` 상태를 바꾸지 않는다. `+workflow-enable` / `+workflow-disable`을 따로 호출해야 한다
+- ⚠️ **PUT is a full overwrite**: what you pass is what gets written; if you pass only `title` without `steps`, the existing steps are cleared; to change only the title, use the PATCH API (there is currently no corresponding shortcut; refer to the API documentation and call it directly)
+- ⚠️ **workflow_id prefix**: starts with `wkf`, extracted from `?table=wkf...` in the URL; confusing it with table_id (starts with `tbl`) causes `[2200] Internal Error`
+- ⚠️ **The id fields in steps must be unique**: each step's `id` must be unique within the same workflow; IDs referenced by `next` and `children.links[].to` must exist in the steps array
+- ⚠️ **Updating does not affect the enabled state**: `+workflow-update` does not change the workflow's `enabled/disabled` state; you must call `+workflow-enable` / `+workflow-disable` separately
 
-## 참고
+## See also
 
-- [lark-base-workflow-schema.md](lark-base-workflow-schema.md) — Workflow 데이터 구조 참고
-- [lark-base-workflow-guide.md](lark-base-workflow-guide.md) — **전체 예시, 구성 요령, 흔한 오류**
-- [lark-base-workflow-create](lark-base-workflow-create.md) — 워크플로 생성
-- [lark-base-workflow-enable](lark-base-workflow-enable.md) — 워크플로 활성화
-- [lark-base-workflow-list](lark-base-workflow-list.md) — 전체 워크플로 나열
-- [lark-base](../SKILL.md) — Base 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-base-workflow-schema.md](lark-base-workflow-schema.md) — Workflow data structure reference
+- [lark-base-workflow-guide.md](lark-base-workflow-guide.md) — **complete examples, construction tips, common errors**
+- [lark-base-workflow-create](lark-base-workflow-create.md) — create a workflow
+- [lark-base-workflow-enable](lark-base-workflow-enable.md) — enable a workflow
+- [lark-base-workflow-list](lark-base-workflow-list.md) — list all workflows
+- [lark-base](../SKILL.md) — all Base commands
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

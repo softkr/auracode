@@ -1,73 +1,73 @@
 # base +dashboard-create
 
-> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요.
+> **Prerequisite:** first read [lark-base-dashboard.md](lark-base-dashboard.md) to understand the overall workflow.
 
-빈 대시보드를 생성한다. 생성에 성공하면 반환된 `dashboard_id`를 반드시 기록한다. 이후 컴포넌트 추가와 대시보드 관리에 필요하다.
+Creates an empty dashboard. After successful creation, be sure to record the returned `dashboard_id`. It is needed later to add components and manage the dashboard.
 
-## 핵심 제약
+## Core constraints
 
-- **dashboard_id**는 create 반환값에서 얻으며, 이후 get/update/delete에 사용한다.
+- **dashboard_id** is obtained from the create return value and used in later get/update/delete.
 
-## 권장 명령
+## Recommended command
 
 ```bash
-# 대시보드 생성
+# Create a dashboard
 lark-cli base +dashboard-create \
   --base-token VwGhb**************fMnod \
-  --name "매출 리포트"
+  --name "Sales report"
 
-# 대시보드 생성(테마 지정)
+# Create a dashboard (with a theme)
 lark-cli base +dashboard-create \
   --base-token VwGhb**************fMnod \
-  --name "매출 리포트" \
+  --name "Sales report" \
   --theme-style default
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--name <name>` | 예 | 대시보드 이름 |
-| `--theme-style <style>` | 아니요 | 테마 스타일(아래 열거값 참고) |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--base-token <token>` | Yes | Base Token |
+| `--name <name>` | Yes | Dashboard name |
+| `--theme-style <style>` | No | Theme style (see the enum values below) |
+| `--dry-run` | No | Preview the API call without executing |
 
-### theme-style 열거값
+### theme-style enum values
 
-| 값 | 설명 |
+| Value | Description |
 |------|------|
-| `default` | 기본 테마 |
-| `SimpleBlue` | 심플 블루 |
-| `DarkGreen` | 진녹색 |
-| `summerBreeze` | 여름 산들바람 |
-| `simplistic` | 간결 |
-| `energetic` | 활기 |
-| `deepDark` | 어두운 색 |
-| `futuristic` | 미래적 |
+| `default` | Default theme |
+| `SimpleBlue` | Simple blue |
+| `DarkGreen` | Dark green |
+| `summerBreeze` | Summer breeze |
+| `simplistic` | Simplistic |
+| `energetic` | Energetic |
+| `deepDark` | Dark color |
+| `futuristic` | Futuristic |
 
-## 반환 예시
+## Return example
 
 ```json
 {
   "dashboard_id": "blkxxxxxxxxxxxx",
-  "name": "데이터 분석 대시보드",
+  "name": "Data analysis dashboard",
   "theme": {
     "theme_style": "default"
   }
 }
 ```
 
-## 반환 핵심
+## Return highlights
 
-| 필드 | 설명 |
+| Field | Description |
 |------|------|
-| `dashboard_id` | 대시보드 ID(예: `blkxxxxxxxxxxxx`). 이후 작업에 모두 필요하므로 반드시 기록 |
-| `name` | 대시보드 이름 |
-| `theme.theme_style` | 테마 스타일 |
+| `dashboard_id` | Dashboard ID (e.g. `blkxxxxxxxxxxxx`). Needed for all later operations, so be sure to record it |
+| `name` | Dashboard name |
+| `theme.theme_style` | Theme style |
 
 > [!CAUTION]
-> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
+> This is a **write operation** — you must confirm with the user before running it.
 
-## 참고
+## See also
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard module guide

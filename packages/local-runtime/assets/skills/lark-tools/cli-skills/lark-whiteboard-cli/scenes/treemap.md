@@ -1,51 +1,51 @@
-# 트리맵 (Treemap)
+# Treemap (Treemap)
 
-## Content 제약
+## Content constraints
 
-- 분류 3-5개, 분류당 하위 항목 2-4개
-- 전체 면적 비율은 미리 계산해야 함: 각 직사각형 면적 = 부모 직사각형 면적 * (해당 항목 값 / 동급 합계 값)
-- 모든 잎 노드 라벨에는 값이 들어가야 함(예: "{{LABEL}} ({{VALUE}})")
+- 3-5 categories, 2-4 subitems per category
+- Area ratios must be computed in advance: each rectangle area = parent rectangle area * (value of this item / sum of values at the same level)
+- Every leaf node label must include the value (e.g. "{{LABEL}} ({{VALUE}})")
 
-## Layout 선택
+## Layout selection
 
-- **스크립트로 좌표 생성**(권장): Treemap은 정확한 면적 비율 계산이 필요하므로, .js 스크립트로 직사각형을 재귀 분할하고 스크립트가 JSON 파일을 출력하면 `npx -y @larksuite/whiteboard-cli@^0.2.0`을 호출해 렌더링
-- 좌표를 손으로 암산하는 방식은 부적합
+- **Generate coordinates with a script** (recommended): a Treemap needs exact area ratio calculation, so split rectangles recursively with a .js script, have the script output a JSON file, then call `npx -y @larksuite/whiteboard-cli@^0.2.0` to render it
+- Working out coordinates by mental arithmetic is not suitable
 
-## Layout 규칙
+## Layout rules
 
-- 교차 분할법(Slice-and-Dice) 사용: 홀수 층은 width를 가로 분할, 짝수 층은 height를 세로 분할
-- 부모 직사각형 안에는 제목용 상단 공간 30-40px를 확보해야 하며, 하위 직사각형은 y + 35부터 배치
-- 하위 노드는 부모 직사각형 범위 안에 완전히 들어가야 함
-- 가로 분할 시: 하위 width = 부모 width * (하위 값 / 부모 총값), 하위 x는 차례로 누적
-- 세로 분할 시: 하위 height = (부모 height - 35) * (하위 값 / 부모 총값), 하위 y는 차례로 누적(부모 라벨용 35px 차감에 주의)
+- Use the alternating split method (Slice-and-Dice): odd levels split width horizontally, even levels split height vertically
+- Inside a parent rectangle you must reserve 30-40px of top space for the title, and child rectangles are placed starting at y + 35
+- Child nodes must lie completely within the parent rectangle
+- For a horizontal split: child width = parent width * (child value / parent total), and child x accumulates in order
+- For a vertical split: child height = (parent height - 35) * (child value / parent total), and child y accumulates in order (remember to subtract the 35px reserved for the parent label)
 
-### 면적 비율 계산 규칙
+### Area ratio calculation rules
 
-1. **면적은 값에 엄격히 비례**: 모든 계층의 노드는 직사각형 면적 `width * height`가 값에 비례해야 함
-2. **홀수 층은 가로 분할**(예: 첫 번째 층 분류):
-   - 부모 직사각형의 `height`와 `y` 좌표를 모든 하위 노드에 전달(라벨 확보 공간 차감 후)
-   - 하위 노드 값이 부모 노드에서 차지하는 비율로 부모 직사각형의 `width`를 분할: `하위width = 부모width * (하위 값 / 부모 총값)`
-   - 하위 노드의 `x` 좌표는 오른쪽으로 차례로 누적
-3. **짝수 층은 세로 분할**(예: 두 번째 층 하위 항목):
-   - 부모 직사각형의 `width`와 `x` 좌표를 모든 하위 노드에 전달
-   - 하위 노드 값이 부모 노드에서 차지하는 비율로 부모 직사각형의 `height`를 분할: `하위height = 부모height * (하위 값 / 부모 총값)`
-   - 하위 노드의 `y` 좌표는 아래로 차례로 누적
-4. **층층이 재귀**: 가로와 세로 분할 방향을 계속 번갈아 가며, 모든 잎 노드에 정확한 좌표와 너비·높이가 배정될 때까지 반복
+1. **Area is strictly proportional to value**: for nodes at every level, the rectangle area `width * height` must be proportional to the value
+2. **Odd levels split horizontally** (e.g. the first-level categories):
+   - Pass the `height` and `y` coordinate of the parent rectangle to all child nodes (after subtracting the reserved label space)
+   - Split the `width` of the parent rectangle by the share of each child value in the parent node: `child width = parent width * (child value / parent total)`
+   - The `x` coordinate of child nodes accumulates in order to the right
+3. **Even levels split vertically** (e.g. the second-level subitems):
+   - Pass the `width` and `x` coordinate of the parent rectangle to all child nodes
+   - Split the `height` of the parent rectangle by the share of each child value in the parent node: `child height = parent height * (child value / parent total)`
+   - The `y` coordinate of child nodes accumulates in order downward
+4. **Recurse level by level**: keep alternating horizontal and vertical splits until every leaf node has been assigned exact coordinates, width, and height
 
-### 부모 라벨 확보 공간
+### Reserved space for parent labels
 
-잎이 아닌 모든 노드의 직사각형은 상단에 분류 라벨용 30-40px를 반드시 확보한다. 하위 직사각형은 부모 직사각형의 `y + 35`부터 배치하며, 사용 가능한 높이는 `부모height - 35`다.
+Every non-leaf rectangle must reserve 30-40px at the top for the category label. Child rectangles are placed starting at `y + 35` of the parent rectangle, and the usable height is `parent height - 35`.
 
-예: 부모 직사각형 `{ x: 40, y: 40, height: 700 }`이면:
-- 부모 라벨은 `y: 46`에 배치(위 여백 6px)
-- 하위 직사각형은 `y: 75`부터 배치(40 + 35)
-- 하위 직사각형의 사용 가능 높이는 `700 - 35 = 665`
+Example: for a parent rectangle `{ x: 40, y: 40, height: 700 }`:
+- Place the parent label at `y: 46` (6px top margin)
+- Place child rectangles starting at `y: 75` (40 + 35)
+- The usable height for child rectangles is `700 - 35 = 665`
 
-## 골격 예시
+## Skeleton examples
 
-2층 treemap: 분류 3개(하드웨어 40, 소프트웨어 35, 서비스 25), 각각 하위 항목 2개.
+2-level treemap: 3 categories (Hardware 40, Software 35, Services 25), each with 2 subitems.
 
-루트 직사각형 1100x700, 첫 번째 층은 width를 가로 분할, 두 번째 층은 height를 세로 분할.
+Root rectangle 1100x700; the first level splits width horizontally and the second level splits height vertically.
 
 ```json
 {
@@ -198,13 +198,13 @@
 }
 ```
 
-면적 비율 검증(첫 번째 층 width 가로 분할):
-- 하드웨어 40/100 * 1100 = 440, 소프트웨어 35/100 * 1100 = 385, 서비스 25/100 * 1100 = 275
-- 하위 직사각형은 y=75부터 시작, 사용 가능 높이 665
+Area ratio check (first level, horizontal width split):
+- Hardware 40/100 * 1100 = 440, Software 35/100 * 1100 = 385, Services 25/100 * 1100 = 275
+- Child rectangles start at y=75, usable height 665
 
-## 함정
+## Pitfalls
 
-- **부모 라벨이 하위 직사각형에 가려짐**(가장 심각): 하위 직사각형은 y + 35(부모 직사각형 상단 기준)부터 배치해 부모 분류 라벨 공간을 남겨야 함
-- **분류 라벨이 안 보임**: 분류 라벨 text 노드는 하위 직사각형 rect 노드보다 먼저 추가해야 함(z-index가 뒤인 노드가 위층)
-- **면적 비율이 틀림**: 반드시 스크립트로 비율을 미리 계산하고 암산하지 말 것
-- **배색 구분 없음**: 최상위 분류마다 다른 배경색(팔레트에서 선택)을 써야 하며, 모든 하위 노드는 해당 색 계열을 상속
+- **Parent label hidden by child rectangles** (most serious): child rectangles must be placed starting at y + 35 (relative to the top of the parent rectangle) to leave space for the parent category label
+- **Category label not visible**: the category label text node must be added before the child rectangle rect nodes (nodes later in z-index are on top)
+- **Wrong area ratios**: always compute the ratios in advance with a script; do not do mental arithmetic
+- **No color distinction**: each top-level category must use a different background color (chosen from the palette), and all child nodes inherit that color family

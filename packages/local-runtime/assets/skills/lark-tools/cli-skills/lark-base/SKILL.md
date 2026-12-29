@@ -2,10 +2,10 @@
 name: lark-base
 version: 1.2.0
 description:
-  'lark-cli로
-  Lark Base를 다룰 때 호출하세요: 테이블 생성, 필드 관리, 레코드 읽기/쓰기, 뷰 설정, 이력 조회, 그리고 역할/양식/대시보드 관리/워크플로에 사용한다. 옛
+  'Call this when using lark-cli
+  to work with Lark Base: used for table creation, field management, record read/write, view configuration, history queries, and role/form/dashboard management/workflows. It also applies when rewriting the old
   +table / +field / +record
-  작성 방식을 현재 명령 작성 방식으로 바꿀 때도 적용한다. 필드 설계, 수식 필드, 조회 참조, 테이블 간 계산, 행 단위 파생 지표, 데이터 분석 요구가 있을 때도 반드시 이
+  syntax into the current command syntax. When there is a need for field design, formula fields, lookup references, cross-table calculation, row-level derived metrics or data analysis, you must also use this
   skill。'
 metadata:
   requires:
@@ -15,358 +15,358 @@ metadata:
 
 # base
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. **실행 전 필수:**
-> 어떤 `base` 명령이든 실행하기 전에 반드시 해당 명령의 reference 문서를 먼저 읽고 나서 명령을 호출하세요. **명명 규칙:**
-> Base 업무 명령은 `lark-cli base +...` 형식만 사용하세요. Wiki 링크를 먼저 해석해야 하면
-> `lark-cli wiki ...`를 먼저 호출할 수 있습니다. **분기 규칙:** 사용자가 “로컬 파일을 Base /
-> bitable로 가져오기”를 원하면 첫 단계는 `base`가 아니라 `lark-cli drive +import --type bitable`입니다. 가져오기가 끝난 뒤
-> `lark-cli base +...`로 돌아와 테이블 내 작업을 하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md). **Mandatory before execution:**
+> Before running any `base` command, you must first read the reference document of that command, and only then call the command. **Naming rule:**
+> Use only the `lark-cli base +...` form for Base business commands. If a Wiki link must be resolved first,
+> you may call `lark-cli wiki ...` first. **Routing rule:** if the user wants to “import a local file into Base /
+> bitable”, the first step is not `base` but `lark-cli drive +import --type bitable`. After the import finishes,
+> return to `lark-cli base +...` for in-table operations.
 
-## 1. 이 Skill을 사용하는 경우
+## 1. When to use this Skill
 
-### 1.1 트리거 조건
+### 1.1 Trigger conditions
 
-다음 상황에서는 이 skill을 사용하세요:
+Use this skill in the following situations:
 
-- 사용자가 Lark Base를 조작하겠다고 명확히 말한 경우.
-- 사용자가 테이블을 생성, 수정, 조회, 삭제하거나 필드, 레코드, 뷰를 관리하려는 경우.
-- 사용자가 수식 필드, lookup 필드, 파생 지표, 테이블 간 계산을 하려는 경우.
-- 사용자가 임시 통계, 집계 분석, 비교 정렬, 최댓값/최솟값 구하기를 하려는 경우.
-- 사용자가 workflow, dashboard, 양식, 역할 권한을 관리하려는 경우.
-- 사용자가 `/base/{token}` 링크를 준 경우.
-- 사용자가 `/wiki/{token}` 링크를 주었고 최종 해석 결과가 `bitable`인 경우.
-- 사용자가 옛 Base 통합형 작성 방식을 현재의 원자 명령 방식으로 바꾸려는 경우. 예를 들어 옛
-  `+table / +field / +record / +view / +history / +workspace`를 현재 명령으로 다시 작성한다.
+- The user explicitly says they want to operate on Lark Base.
+- The user wants to create, modify, query or delete tables, or manage fields, records or views.
+- The user wants formula fields, lookup fields, derived metrics or cross-table calculations.
+- The user wants ad-hoc statistics, aggregate analysis, comparison and sorting, or finding maximum/minimum values.
+- The user wants to manage workflows, dashboards, forms or role permissions.
+- The user gives a `/base/{token}` link.
+- The user gives a `/wiki/{token}` link and it ultimately resolves to `bitable`.
+- The user wants to rewrite the old aggregated Base syntax into the current atomic command syntax, for example rewriting the old
+  `+table / +field / +record / +view / +history / +workspace` into current commands.
 
-다음 상황에서는 이 skill을 사용하지 마세요:
+Do not use this skill in the following situations:
 
-- 사용자가 인증, 초기 설정, `--as user/bot` 전환, scope 처리만 하는 경우. 이때는 먼저 `../lark-shared/SKILL.md`를 읽으세요.
-- 사용자가 “데이터 분석 / 필드 설계”를 일반적으로 논의할 뿐 Base 상황이 아닌 경우. “통계 / 수식 /
-  lookup”이 언급되었다고 잘못 트리거하지 마세요.
+- The user is only handling authentication, initial setup, `--as user/bot` switching or scopes. In that case, first read `../lark-shared/SKILL.md`.
+- The user is only discussing “data analysis / field design” in general and it is not a Base context. Do not trigger by mistake just because “statistics / formula /
+  lookup” was mentioned.
 
-### 1.2 사전 제약
+### 1.2 Preconditions
 
-1. 먼저 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요.
-2. Base 업무 명령은 `lark-cli base +...` 형식의 shortcut 명령만 사용하세요. 입력이 Wiki 링크이면 먼저
-   `lark-cli wiki spaces get_node`를 호출해 실제 token을 해석할 수 있습니다.
-3. 명령을 찾았으면 해당 명령의 reference를 먼저 읽고 나서 명령을 실행하세요.
-4. 사용자가 로컬 Excel / CSV를 Base / bitable로 가져오려 하면 첫 단계는 `base`가 아니라
-   `lark-cli drive +import --type bitable`입니다. 가져오기가 끝난 뒤 `lark-cli base +...`로 돌아와 테이블 내 작업을 하세요.
-5. Base 상황에서 `lark-cli api /open-apis/bitable/v1/...`로 우회하지 마세요.
+1. First read [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md).
+2. Use only shortcut commands of the `lark-cli base +...` form for Base business commands. If the input is a Wiki link, you may first call
+   `lark-cli wiki spaces get_node` to resolve the real token.
+3. Once you have located the command, first read the reference of that command, and only then run the command.
+4. If the user wants to import a local Excel / CSV into Base / bitable, the first step is not `base` but
+   `lark-cli drive +import --type bitable`. After the import finishes, return to `lark-cli base +...` for in-table operations.
+5. In a Base context, do not detour to `lark-cli api /open-apis/bitable/v1/...`.
 
-## 2. 모듈과 명령 안내
+## 2. Module and command navigation
 
-이 장은 “모듈을 먼저 고르고 명령을 고르는” 방식으로 구성한다. 먼저 사용자의 목표가 어느 대모듈에 속하는지 판단한 뒤 해당 하위 모듈로 들어가, 요구대로 reference를 읽고 명령을 실행하세요.
+This chapter is organized as "pick the module first, then the command". First decide which major module the goal of the user belongs to, then go into the corresponding submodule, read the reference as required and run the command.
 
-### 2.1 모듈 지도
+### 2.1 Module map
 
-| 대모듈             | 다루는 문제                                    | 포함하는 소모듈 / 기능                                     |
+| Major module      | Problems it handles                            | Included submodules / capabilities                         |
 | ------------------ | ---------------------------------------------- | ---------------------------------------------------------- |
-| Base 모듈          | Base 자체 관리, 또는 링크에서 Base 상황 진입   | `base-create / base-get / base-copy`, Base / Wiki 링크 해석 |
-| 테이블/데이터 모듈 | Base 내부 구조와 일상 데이터 작업 관리         | `table / field / record / view`                            |
-| 수식 / Lookup 모듈 | 파생 필드, 조건 판단, 테이블 간 계산, 고정 조회 참조 처리 | `formula / lookup` 필드 생성 및 업데이트                |
-| 데이터 분석 모듈   | 일회성 필터, 그룹화, 집계 분석                 | `data-query`                                               |
-| Workflow 모듈      | 자동화 흐름 관리                               | `workflow-list / get / create / update / enable / disable` |
-| Dashboard 모듈     | 대시보드와 차트 컴포넌트 관리                  | `dashboard-* / dashboard-block-*`                          |
-| 양식 모듈          | 양식과 양식 문항 관리                          | `form-* / form-questions-*`                                |
-| 권한/역할 모듈     | 고급 권한과 사용자 지정 역할 관리              | `advperm-* / role-*`                                       |
+| Base module       | Manage the Base itself, or enter a Base context from a link | `base-create / base-get / base-copy`, Base / Wiki link resolution |
+| Table/data module | Manage Base internal structure and daily data operations | `table / field / record / view`                  |
+| Formula / Lookup module | Handle derived fields, conditional logic, cross-table calculation, fixed lookup references | Create and update `formula / lookup` fields |
+| Data analysis module | One-off filtering, grouping, aggregate analysis | `data-query`                                          |
+| Workflow module   | Manage automation flows                        | `workflow-list / get / create / update / enable / disable` |
+| Dashboard module  | Manage dashboards and chart components         | `dashboard-* / dashboard-block-*`                          |
+| Form module       | Manage forms and form questions                | `form-* / form-questions-*`                                |
+| Permission/role module | Manage advanced permissions and custom roles | `advperm-* / role-*`                                   |
 
-### 2.2 Base 모듈
+### 2.2 Base module
 
-Base 자체를 관리하거나, 사용자가 준 링크에서 이후 Base 작업으로 진입할 때 사용한다.  
-모듈 색인: [`references/lark-base-workspace.md`](references/lark-base-workspace.md)
+Use this to manage the Base itself, or to enter subsequent Base operations from a link the user gave.  
+Module index: [`references/lark-base-workspace.md`](references/lark-base-workspace.md)
 
-| 명령           | 용도 / 사용 시점 | 필독 reference                                                                                                                   | 라우팅 주의                                                                |
+| Command        | Purpose / when to use | Required reading reference                                                                                              | Routing notes                                                              |
 | -------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `+base-create` | 새 Base 생성     | [`lark-base-base-create.md`](references/lark-base-base-create.md), [`lark-base-workspace.md`](references/lark-base-workspace.md) | 쓰기 작업. 실행 전 reference를 읽으세요. `--folder-token`, `--time-zone`은 모두 선택 항목 |
-| `+base-get`    | Base 정보 조회   | [`lark-base-base-get.md`](references/lark-base-base-get.md), [`lark-base-workspace.md`](references/lark-base-workspace.md)       | Base 자체 정보 확인에 적합하며, 테이블/필드 구조 읽기를 대신하지 않음      |
-| `+base-copy`   | 기존 Base 복사   | [`lark-base-base-copy.md`](references/lark-base-base-copy.md), [`lark-base-workspace.md`](references/lark-base-workspace.md)     | 쓰기 작업. 실행 전 reference를 읽으세요. 복사에 성공하면 새 Base 식별 정보를 먼저 알려 주세요 |
+| `+base-create` | Create a new Base | [`lark-base-base-create.md`](references/lark-base-base-create.md), [`lark-base-workspace.md`](references/lark-base-workspace.md) | Write operation. Read the reference before running. `--folder-token` and `--time-zone` are both optional |
+| `+base-get`    | Get Base info    | [`lark-base-base-get.md`](references/lark-base-base-get.md), [`lark-base-workspace.md`](references/lark-base-workspace.md)       | Suited to checking info about the Base itself; does not replace reading table/field structure |
+| `+base-copy`   | Copy an existing Base | [`lark-base-base-copy.md`](references/lark-base-base-copy.md), [`lark-base-workspace.md`](references/lark-base-workspace.md) | Write operation. Read the reference before running. After a successful copy, proactively report the new Base identification info |
 
-### 2.3 테이블/데이터 모듈
+### 2.3 Table/data module
 
-가장 자주 쓰는 대모듈로, `table / field / record / view` 네 가지 하위 모듈을 포함한다.  
-보충 예시: [`references/examples.md`](references/examples.md). table / record /
-view의 전체 작업 흐름을 이어서 처리해야 할 때 읽으세요.
+This is the most frequently used major module; it contains four submodules: `table / field / record / view`.  
+Supplementary examples: [`references/examples.md`](references/examples.md). Read it when you need to chain the complete
+workflow across table / record / view.
 
-#### 2.3.1 Table 하위 모듈
+#### 2.3.1 Table submodule
 
-하위 모듈 색인: [`references/lark-base-table.md`](references/lark-base-table.md)
+Submodule index: [`references/lark-base-table.md`](references/lark-base-table.md)
 
-| 명령                                            | 용도 / 사용 시점             | 필독 reference                                                                                                                                                                                                | 라우팅 주의                                                                        |
+| Command                                         | Purpose / when to use        | Required reading reference                                                                                                                                                                                    | Routing notes                                                                      |
 | ----------------------------------------------- | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `+table-list / +table-get`                      | 테이블 목록 조회, 또는 단일 테이블 상세 조회 | [`lark-base-table-list.md`](references/lark-base-table-list.md), [`lark-base-table-get.md`](references/lark-base-table-get.md)                                                                | `+table-list`는 직렬 실행만 가능. `+table-get`은 삭제/수정 전 대상 확인에 적합     |
-| `+table-create / +table-update / +table-delete` | 테이블 생성, 업데이트, 삭제  | [`lark-base-table-create.md`](references/lark-base-table-create.md), [`lark-base-table-update.md`](references/lark-base-table-update.md), [`lark-base-table-delete.md`](references/lark-base-table-delete.md) | 생성은 한 번에 테이블을 만들 때 적합. 업데이트 전 대상 테이블 확인. 삭제는 사용자가 대상을 명확히 했으면 `--yes`를 붙여 바로 실행 가능 |
+| `+table-list / +table-get`                      | List tables, or get single-table details | [`lark-base-table-list.md`](references/lark-base-table-list.md), [`lark-base-table-get.md`](references/lark-base-table-get.md)                                                                    | `+table-list` can only be run serially. `+table-get` is suited to confirming the target before delete/modify |
+| `+table-create / +table-update / +table-delete` | Create, update, delete tables | [`lark-base-table-create.md`](references/lark-base-table-create.md), [`lark-base-table-update.md`](references/lark-base-table-update.md), [`lark-base-table-delete.md`](references/lark-base-table-delete.md) | Create is suited to building a table in one go. Confirm the target table before updating. For delete, if the user has made the target clear, you may run it directly with `--yes` |
 
-#### 2.3.2 Field 하위 모듈
+#### 2.3.2 Field submodule
 
-일반 필드 관리는 여기에서 한다. 필드 유형이 `formula` 또는 `lookup`이면 아래 “수식 / Lookup 모듈”로 이동하세요.  
-하위 모듈 색인: [`references/lark-base-field.md`](references/lark-base-field.md)
+Ordinary field management goes here. If the field type is `formula` or `lookup`, go to the "Formula / Lookup module" below.  
+Submodule index: [`references/lark-base-field.md`](references/lark-base-field.md)
 
-| 명령                                            | 용도 / 사용 시점                 | 필독 reference                                                                                                                                                                                                                                                                                               | 라우팅 주의                                                                                                             |
+| Command                                         | Purpose / when to use            | Required reading reference                                                                                                                                                                                                                                                                                   | Routing notes                                                                                                           |
 | ----------------------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| `+field-list / +field-get`                      | 필드 구조 목록 조회, 또는 단일 필드 상세 조회 | [`lark-base-field-list.md`](references/lark-base-field-list.md), [`lark-base-field-get.md`](references/lark-base-field-get.md)                                                                                                                                                                  | 레코드 쓰기, 필드 쓰기, 분석 전에는 보통 `+field-list`를 먼저 읽음. `+field-list`는 직렬 실행만 가능. `+field-get`은 삭제/업데이트 전 대상 확인에 적합 |
-| `+field-create / +field-update / +field-delete` | 일반 필드 생성, 업데이트, 삭제   | [`lark-base-field-create.md`](references/lark-base-field-create.md), [`lark-base-field-update.md`](references/lark-base-field-update.md), [`lark-base-field-delete.md`](references/lark-base-field-delete.md), [`lark-base-shortcut-field-properties.md`](references/lark-base-shortcut-field-properties.md) | 필드를 쓰기 전에 필드 속성 규격 확인. 유형이 `formula / lookup`이면 먼저 해당 guide를 읽으세요. 삭제는 사용자가 대상을 명확히 했으면 `--yes`를 붙여 바로 실행 가능 |
-| `+field-search-options`                         | 필드 선택지 조회                 | [`lark-base-field-search-options.md`](references/lark-base-field-search-options.md)                                                                                                                                                                                                                          | 단일 선택/다중 선택 등 선택지형 필드에 적합                                                                             |
+| `+field-list / +field-get`                      | List field structure, or get single-field details | [`lark-base-field-list.md`](references/lark-base-field-list.md), [`lark-base-field-get.md`](references/lark-base-field-get.md)                                                                                                                                                             | Usually read `+field-list` first before writing records, writing fields or doing analysis. `+field-list` can only be run serially. `+field-get` is suited to confirming the target before delete/update |
+| `+field-create / +field-update / +field-delete` | Create, update, delete ordinary fields | [`lark-base-field-create.md`](references/lark-base-field-create.md), [`lark-base-field-update.md`](references/lark-base-field-update.md), [`lark-base-field-delete.md`](references/lark-base-field-delete.md), [`lark-base-shortcut-field-properties.md`](references/lark-base-shortcut-field-properties.md) | Check the field property spec before writing fields. If the type is `formula / lookup`, first read the corresponding guide. For delete, if the user has made the target clear, you may run it directly with `--yes` |
+| `+field-search-options`                         | Query field options              | [`lark-base-field-search-options.md`](references/lark-base-field-search-options.md)                                                                                                                                                                                                                          | Suited to option-type fields such as single select / multi select                                                       |
 
-#### 2.3.3 Record 하위 모듈
+#### 2.3.3 Record submodule
 
-하위 모듈 색인: [`references/lark-base-record.md`](references/lark-base-record.md), [`references/lark-base-history.md`](references/lark-base-history.md)
+Submodule index: [`references/lark-base-record.md`](references/lark-base-record.md), [`references/lark-base-history.md`](references/lark-base-history.md)
 
-| 명령                                                           | 용도 / 사용 시점                                              | 필독 reference                                                                                                                                                                                                                                                                                                                     | 라우팅 주의                                                                                                                                                                     |
+| Command                                                        | Purpose / when to use                                         | Required reading reference                                                                                                                                                                                                                                                                                                         | Routing notes                                                                                                                                                                   |
 | -------------------------------------------------------------- | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `+record-search / +record-list / +record-get`                  | 키워드로 레코드 검색, 레코드 상세 읽기 / 페이지 단위 내보내기, 또는 단일 레코드 상세 조회 | [`lark-base-record-search.md`](references/lark-base-record-search.md), [`lark-base-record-list.md`](references/lark-base-record-list.md), [`lark-base-record-get.md`](references/lark-base-record-get.md)                                                                              | 기본은 `+record-list` 우선. 사용자가 명확한 검색 키워드를 준 경우에만 `+record-search` 사용. 데이터 읽기는 집계 분석용이 아님. `--limit` 최댓값은 `200`. 사용자가 명확히 필요로 할 때만 다음 페이지 진행. `+record-list`는 직렬 실행만 가능 |
-| `+record-upsert / +record-batch-create / +record-batch-update` | 레코드 생성, 업데이트, 일괄 쓰기                              | [`lark-base-record-upsert.md`](references/lark-base-record-upsert.md), [`lark-base-record-batch-create.md`](references/lark-base-record-batch-create.md), [`lark-base-record-batch-update.md`](references/lark-base-record-batch-update.md), [`lark-base-shortcut-record-value.md`](references/lark-base-shortcut-record-value.md) | 쓰기 전에 `+field-list`. 저장 필드만 쓰기. `+record-batch-update`는 동일 값 업데이트(같은 patch를 여러 레코드에 적용). 일괄 처리는 한 번에 `200`건 이하. 첨부 파일은 여기로 처리하지 않음 |
-| `+record-upload-attachment`                                    | 기존 레코드에 첨부 파일 업로드                                | [`lark-base-record-upload-attachment.md`](references/lark-base-record-upload-attachment.md)                                                                                                                                                                                                                                        | 첨부 파일 업로드 전용 경로. `+record-upsert` / `+record-batch-*`로 첨부 값을 꾸며 넣지 마세요                                                                                   |
-| `lark-cli docs +media-download`                                | Base 첨부 파일을 로컬로 다운로드                              | [`../lark-doc/references/lark-doc-media-download.md`](../lark-doc/references/lark-doc-media-download.md)                                                                                                                                                                                                                           | Base 첨부 파일의 `file_token`은 `+record-get`이 반환한 첨부 필드 배열에서 가져옴. **`lark-cli drive +download`를 사용하지 마세요**(Base 첨부 파일에는 403 반환) |
-| `+record-delete / +record-history-list`                        | 레코드 삭제, 또는 특정 레코드의 변경 이력 조회                | [`lark-base-record-delete.md`](references/lark-base-record-delete.md), [`lark-base-record-history-list.md`](references/lark-base-record-history-list.md)                                                                                                                                                                           | 삭제는 사용자가 대상을 명확히 했으면 `--yes`를 붙여 바로 실행 가능. 이력 조회는 `table-id + record-id` 기준이며 테이블 전체 스캔은 지원하지 않음. `+record-history-list`는 직렬 실행만 가능 |
+| `+record-search / +record-list / +record-get`                  | Search records by keyword, read record details / export by page, or get single-record details | [`lark-base-record-search.md`](references/lark-base-record-search.md), [`lark-base-record-list.md`](references/lark-base-record-list.md), [`lark-base-record-get.md`](references/lark-base-record-get.md)                                                           | Prefer `+record-list` by default. Use `+record-search` only when the user has given an explicit search keyword. Reading data is not for aggregate analysis. The maximum `--limit` is `200`. Go to the next page only when the user clearly needs it. `+record-list` can only be run serially |
+| `+record-upsert / +record-batch-create / +record-batch-update` | Create, update, batch-write records                           | [`lark-base-record-upsert.md`](references/lark-base-record-upsert.md), [`lark-base-record-batch-create.md`](references/lark-base-record-batch-create.md), [`lark-base-record-batch-update.md`](references/lark-base-record-batch-update.md), [`lark-base-shortcut-record-value.md`](references/lark-base-shortcut-record-value.md) | Run `+field-list` before writing. Write only storage fields. `+record-batch-update` is a same-value update (applies the same patch to multiple records). A single batch must not exceed `200` items. Do not handle attachments here |
+| `+record-upload-attachment`                                    | Upload an attachment to an existing record                    | [`lark-base-record-upload-attachment.md`](references/lark-base-record-upload-attachment.md)                                                                                                                                                                                                                                        | Dedicated path for attachment uploads. Do not fabricate attachment values with `+record-upsert` / `+record-batch-*`                                                            |
+| `lark-cli docs +media-download`                                | Download Base attachment files to local                       | [`../lark-doc/references/lark-doc-media-download.md`](../lark-doc/references/lark-doc-media-download.md)                                                                                                                                                                                                                           | Take the `file_token` of a Base attachment from the attachment field array returned by `+record-get`. **Do not use `lark-cli drive +download`** (it returns 403 for Base attachments) |
+| `+record-delete / +record-history-list`                        | Delete records, or query the change history of a specific record   | [`lark-base-record-delete.md`](references/lark-base-record-delete.md), [`lark-base-record-history-list.md`](references/lark-base-record-history-list.md)                                                                                                                                                                           | For delete, if the user has made the target clear, you may run it directly with `--yes`. History queries go by `table-id + record-id`; full-table scans are not supported. `+record-history-list` can only be run serially |
 
-#### 2.3.4 View 하위 모듈
+#### 2.3.4 View submodule
 
-하위 모듈 색인: [`references/lark-base-view.md`](references/lark-base-view.md)
+Submodule index: [`references/lark-base-view.md`](references/lark-base-view.md)
 
-| 명령                                                  | 용도 / 사용 시점         | 필독 reference                                                                                                                                                                                                          | 라우팅 주의                                                                |
+| Command                                               | Purpose / when to use    | Required reading reference                                                                                                                                                                                              | Routing notes                                                              |
 | ----------------------------------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| `+view-list / +view-get`                              | 뷰 목록 조회, 또는 뷰 상세 조회 | [`lark-base-view-list.md`](references/lark-base-view-list.md), [`lark-base-view-get.md`](references/lark-base-view-get.md)                                                                                       | `+view-list`는 직렬 실행만 가능. `+view-get`은 기존 뷰 설정 확인에 적합    |
-| `+view-create / +view-delete / +view-rename`          | 뷰 생성, 삭제, 이름 변경 | [`lark-base-view-create.md`](references/lark-base-view-create.md), [`lark-base-view-delete.md`](references/lark-base-view-delete.md), [`lark-base-view-rename.md`](references/lark-base-view-rename.md)                 | 생성 전 테이블과 뷰 유형 확인. 삭제 전 대상 확인. 사용자가 새 이름을 명확히 했으면 바로 이름 변경 가능 |
-| `+view-get-filter / +view-set-filter`                 | 필터 조건 읽기 또는 설정 | [`lark-base-view-get-filter.md`](references/lark-base-view-get-filter.md), [`lark-base-view-set-filter.md`](references/lark-base-view-set-filter.md), [`lark-base-record-list.md`](references/lark-base-record-list.md) | 보통 `+record-list`와 조합해 뷰 필터 기준으로 읽음                         |
-| `+view-get-sort / +view-set-sort`                     | 정렬 읽기 또는 설정      | [`lark-base-view-get-sort.md`](references/lark-base-view-get-sort.md), [`lark-base-view-set-sort.md`](references/lark-base-view-set-sort.md)                                                                            | 필드 이름은 반드시 실제 구조에서 가져올 것                                 |
-| `+view-get-group / +view-set-group`                   | 그룹화 읽기 또는 설정    | [`lark-base-view-get-group.md`](references/lark-base-view-get-group.md), [`lark-base-view-set-group.md`](references/lark-base-view-set-group.md)                                                                        | 필드 이름은 반드시 실제 구조에서 가져올 것                                 |
-| `+view-get-visible-fields / +view-set-visible-fields` | 뷰의 표시 필드 읽기 또는 설정 | [`lark-base-view-get-visible-fields.md`](references/lark-base-view-get-visible-fields.md), [`lark-base-view-set-visible-fields.md`](references/lark-base-view-set-visible-fields.md)                               | 뷰의 필드 순서와 표시 여부 제어. 필드 이름은 반드시 실제 구조에서 가져올 것 |
-| `+view-get-card / +view-set-card`                     | 카드 뷰 읽기 또는 설정   | [`lark-base-view-get-card.md`](references/lark-base-view-get-card.md), [`lark-base-view-set-card.md`](references/lark-base-view-set-card.md)                                                                            | 카드 표시 상황에 적합                                                      |
-| `+view-get-timebar / +view-set-timebar`               | 타임라인 뷰 읽기 또는 설정 | [`lark-base-view-get-timebar.md`](references/lark-base-view-get-timebar.md), [`lark-base-view-set-timebar.md`](references/lark-base-view-set-timebar.md)                                                              | 타임라인 표시 상황에 적합                                                  |
+| `+view-list / +view-get`                              | List views, or get view details | [`lark-base-view-list.md`](references/lark-base-view-list.md), [`lark-base-view-get.md`](references/lark-base-view-get.md)                                                                                       | `+view-list` can only be run serially. `+view-get` is suited to checking existing view configuration |
+| `+view-create / +view-delete / +view-rename`          | Create, delete, rename views | [`lark-base-view-create.md`](references/lark-base-view-create.md), [`lark-base-view-delete.md`](references/lark-base-view-delete.md), [`lark-base-view-rename.md`](references/lark-base-view-rename.md)             | Confirm the table and view type before creating. Confirm the target before deleting. If the user has made the new name clear, you may rename directly |
+| `+view-get-filter / +view-set-filter`                 | Read or set filter conditions | [`lark-base-view-get-filter.md`](references/lark-base-view-get-filter.md), [`lark-base-view-set-filter.md`](references/lark-base-view-set-filter.md), [`lark-base-record-list.md`](references/lark-base-record-list.md) | Usually combined with `+record-list` to read by view filter            |
+| `+view-get-sort / +view-set-sort`                     | Read or set sorting      | [`lark-base-view-get-sort.md`](references/lark-base-view-get-sort.md), [`lark-base-view-set-sort.md`](references/lark-base-view-set-sort.md)                                                                            | Field names must come from the actual structure                            |
+| `+view-get-group / +view-set-group`                   | Read or set grouping     | [`lark-base-view-get-group.md`](references/lark-base-view-get-group.md), [`lark-base-view-set-group.md`](references/lark-base-view-set-group.md)                                                                        | Field names must come from the actual structure                            |
+| `+view-get-visible-fields / +view-set-visible-fields` | Read or set the visible fields of a view | [`lark-base-view-get-visible-fields.md`](references/lark-base-view-get-visible-fields.md), [`lark-base-view-set-visible-fields.md`](references/lark-base-view-set-visible-fields.md)                         | Controls field order and visibility in the view. Field names must come from the actual structure |
+| `+view-get-card / +view-set-card`                     | Read or set the card view | [`lark-base-view-get-card.md`](references/lark-base-view-get-card.md), [`lark-base-view-set-card.md`](references/lark-base-view-set-card.md)                                                                           | Suited to card display scenarios                                           |
+| `+view-get-timebar / +view-set-timebar`               | Read or set the timeline view | [`lark-base-view-get-timebar.md`](references/lark-base-view-get-timebar.md), [`lark-base-view-set-timebar.md`](references/lark-base-view-set-timebar.md)                                                           | Suited to timeline display scenarios                                       |
 
-### 2.4 수식 / Lookup 모듈
+### 2.4 Formula / Lookup module
 
-사용자 요청이 파생 지표, 조건 판단, 텍스트 처리, 날짜 차이, 테이블 간 계산, 테이블 간 필터 후 값 가져오기와 관련되면 먼저 이 모듈에 해당하는지 판단하세요.
+If the request of the user involves derived metrics, conditional logic, text processing, date differences, cross-table calculation, or cross-table filtering then fetching values, first decide whether it belongs to this module.
 
-기본적으로
-`formula`를 우선 고려하세요: 일반 계산, 조건 판단, 텍스트 처리, 날짜 차이, 테이블 간 집계, 그리고 테이블에 계속 표시해야 하는 파생 결과에 적합하다.  
-사용자가 `lookup`을 명확히 요구하거나 상황이 본래 `from / select / where / aggregate`
-형태의 고정 조회 모델링에 맞는 경우에만 `lookup`을 사용하세요.
+By default,
+consider `formula` first: suited to ordinary calculations, conditional logic, text processing, date differences, cross-table aggregation, and derived results that need to stay displayed in the table.  
+Use `lookup` only when the user explicitly asks for `lookup`, or when the scenario naturally fits fixed lookup modeling
+of the `from / select / where / aggregate` kind.
 
-| 명령                              | 용도 / 사용 시점 | 필독 reference                                                                                                                                                                                                                    | 라우팅 주의               |
+| Command                           | Purpose / when to use | Required reading reference                                                                                                                                                                                                   | Routing notes             |
 | --------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------- |
-| `+field-create`（`type=formula`） | 수식 필드 생성   | [`formula-field-guide.md`](references/formula-field-guide.md), [`lark-base-field-create.md`](references/lark-base-field-create.md), [`lark-base-shortcut-field-properties.md`](references/lark-base-shortcut-field-properties.md) | guide를 읽기 전에는 바로 생성하지 마세요 |
-| `+field-update`（`type=formula`） | 수식 필드 업데이트 | [`formula-field-guide.md`](references/formula-field-guide.md), [`lark-base-field-update.md`](references/lark-base-field-update.md), [`lark-base-shortcut-field-properties.md`](references/lark-base-shortcut-field-properties.md) | 먼저 현재 테이블 구조 확보 |
-| `+field-create`（`type=lookup`）  | lookup 필드 생성 | [`lookup-field-guide.md`](references/lookup-field-guide.md), [`lark-base-field-create.md`](references/lark-base-field-create.md), [`lark-base-shortcut-field-properties.md`](references/lark-base-shortcut-field-properties.md)   | guide를 읽기 전에는 바로 생성하지 마세요 |
-| `+field-update`（`type=lookup`）  | lookup 필드 업데이트 | [`lookup-field-guide.md`](references/lookup-field-guide.md), [`lark-base-field-update.md`](references/lark-base-field-update.md), [`lark-base-shortcut-field-properties.md`](references/lark-base-shortcut-field-properties.md)   | 테이블 간 작업이면 대상 테이블 구조도 확보 |
+| `+field-create`（`type=formula`） | Create a formula field | [`formula-field-guide.md`](references/formula-field-guide.md), [`lark-base-field-create.md`](references/lark-base-field-create.md), [`lark-base-shortcut-field-properties.md`](references/lark-base-shortcut-field-properties.md) | Do not create directly before reading the guide |
+| `+field-update`（`type=formula`） | Update a formula field | [`formula-field-guide.md`](references/formula-field-guide.md), [`lark-base-field-update.md`](references/lark-base-field-update.md), [`lark-base-shortcut-field-properties.md`](references/lark-base-shortcut-field-properties.md) | First get the current table structure |
+| `+field-create`（`type=lookup`）  | Create a lookup field | [`lookup-field-guide.md`](references/lookup-field-guide.md), [`lark-base-field-create.md`](references/lark-base-field-create.md), [`lark-base-shortcut-field-properties.md`](references/lark-base-shortcut-field-properties.md)   | Do not create directly before reading the guide |
+| `+field-update`（`type=lookup`）  | Update a lookup field | [`lookup-field-guide.md`](references/lookup-field-guide.md), [`lark-base-field-update.md`](references/lark-base-field-update.md), [`lark-base-shortcut-field-properties.md`](references/lark-base-shortcut-field-properties.md)   | For cross-table work, also get the target table structure |
 
-### 2.5 데이터 분석 모듈
+### 2.5 Data analysis module
 
-일회성 분석과 임시 집계 조회에 사용한다. 사용자가 원하는 것이 “이번에 계산한 결과”이고 결과를 필드로 남기려는 것이 아니면 이 모듈을 우선하세요.
+Used for one-off analysis and ad-hoc aggregate queries. If what the user wants is "the result calculated this time" and not to persist the result as a field, go to this module first.
 
-이 모듈에 들어가기 전에 먼저 몇 가지를 확인하세요:
+Before entering this module, confirm a few things:
 
-- `+data-query`는 집계 조회(그룹화, 필터, 정렬, 집계 계산)만 하며, 원본 레코드나 건별 상세를 나열하는 데 쓰지 않는다.
-- 호출자는 대상 Base의 관리자여야 하고 대상 Base의 FA(Full Access
-  / 전체 접근 권한)를 가져야 한다. 그렇지 않으면 권한 오류가 반환된다.
-- `+data-query`는 화이트리스트에 있는 필드 유형만 지원한다. `formula`, `lookup`, 첨부 파일, 시스템 필드, 연결 등의 필드는 다음에 사용할 수 없다:
+- `+data-query` only does aggregate queries (grouping, filtering, sorting, aggregate calculation); it is not used to list raw records or per-item details.
+- The caller must be an administrator of the target Base and must have FA (Full Access
+  / full access permission) on the target Base. Otherwise a permission error is returned.
+- `+data-query` supports only allowlisted field types; fields such as `formula`, `lookup`, attachment, system and link fields cannot be used for
   `dimensions / measures / filters / sort`。
 
-| 명령          | 용도 / 사용 시점                                                | 필독 reference                                                  | 라우팅 주의                                                                                                                                             |
+| Command       | Purpose / when to use                                           | Required reading reference                                      | Routing notes                                                                                                                                           |
 | ------------- | --------------------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `+data-query` | 그룹 통계, SUM / AVG / COUNT / MAX / MIN, 조건 필터 후 집계 분석 | [`lark-base-data-query.md`](references/lark-base-data-query.md) | 필드 이름은 실제 필드 이름과 정확히 일치해야 함. `+record-list` / `+record-search`로 전량을 가져와 직접 계산하지 마세요. `+data-query`는 원본 레코드를 반환하지 않음. 사용 전 권한과 필드 유형 지원 여부 확인 |
+| `+data-query` | Group statistics, SUM / AVG / COUNT / MAX / MIN, aggregate analysis after conditional filtering | [`lark-base-data-query.md`](references/lark-base-data-query.md) | Field names must exactly match the actual field names. Do not pull everything with `+record-list` / `+record-search` and calculate by hand. `+data-query` does not return raw records. Before use, confirm permissions and whether the field types are supported |
 
-### 2.6 Workflow 모듈
+### 2.6 Workflow module
 
-제약이 많은 모듈이다. 어떤 workflow 명령이든 실행하기 전에 반드시 해당 명령 문서와 schema를 먼저 읽으세요.  
-모듈 색인: [`references/lark-base-workflow.md`](references/lark-base-workflow.md)
+This is a highly constrained module. Before running any workflow command, you must first read the document and schema of that command.  
+Module index: [`references/lark-base-workflow.md`](references/lark-base-workflow.md)
 
-| 명령                                   | 용도 / 사용 시점                        | 필독 reference                                                                                                                                                                                                                    | 라우팅 주의                                                                 |
+| Command                                | Purpose / when to use                   | Required reading reference                                                                                                                                                                                                        | Routing notes                                                               |
 | -------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
-| `+workflow-list / +workflow-get`       | workflow 목록 조회, 또는 전체 workflow 구조 조회 | [`lark-base-workflow-list.md`](references/lark-base-workflow-list.md), [`lark-base-workflow-get.md`](references/lark-base-workflow-get.md), [`lark-base-workflow-schema.md`](references/lark-base-workflow-schema.md)    | `+workflow-list`는 요약만 반환하며 직렬 실행만 가능. 전체 구조가 필요하면 `+workflow-get` 사용 |
-| `+workflow-create / +workflow-update`  | workflow 생성 또는 업데이트             | [`lark-base-workflow-create.md`](references/lark-base-workflow-create.md), [`lark-base-workflow-update.md`](references/lark-base-workflow-update.md), [`lark-base-workflow-schema.md`](references/lark-base-workflow-schema.md)   | schema를 먼저 읽을 것. 자연어만 보고 `type`을 추측하지 말 것. 실제 테이블 이름과 필드 이름 먼저 확인 |
-| `+workflow-enable / +workflow-disable` | workflow 활성화 또는 비활성화           | [`lark-base-workflow-enable.md`](references/lark-base-workflow-enable.md), [`lark-base-workflow-disable.md`](references/lark-base-workflow-disable.md), [`lark-base-workflow-schema.md`](references/lark-base-workflow-schema.md) | 활성화/비활성화 전 대상 workflow 확인. `workflow_id`와 `table_id`는 접두사로 구분해야 함 |
+| `+workflow-list / +workflow-get`       | List workflows, or get the full workflow structure | [`lark-base-workflow-list.md`](references/lark-base-workflow-list.md), [`lark-base-workflow-get.md`](references/lark-base-workflow-get.md), [`lark-base-workflow-schema.md`](references/lark-base-workflow-schema.md) | `+workflow-list` returns only summaries and can only be run serially. Use `+workflow-get` when you need the full structure |
+| `+workflow-create / +workflow-update`  | Create or update a workflow             | [`lark-base-workflow-create.md`](references/lark-base-workflow-create.md), [`lark-base-workflow-update.md`](references/lark-base-workflow-update.md), [`lark-base-workflow-schema.md`](references/lark-base-workflow-schema.md)   | Read the schema first. Never guess `type` from natural language alone. Confirm actual table names and field names first |
+| `+workflow-enable / +workflow-disable` | Enable or disable a workflow            | [`lark-base-workflow-enable.md`](references/lark-base-workflow-enable.md), [`lark-base-workflow-disable.md`](references/lark-base-workflow-disable.md), [`lark-base-workflow-schema.md`](references/lark-base-workflow-schema.md) | Confirm the target workflow before enabling/disabling. `workflow_id` and `table_id` must be distinguished by prefix |
 
-### 2.7 Dashboard 모듈
+### 2.7 Dashboard module
 
-사용자가 “대시보드, dashboard, 데이터 현황판, 차트, 시각화, block, 컴포넌트, 컴포넌트 추가, 차트 생성” 등의 키워드를 언급하면 이 모듈로 들어가고, 먼저 다음을 읽으세요
+When the user mentions keywords such as “dashboard, data board, chart, visualization, block, component, add component, create chart”, enter this module and first read
 [`lark-base-dashboard.md`](references/lark-base-dashboard.md)。
 
-| 명령                                                                          | 용도 / 사용 시점                    | 필독 reference                                                                                                                                                                                                                                                                                                                                                                                                          | 라우팅 주의                                                                     |
+| Command                                                                       | Purpose / when to use               | Required reading reference                                                                                                                                                                                                                                                                                                                                                                                              | Routing notes                                                                   |
 | ----------------------------------------------------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| `+dashboard-list / +dashboard-get`                                            | 대시보드 목록 조회, 또는 대시보드 상세 조회 | [`lark-base-dashboard-list.md`](references/lark-base-dashboard-list.md), [`lark-base-dashboard-get.md`](references/lark-base-dashboard-get.md), [`lark-base-dashboard.md`](references/lark-base-dashboard.md)                                                                                                                                                                                                   | 대시보드 맥락이면 guide를 먼저 읽을 것. `+dashboard-list`는 직렬 실행만 가능    |
-| `+dashboard-create / +dashboard-update / +dashboard-delete`                   | 대시보드 생성, 업데이트, 삭제       | [`lark-base-dashboard-create.md`](references/lark-base-dashboard-create.md), [`lark-base-dashboard-update.md`](references/lark-base-dashboard-update.md), [`lark-base-dashboard-delete.md`](references/lark-base-dashboard-delete.md), [`lark-base-dashboard.md`](references/lark-base-dashboard.md)                                                                                                                    | 생성 전 현황판의 목표와 표시 상황을 명확히 할 것. 업데이트 전 현재 설정 읽기. 삭제 전 대상 확인 |
-| `+dashboard-block-list / +dashboard-block-get`                                | 차트 컴포넌트 목록 조회, 또는 단일 block 상세 조회 | [`lark-base-dashboard-block-list.md`](references/lark-base-dashboard-block-list.md), [`lark-base-dashboard-block-get.md`](references/lark-base-dashboard-block-get.md), [`lark-base-dashboard.md`](references/lark-base-dashboard.md), [`dashboard-block-data-config.md`](references/dashboard-block-data-config.md)                                                                                     | `+dashboard-block-list`는 직렬 실행만 가능. 설정 세부를 볼 때 block config 문서 읽기 |
-| `+dashboard-block-create / +dashboard-block-update / +dashboard-block-delete` | 차트 컴포넌트 생성, 업데이트, 삭제  | [`lark-base-dashboard-block-create.md`](references/lark-base-dashboard-block-create.md), [`lark-base-dashboard-block-update.md`](references/lark-base-dashboard-block-update.md), [`lark-base-dashboard-block-delete.md`](references/lark-base-dashboard-block-delete.md), [`lark-base-dashboard.md`](references/lark-base-dashboard.md), [`dashboard-block-data-config.md`](references/dashboard-block-data-config.md) | `data_config`, 차트 유형, filter가 관련되면 block config 문서를 읽을 것. 삭제 전 대상 확인 |
+| `+dashboard-list / +dashboard-get`                                            | List dashboards, or get dashboard details | [`lark-base-dashboard-list.md`](references/lark-base-dashboard-list.md), [`lark-base-dashboard-get.md`](references/lark-base-dashboard-get.md), [`lark-base-dashboard.md`](references/lark-base-dashboard.md)                                                                                                                                                                                             | In a dashboard context, read the guide first. `+dashboard-list` can only be run serially |
+| `+dashboard-create / +dashboard-update / +dashboard-delete`                   | Create, update, delete dashboards   | [`lark-base-dashboard-create.md`](references/lark-base-dashboard-create.md), [`lark-base-dashboard-update.md`](references/lark-base-dashboard-update.md), [`lark-base-dashboard-delete.md`](references/lark-base-dashboard-delete.md), [`lark-base-dashboard.md`](references/lark-base-dashboard.md)                                                                                                                    | Before creating, make the dashboard goal and display scenario clear. Read the current configuration before updating. Confirm the target before deleting |
+| `+dashboard-block-list / +dashboard-block-get`                                | List chart components, or get single block details | [`lark-base-dashboard-block-list.md`](references/lark-base-dashboard-block-list.md), [`lark-base-dashboard-block-get.md`](references/lark-base-dashboard-block-get.md), [`lark-base-dashboard.md`](references/lark-base-dashboard.md), [`dashboard-block-data-config.md`](references/dashboard-block-data-config.md)                                                                                      | `+dashboard-block-list` can only be run serially. Read the block config document when looking at configuration details |
+| `+dashboard-block-create / +dashboard-block-update / +dashboard-block-delete` | Create, update, delete chart components | [`lark-base-dashboard-block-create.md`](references/lark-base-dashboard-block-create.md), [`lark-base-dashboard-block-update.md`](references/lark-base-dashboard-block-update.md), [`lark-base-dashboard-block-delete.md`](references/lark-base-dashboard-block-delete.md), [`lark-base-dashboard.md`](references/lark-base-dashboard.md), [`dashboard-block-data-config.md`](references/dashboard-block-data-config.md) | When `data_config`, chart types or filter are involved, read the block config document. Confirm the target before deleting |
 
-### 2.8 양식 모듈
+### 2.8 Form module
 
-양식 자체와 양식 문항을 관리한다.  
-모듈 색인: [`references/lark-base-form.md`](references/lark-base-form.md), [`references/lark-base-form-questions.md`](references/lark-base-form-questions.md)  
-양식 문항 관련 작업은 `form-id`가 필요하다. 얻는 방법은 `form-list`와 `form-create`의 reference를 참고한다.
+Manages forms themselves and form questions.  
+Module index: [`references/lark-base-form.md`](references/lark-base-form.md), [`references/lark-base-form-questions.md`](references/lark-base-form-questions.md)  
+Operations on form questions require `form-id`. For how to obtain it, see the references of `form-list` and `form-create`.
 
-| 명령                                                                       | 용도 / 사용 시점         | 필독 reference                                                                                                                                                                                                                                                      | 라우팅 주의                                                         |
+| Command                                                                    | Purpose / when to use    | Required reading reference                                                                                                                                                                                                                                          | Routing notes                                                       |
 | -------------------------------------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `+form-list / +form-get`                                                   | 양식 목록 조회, 또는 단일 양식 조회 | [`lark-base-form-list.md`](references/lark-base-form-list.md), [`lark-base-form-get.md`](references/lark-base-form-get.md)                                                                                                                                 | `+form-list`로 `form-id`를 얻을 수 있음. `+form-get`은 기존 양식 설정 확인에 적합 |
-| `+form-create / +form-update / +form-delete`                               | 양식 생성, 업데이트, 삭제 | [`lark-base-form-create.md`](references/lark-base-form-create.md), [`lark-base-form-update.md`](references/lark-base-form-update.md), [`lark-base-form-delete.md`](references/lark-base-form-delete.md)                                                            | 생성 후 양식 문항 작업으로 이어갈 수 있음. 업데이트/삭제 전 대상 양식 확인 |
-| `+form-questions-list`                                                     | 양식 문항 목록 조회      | [`lark-base-form-questions-list.md`](references/lark-base-form-questions-list.md)                                                                                                                                                                                   | 기존 문항 구조 확인에 적합                                          |
-| `+form-questions-create / +form-questions-update / +form-questions-delete` | 문항 생성, 업데이트, 삭제 | [`lark-base-form-questions-create.md`](references/lark-base-form-questions-create.md), [`lark-base-form-questions-update.md`](references/lark-base-form-questions-update.md), [`lark-base-form-questions-delete.md`](references/lark-base-form-questions-delete.md) | `form-id` 먼저 확인. 업데이트/삭제 전 대상 문항 확인                |
+| `+form-list / +form-get`                                                   | List forms, or get a single form | [`lark-base-form-list.md`](references/lark-base-form-list.md), [`lark-base-form-get.md`](references/lark-base-form-get.md)                                                                                                                                    | `form-id` can be obtained with `+form-list`. `+form-get` is suited to checking existing form configuration |
+| `+form-create / +form-update / +form-delete`                               | Create, update, delete forms | [`lark-base-form-create.md`](references/lark-base-form-create.md), [`lark-base-form-update.md`](references/lark-base-form-update.md), [`lark-base-form-delete.md`](references/lark-base-form-delete.md)                                                        | After creating, you can continue to form question operations. Confirm the target form before update/delete |
+| `+form-questions-list`                                                     | List form questions      | [`lark-base-form-questions-list.md`](references/lark-base-form-questions-list.md)                                                                                                                                                                                   | Suited to checking the existing question structure                  |
+| `+form-questions-create / +form-questions-update / +form-questions-delete` | Create, update, delete questions | [`lark-base-form-questions-create.md`](references/lark-base-form-questions-create.md), [`lark-base-form-questions-update.md`](references/lark-base-form-questions-update.md), [`lark-base-form-questions-delete.md`](references/lark-base-form-questions-delete.md) | Confirm `form-id` first. Confirm the target question before update/delete |
 
-### 2.9 권한/역할 모듈
+### 2.9 Permission/role module
 
-고급 권한을 활성화하고 Base 사용자 지정 역할을 관리한다.  
-`+advperm-enable / +advperm-disable / +role-*`가 관련된
-경우 작업 사용자는 반드시 Base 관리자여야 하며, 그렇지 않으면 권한 오류가 반환된다.
+Enables advanced permissions and manages Base custom roles.  
+When `+advperm-enable / +advperm-disable / +role-*` are involved,
+the operating user must be a Base administrator; otherwise a permission error is returned.
 
-| 명령                                         | 용도 / 사용 시점         | 필독 reference                                                                                                                                                                                                                                         | 라우팅 주의                                                                                                                                    |
+| Command                                      | Purpose / when to use    | Required reading reference                                                                                                                                                                                                                             | Routing notes                                                                                                                                  |
 | -------------------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| `+advperm-enable / +advperm-disable`         | 고급 권한 활성화 또는 비활성화 | [`lark-base-advperm-enable.md`](references/lark-base-advperm-enable.md), [`lark-base-advperm-disable.md`](references/lark-base-advperm-disable.md)                                                                                                | 역할 관리 전에 먼저 활성화해야 함. 비활성화는 위험도가 높은 작업으로 기존 사용자 지정 역할이 무효화됨                                          |
-| `+role-list / +role-get`                     | 역할 목록 조회, 또는 역할 상세 조회 | [`lark-base-role-list.md`](references/lark-base-role-list.md), [`lark-base-role-get.md`](references/lark-base-role-get.md), [`role-config.md`](references/role-config.md)                                                                         | `+role-list`는 직렬 실행만 가능. `+role-get`은 전체 권한 설정 확인에 적합                                                                      |
-| `+role-create / +role-update / +role-delete` | 역할 생성, 업데이트, 삭제 | [`lark-base-role-create.md`](references/lark-base-role-create.md), [`lark-base-role-update.md`](references/lark-base-role-update.md), [`lark-base-role-delete.md`](references/lark-base-role-delete.md), [`role-config.md`](references/role-config.md) | `+role-create`는 `custom_role`만 지원. `+role-update`는 Delta Merge 방식이며 `role_name`과 `role_type`은 변경하지 않아도 현재 값을 전달해야 함. `+role-delete`는 되돌릴 수 없음 |
+| `+advperm-enable / +advperm-disable`         | Enable or disable advanced permissions | [`lark-base-advperm-enable.md`](references/lark-base-advperm-enable.md), [`lark-base-advperm-disable.md`](references/lark-base-advperm-disable.md)                                                                                        | Must be enabled before managing roles. Disabling is a high-risk operation that invalidates existing custom roles                               |
+| `+role-list / +role-get`                     | List roles, or get role details | [`lark-base-role-list.md`](references/lark-base-role-list.md), [`lark-base-role-get.md`](references/lark-base-role-get.md), [`role-config.md`](references/role-config.md)                                                                             | `+role-list` can only be run serially. `+role-get` is suited to checking the full permission configuration                                     |
+| `+role-create / +role-update / +role-delete` | Create, update, delete roles | [`lark-base-role-create.md`](references/lark-base-role-create.md), [`lark-base-role-update.md`](references/lark-base-role-update.md), [`lark-base-role-delete.md`](references/lark-base-role-delete.md), [`role-config.md`](references/role-config.md) | `+role-create` supports only `custom_role`. `+role-update` uses Delta Merge, and `role_name` and `role_type` must be passed with their current values even if unchanged. `+role-delete` is irreversible |
 
-## 3. Base 공통 지식
+## 3. Base common knowledge
 
-Lark Base의 영문 이름은 `Base`이고 예전 이름은 `Bitable`이다. 따라서 옛 문서, 반환 필드, 파라미터 이름, 오류 메시지에 나타나는
-`bitable`은 대부분 과거 호환을 위한 것이며, 다른 명령 체계를 써야 한다는 뜻이 아니다.
+The English name of Lark Base is `Base`, and its former name is `Bitable`. So the
+`bitable` that appears in old documents, returned fields, parameter names and error messages is mostly for historical compatibility and does not mean a different command system should be used.
 
-### 3.1 필드 분류와 쓰기 가능 여부
+### 3.1 Field categories and writability
 
-| 필드 유형      | 의미                 | `+record-upsert / +record-batch-create / +record-batch-update`의 쓰기 대상으로 바로 사용 가능 여부 | 설명                                                                 |
+| Field type     | Meaning              | Usable directly as a write target of `+record-upsert / +record-batch-create / +record-batch-update` | Description                                                        |
 | -------------- | -------------------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| 저장 필드      | 사용자 입력 데이터를 실제로 저장 | 가능                                                                     | 흔한 예: 텍스트, 숫자, 날짜, 단일 선택, 다중 선택, 사용자, 연결                     |
-| 첨부 필드      | 파일 첨부를 저장     | 일반 필드처럼 직접 쓰면 안 됨                                                        | 첨부 업로드는 `+record-upload-attachment`, 첨부 다운로드는 `lark-cli docs +media-download` 사용 |
-| 시스템 필드    | 플랫폼이 자동 관리   | 불가                                                                                 | 흔한 예: 생성 시각, 업데이트 시각, 생성자, 수정자, 자동 번호                       |
-| `formula` 필드 | 표현식으로 계산      | 불가                                                                                 | 읽기 전용 필드                                                                     |
-| `lookup` 필드  | 테이블 간 규칙으로 조회 참조 | 불가                                                                         | 읽기 전용 필드                                                                     |
+| Storage field  | Actually stores user input data | Yes                                                              | Common examples: text, number, date, single select, multi select, user, link        |
+| Attachment field | Stores file attachments | Must not be written directly like an ordinary field                               | Upload attachments with `+record-upload-attachment`, download attachments with `lark-cli docs +media-download` |
+| System field   | Maintained automatically by the platform | No                                                              | Common examples: created time, updated time, creator, modifier, auto number        |
+| `formula` field | Computed by expression | No                                                                                 | Read-only field                                                                    |
+| `lookup` field | Looked up via cross-table rules | No                                                                        | Read-only field                                                                    |
 
-### 3.2 작업 경로 선택 사고 모델
+### 3.2 Mental model for choosing a task path
 
-| 사용자 요청                               | 우선 방안                                                            | 잘못 가면 안 되는 길                                                                                                                                              |
+| User request                              | Preferred approach                                                   | Wrong paths to avoid                                                                                                                                              |
 | ----------------------------------------- | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 일회성 분석 / 임시 통계                   | `+data-query`                                                        | `+record-list` / `+record-search`로 전량을 가져와 직접 계산하지 마세요                                                                                            |
-| 결과를 테이블에 계속 표시해야 함          | `formula` 필드                                                       | 일회성 수작업 분석 결과만 주지 마세요                                                                                                                             |
-| 사용자가 lookup을 명확히 요구하거나 본래 고정 조회 설정인 경우 | `lookup` 필드                                   | 기본으로 lookup부터 쓰지 마세요. formula가 더 적합한지 먼저 판단                                                                                                  |
-| 원본 레코드 상세 읽기 / 키워드 검색 / 내보내기 | `+record-search / +record-list / +record-get`                   | `+data-query`를 데이터 읽기 명령으로 쓰지 마세요                                                                                                                  |
-| 레코드에 첨부 파일 업로드                 | `+record-upload-attachment`                                          | `+record-upsert` / `+record-batch-*`로 첨부 값을 꾸며 넣지 마세요                                                                                                 |
-| 레코드의 첨부 파일 다운로드               | `lark-cli docs +media-download --token <file_token> --output <path>` | `file_token`은 `+record-get`이 반환한 첨부 필드에서 가져옴. 사용법은 [`../lark-doc/references/lark-doc-media-download.md`](../lark-doc/references/lark-doc-media-download.md) 참고 |
-| 뷰를 기준으로 필터해서 읽기               | `+view-set-filter` + `+record-list`                                  | 뷰 필터를 건너뛰고 조건을 바로 추측하지 마세요                                                                                                                    |
-| 로컬 Excel / CSV를 Base로 가져오기        | `lark-cli drive +import --type bitable`                              | `+base-create`, `+table-create`, `+record-upsert`로 잘못 가지 마세요                                                                                              |
+| One-off analysis / ad-hoc statistics      | `+data-query`                                                        | Do not pull everything with `+record-list` / `+record-search` and calculate by hand                                                                               |
+| Result must stay displayed in the table   | `formula` field                                                      | Do not give only a one-off manual analysis result                                                                                                                 |
+| User explicitly asks for lookup, or it is inherently a fixed lookup configuration | `lookup` field           | Do not reach for lookup by default. First decide whether formula is more suitable                                                                                 |
+| Read raw record details / keyword search / export | `+record-search / +record-list / +record-get`                | Do not use `+data-query` as a data reading command                                                                                                                |
+| Upload an attachment to a record          | `+record-upload-attachment`                                          | Do not fabricate attachment values with `+record-upsert` / `+record-batch-*`                                                                                      |
+| Download attachment files of a record     | `lark-cli docs +media-download --token <file_token> --output <path>` | Take `file_token` from the attachment field returned by `+record-get`. For usage, see [`../lark-doc/references/lark-doc-media-download.md`](../lark-doc/references/lark-doc-media-download.md) |
+| Read filtered by a view                   | `+view-set-filter` + `+record-list`                                  | Do not skip view filtering and guess conditions directly                                                                                                          |
+| Import local Excel / CSV into Base        | `lark-cli drive +import --type bitable`                              | Do not wrongly go to `+base-create`, `+table-create` or `+record-upsert`                                                                                          |
 
-### 3.3 테이블 이름, 필드 이름, 표현식 참조
+### 3.3 Table names, field names and expression references
 
-1. 테이블 이름과 필드 이름은 실제 반환값과 정확히 일치해야 하며, 출처는 `+table-list / +table-get / +field-list`여야 한다.
-2. 자연어만 보고 이름을 추측하지 말고, 사용자가 말한 테이블 이름이나 필드 이름을 임의로 고쳐 쓰지 않는다.
+1. Table names and field names must exactly match the actual returned values, and their source must be `+table-list / +table-get / +field-list`.
+2. Do not guess names from natural language alone, and do not rewrite on your own the table names or field names the user said.
 3. `formula / lookup / data-query / workflow`
-   에 나오는 이름도 똑같이 정확히 일치해야 한다. 표현식 참조, where 조건, DSL 필드 이름, workflow 설정 모두 같은 규칙을 따른다.
-4. 테이블 간 상황에서는 대상 테이블 구조를 반드시 추가로 읽어야 하며, 현재 테이블만 보면 안 된다.
+   names appearing in these must match exactly as well. Expression references, where conditions, DSL field names and workflow configuration all follow the same rule.
+4. In cross-table situations you must additionally read the target table structure; looking only at the current table is not enough.
 
-### 3.4 Token과 링크
+### 3.4 Tokens and links
 
-우선순위가 높은 장이다. 사용자 입력에 링크나 token이 있거나, 오류가 `baseToken` / `wiki_token` /
-`obj_token`을 언급하면 먼저 여기로 돌아와 확인한다.
+This is a high-priority chapter. If the user input contains a link or token, or an error mentions `baseToken` / `wiki_token` /
+`obj_token`, come back here first and check.
 
-| 입력 유형                      | 올바른 처리 방법                                 | 설명                                                                                                                                                                       |
+| Input type                     | Correct handling                                 | Description                                                                                                                                                                |
 | ------------------------------ | ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 직접 Base 링크 `/base/{token}` | token을 바로 추출해 `--base-token`으로 사용      | 전체 URL을 그대로 `--base-token`으로 쓰지 마세요                                                                                                                           |
-| Wiki 링크 `/wiki/{token}`      | 먼저 `wiki.spaces.get_node`, 그다음 `node.obj_token` 사용 | `wiki_token`을 `--base-token`으로 바로 쓰지 마세요                                                                                                                |
-| URL의 `?table={id}`            | 접두사로 객체 유형을 먼저 판단                   | `tbl`로 시작하면 테이블 `table-id`이며 `--table-id`로 사용 가능. `blk`로 시작하면 대시보드 `dashboard-ID`, `wkf`로 시작하면 `workflow-ID`, `ldx`로 시작하면 내장 문서이므로 모두 `--table-id`로 취급하지 마세요 |
-| URL의 `?view={id}`             | `--view-id`로 추출                               | 뷰를 바로 찾을 때 적합                                                                                                                                                     |
+| Direct Base link `/base/{token}` | Extract the token directly and use it as `--base-token` | Do not use the full URL as `--base-token`                                                                                                                         |
+| Wiki link `/wiki/{token}`      | First `wiki.spaces.get_node`, then use `node.obj_token` | Do not use `wiki_token` directly as `--base-token`                                                                                                                 |
+| `?table={id}` in the URL       | First determine the object type by prefix        | If it starts with `tbl`, it is a table `table-id` and can be used as `--table-id`. If it starts with `blk` it is a dashboard `dashboard-ID`, with `wkf` a `workflow-ID`, with `ldx` an embedded document, so do not treat any of these as `--table-id` |
+| `?view={id}` in the URL        | Extract as `--view-id`                           | Suited to locating a view directly                                                                                                                                         |
 
-| `lark-cli wiki spaces get_node`가 반환한 `obj_type` | 이후 경로                 | 설명                                                                                                              |
+| `obj_type` returned by `lark-cli wiki spaces get_node` | Next route             | Description                                                                                                       |
 | ------------------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `bitable`                                         | `lark-cli base +...` 우선   | shortcut이 지원하지 않으면 `lark-cli base <resource> <method>` 사용. `lark-cli api /open-apis/bitable/v1/...`로 우회하지 마세요 |
-| `docx`                                            | 문서 / Drive 관련 skill로 전환 | 이 skill의 Base 명령을 계속 사용하지 않음                                                                      |
-| `sheet`                                           | Sheets 관련 skill로 전환    | 이 skill의 Base 명령을 계속 사용하지 않음                                                                         |
-| `slides`                                          | Drive 관련 skill로 전환     | 이 skill의 Base 명령을 계속 사용하지 않음                                                                         |
-| `mindnote`                                        | Drive 관련 skill로 전환     | 이 skill의 Base 명령을 계속 사용하지 않음                                                                         |
+| `bitable`                                         | Prefer `lark-cli base +...` | If no shortcut supports it, use `lark-cli base <resource> <method>`. Do not detour to `lark-cli api /open-apis/bitable/v1/...` |
+| `docx`                                            | Switch to the document / Drive related skill | Do not continue using the Base commands of this skill                                          |
+| `sheet`                                           | Switch to the Sheets related skill | Do not continue using the Base commands of this skill                                                    |
+| `slides`                                          | Switch to the Drive related skill | Do not continue using the Base commands of this skill                                                     |
+| `mindnote`                                        | Switch to the Drive related skill | Do not continue using the Base commands of this skill                                                     |
 
-### 3.5 신원 선택과 권한 강등 전략
+### 3.5 Identity selection and permission downgrade strategy
 
-Base는 보통 사용자의 개인 또는 팀 리소스이다. **기본적으로
-`--as user`(사용자 신원)를 우선 사용해 모든 Base 작업을 실행**하고, 항상 신원을 명시하세요.
+A Base is usually a personal or team resource of the user. **By default,
+prefer `--as user` (user identity) to perform all Base operations**, and always specify the identity explicitly.
 
-- **`--as user`(권장)**: 현재 로그인한 사용자 신원으로 접근 권한이 있는 Base를 조작한다. mavis에서 아직 승인하지 않았으면 먼저 다음을 실행해
+- **`--as user` (recommended)**: operate on Bases the currently logged-in user can access, using that user identity. In mavis, if not yet authorized, first run the following to
   `lark-cli auth login --recommend`
-  권장 scope 전체(base의 자주 쓰는 읽기/쓰기 scope 포함)를 받는다. 그래도 특정 base scope가 없다는 안내(예:
-  `base:record:update`)가 나오면 `cli-skills/lark-shared/SKILL.md`
-  §Agent가 대신 인증 시작의 canonical 템플릿에 따라 증분 승인을 실행한다.
+  get the full set of recommended scopes (including the common Base read/write scopes). If you are still told that a specific base scope is missing (e.g.
+  `base:record:update`), then per `cli-skills/lark-shared/SKILL.md`
+  §Agent-initiated authentication, run incremental authorization using its canonical template.
 
-- **`--as bot`(강등)**: user 신원의 권한이 부족하고 bot 신원이 대상 Base 접근 권한을 실제로 가진 경우에만 강등해서 사용한다. bot은 사용자의 비공개 리소스를 볼 수 없고, 동작은 앱 신원으로 실행된다.
+- **`--as bot` (downgrade)**: downgrade to this only when the user identity lacks permission and the bot identity actually has access to the target Base. The bot cannot see the private resources of the user, and actions run as the app identity.
 
-**실행 규칙**:
+**Execution rules**:
 
-1. 모든 작업은 기본적으로 먼저 `--as user`를 사용한다.
-2. user 신원이 권한 오류를 반환하면 먼저 **재시도 불가 오류 코드**(예:
-   `91403`)인지 판단한다. 맞으면 **즉시 중지**하고, 재시도나 강등 없이 바로 `lark-shared`의
-   권한 부족 처리 절차에 따라 사용자가 해결하도록 안내한다.
-3. 재시도 불가 오류 코드가 아니면 오류 응답에 `permission_violations` / `hint` 등의 권한 상승 안내 정보가 있는지 확인한다:
-   - **권한 상승 안내가 있으면**: `lark-shared`의
-     권한 부족 처리 절차에 따라 먼저 사용자가 user 신원의 권한 상승(`auth login --scope`)을 완료하도록 안내한다. 권한 상승 성공을 확인한 뒤
-     `--as user`로 재시도한다.
-   - **권한 상승 안내가 없으면**(리소스 수준의 접근 권한 없음 등 scope 부족이 아닌 경우): `--as bot`으로 바꿔 **한 번만** 재시도한다.
-4. bot 신원도 권한 오류를 반환하면 **즉시 재시도를 중지**하고, 오류 응답에 따라 `lark-shared`
-   절차대로 사용자가 해결하도록 안내한다(개발자 콘솔에서 scope를 켜거나 리소스 접근 권한을 확인하도록 안내).
-5. 사용자가 “앱 신원 / bot 신원으로 작업”하라고 명확히 요구한 경우에만 user를 건너뛰고 바로 `--as bot`을 사용한다.
+1. All operations use `--as user` first by default.
+2. If the user identity returns a permission error, first determine whether it is a **non-retryable error code** (e.g.
+   `91403`). If it is, **stop immediately** and, without retrying or downgrading, follow the
+   insufficient-permission handling procedure in `lark-shared` to guide the user to resolve it.
+3. If it is not a non-retryable error code, check whether the error response contains permission escalation hints such as `permission_violations` / `hint`:
+   - **If there is an escalation hint**: follow the
+     insufficient-permission handling procedure in `lark-shared` and first guide the user to complete permission escalation of the user identity (`auth login --scope`). After confirming the escalation succeeded,
+     retry with `--as user`.
+   - **If there is no escalation hint** (e.g. no resource-level access, not a missing scope): switch to `--as bot` and retry **only once**.
+4. If the bot identity also returns a permission error, **stop retrying immediately** and, according to the error response, follow the `lark-shared`
+   procedure to guide the user to resolve it (guide them to enable the scope in the developer console or check resource access permission).
+5. Skip user and use `--as bot` directly only when the user explicitly asks to "operate with the app identity / bot identity".
 
-**보충 설명**:
+**Additional notes**:
 
-- 사용자 필드: `user_id_type`과 실행 신원(user / bot)의 차이에 주의한다.
+- User fields: note the difference between `user_id_type` and the execution identity (user / bot).
 
-## 4. 실행 규칙
+## 4. Execution rules
 
-### 4.1 표준 실행 순서
+### 4.1 Standard execution order
 
-1. 먼저 작업이 어느 모듈에 속하는지 판단해 명령 계열을 고르세요.
-2. 사용자가 링크를 주면 먼저 token을 해석하고, wiki token, 전체 URL, 다른 객체 ID를 `base_token`으로 착각하지 마세요.
-3. 구조를 먼저 확보한 뒤 명령을 작성해, 테이블 이름, 필드 이름, 표현식 참조를 추측하지 마세요.
-4. 명령을 찾았으면 해당 reference를 먼저 읽고 나서 명령을 실행하세요.
-5. 명령을 실행하고 반환 결과에 따라 다음 단계를 판단하세요.
-6. 답변할 때는 핵심 결과와 이어서 할 수 있는 작업 정보를 함께 반환해 agent가 다음 단계를 연쇄 실행하기 쉽게 하세요.
+1. First decide which module the task belongs to and pick the command family.
+2. If the user gives a link, resolve the token first; do not mistake a wiki token, a full URL or another object ID for `base_token`.
+3. Obtain the structure first, then write the command; do not guess table names, field names or expression references.
+4. Once you have located the command, first read the corresponding reference, and only then run the command.
+5. Run the command and decide the next step from the returned result.
+6. When replying, return the key results together with information on what can be done next, so the agent can easily chain the next step.
 
-### 4.2 어길 수 없는 규칙
+### 4.2 Rules that must not be broken
 
-1. 구조를 먼저 확보한 뒤 명령을 작성하세요. 최소한 현재 테이블 구조를 먼저 확보하고, 테이블 간 작업이면 대상 테이블 구조도 확보하세요.
-2. 테이블 이름, 필드 이름, 표현식 참조를 추측하지 말고 모두 실제 반환값을 따르세요.
-3. 원자 명령만 사용하세요. 다음의 옛 통합형으로 되돌아가지 마세요:
+1. Obtain the structure first, then write the command. At minimum get the current table structure first, and for cross-table work also get the target table structure.
+2. Do not guess table names, field names or expression references; always follow the actual returned values.
+3. Use only atomic commands. Do not fall back to the following old aggregated forms:
    `+table / +field / +record / +view / +history / +workspace`。
-4. 레코드를 쓰기 전에 필드 구조를 읽으세요. 먼저 `+field-list`를 실행한 뒤 필드 유형에 맞춰 쓰기 값을 구성하세요.
-5. 필드를 쓰기 전에 필드 속성 규격을 확인하세요. `lark-base-shortcut-field-properties.md`를 먼저 읽고 나서
-   `+field-create / +field-update`의 JSON을 구성하세요.
-6. 쓰기 가능한 필드만 쓰세요. 시스템 필드, 첨부 필드, `formula`, `lookup`은 기본적으로 일반 레코드 쓰기 대상으로 삼지 않습니다.
-7. 집계 분석과 데이터 읽기를 분리하세요. 통계는 `+data-query`, 키워드 검색은 `+record-search`, 상세는 다음을 사용하세요:
+4. Read the field structure before writing records. Run `+field-list` first, then build write values to match the field types.
+5. Check the field property spec before writing fields. Read `lark-base-shortcut-field-properties.md` first, and only then
+   build the JSON of `+field-create / +field-update`.
+6. Write only writable fields. System fields, attachment fields, `formula` and `lookup` are by default not targets of ordinary record writes.
+7. Separate aggregate analysis from data reading. Use `+data-query` for statistics, `+record-search` for keyword search, and the following for details:
    `+record-list / +record-get`。
-8. 필터 조회는 뷰 기능으로 실행하세요. 먼저 `+view-set-filter`로 필터를 설정한 뒤 `+record-list`로 읽으세요.
-9. Base 상황에서는 원시 API로 우회하지 말고, `lark-cli api /open-apis/bitable/v1/...`로 전환하지 마세요.
-10. `--base-token`으로 통일하고, 옛 `--app-token`은 사용하지 마세요.
-11. workflow 상황에서는 schema를 먼저 읽고, 자연어만 보고 `type`을 추측하지 마세요.
-12. dashboard 상황에서는 guide를 먼저 읽으세요. 차트, 현황판, block이 언급되면 먼저 dashboard 모듈로 들어가세요.
-13. formula / lookup 상황에서는 guide를 먼저 읽으세요. guide를 읽기 전에는 바로 생성하거나 업데이트하지 마세요.
+8. Run filtered queries through view capabilities. First set the filter with `+view-set-filter`, then read with `+record-list`.
+9. In a Base context, do not detour to the raw API, and do not switch to `lark-cli api /open-apis/bitable/v1/...`.
+10. Standardize on `--base-token`; do not use the old `--app-token`.
+11. In a workflow context, read the schema first, and do not guess `type` from natural language alone.
+12. In a dashboard context, read the guide first. If charts, data boards or block are mentioned, go into the dashboard module first.
+13. In a formula / lookup context, read the guide first. Do not create or update directly before reading the guide.
 
-### 4.3 동시 실행, 페이지 처리, 일괄 제한
+### 4.3 Concurrency, paging and batch limits
 
 - `+table-list / +field-list / +record-list / +view-list / +record-history-list / +role-list / +dashboard-list / +dashboard-block-list / +workflow-list`
-  동시 호출은 금지이며 직렬 실행만 하세요.
-- `+record-list`로 페이지를 넘길 때 `--limit` 최댓값은 `200`이다. 첫 묶음을 가져온 뒤
-  `has_more`를 확인하고, 사용자가 데이터가 더 필요하다고 명확히 한 경우에만 다음 페이지를 진행하세요.
-- 일괄 쓰기는 한 번에 `200`건을 넘기지 마세요.
-- 같은 테이블에 연속으로 쓸 때는 반드시 직렬로 쓰고, 묶음 사이에 `0.5–1`초 지연을 두세요.
+  Concurrent calls are forbidden; run serially only.
+- When paging with `+record-list`, the maximum `--limit` is `200`. After fetching the first batch,
+  check `has_more`, and go to the next page only when the user has made clear that more data is needed.
+- A single batch write must not exceed `200` items.
+- For consecutive writes to the same table, you must write serially, with a `0.5–1` second delay between batches.
 
-### 4.4 확인과 답변 규칙
+### 4.4 Confirmation and reply rules
 
-- 뷰 이름 변경은 사용자가 “어느 뷰를 어떤 이름으로 바꿀지” 명확히 했으면 `+view-rename`을 바로 실행하면 됩니다.
-- 레코드 / 필드 / 테이블 삭제는 사용자가 삭제하겠다고 명확히 말했고 대상이 분명하면 `+record-delete / +field-delete / +table-delete`를
-  `--yes`를 붙여 바로 실행할 수 있습니다.
-- 삭제 대상이 여전히 모호하면 먼저 `+record-get / +field-get / +table-get` 또는 해당 list 명령으로 확인하세요.
+- For a view rename, if the user has made clear "which view to rename to what", just run `+view-rename` directly.
+- For record / field / table deletion, if the user has clearly said to delete and the target is unambiguous, you may run `+record-delete / +field-delete / +table-delete`
+  directly with `--yes`.
+- If the deletion target is still ambiguous, first confirm with `+record-get / +field-get / +table-get` or the corresponding list command.
 - `+base-create / +base-copy`
-  성공하면 답변에서 새 Base의 식별 정보를 반드시 먼저 알려 주세요. 결과에 접근 가능한 링크가 있으면 함께 알려 주세요.
-- Base가 bot 신원으로 생성되거나 복사되면 shortcut이 현재 CLI 사용자에게
-  `full_access`를 자동으로 추가 부여하려 시도하고, 출력에
-  `permission_grant`를 반환한다. agent가 별도로 승인 절차를 수동 구성할 필요는 없다. owner 이전은 반드시 따로 확인해야 하며 임의로 실행하지 마세요.
+  On success, you must proactively report the identification info of the new Base in your reply. If the result has an accessible link, include it too.
+- If a Base is created or copied with the bot identity, the shortcut automatically attempts to additionally grant
+  `full_access` to the current CLI user, and returns
+  `permission_grant` in the output. The agent does not need to orchestrate a separate authorization manually. Owner transfer must be confirmed separately; never perform it on your own.
 
-## 5. 흔한 오류와 복구
+## 5. Common errors and recovery
 
-| 오류 / 현상                                         | 의미                                                            | 복구 동작                                                                                                                                                                        |
+| Error / symptom                                     | Meaning                                                         | Recovery action                                                                                                                                                                  |
 | --------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `1254064`                                           | 날짜 형식 오류                                                  | 밀리초 타임스탬프를 사용. 문자열 / 초 단위 아님                                                                                                                                  |
-| `1254068`                                           | 하이퍼링크 형식 오류                                            | `{text, link}` 객체 사용                                                                                                                                                         |
-| `1254066`                                           | 사용자 필드 오류                                                | `[{id:"ou_xxx"}]`를 사용하고 `user_id_type` 확인                                                                                                                                 |
-| `1254045`                                           | 필드 이름이 없음                                                | 필드 이름 확인(공백, 대소문자 포함)                                                                                                                                              |
-| `1254015`                                           | 필드 값 유형 불일치                                             | 먼저 `+field-list`, 그다음 유형에 맞춰 구성                                                                                                                                      |
-| `param baseToken is invalid` / `base_token invalid` | wiki token, workspace token 등 다른 token을 `base_token`으로 사용 | 입력이 `/wiki/...`에서 왔으면 먼저 `lark-cli wiki spaces get_node`로 실제 `obj_token`을 가져올 것. `obj_type=bitable`이면 `node.obj_token`을 `--base-token`으로 재시도하고 `bitable/v1`로 우회하지 말 것 |
-| `not found`이며 사용자가 준 것이 wiki 링크          | wiki token을 base token으로 사용한 경우에 흔함                  | `bitable/v1`로 우회하지 말고 wiki 해석을 먼저 되짚어 확인                                                                                                                        |
-| formula / lookup 생성 실패                          | 가이드를 읽지 않았거나 구조가 잘못됨                            | `formula-field-guide.md` / `lookup-field-guide.md`를 먼저 읽고 guide에 따라 요청을 다시 구성                                                                                     |
-| 시스템 필드 / 수식 필드 쓰기 실패                   | 읽기 전용 필드를 쓰기 가능 필드로 취급                          | 저장 필드에 쓰고, 계산 결과는 formula / lookup / 시스템 필드가 자동 산출하게 할 것                                                                                               |
-| `1254104`                                           | 일괄 처리 200건 초과                                            | 나눠서 호출                                                                                                                                                                      |
-| `1254291`                                           | 동시 쓰기 충돌                                                  | 직렬 쓰기 + 묶음 사이 지연                                                                                                                                                       |
-| `91403`                                             | 해당 Base 접근 권한 없음                                        | **재시도하지 마세요**. `lark-shared` 권한 부족 처리 절차에 따라 사용자가 권한 문제를 해결하도록 안내하세요                                                                       |
+| `1254064`                                           | Date format error                                               | Use a millisecond timestamp, not a string / seconds                                                                                                                              |
+| `1254068`                                           | Hyperlink format error                                          | Use a `{text, link}` object                                                                                                                                                      |
+| `1254066`                                           | User field error                                                | Use `[{id:"ou_xxx"}]` and check `user_id_type`                                                                                                                                   |
+| `1254045`                                           | Field name does not exist                                       | Check the field name (including spaces and letter case)                                                                                                                          |
+| `1254015`                                           | Field value type mismatch                                       | `+field-list` first, then build to match the type                                                                                                                                |
+| `param baseToken is invalid` / `base_token invalid` | A wiki token, workspace token or other token was used as `base_token` | If the input came from `/wiki/...`, first get the real `obj_token` with `lark-cli wiki spaces get_node`. If `obj_type=bitable`, retry with `node.obj_token` as `--base-token` and do not detour to `bitable/v1` |
+| `not found` and the user gave a wiki link           | Common when a wiki token is used as a base token                | Do not detour to `bitable/v1`; first go back and check the wiki resolution                                                                                                       |
+| formula / lookup creation failure                   | The guide was not read or the structure is invalid              | First read `formula-field-guide.md` / `lookup-field-guide.md` and rebuild the request following the guide                                                                        |
+| System field / formula field write failure          | A read-only field was treated as writable                       | Write to storage fields, and let formula / lookup / system fields produce the computed results automatically                                                                     |
+| `1254104`                                           | Batch exceeds 200 items                                         | Split into multiple calls                                                                                                                                                        |
+| `1254291`                                           | Concurrent write conflict                                       | Serial writes + delay between batches                                                                                                                                            |
+| `91403`                                             | No permission to access the Base                                | **Do not retry**. Follow the insufficient-permission handling procedure in `lark-shared` to guide the user to resolve the permission problem                                      |

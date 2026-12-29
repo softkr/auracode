@@ -1,7 +1,7 @@
 ---
 name: lark-im
 version: 1.0.0
-description: "Lark 메신저: 메시지 송수신과 그룹 채팅 관리. 메시지 보내기와 답장, 채팅 기록 검색, 그룹 채팅 멤버 관리, 이미지와 파일 업로드/다운로드(대용량 파일 분할 다운로드 지원), 이모지 반응 관리. 사용자가 메시지를 보내거나, 채팅 기록을 확인/검색하거나, 채팅의 파일을 다운로드하거나, 그룹 멤버를 확인해야 할 때 사용한다."
+description: "Lark Messenger: send and receive messages and manage group chats. Send and reply to messages, search chat history, manage group chat members, upload/download images and files (with chunked download for large files), and manage emoji reactions. Use when the user needs to send a message, view/search chat history, download a file from a chat, or check group members."
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,7 +10,7 @@ metadata:
 
 # im (v1)
 
-**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
+**CRITICAL — before you start, you MUST first use the Read tool to read [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md). It covers authentication and permission handling**
 
 ## Core Concepts
 
@@ -50,11 +50,11 @@ When using bot identity (`--as bot`) to fetch messages (e.g. `+chat-messages-lis
 
 Card messages (`interactive` type) are not yet supported for compact conversion in event subscriptions. The raw event data will be returned instead, with a hint printed to stderr.
 
-## Shortcuts(우선 사용 권장)
+## Shortcuts (recommended first)
 
-Shortcut은 자주 쓰는 작업을 상위 수준으로 감싼 것이다(`lark-cli im +<verb> [flags]`). Shortcut이 있는 작업은 Shortcut을 우선 사용한다.
+A shortcut is a high-level wrapper around a common operation (`lark-cli im +<verb> [flags]`). Prefer the shortcut for any operation that has one.
 
-| Shortcut | 설명 |
+| Shortcut | Description |
 |----------|------|
 | [`+chat-create`](references/lark-im-chat-create.md) | Create a group chat; user/bot; creates private/public chats, invites users/bots, optionally sets bot manager |
 | [`+chat-messages-list`](references/lark-im-chat-messages-list.md) | List messages in a chat or P2P conversation; user/bot; accepts --chat-id or --user-id, resolves P2P chat_id, supports time range/sort/pagination |
@@ -70,53 +70,53 @@ Shortcut은 자주 쓰는 작업을 상위 수준으로 감싼 것이다(`lark-c
 ## API Resources
 
 ```bash
-lark-cli schema im.<resource>.<method>   # API 호출 전에 반드시 파라미터 구조를 먼저 확인
-lark-cli im <resource> <method> [flags] # API 호출
+lark-cli schema im.<resource>.<method>   # MUST check the parameter structure before calling the API
+lark-cli im <resource> <method> [flags] # Call the API
 ```
 
-> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
+> **Important**: when using the native API, you must first run `schema` to check the `--data` / `--params` parameter structure. Do not guess field formats.
 
 ### chats
 
-  - `create` — 그룹 생성. Identity: `bot` only (`tenant_access_token`).
-  - `get` — 그룹 정보 조회. Identity: supports `user` and `bot`; the caller must be in the target chat to get full details, and must belong to the same tenant for internal chats.
-  - `link` — 그룹 공유 링크 조회. Identity: supports `user` and `bot`; the caller must be in the target chat, must be an owner or admin when chat sharing is restricted to owners/admins, and must belong to the same tenant for internal chats.
-  - `list` — 사용자나 봇이 속한 그룹 목록 조회. Identity: supports `user` and `bot`.
-  - `update` — 그룹 정보 수정. Identity: supports `user` and `bot`.
+  - `create` — Create a group. Identity: `bot` only (`tenant_access_token`).
+  - `get` — Get group information. Identity: supports `user` and `bot`; the caller must be in the target chat to get full details, and must belong to the same tenant for internal chats.
+  - `link` — Get the group share link. Identity: supports `user` and `bot`; the caller must be in the target chat, must be an owner or admin when chat sharing is restricted to owners/admins, and must belong to the same tenant for internal chats.
+  - `list` — List the groups the user or bot belongs to. Identity: supports `user` and `bot`.
+  - `update` — Update group information. Identity: supports `user` and `bot`.
 
 ### chat.members
 
-  - `create` — 사용자나 봇을 그룹 채팅에 추가. Identity: supports `user` and `bot`; the caller must be in the target chat; for `bot` calls, added users must be within the app's availability; for internal chats the operator must belong to the same tenant; if only owners/admins can add members, the caller must be an owner/admin, or a chat-creator bot with `im:chat:operate_as_owner`.
-  - `delete` — 사용자나 봇을 그룹 채팅에서 내보내기. Identity: supports `user` and `bot`; only group owner, admin, or creator bot can remove others; max 50 users or 5 bots per request.
-  - `get` — 그룹 멤버 목록 조회. Identity: supports `user` and `bot`; the caller must be in the target chat and must belong to the same tenant for internal chats.
+  - `create` — Add users or bots to a group chat. Identity: supports `user` and `bot`; the caller must be in the target chat; for `bot` calls, added users must be within the app's availability; for internal chats the operator must belong to the same tenant; if only owners/admins can add members, the caller must be an owner/admin, or a chat-creator bot with `im:chat:operate_as_owner`.
+  - `delete` — Remove users or bots from a group chat. Identity: supports `user` and `bot`; only group owner, admin, or creator bot can remove others; max 50 users or 5 bots per request.
+  - `get` — List group members. Identity: supports `user` and `bot`; the caller must be in the target chat and must belong to the same tenant for internal chats.
 
 ### messages
 
-  - `delete` — 메시지 회수. Identity: supports `user` and `bot`; for `bot` calls, the bot must be in the chat to revoke group messages; to revoke another user's group message, the bot must be the owner, an admin, or the creator; for user P2P recalls, the target user must be within the bot's availability.
-  - `forward` — 메시지 전달. Identity: `bot` only (`tenant_access_token`).
-  - `merge_forward` — 메시지 병합 전달. Identity: `bot` only (`tenant_access_token`).
-  - `read_users` — 메시지 읽음 정보 조회. Identity: `bot` only (`tenant_access_token`); the bot must be in the chat, and can only query read status for messages it sent within the last 7 days.
+  - `delete` — Recall a message. Identity: supports `user` and `bot`; for `bot` calls, the bot must be in the chat to revoke group messages; to revoke another user's group message, the bot must be the owner, an admin, or the creator; for user P2P recalls, the target user must be within the bot's availability.
+  - `forward` — Forward a message. Identity: `bot` only (`tenant_access_token`).
+  - `merge_forward` — Merge-forward messages. Identity: `bot` only (`tenant_access_token`).
+  - `read_users` — Query message read information. Identity: `bot` only (`tenant_access_token`); the bot must be in the chat, and can only query read status for messages it sent within the last 7 days.
 
 ### reactions
 
-  - `batch_query` — 메시지 이모지 일괄 조회. Identity: supports `user` and `bot`.[Must-read](references/lark-im-reactions.md)
-  - `create` — 메시지 이모지 반응 추가. Identity: supports `user` and `bot`; the caller must be in the conversation that contains the message.[Must-read](references/lark-im-reactions.md)
-  - `delete` — 메시지 이모지 반응 삭제. Identity: supports `user` and `bot`; the caller must be in the conversation that contains the message, and can only delete reactions added by itself.[Must-read](references/lark-im-reactions.md)
-  - `list` — 메시지 이모지 반응 조회. Identity: supports `user` and `bot`; the caller must be in the conversation that contains the message.[Must-read](references/lark-im-reactions.md)
+  - `batch_query` — Batch get message emoji reactions. Identity: supports `user` and `bot`.[Must-read](references/lark-im-reactions.md)
+  - `create` — Add a message emoji reaction. Identity: supports `user` and `bot`; the caller must be in the conversation that contains the message.[Must-read](references/lark-im-reactions.md)
+  - `delete` — Delete a message emoji reaction. Identity: supports `user` and `bot`; the caller must be in the conversation that contains the message, and can only delete reactions added by itself.[Must-read](references/lark-im-reactions.md)
+  - `list` — Get message emoji reactions. Identity: supports `user` and `bot`; the caller must be in the conversation that contains the message.[Must-read](references/lark-im-reactions.md)
 
 ### images
 
-  - `create` — 이미지 업로드. Identity: `bot` only (`tenant_access_token`).
+  - `create` — Upload an image. Identity: `bot` only (`tenant_access_token`).
 
 ### pins
 
-  - `create` — 메시지 Pin. Identity: supports `user` and `bot`.
-  - `delete` — Pin 메시지 제거. Identity: supports `user` and `bot`.
-  - `list` — 그룹 내 Pin 메시지 조회. Identity: supports `user` and `bot`.
+  - `create` — Pin a message. Identity: supports `user` and `bot`.
+  - `delete` — Remove a pinned message. Identity: supports `user` and `bot`.
+  - `list` — Get the pinned messages in a group. Identity: supports `user` and `bot`.
 
-## 권한 표
+## Permission table
 
-| 메서드 | 필요한 scope |
+| Method | Required scope |
 |------|-----------|
 | `chats.create` | `im:chat:create` |
 | `chats.get` | `im:chat:read` |

@@ -10,21 +10,21 @@ const CONVERSATION_READ_TOOL_NAME = 'conversation_read';
 type ConversationTool = typeof CONVERSATION_SEARCH_TOOL_NAME | typeof CONVERSATION_READ_TOOL_NAME;
 
 const SEARCH_DESCRIPTION =
-  'Bunny 메인 대화의 더 이른 원문을 검색합니다. 당신과 사용자의 보이는 텍스트, 설문 답변, 작업 회신의 목표와 카드 결론, 첨부 파일 이름과 설명이 대상입니다. 언제 찾는지는 시스템 프롬프트의 <continuity>를 보세요. query에는 구별력 있는 단어 2–3개를 쓰세요. 파일 이름, 숫자나 버전 번호, 사람 이름, 저장소 이름, 업무 이름, 오류 원문을 쓰고, 막연한 단어는 쓰지 마세요. 단어가 적을수록 안정적으로 찾습니다. 대화에 실제로 나온 표현을 쓰고, 자신의 요약으로 바꾸지 마세요. “검색 단서”의 키워드는 가장 구별력 있는 두세 개만 고르고, 한 줄을 통째로 넣지 마세요. 같은 일을 다르게 말했을 수 있으면 OR로 두 표현을 모두 쓰세요. 공백으로 구분한 단어는 기본적으로 모두 나와야 하고, OR는 어느 하나라도 나오는 것을 뜻하며, 따옴표 안은 한 단어로 칩니다. “지난주” “지난달”은 먼저 since/until(YYYY-MM-DD)로 환산하세요. 일치한 총수, 월별 분포와 앞의 8개 조각을 반환하며, next_cursor로 다음 페이지를 봅니다. 정렬이나 요약에 관한 질문은 대화 초기부터 찾아 뒤로 넘기고, 뒤집혔는지 검증할 때는 찬성과 반대 양쪽을 모두 찾으세요. `relaxed: true`는 반환 필드로, 모든 단어를 동시에 담은 메시지가 없어 결과가 일부 단어만 담고 있다는 뜻입니다. 입력 매개변수로 넘기지 마세요.';
+  'Search the earlier original text of Bunny\'s main conversation: the visible text of you and the user, questionnaire answers, the goals and card conclusions of task reports, and attachment names and descriptions. For when to search, see <continuity> in the system prompt. Put 2–3 distinctive words in query: a file name, a number or version, a person\'s name, a repository name, a matter name, or the exact text of an error; no vague words. The fewer the words, the more reliable the search. Use words that actually appeared in the conversation, in the language they were written in, not your own summary of them. From the keywords under “Search clues”, pick only the two or three most distinctive; do not paste a whole line. If the same thing may have been said in different ways, join both wordings with OR. Words separated by spaces must all appear by default, OR means any one of them, and text in quotation marks counts as one word. First convert “last week” or “last month” into since/until (YYYY-MM-DD). Returns the total number of matches, their distribution by month and the first 8 snippets; use next_cursor for the next page. For questions about ordering or summarizing, search from the beginning of the conversation and page forward; to check whether something was overturned, search for both sides, for and against. `relaxed: true` is a field of the result: no message holds all the words, so the results hold only some of them. Do not pass it as an input parameter.';
 
 const READ_DESCRIPTION =
-  'message_id(conversation_search나 변경분 블록의 “관련 있을 수 있는 이전 대화”에서 얻음)로 메인 대화 원문을 앞뒤 메시지 각각 최대 3개와 함께 읽습니다. 다 담지 못한 인접 메시지는 생략된 개수만 알려 줍니다. 첨부가 있는 메시지는 자산 ID, 파일 이름과 설명을 나열하며, 원본을 보려면 자산 ID로 읽으세요. 메시지가 너무 길면 한 부분만 반환하고 next_offset을 알려 주므로, offset으로 끝까지 이어서 읽으세요.';
+  'Read the original text of the main conversation by message_id (from conversation_search or from “Possibly related earlier conversation” in a delta block), with up to 3 messages before and after it. For adjacent messages that do not fit, only the number left out is given. A message with attachments lists their asset IDs, file names and descriptions; to see an original, read it by asset ID. If a message is too long, only part of it is returned together with next_offset; read on with offset until the end.';
 
 const searchSchema = Type.Object(
   {
     query: Type.String({ minLength: 1, maxLength: 200 }),
-    since: Type.Optional(Type.String({ description: '시작 시간, YYYY-MM-DD 또는 ISO 시간' })),
-    until: Type.Optional(Type.String({ description: '종료 시간(포함), YYYY-MM-DD 또는 ISO 시간' })),
-    space: Type.Optional(Type.String({ description: '업무 ID' })),
-    task: Type.Optional(Type.String({ description: '작업 세션 ID' })),
+    since: Type.Optional(Type.String({ description: 'Start time, YYYY-MM-DD or ISO time' })),
+    until: Type.Optional(Type.String({ description: 'End time (inclusive), YYYY-MM-DD or ISO time' })),
+    space: Type.Optional(Type.String({ description: 'Matter ID' })),
+    task: Type.Optional(Type.String({ description: 'Task session ID' })),
     role: Type.Optional(
       Type.Union([Type.Literal('user'), Type.Literal('assistant'), Type.Literal('report')], {
-        description: 'user 사용자; assistant 당신 자신; report 작업 회신',
+        description: 'user: the user; assistant: you; report: task reports',
       }),
     ),
     cursor: Type.Optional(Type.String()),

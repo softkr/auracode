@@ -187,7 +187,7 @@ function trimToolResult(content: string): string {
   const head = content.slice(0, codePointBoundary(content, TOOL_RESULT_HEAD_CHARS));
   const tail = content.slice(codePointBoundary(content, content.length - TOOL_RESULT_TAIL_CHARS));
   const omitted = content.length - head.length - tail.length;
-  return `${head}\n…[도구 출력이 잘렸습니다. ${omitted}자를 생략했습니다]…\n${tail}`;
+  return `${head}\n…[tool output truncated: ${omitted} characters omitted]…\n${tail}`;
 }
 
 /** 자르는 위치가 서러게이트 쌍 중간이면 한 칸 뒤로 옮겨, 결과가 여전히 올바른 UTF-16이 되게 한다. */

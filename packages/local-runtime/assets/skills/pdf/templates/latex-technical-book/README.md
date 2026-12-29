@@ -8,11 +8,11 @@ report.
 
 Trigger examples:
 
-- “이 HTML/Markdown 장들을 기술서 한 권으로 만들어 줘”
-- “한국어 기술서 LaTeX 템플릿”
-- “소스 코드 해설서 / 실무 엔지니어링서 / 알고리즘서 조판”
-- “B5/16절, 목차, 머리말·꼬리말, 코드 블록, 인용 상자, 구조도”
-- “O'Reilly 스타일 표지 / 동물 표지 / 기술 출판물”
+- “Turn these HTML/Markdown chapters into a technical book”
+- “Korean technical book LaTeX template”
+- “Typeset a source-code walkthrough / practical engineering book / algorithm book”
+- “B5/16mo, table of contents, headers and footers, code blocks, quote boxes, architecture diagrams”
+- “O'Reilly-style cover / animal cover / technical publication”
 
 Do **not** use this for academic thesis formatting; use `templates/latex-academic-thesis/` and
 `docs/latex-academic-thesis-guide.md` instead.
@@ -28,7 +28,7 @@ Do **not** use this for academic thesis formatting; use `templates/latex-academi
 
 The scaffold includes:
 
-- B5 / 16절 page size: `176mm × 250mm`.
+- B5 / 16mo page size: `176mm × 250mm`.
 - O'Reilly-like framed cover with top/bottom red bars, optional animal illustration, publisher mark,
   and old-cover fallback command `\maketechbooktitleClassic` that is not used by default.
 - Clickable `hyperref` table of contents with black text and red number/page accents.
@@ -38,7 +38,7 @@ The scaffold includes:
 - Inline code/path support through `xurl` / `\path|...|` to prevent long API paths from overflowing.
 - `insightbox`, `pullquotebox`, `diagramBox`, `warningbox`, theorem/definition/example boxes,
   exercises.
-- `\fancydropcap{첫}{문단의 나머지 글}` for chapter/section opening paragraphs.
+- `\fancydropcap{F}{irst paragraph text}` for chapter/section opening paragraphs.
 - `tabularx` ragged columns (`Y`) for robust technical tables.
 
 ## Copy-and-fill workflow

@@ -437,7 +437,7 @@ export class WorkingStateService {
     if (!gate || actor === 'user') return;
     await gate.assertAllWritable(
       (Object.entries(fields) as [ReviewedField, string | null][]).flatMap(([field, text]) =>
-        text?.trim() ? [{ text, label: `working_state ${action}의 ${field}` }] : [],
+        text?.trim() ? [{ text, label: `${field} of working_state ${action}` }] : [],
       ),
     );
     signal?.throwIfAborted();

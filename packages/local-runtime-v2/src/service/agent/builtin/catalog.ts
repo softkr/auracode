@@ -35,7 +35,6 @@ import {
   PTC_SECTION_FILE,
   builtinSurfaceFlagPreset,
   canonicalBuiltinName,
-  defaultLocale,
   legacyNamesFor,
   surfacePromptFiles,
   toSurfaceRenderInput,
@@ -497,16 +496,8 @@ export class BuiltinAgentCatalog {
     return this.assetsDir();
   }
 
-  async readGreetingTemplate(
-    locale = defaultLocale(),
-    promptReadContext?: BuiltinPromptReadScope,
-  ): Promise<string> {
-    const localized = locale.toLowerCase().startsWith('ko') ? 'greeting-ko.md' : 'greeting.md';
-    return (
-      (await this.readPromptAssetFile(promptReadContext, localized)) ??
-      (await this.readPromptAssetFile(promptReadContext, 'greeting.md')) ??
-      ''
-    );
+  async readGreetingTemplate(promptReadContext?: BuiltinPromptReadScope): Promise<string> {
+    return (await this.readPromptAssetFile(promptReadContext, 'greeting.md')) ?? '';
   }
 
   private readRoster(): Promise<string[]> {

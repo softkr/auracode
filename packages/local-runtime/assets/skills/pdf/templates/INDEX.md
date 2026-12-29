@@ -20,7 +20,7 @@ render.
 | reformat-default          | REFORMAT             | Default markdown / text / pdf reformat           | "reformat", "markdown to PDF", "재조판"                   |
 | translate-preserve-layout | REFORMAT             | Translate while preserving layout                | "translate PDF", "레이아웃 유지 번역"                               |
 | form-fill-acroform        | FILL                 | Government / official form fill                  | "fill form", "visa form", "비자 신청서"                        |
-| latex-technical-book      | LATEX_TECHNICAL_BOOK | Korean technical books / engineering monographs | "기술서", "소스 코드 해설서", "LaTeX 기술 출판", "O'Reilly 스타일" |
+| latex-technical-book      | LATEX_TECHNICAL_BOOK | Korean technical books / engineering monographs | "technical book", "source-code walkthrough", "LaTeX tech publishing", "O'Reilly style" |
 
 ## Usage
 

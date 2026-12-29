@@ -1,15 +1,16 @@
-# 한국어 기술 출판물 LaTeX 템플릿
+# LaTeX template for Korean technical publications
 
-한국어 기술서 출판용 LaTeX 템플릿으로, 컴퓨터 과학 교재, 알고리즘서, 시스템 설계서, 실무 엔지니어링 전문서에 적합하다. 템플릿은 B5
-/ 16절에 가까운 `176mm × 250mm` 크기를 사용해 A4보다 정식 한국어 기술서 견본에 가깝다.
+A LaTeX template for publishing Korean technical books: computer science textbooks, algorithm books, system design
+books and practical engineering books. It uses a `176mm × 250mm` page, close to B5 / 16mo, which is nearer to the
+usual size of a Korean technical book than A4.
 
-## 컴파일
+## Compile
 
 ```bash
 latexmk -xelatex -interaction=nonstopmode main.tex
 ```
 
-또는 수동으로:
+Or by hand:
 
 ```bash
 xelatex main.tex
@@ -19,7 +20,7 @@ xelatex main.tex
 xelatex main.tex
 ```
 
-## 파일 구조
+## File structure
 
 ```text
 technical-book-latex-template/
@@ -37,26 +38,30 @@ technical-book-latex-template/
 └── figures/
 ```
 
-## 주요 특징
+## Main features
 
-- B5 / 16절 한국어 기술서 판형: `176mm × 250mm`.
-- 양면 조판이며 장은 기본적으로 오른쪽 페이지에서 시작한다.
-- 한국어 환경 이름: 정의, 정리, 예, 핵심 안내, 흔한 오해, 연습문제, 이 장의 더 읽을거리.
-- 알고리즘 의사코드, 코드 목록, 표, 참고문헌, 색인을 지원한다.
-- `hyperref`로 클릭 가능한 목차와 참조를 생성한다.
+- B5 / 16mo page size for Korean technical books: `176mm × 250mm`.
+- Two-sided layout; chapters start on a right-hand page by default.
+- Korean environment names: 정의 (definition), 정리 (theorem), 예 (example), 핵심 안내 (key note), 흔한 오해 (common
+  misconception), 연습문제 (exercises), 이 장의 더 읽을거리 (further reading for this chapter).
+- Supports algorithm pseudocode, code listings, tables, references and an index.
+- Clickable table of contents and references through `hyperref`.
 
-## 정식 출판 전 권장 사항
+## Before formal publication
 
-출판사에 정식으로 넘기기 전에 판형, 판면, 여백, 글꼴 라이선스, ISBN, 판권지, CIP 정보, 도표 해상도, 인쇄 재단 여분 규격을 확인한다.
+Before handing the book to a publisher, check the page size, type area, margins, font licenses, ISBN, copyright page,
+CIP information, figure resolution, and the bleed and trim specification.
 
-## 현재 스타일
+## Current style
 
-이 템플릿은 `harness-book` 완성본과 같은 기술 출판 스타일로 갱신했으며, 범용 자리표시 내용은 유지한다.
+The template was updated to the same technical-publishing style as the finished `harness-book`, with generic placeholder
+content kept.
 
-- O'Reilly / 기술 동물 표지 스타일로, 기본은 TikZ 동물 선화 자리표시를 쓴다. 이전 표지는
-  `\maketechbooktitleClassic`으로 남겨 두며 기본적으로 컴파일하지 않는다.
-- 목차 번호와 쪽 번호는 빨간색으로 강조하고, 본문 목차 글자는 검은색을 유지한다.
-- 본문에는 첫 글자 내려쓰기, 인용 상자, 안내 상자, 도식 상자, 저채도 코드 강조, 자동 줄 바꿈되는 인라인 코드 경로 등의 스타일이 있다.
-- 머리말에는 현재 소절 제목만 표시하고, 꼬리말에는 책 제목, 출판 표지, 쪽 번호를 표시한다.
+- O'Reilly / technical animal cover style, with a TikZ line drawing of an animal as the default placeholder. The earlier
+  cover is kept as `\maketechbooktitleClassic` and is not compiled by default.
+- Numbers and page numbers in the table of contents are highlighted in red; the entries themselves stay black.
+- The body has drop caps, quote boxes, note boxes, diagram boxes, low-saturation code highlighting and inline code paths
+  that wrap automatically.
+- The header shows only the current section title; the footer shows the book title, the publisher mark and the page number.
 
-정식 출간 시에는 `main.tex`의 도서 메타데이터, 머리말, 장 파일, 표지 삽화를 교체하는 것을 권장한다.
+For formal publication, replace the book metadata in `main.tex`, the preface, the chapter files and the cover illustration.

@@ -1,81 +1,81 @@
 
 # minutes +download
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-Minutes의 오디오/비디오 미디어 파일을 로컬에 다운로드하거나 1일간 유효한 다운로드 링크를 가져온다. 읽기 전용 작업.
+Download the audio/video media file of Minutes locally, or get a download link valid for 1 day. Read-only operation.
 
-이 skill에 대응하는 shortcut: `lark-cli minutes +download`.
+Shortcut for this skill: `lark-cli minutes +download`.
 
-## 명령
+## Commands
 
 ```bash
-# 단일 Minutes의 오디오/비디오 파일 다운로드
+# Download the audio/video file of a single Minutes
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c
 
-# 출력 경로 지정
+# Specify the output path
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c --output ./meeting.mp4
 
-# 파일을 다운로드하지 않고 다운로드 링크만 가져오기(1일간 유효)
+# Only get the download link (valid for 1 day) without downloading the file
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c --url-only
 
-# 여러 Minutes 일괄 다운로드
+# Batch download multiple Minutes
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c,obcnexa7814k4t41c446fzwj
 
-# 지정한 디렉터리에 일괄 다운로드
+# Batch download into a specified directory
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c,obcnexa7814k4t41c446fzwj --output ./downloads
 
-# API 호출 미리보기
+# Preview the API call
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c --dry-run
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--minute-tokens <tokens>` | 예 | Minutes Token, 쉼표로 구분해 일괄 처리 가능(최대 50개) |
-| `--output <path>` | 아니요 | 출력 경로: token이 하나면 파일 경로, 일괄이면 디렉터리(기본값 현재 디렉터리) |
-| `--overwrite` | 아니요 | 기존 출력 파일 덮어쓰기 |
-| `--url-only` | 아니요 | 파일을 다운로드하지 않고 다운로드 링크만 반환 |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--minute-tokens <tokens>` | Yes | Minutes Token; comma-separated for batch processing (up to 50) |
+| `--output <path>` | No | Output path: a file path for a single token, a directory for batch (default: current directory) |
+| `--overwrite` | No | Overwrite existing output files |
+| `--url-only` | No | Return only the download link without downloading the file |
+| `--dry-run` | No | Preview the API call without executing |
 
-## 핵심 제약
+## Core constraints
 
-### 1. Minutes의 전사가 완료되어야 함
+### 1. Minutes transcription must be complete
 
-오디오/비디오 파일은 Minutes 전사가 끝난 뒤에만 다운로드할 수 있다. Minutes가 아직 준비되지 않았으면 API가 `2091003` 오류를 반환한다.
+Audio/video files can be downloaded only after Minutes transcription finishes. If the Minutes are not ready yet, the API returns error `2091003`.
 
-### 2. 다운로드 링크는 1일간 유효
+### 2. Download links are valid for 1 day
 
-`--url-only`가 반환하는 링크는 1일간 유효하며, 만료되면 다시 가져와야 한다.
+Links returned by `--url-only` are valid for 1 day; once expired, you must fetch them again.
 
-### 3. 호출 빈도 제한
+### 3. Rate limit
 
-API는 초당 5회로 제한되므로 일괄 다운로드 시 빈도 조절에 주의한다.
+The API is limited to 5 calls per second, so pace batch downloads.
 
-### 4. 필요한 권한
+### 4. Required permissions
 
-| 신원 | 필요한 권한 |
+| Identity | Required permission |
 |------|---------|
 | user / bot | `minutes:minutes.media:export` |
 
-## 출력 결과
+## Output
 
-### 다운로드 모드(기본값)
+### Download mode (default)
 
 ```json
 {
-  "saved_path": "인터뷰 1건 & 사례.mp4",
+  "saved_path": "Interview 1 & Case study.mp4",
   "size_bytes": 52428800
 }
 ```
 
-| 필드 | 설명 |
+| Field | Description |
 |------|------|
-| `saved_path` | 파일이 저장된 로컬 경로 |
-| `size_bytes` | 파일 크기(바이트) |
+| `saved_path` | Local path where the file was saved |
+| `size_bytes` | File size (bytes) |
 
-### URL 모드(--url-only)
+### URL mode (--url-only)
 
 ```json
 {
@@ -83,37 +83,37 @@ API는 초당 5회로 제한되므로 일괄 다운로드 시 빈도 조절에 �
 }
 ```
 
-| 필드 | 설명 |
+| Field | Description |
 |------|------|
-| `download_url` | 미디어 파일 다운로드 링크(1일간 유효) |
+| `download_url` | Media file download link (valid for 1 day) |
 
-## minute_token을 얻는 방법
+## How to get the minute_token
 
-| 출처 | 얻는 방법 |
+| Source | How to get it |
 |------|---------|
-| Minutes URL | URL 끝에서 추출, 예: `https://sample.feishu.cn/minutes/obcnq3b9jl72l83w4f149w9c` → `obcnq3b9jl72l83w4f149w9c` |
-| Minutes 메타 정보 조회 | `lark-cli minutes minutes get --params '{"minute_token": "obcn..."}'` |
-| 회의록 조회 | `lark-cli vc +notes --meeting-ids <id>` 반환 결과에 연결된 Minutes token |
+| Minutes URL | Extract from the end of the URL, e.g. `https://sample.feishu.cn/minutes/obcnq3b9jl72l83w4f149w9c` → `obcnq3b9jl72l83w4f149w9c` |
+| Query Minutes meta information | `lark-cli minutes minutes get --params '{"minute_token": "obcn..."}'` |
+| Query meeting notes | The Minutes token linked in the result of `lark-cli vc +notes --meeting-ids <id>` |
 
-## 자주 발생하는 오류와 해결
+## Common errors and fixes
 
-| 오류 현상 | 오류 코드 | 근본 원인 | 해결 방법 |
+| Symptom | Error code | Root cause | Fix |
 |---------|--------|---------|---------|
-| 잘못된 파라미터 | 2091001 | minute_token 형식이 올바르지 않음 | token이 온전한지 확인(24자) |
-| 리소스 없음 | 2091002 | token이 존재하지 않음 | minute_token이 정확한지 확인 |
-| Minutes가 아직 준비되지 않음 | 2091003 | 전사 미완료 | 전사가 끝난 뒤 재시도 |
-| 리소스 삭제됨 | 2091004 | Minutes가 삭제됨 | Minutes 파일이 아직 있는지 확인 |
-| 권한 부족 | 2091005 | 읽기 권한 없음 | 해당 Minutes에 접근 권한이 있는지 확인 |
-| `missing required scope(s)` | — | 앱에 권한이 없음 | `auth login --scope "minutes:minutes.media:export"` 실행 |
+| Invalid parameter | 2091001 | minute_token format is invalid | Check that the token is complete (24 characters) |
+| Resource not found | 2091002 | Token does not exist | Confirm the minute_token is correct |
+| Minutes not ready yet | 2091003 | Transcription incomplete | Retry after transcription finishes |
+| Resource deleted | 2091004 | Minutes were deleted | Check that the Minutes file still exists |
+| Insufficient permission | 2091005 | No read permission | Check that you have access to the Minutes |
+| `missing required scope(s)` | — | The app lacks permission | Run `auth login --scope "minutes:minutes.media:export"` |
 
-## 안내
+## Tips
 
-- 오디오/비디오 파일은 클 수 있으며, 다운로드에는 고정 시간 제한이 없다(사용자가 Ctrl+C로 취소).
-- `--output`을 지정하지 않으면 Minutes의 원래 제목을 파일명으로 사용한다(예: `Office Oncall 프로세스 2.0 설명회.mp4`).
-- Minutes의 회의록 내용(축어록, AI 요약 등)을 가져오려면 [vc +notes](../../lark-vc/references/lark-vc-notes.md)를 사용하세요.
+- Audio/video files can be large, and downloads have no fixed timeout (the user cancels with Ctrl+C).
+- If `--output` is not specified, the original Minutes title is used as the file name (e.g. `Office Oncall Process 2.0 Briefing.mp4`).
+- To get the meeting notes content of Minutes (transcript, AI summary, etc.), use [vc +notes](../../lark-vc/references/lark-vc-notes.md).
 
-## 참고
+## See also
 
-- [lark-minutes](../SKILL.md) — Minutes 전체 명령
-- [lark-vc-notes](../../lark-vc/references/lark-vc-notes.md) — 회의록 조회
-- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터
+- [lark-minutes](../SKILL.md) — All Minutes commands
+- [lark-vc-notes](../../lark-vc/references/lark-vc-notes.md) — Query meeting notes
+- [lark-shared](../../lark-shared/SKILL.md) — authentication and global parameters

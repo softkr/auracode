@@ -1,46 +1,46 @@
 
-# sheets +delete-dropdown(드롭다운 목록 삭제)
+# sheets +delete-dropdown (delete a dropdown list)
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-이 skill에 대응하는 shortcut: `lark-cli sheets +delete-dropdown`.
+Shortcut for this skill: `lark-cli sheets +delete-dropdown`.
 
-지정한 범위의 드롭다운 목록 설정을 삭제한다. 여러 범위를 한 번에 삭제할 수 있다.
+Deletes the dropdown list configuration of a given range. Multiple ranges can be deleted at once.
 
 > [!CAUTION]
-> 이것은 **삭제 작업**입니다. 실행 전에 반드시 사용자 의도를 확인하세요. `--dry-run`으로 먼저 미리 볼 수 있습니다.
+> This is a **delete operation**. You must confirm the intent of the user before executing. You can preview it first with `--dry-run`.
 
-## 명령
+## Commands
 
 ```bash
-# 단일 범위 삭제
+# Delete a single range
 lark-cli sheets +delete-dropdown --url "https://example.larksuite.com/sheets/shtxxxxxxxx" \
   --ranges '["<sheetId>!A2:A100"]'
 
-# 여러 범위 삭제
+# Delete multiple ranges
 lark-cli sheets +delete-dropdown --spreadsheet-token "shtxxxxxxxx" \
   --ranges '["<sheetId>!A2:A100", "<sheetId>!C1:C50"]'
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--url` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나) |
-| `--spreadsheet-token` | 아니요 | 시트 token |
-| `--ranges` | 예 | 범위 JSON 배열(예: `'["sheetId!A2:A100"]'`), 범위당 최대 5000칸, 한 번에 최대 100개 범위 |
-| `--dry-run` | 아니요 | 파라미터만 출력하고 요청은 실행하지 않음 |
+| `--url` | No | Spreadsheet URL (either this or `--spreadsheet-token`) |
+| `--spreadsheet-token` | No | Spreadsheet token |
+| `--ranges` | Yes | JSON array of ranges (e.g. `'["sheetId!A2:A100"]'`), up to 5000 cells per range, up to 100 ranges per call |
+| `--dry-run` | No | Only print parameters; do not execute the request |
 
-## 출력
+## Output
 
-JSON, 포함 항목:
+JSON, containing:
 
-- `rangeResults[].range` — 해당 범위
-- `rangeResults[].success` — 성공 여부
-- `rangeResults[].updatedCells` — 영향받은 셀 수
+- `rangeResults[].range` — the corresponding range
+- `rangeResults[].success` — whether it succeeded
+- `rangeResults[].updatedCells` — number of affected cells
 
-## 참고
+## See also
 
-- [lark-sheets-set-dropdown](lark-sheets-set-dropdown.md) — 드롭다운 목록 설정
-- [lark-sheets-update-dropdown](lark-sheets-update-dropdown.md) — 드롭다운 목록 업데이트
-- [lark-sheets-get-dropdown](lark-sheets-get-dropdown.md) — 드롭다운 목록 조회
+- [lark-sheets-set-dropdown](lark-sheets-set-dropdown.md) — set up a dropdown list
+- [lark-sheets-update-dropdown](lark-sheets-update-dropdown.md) — update a dropdown list
+- [lark-sheets-get-dropdown](lark-sheets-get-dropdown.md) — query a dropdown list

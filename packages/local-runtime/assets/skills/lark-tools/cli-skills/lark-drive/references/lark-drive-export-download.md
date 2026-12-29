@@ -1,50 +1,50 @@
 
 # drive +export-download
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-내보내기 작업 산출물의 `file_token`으로 로컬 파일을 다운로드한다. 보통 `drive +task_result --scenario export`와 함께 쓴다.
+Downloads a local file using the `file_token` of an export task deliverable. Usually used together with `drive +task_result --scenario export`.
 
-## 명령
+## Commands
 
 ```bash
-# 서버가 반환한 파일 이름으로 현재 디렉터리에 다운로드
+# Download to the current directory under the file name returned by the server
 lark-cli drive +export-download \
   --file-token "<EXPORTED_FILE_TOKEN>"
 
-# 지정 디렉터리에 다운로드
+# Download to a specified directory
 lark-cli drive +export-download \
   --file-token "<EXPORTED_FILE_TOKEN>" \
   --output-dir ./exports
 
-# 로컬 파일 이름 지정
+# Specify the local file name
 lark-cli drive +export-download \
   --file-token "<EXPORTED_FILE_TOKEN>" \
   --file-name "weekly-report.pdf" \
   --output-dir ./exports
 
-# 덮어쓰기 허용
+# Allow overwriting
 lark-cli drive +export-download \
   --file-token "<EXPORTED_FILE_TOKEN>" \
   --overwrite
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--file-token` | 예 | 내보내기 완료 후의 산출물 token |
-| `--file-name` | 아니요 | 기본 파일 이름을 대체 |
-| `--output-dir` | 아니요 | 로컬 출력 디렉터리. 기본값은 현재 디렉터리 |
-| `--overwrite` | 아니요 | 기존 파일 덮어쓰기 |
+| `--file-token` | Yes | Token of the deliverable after the export completes |
+| `--file-name` | No | Replaces the default file name |
+| `--output-dir` | No | Local output directory. Defaults to the current directory |
+| `--overwrite` | No | Overwrite an existing file |
 
-## 사용 순서
+## Order of use
 
-1. `drive +export`로 내보내기 시작
-2. `ticket` / `next_command`가 반환되면 `drive +task_result --scenario export --ticket <ticket> --file-token <source_token>`으로 계속 조회
-3. `file_token`을 얻으면 `drive +export-download`로 다운로드
+1. Start the export with `drive +export`
+2. If `ticket` / `next_command` is returned, continue querying with `drive +task_result --scenario export --ticket <ticket> --file-token <source_token>`
+3. Once you get the `file_token`, download with `drive +export-download`
 
-## 참고
+## See also
 
-- [lark-drive](../SKILL.md) -- Drive 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
+- [lark-drive](../SKILL.md) -- all Drive commands
+- [lark-shared](../../lark-shared/SKILL.md) -- authentication and global parameters

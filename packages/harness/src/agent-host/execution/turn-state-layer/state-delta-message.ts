@@ -16,9 +16,9 @@ export const WAKE_LINE_PREFIX = '<wake reasons="';
  * written under an earlier header, so reading them back tells host text from the
  * user's own words by this prefix alone, never by the header's wording.
  */
-export const RECALL_POINTERS_HEADING = '관련 있을 수 있는 이전 대화';
-/** The heading of blocks stored in history before the move from Chinese to Korean. */
-const LEGACY_RECALL_POINTERS_HEADING = '可能相关的早前对话';
+export const RECALL_POINTERS_HEADING = 'Possibly related earlier conversation';
+/** The Chinese and Korean headings of blocks stored in history before the move to English. */
+const LEGACY_RECALL_POINTERS_HEADINGS = ['可能相关的早前对话', '관련 있을 수 있는 이전 대화'];
 
 /**
  * The first line of recall pointers, in a delta block or a recall-pointer message.
@@ -28,7 +28,7 @@ const LEGACY_RECALL_POINTERS_HEADING = '可能相关的早前对话';
  * answering from it needs the original; a wording that reads as optional leaves the
  * model answering from the excerpt instead.
  */
-export const RECALL_POINTERS_HEADER = `${RECALL_POINTERS_HEADING} (각 항목은 잘린 발췌일 뿐이며 대개 결론이 없습니다. 답하거나 인용하거나 다시 말하려면 반드시 conversation_read로 원문을 먼저 읽으세요):`;
+export const RECALL_POINTERS_HEADER = `${RECALL_POINTERS_HEADING} (each entry is only a truncated excerpt and usually lacks the conclusion; before you answer from, quote or restate one, you must first read the original with conversation_read):`;
 
 /**
  * The tag around the hidden recall-pointer message before a steered user message.
@@ -57,7 +57,7 @@ function wrapRecallPointers(content: string): string {
 /** Whether a user-role text, as the model reads it, is a recall-pointer block, old or new. */
 export function isRecallPointersText(text: string): boolean {
   const head = text.trimStart();
-  return [RECALL_POINTERS_OPEN, RECALL_POINTERS_HEADING, LEGACY_RECALL_POINTERS_HEADING].some(
+  return [RECALL_POINTERS_OPEN, RECALL_POINTERS_HEADING, ...LEGACY_RECALL_POINTERS_HEADINGS].some(
     (prefix) => head.startsWith(prefix),
   );
 }

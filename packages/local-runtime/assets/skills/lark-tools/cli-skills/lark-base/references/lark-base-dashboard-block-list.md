@@ -1,10 +1,10 @@
 # base +dashboard-block-list
 
-> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요.
+> **Prerequisite:** first read [lark-base-dashboard.md](lark-base-dashboard.md) to understand the overall workflow.
 
-대시보드의 모든 컴포넌트(Block)를 페이지 단위로 나열한다. 주로 1) 대시보드에 어떤 컴포넌트가 있는지 확인, 2) 이후 편집/삭제에 쓸 컴포넌트 ID와 유형 획득에 쓴다.
+Lists all components (Block) of a dashboard page by page. Mainly used to 1) check which components the dashboard has, 2) obtain component IDs and types for later edit/delete.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +dashboard-block-list \
@@ -12,42 +12,42 @@ lark-cli base +dashboard-block-list \
   --dashboard-id blkxxx
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--dashboard-id <id>` | 예 | 대시보드 ID |
-| `--page-size <n>` | 아니요 | 페이지당 개수, 기본 20, 최대 100 |
-| `--page-token <token>` | 아니요 | 페이지 마커 |
-| `--format <fmt>` | 아니요 | 출력 형식: json / pretty / table / csv / ndjson |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--base-token <token>` | Yes | Base Token |
+| `--dashboard-id <id>` | Yes | Dashboard ID |
+| `--page-size <n>` | No | Number per page, default 20, maximum 100 |
+| `--page-token <token>` | No | Page marker |
+| `--format <fmt>` | No | Output format: json / pretty / table / csv / ndjson |
+| `--dry-run` | No | Preview the API call without executing |
 
-## 반환 예시
+## Return example
 
 ```json
 {
   "items": [
-    {"block_id": "chtxxxxxxxx", "name": "차트", "type": "column"},
-    {"block_id": "chtxxxxxxxx", "name": "총이익", "type": "statistics"}
+    {"block_id": "chtxxxxxxxx", "name": "Chart", "type": "column"},
+    {"block_id": "chtxxxxxxxx", "name": "Total profit", "type": "statistics"}
   ],
   "total": 4,
   "has_more": false
 }
 ```
 
-## 반환 핵심
+## Return highlights
 
-| 필드 | 설명 |
+| Field | Description |
 |------|------|
-| `items` | 컴포넌트 목록, 각 항목은 `block_id`(ID), `name`(이름), `type`(유형) 포함|
-| `total` | 컴포넌트 총수 |
-| `has_more` | 컴포넌트가 더 있는지 여부(`true`이면 `page_token`으로 계속 조회)|
+| `items` | Component list; each item includes `block_id` (ID), `name` (name), `type` (type)|
+| `total` | Total number of components |
+| `has_more` | Whether there are more components (if `true`, keep fetching with `page_token`)|
 
-## 함정
+## Pitfalls
 
-- `+dashboard-block-list`는 동시 호출 금지. 일괄 실행할 때는 직렬로만 실행.
+- Do not call `+dashboard-block-list` concurrently. When running in batch, run serially only.
 
-## 참고
+## See also
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard module guide

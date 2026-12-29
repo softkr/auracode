@@ -142,14 +142,14 @@ describe('recent conversation rendering', () => {
     );
     expect(prompt).toContain('需求开头');
     expect(prompt).toContain('下一步：跑测试');
-    expect(prompt).toContain('자 생략]…');
+    expect(prompt).toContain(' characters omitted]…');
     expect(prompt.length).toBeLessThan(5_000);
   });
 
   it('reduces a selection-context block to the user comments', () => {
     const text = `<user-provided-context>\n# Added chat context\n${'boilerplate '.repeat(400)}\nUser comment (requested change):\n这里改成同步调用\n\nQuoted excerpt: "..."\n</user-provided-context>\n\n帮我看看`;
     const prompt = buildRecentConversationPrompt([user(text)], answered('好的'), instruction);
-    expect(prompt).toContain('[인용 내용에 대한 주석] (1) 这里改成同步调用');
+    expect(prompt).toContain('[Comments on the quoted content] (1) 这里改成同步调用');
     expect(prompt).not.toContain('boilerplate');
     expect(latestUserText([user(text)])).toContain('帮我看看');
   });

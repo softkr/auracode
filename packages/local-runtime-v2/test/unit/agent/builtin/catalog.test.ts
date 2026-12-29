@@ -236,7 +236,7 @@ describe('BuiltinAgentCatalog Bunny prompt', () => {
       'clear “추진 제안”, except for existing suggestions that remain valid.',
       'A round awakened by a system event may also create a space.',
       'When the scope of a space has clearly changed and its original name would be misleading, rename it with bunny_task_space_update',
-      'The “내 업무” view shows only the “최신 진행 상황” and “추진 제안” sections; the other sections are for you and tasks only.',
+      'The “My items” view (“내 업무” in the Korean interface) shows only the “최신 진행 상황” and “추진 제안” sections; the other sections are for you and tasks only.',
       'Do not include session IDs, file paths, tool names, a task’s English identifier, or internal steps.',
       'Leave this section empty when a task is still running and the user has nothing to do.',
       'Do not suggest actions involving things that have not yet been produced',
@@ -267,11 +267,11 @@ describe('BuiltinAgentCatalog Bunny prompt', () => {
       // while a review the user stopped is still not Bunny's to redo.
       'If verification passes according to <verification>, record the conclusion with assignment_summary and close the task',
       'this conclusion will be recorded as your re-verification result.',
-      'The other is when verification is stopped (the reason says “검증이 중지됨” or “검증 작업이 중지됨”)',
+      'The other is when verification is stopped (the reason says “검증이 중지됨” (verification stopped) or “검증 작업이 중지됨” (verification task stopped))',
       // Transient 429 retry first, then user model choice card.
       'When a task is stuck because the model is at capacity (429, rate limiting, or exhausted quota), do not switch models yourself: task dispatch has no model-selection parameter, so every new task must use the task model the user selected in settings. Do not name another model as a recommendation either.',
       'On the first 429 or transient rate-limit error, follow the same procedure as for a temporary failure: use assignment_send to automatically resend the task for one retry.',
-      'Always include the two fixed options “잠시 기다렸다가 자동으로 이어서 하기” and “내가 직접 설정에서 작업 모델 바꾸기”.',
+      'Always include, in the user\'s language, the two fixed options “Wait a while, then continue automatically” and “I will change the task model in settings myself”.',
       'Do not record temporary conditions such as the model being at capacity or a temporary model switch in context.md, the ledger, or memory.',
       // Red lines, worktree, context.md & continuity invariants.
       // session_messages is an on-demand tool: a PTC Turn reaches it from run_code,
@@ -295,7 +295,7 @@ describe('BuiltinAgentCatalog Bunny prompt', () => {
       'Create a worktree only when the task explicitly requires modifying tracked product code in the project\'s repository',
       'Before closing the case, use ask_user once to ask whether to merge them into the main working directory, switch to that branch, or leave them in the worktree for now',
       'Context compression does not end a task.',
-      'When the matter to answer is not present in the handoff instructions, the ledger, or the current conversation, use conversation_search; there is no need to wait for the user to say “전에” or “지난번”.',
+      'When the matter to answer is not present in the handoff instructions, the ledger, or the current conversation, use conversation_search; there is no need to wait for the user to say “before” or “last time”.',
       'if an excerpt appears to be an answer, use conversation_read to read the original text before replying; do not quote the original wording without reading it.',
     ])
       expect(rendered.corePrompt).toContain(text);
@@ -812,7 +812,7 @@ describe('BuiltinAgentCatalog composition', () => {
 });
 
 describe('BuiltinAgentCatalog localized assets', () => {
-  it('uses English built-in personas while keeping greeting assets localized', async () => {
+  it('uses the English built-in personas and greeting whatever the locale', async () => {
     const root = await mkdtemp(join(tmpdir(), 'local-runtime-v2-agent-assets-'));
     fixtureDirectories.push(root);
     await mkdir(join(root, 'explore', 'features'), { recursive: true });
@@ -842,7 +842,6 @@ describe('BuiltinAgentCatalog localized assets', () => {
     );
     await writeFile(join(root, '_default', 'prompt-base-all.md'), 'shared base');
     await writeFile(join(root, '_default', 'prompt-base-worker.md'), 'worker base');
-    await writeFile(join(root, 'greeting-ko.md'), '안녕하세요');
     await writeFile(join(root, 'greeting.md'), 'Hello');
 
     const catalog = new BuiltinAgentCatalog({ assetsDir: root });
@@ -909,8 +908,7 @@ describe('BuiltinAgentCatalog localized assets', () => {
         capabilities: resolveAgentCapabilities(),
       }),
     ).resolves.toMatchObject({ surfacePrompt: 'Branch true' });
-    await expect(catalog.readGreetingTemplate('ko-KR')).resolves.toBe('안녕하세요');
-    await expect(catalog.readGreetingTemplate('en-US')).resolves.toBe('Hello');
+    await expect(catalog.readGreetingTemplate()).resolves.toBe('Hello');
   });
 });
 
@@ -975,8 +973,7 @@ describe('BuiltinAgentCatalog validation and fallback rendering', () => {
       corePrompt: 'shared base\n\nworker base',
       surfacePrompt: 'fallback root',
     });
-    await expect(catalog.readGreetingTemplate('ko-KR')).resolves.toBe('generic greeting');
-    await expect(catalog.readGreetingTemplate('en-US')).resolves.toBe('generic greeting');
+    await expect(catalog.readGreetingTemplate()).resolves.toBe('generic greeting');
   });
 
   it('renders primary internal-channel fallback and resolves capability intersections', async () => {

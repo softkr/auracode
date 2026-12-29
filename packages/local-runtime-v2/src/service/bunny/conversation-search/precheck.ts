@@ -284,7 +284,7 @@ function pointersWithin(candidates: readonly Candidate[], limit: number): Preche
 function oneLine(body: string, center: number, limit: number): string {
   const snippet = snippetAround(body, center, limit).replace(/\s+/gu, ' ');
   const total = Array.from(body).length;
-  return total > limit ? `${snippet}(원문 ${total}자)` : snippet;
+  return total > limit ? `${snippet} (original: ${total} characters)` : snippet;
 }
 
 function firstTermOffset(body: string, terms: readonly Term[]): number {

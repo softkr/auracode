@@ -1,7 +1,7 @@
 ---
 name: lark-sheets
 version: 1.1.0
-description: "Lark 스프레드시트: 스프레드시트를 만들고 다룬다. 시트를 만들어 헤더와 데이터 쓰기, 셀 읽기와 쓰기, 행 데이터 추가, 알고 있는 스프레드시트에서 셀 내용 찾기, 시트 파일 내보내기. 사용자가 스프레드시트 생성, 데이터 일괄 읽기/쓰기, 알고 있는 시트에서 내용 찾기, 시트 내보내기나 다운로드를 원할 때 사용한다. 클라우드 공간의 시트 파일을 이름이나 키워드로 검색하려는 경우에는 대신 lark-doc의 docs +search로 먼저 리소스를 찾는다."
+description: "Lark Sheets: create and operate spreadsheets. Create a spreadsheet and write headers and data, read and write cells, append row data, find cell content in a known spreadsheet, export spreadsheet files. Use when the user wants to create a spreadsheet, read/write data in bulk, find content in a known spreadsheet, or export or download a spreadsheet. If the user wants to search Drive for spreadsheet files by name or keyword, instead use docs +search from lark-doc to locate the resource first."
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,178 +10,178 @@ metadata:
 
 # sheets (v3)
 
-**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
+**CRITICAL — before you start, you MUST first use the Read tool to read [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md). It covers authentication and permission handling**
 
-## 빠른 판단
-- 제목이나 키워드로 클라우드 공간의 시트 파일을 찾을 때는 먼저 `lark-cli docs +search`를 사용하세요.
-- `docs +search`는 `SHEET` 결과를 직접 반환합니다. 문서 / Wiki만 검색할 수 있다고 오해하지 마세요.
-- spreadsheet URL / token을 알게 된 뒤에 `sheets +info`, `sheets +read`, `sheets +find` 같은 객체 내부 작업으로 들어가세요.
+## Quick decisions
+- To find spreadsheet files in Drive by title or keyword, first use `lark-cli docs +search`.
+- `docs +search` returns `SHEET` results directly; do not misread it as only able to search documents / Wiki.
+- Once you know the spreadsheet URL / token, move on to operations inside the object such as `sheets +info`, `sheets +read`, `sheets +find`.
 
-## 핵심 개념
+## Core concepts
 
-### 문서 유형과 Token
+### Document types and Tokens
 
-Lark 오픈 플랫폼에서는 문서 유형마다 URL 형식과 Token 처리 방식이 다릅니다. 문서 작업(댓글 추가, 파일 다운로드 등)을 할 때는 반드시 먼저 올바른 `file_token`을 가져와야 합니다.
+On the Lark Open Platform, different document types have different URL formats and Token handling. Before performing document operations (adding comments, downloading files, etc.), you must first obtain the correct `file_token`.
 
-### 문서 URL 형식과 Token 처리
+### Document URL formats and Token handling
 
-| URL 형식 | 예시                                                      | Token 유형 | 처리 방식 |
+| URL format | Example                                                      | Token type | Handling |
 |----------|---------------------------------------------------------|-----------|----------|
-| `/docx/` | `https://example.larksuite.com/docx/doxcnxxxxxxxxx`    | `file_token` | URL 경로의 token을 그대로 `file_token`(으)로 사용 |
-| `/doc/` | `https://example.larksuite.com/doc/doccnxxxxxxxxx`     | `file_token` | URL 경로의 token을 그대로 `file_token`(으)로 사용 |
-| `/wiki/` | `https://example.larksuite.com/wiki/wikcnxxxxxxxxx`    | `wiki_token` | ⚠️ **바로 사용할 수 없음**, 먼저 조회해 실제 `obj_token`을 가져와야 함 |
-| `/sheets/` | `https://example.larksuite.com/sheets/shtcnxxxxxxxxx`  | `file_token` | URL 경로의 token을 그대로 `file_token`(으)로 사용 |
-| `/drive/folder/` | `https://example.larksuite.com/drive/folder/fldcnxxxx` | `folder_token` | URL 경로의 token을 폴더 token으로 사용 |
+| `/docx/` | `https://example.larksuite.com/docx/doxcnxxxxxxxxx`    | `file_token` | Use the token in the URL path directly as `file_token` |
+| `/doc/` | `https://example.larksuite.com/doc/doccnxxxxxxxxx`     | `file_token` | Use the token in the URL path directly as `file_token` |
+| `/wiki/` | `https://example.larksuite.com/wiki/wikcnxxxxxxxxx`    | `wiki_token` | ⚠️ **Cannot be used directly**; you must query first to get the real `obj_token` |
+| `/sheets/` | `https://example.larksuite.com/sheets/shtcnxxxxxxxxx`  | `file_token` | Use the token in the URL path directly as `file_token` |
+| `/drive/folder/` | `https://example.larksuite.com/drive/folder/fldcnxxxx` | `folder_token` | Use the token in the URL path as the folder token |
 
-### Wiki 링크 특별 처리 (핵심!)
+### Special handling of Wiki links (key!)
 
-위키 링크(`/wiki/TOKEN`) 뒤에는 클라우드 문서, 스프레드시트, Base 등 여러 유형의 문서가 있을 수 있습니다. **URL의 token이 곧 file_token이라고 가정해서는 안 되며**, 반드시 먼저 실제 유형과 실제 token을 조회하세요.
+Behind a wiki link (`/wiki/TOKEN`) there may be different types of documents such as cloud documents, spreadsheets, or Base. **You must not assume the token in the URL is the file_token**; you must first query the actual type and the real token.
 
-#### 처리 절차
+#### Handling procedure
 
-1. **`wiki.spaces.get_node`(으)로 노드 정보 조회**
+1. **Query node information with `wiki.spaces.get_node`**
    ```bash
    lark-cli wiki spaces get_node --params '{"token":"wiki_token"}'
    ```
 
-2. **반환 결과에서 핵심 정보 추출**
-   - `node.obj_type`: 문서 유형(docx/doc/sheet/bitable/slides/file/mindnote)
-   - `node.obj_token`: **실제 문서 token** (이후 작업에 사용)
-   - `node.title`: 문서 제목
+2. **Extract the key information from the returned result**
+   - `node.obj_type`: document type (docx/doc/sheet/bitable/slides/file/mindnote)
+   - `node.obj_token`: **the real document token** (used for subsequent operations)
+   - `node.title`: document title
 
-3. **`obj_type`에 따라 해당 API 사용**
+3. **Use the API that corresponds to `obj_type`**
 
-   | obj_type | 설명 | 사용할 API |
+   | obj_type | Description | API to use |
    |----------|------|-----------|
-   | `docx` | 신버전 클라우드 문서 | `drive file.comments.*`, `docx.*` |
-   | `doc` | 구버전 클라우드 문서 | `drive file.comments.*` |
-   | `sheet` | 스프레드시트 | `sheets.*` |
+   | `docx` | New-version cloud document | `drive file.comments.*`, `docx.*` |
+   | `doc` | Old-version cloud document | `drive file.comments.*` |
+   | `sheet` | Spreadsheet | `sheets.*` |
    | `bitable` | Base | `bitable.*` |
-   | `slides` | 슬라이드 | `drive.*` |
-   | `file` | 파일 | `drive.*` |
-   | `mindnote` | 마인드맵 | `drive.*` |
+   | `slides` | Slides | `drive.*` |
+   | `file` | File | `drive.*` |
+   | `mindnote` | Mind map | `drive.*` |
 
-#### 조회 예시
+#### Query example
 
 ```bash
-# wiki 노드 조회
+# Query a wiki node
 lark-cli wiki spaces get_node --params '{"token":"wiki_token"}'
 ```
 
-반환 결과 예시:
+Example of the returned result:
 ```json
 {
    "node": {
       "obj_type": "docx",
       "obj_token": "xxxx",
-      "title": "제목",
+      "title": "Title",
       "node_type": "origin",
       "space_id": "12345678910"
    }
 }
 ```
 
-### 리소스 관계
+### Resource relationships
 
 ```
-Wiki Space (지식 공간)
-└── Wiki Node (위키 노드)
-    ├── obj_type: docx (신버전 문서)
-    │   └── obj_token (실제 문서 token)
-    ├── obj_type: doc (구버전 문서)
-    │   └── obj_token (실제 문서 token)
-    ├── obj_type: sheet (스프레드시트)
-    │   └── obj_token (실제 문서 token)
+Wiki Space (knowledge space)
+└── Wiki Node (wiki node)
+    ├── obj_type: docx (new-version document)
+    │   └── obj_token (real document token)
+    ├── obj_type: doc (old-version document)
+    │   └── obj_token (real document token)
+    ├── obj_type: sheet (spreadsheet)
+    │   └── obj_token (real document token)
     ├── obj_type: bitable (Base)
-    │   └── obj_token (실제 문서 token)
+    │   └── obj_token (real document token)
     └── obj_type: file/slides/mindnote
-        └── obj_token (실제 문서 token)
+        └── obj_token (real document token)
 
-Drive Folder (드라이브 폴더)
-└── File (파일/문서)
-    └── file_token (그대로 사용)
+Drive Folder (Drive folder)
+└── File (file/document)
+    └── file_token (used directly)
 ```
 
-**작업 절차(중요):**
+**Operation flow (important):**
 
-1. **create** — 필터 생성
-   - 필터를 처음 만들 때 사용
-   - ⚠️ range는 필터링할 모든 열을 포함해야 함(예: B1:E200)
-   - 필터가 이미 있는 상태에서 다시 create하면 필터 전체를 덮어씀
+1. **create** — create a filter
+   - Use when creating a filter for the first time
+   - ⚠️ range must cover all columns to be filtered (e.g. B1:E200)
+   - If a filter already exists, using create again overwrites the whole filter
 
-2. **update** — 필터 업데이트
-   - 기존 필터에서 지정한 열의 조건을 추가/갱신할 때 사용
-   - col과 condition만 지정하면 되며 range는 필요 없음
+2. **update** — update a filter
+   - Use to add/update the condition of a given column on an existing filter
+   - Only col and condition need to be specified; range is not needed
 
-3. **delete** — 필터 삭제
+3. **delete** — delete a filter
 
-4. **get** — 필터 상태 조회
+4. **get** — get the filter status
 
-**여러 열 필터 예시:**
+**Multi-column filter example:**
 
-매체 이름(B열)과 감성 분석(E열)의 이중 필터 만들기:
+Create a double filter on media name (column B) and sentiment analysis (column E):
 
 ```bash
-# 1. 기존 필터 삭제(있는 경우)
+# 1. Delete the existing filter (if any)
 lark-cli sheets spreadsheet.sheet.filters delete \
   --params '{"spreadsheet_token":"<spreadsheet_token>","sheet_id":"<sheet_id>"}'
 
-# 2. 첫 번째 필터 생성, range는 필터링할 모든 열을 포함
+# 2. Create the first filter, with range covering all columns to filter
 lark-cli sheets spreadsheet.sheet.filters create \
   --params '{"spreadsheet_token":"<spreadsheet_token>","sheet_id":"<sheet_id>"}' \
   --data '{"col":"B","condition":{"expected":["xx"],"filter_type":"multiValue"},"range":"<sheet_id>!B1:E200"}'
 
-# 3. 두 번째 필터 조건 추가
+# 3. Add the second filter condition
 lark-cli sheets spreadsheet.sheet.filters update \
   --params '{"spreadsheet_token":"<spreadsheet_token>","sheet_id":"<sheet_id>"}' \
   --data '{"col":"E","condition":{"expected":["xx"],"filter_type":"multiValue"}}'
 ```
 
-**자주 발생하는 오류:**
-- `Wrong Filter Value`: 필터가 이미 있음, delete 후 create 필요
-- `Excess Limit`: update 때 같은 열 조건을 중복 추가함
+**Common errors:**
+- `Wrong Filter Value`: a filter already exists; delete it first, then create
+- `Excess Limit`: a condition for the same column was added again during update
 
-### 셀 데이터 타입
+### Cell data types
 
-2차원 배열을 받는 shortcut(`+write`/`+append`의 `--values`, `+create`의 `--data`)에서 각 셀 값은 다음 타입을 지원한다. **수식, 텍스트가 있는 링크, 사람 @멘션, 문서 @멘션, 드롭다운 목록은 반드시 객체 형식을 사용해야 한다**. 문자열을 그대로 전달하면 일반 텍스트로 저장된다.
+In shortcuts that accept a 2D array (`--values` of `+write`/`+append`, `--data` of `+create`), each cell value supports the following types. **Formulas, links with text, @mentions of people, @mentions of documents and dropdown lists must use the object format**; passing a string directly stores it as plain text.
 
-| 타입 | 쓰기 형식 | 예시 |
+| Type | Write format | Example |
 |------|---------|------|
-| 문자열 | `"텍스트"` | `"hello"` |
-| 숫자 | `숫자` | `123`, `3.14` |
-| 날짜 | `숫자`(1899-12-30부터의 일수, 먼저 셀 날짜 형식을 설정해야 함) | `42101` |
-| 링크(URL만) | `"URL 문자열"` | `"https://example.com"` |
-| 링크(텍스트 포함) | `{"type":"url","text":"표시 텍스트","link":"URL"}` | `{"type":"url","text":"Lark","link":"https://www.feishu.cn"}` |
-| 이메일 | `"이메일 문자열"` | `"user@example.com"` |
-| **수식** | `{"type":"formula","text":"=수식"}` | `{"type":"formula","text":"=SUM(A1:A10)"}` |
-| 사람 @멘션 | `{"type":"mention","text":"식별자","textType":"email\|openId\|unionId","notify":false}` | `{"type":"mention","text":"user@example.com","textType":"email","notify":false}`(notify는 선택, 기본값 false. 사용자가 알림을 분명히 요청할 때만 true로 설정) |
-| 문서 @멘션 | `{"type":"mention","textType":"fileToken","text":"token","objType":"타입"}` | `{"type":"mention","textType":"fileToken","text":"shtXXX","objType":"sheet"}` |
-| 드롭다운 목록 | `{"type":"multipleValue","values":[값1,값2]}` | `{"type":"multipleValue","values":["옵션A","옵션B"]}` |
+| String | `"text"` | `"hello"` |
+| Number | `number` | `123`, `3.14` |
+| Date | `number` (days since 1899-12-30; the cell date format must be set first) | `42101` |
+| Link (URL only) | `"URL string"` | `"https://example.com"` |
+| Link (with text) | `{"type":"url","text":"display text","link":"URL"}` | `{"type":"url","text":"Lark","link":"https://www.feishu.cn"}` |
+| Email | `"email string"` | `"user@example.com"` |
+| **Formula** | `{"type":"formula","text":"=formula"}` | `{"type":"formula","text":"=SUM(A1:A10)"}` |
+| @mention a person | `{"type":"mention","text":"identifier","textType":"email\|openId\|unionId","notify":false}` | `{"type":"mention","text":"user@example.com","textType":"email","notify":false}` (notify is optional, default false; set it to true only when the user explicitly asks for a notification) |
+| @mention a document | `{"type":"mention","textType":"fileToken","text":"token","objType":"type"}` | `{"type":"mention","textType":"fileToken","text":"shtXXX","objType":"sheet"}` |
+| Dropdown list | `{"type":"multipleValue","values":[value1,value2]}` | `{"type":"multipleValue","values":["Option A","Option B"]}` |
 
-**수식 쓰기 예시**:
+**Formula writing example**:
 
 ```bash
-# ✅ 올바름: 객체 형식 사용
+# ✅ Correct: use the object format
 lark-cli sheets +write --url "URL" --sheet-id "sheetId" --range "C6" \
   --values '[[{"type":"formula","text":"=SUM(C2:C5)"}]]'
 
-# ❌ 잘못됨: 문자열을 그대로 전달하면 일반 텍스트로 저장됨
+# ❌ Wrong: passing a string directly stores it as plain text
 lark-cli sheets +write --url "URL" --sheet-id "sheetId" --range "C6" \
   --values '[["=SUM(C2:C5)"]]'
 ```
 
-> **수식 문법 참고**: ARRAYFORMULA, 네이티브 배열 함수, MAP/LAMBDA, 날짜 차이, Excel 수식 변환 등 Lark 고유 규칙이 관련되면 먼저 [`references/lark-sheets-formula.md`](references/lark-sheets-formula.md)를 읽으세요.
+> **Formula syntax reference**: when Lark-specific rules are involved, such as ARRAYFORMULA, native array functions, MAP/LAMBDA, date differences or Excel formula rewriting, first read [`references/lark-sheets-formula.md`](references/lark-sheets-formula.md).
 
-**제한**:
-- 수식은 IMPORTRANGE 시트 간 참조를 지원(최대 5단계 중첩, 워크시트당 최대 100개 참조)
-- 사람 @멘션은 같은 테넌트 사용자만 지원하며 한 번에 최대 50명
-- 드롭다운 목록은 **드롭다운 옵션을 먼저 설정해야** 하며, 그렇지 않으면 `multipleValue` 쓰기가 일반 텍스트가 된다. 설정 방법은 [`references/lark-sheets-set-dropdown.md`](references/lark-sheets-set-dropdown.md) 참고. 값의 문자열에는 쉼표를 넣을 수 없음
+**Limits**:
+- Formulas support IMPORTRANGE cross-spreadsheet references (up to 5 levels of nesting, up to 100 references per worksheet)
+- @mentioning people supports only users in the same tenant, up to 50 per call
+- For dropdown lists, you **must configure the dropdown options first**, otherwise a `multipleValue` write becomes plain text. See [`references/lark-sheets-set-dropdown.md`](references/lark-sheets-set-dropdown.md) for how to configure them. Strings in the values cannot contain commas
 
-## Shortcuts(우선 사용 권장)
+## Shortcuts (recommended first)
 
-Shortcut은 자주 쓰는 작업을 고수준으로 감싼 것이다(`lark-cli sheets +<verb> [flags]`). Shortcut이 있는 작업은 이를 우선 사용한다.
+A Shortcut is a high-level wrapper for common operations (`lark-cli sheets +<verb> [flags]`). Prefer the Shortcut for operations that have one.
 
-| Shortcut | 설명 |
+| Shortcut | Description |
 |----------|------|
 | [`+info`](references/lark-sheets-info.md) | View spreadsheet and sheet information |
 | [`+read`](references/lark-sheets-read.md) | Read spreadsheet cell values |
@@ -212,44 +212,44 @@ Shortcut은 자주 쓰는 작업을 고수준으로 감싼 것이다(`lark-cli s
 | [`+get-filter-view-condition`](references/lark-sheets-get-filter-view-condition.md) | Get a filter condition by column |
 | [`+delete-filter-view-condition`](references/lark-sheets-delete-filter-view-condition.md) | Delete a filter condition |
 
-### 드롭다운 목록
+### Dropdown lists
 
-| Shortcut | 설명 |
+| Shortcut | Description |
 |----------|------|
-| [`+set-dropdown`](references/lark-sheets-set-dropdown.md) | 드롭다운 목록 설정(`multipleValue` 쓰기의 선행 단계) |
-| [`+update-dropdown`](references/lark-sheets-update-dropdown.md) | 드롭다운 목록 옵션 업데이트 |
-| [`+get-dropdown`](references/lark-sheets-get-dropdown.md) | 드롭다운 목록 설정 조회 |
-| [`+delete-dropdown`](references/lark-sheets-delete-dropdown.md) | 드롭다운 목록 삭제 |
+| [`+set-dropdown`](references/lark-sheets-set-dropdown.md) | Set up a dropdown list (prerequisite step for `multipleValue` writes) |
+| [`+update-dropdown`](references/lark-sheets-update-dropdown.md) | Update dropdown list options |
+| [`+get-dropdown`](references/lark-sheets-get-dropdown.md) | Query dropdown list configuration |
+| [`+delete-dropdown`](references/lark-sheets-delete-dropdown.md) | Delete a dropdown list |
 
 ## API Resources
 
 ```bash
-lark-cli schema sheets.<resource>.<method>   # API를 호출하기 전에 반드시 파라미터 구조부터 확인
-lark-cli sheets <resource> <method> [flags] # API 호출
+lark-cli schema sheets.<resource>.<method>   # You must check the parameter structure before calling the API
+lark-cli sheets <resource> <method> [flags] # Call the API
 ```
 
-> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
+> **Important**: when using the native API, you must first run `schema` to check the `--data` / `--params` parameter structure. Do not guess field formats.
 
 ### spreadsheets
 
-  - `create` — 스프레드시트 생성
-  - `get` — 스프레드시트 정보 조회
-  - `patch` — 스프레드시트 속성 수정
+  - `create` — create a spreadsheet
+  - `get` — get spreadsheet information
+  - `patch` — modify spreadsheet properties
 
 ### spreadsheet.sheet.filters
 
-  - `create` — 필터 생성
-  - `delete` — 필터 삭제
-  - `get` — 필터 조회
-  - `update` — 필터 업데이트
+  - `create` — create a filter
+  - `delete` — delete a filter
+  - `get` — get a filter
+  - `update` — update a filter
 
 ### spreadsheet.sheets
 
-  - `find` — 셀 찾기
+  - `find` — find cells
 
-## 권한 표
+## Permission table
 
-| 메서드 | 필요한 scope |
+| Method | Required scope |
 |------|-----------|
 | `spreadsheets.create` | `sheets:spreadsheet:create` |
 | `spreadsheets.get` | `sheets:spreadsheet.meta:read` |

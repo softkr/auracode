@@ -21,24 +21,24 @@ Source file from the successful run:
 
 User intent:
 
-> 다음 Excel 데이터 형식 변환을 완료해 줘(Superstore 데이터셋 사용):
-> 1. Excel → CSV: UTF-8 인코딩, 날짜는 YYYY-MM-DD 형식으로 통일
-> 2. Excel → JSON: 표준 JSON 배열, 올바른 데이터 유형
-> 3. Excel → PDF: 가로 방향 인쇄, 페이지마다 머리글 행 반복
-> 4. CSV → Excel(역방향 검증): 다시 가져온 뒤 데이터 유형이 올바름
+> Complete the following Excel data format conversion (use the Superstore dataset):
+> 1. Excel → CSV: UTF-8 encoding, dates unified in YYYY-MM-DD format
+> 2. Excel → JSON: standard JSON array with correct data types
+> 3. Excel → PDF: landscape printing, header row repeated on every page
+> 4. CSV → Excel (reverse verification): data types are correct after re-import
 
 Acceptance criteria:
 
-1. PDF에서 모든 열이 보이고 잘림이 없다.
-2. 데이터가 완전하며 총 행 수가 원본 Excel과 일치한다(약 9994행 + 머리글).
-3. 가로 방향 인쇄 레이아웃을 사용한다: `@page { size: A4 landscape }`.
-4. 레이아웃에 넘침과 글자 깨짐이 없다.
-5. CSV → Excel은 XML template / direct OOXML package 방식으로 생성하며, openpyxl 전체 읽기/쓰기를 사용하지 않는다.
-6. 날짜, 숫자, 텍스트 유형이 원본 Excel과 일치한다.
-7. JSON 숫자 필드가 문자열이 되면 안 된다.
-8. PDF는 HTML→PDF renderer로 생성한다. `convert_file` / 스크린샷 방식 변환을 사용하지 않는다.
-9. CSS counters를 사용하지 않고 장식용 emoji도 사용하지 않는다.
-10. 페이지마다 머리글 행을 반복하고, 페이지 나눔이 적절하며, 행이 끊기지 않고, 시각 스타일은 데이터가 빽빽한 표 위주다.
+1. All columns are visible in the PDF, with no truncation.
+2. The data is complete and the total row count matches the original Excel (about 9994 rows + header).
+3. Use a landscape print layout: `@page { size: A4 landscape }`.
+4. The layout has no overflow and no garbled characters.
+5. CSV → Excel is generated with the XML template / direct OOXML package approach, without full openpyxl read/write.
+6. Date, number, and text types match the original Excel.
+7. JSON numeric fields must not become strings.
+8. The PDF is generated with an HTML→PDF renderer. Do not use `convert_file` / screenshot-style conversion.
+9. Do not use CSS counters, and do not use decorative emoji.
+10. Repeat the header row on every page, paginate sensibly, keep rows unbroken, and keep the visual style centered on data-dense tables.
 
 ## Source inspection and parsing steps
 

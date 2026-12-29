@@ -20,7 +20,7 @@ Rules for Chinese, Japanese, and Korean text in DOCX documents.
 
 ### Recommended CJK Fonts
 
-| Language | Serif (본문) | Sans (제목) | Notes |
+| Language | Serif (body) | Sans (heading) | Notes |
 |----------|-------------|-------------|-------|
 | **Simplified Chinese** | SimSun | Microsoft YaHei | YaHei for screen, SimSun for print |
 | **Simplified Chinese** | FangSong | SimHei | Government documents |
@@ -29,16 +29,16 @@ Rules for Chinese, Japanese, and Korean text in DOCX documents.
 | **Japanese** | Yu Mincho | Yu Gothic | Modern, Windows 10+ |
 | **Korean** | 바탕 (Batang) | 맑은 고딕 (Malgun Gothic) | Standard pairing |
 
-### Government Document Fonts (중국 공문)
+### Government Document Fonts (Chinese government documents)
 
 | Element | Font | Size |
 |---------|------|------|
-| 제목 (title) | XiaoBiaoSong (FZXiaoBiaoSong-B05S) | 2호 (22pt) |
-| 1단계 제목 | SimHei | 3호 (16pt) |
-| 2단계 제목 | KaiTi_GB2312 | 3호 (16pt) |
-| 3단계 제목 | FangSong_GB2312 굵게 | 3호 (16pt) |
-| 본문 (body) | FangSong_GB2312 | 3호 (16pt) |
-| 부기/쪽 번호 | SimSun | 4호 (14pt) |
+| Title | XiaoBiaoSong (FZXiaoBiaoSong-B05S) | No. 2 (22pt) |
+| Level 1 heading | SimHei | No. 3 (16pt) |
+| Level 2 heading | KaiTi_GB2312 | No. 3 (16pt) |
+| Level 3 heading | FangSong_GB2312 bold | No. 3 (16pt) |
+| Body | FangSong_GB2312 | No. 3 (16pt) |
+| Notes/page numbers | SimSun | No. 4 (14pt) |
 
 ---
 
@@ -46,21 +46,21 @@ Rules for Chinese, Japanese, and Korean text in DOCX documents.
 
 CJK uses named sizes. Map to points and `w:sz` half-point values:
 
-| 글자 호수 | Points | `w:sz` | Common Use |
+| Chinese size name | Points | `w:sz` | Common Use |
 |------|--------|--------|------------|
-| 초호 | 42pt | 84 | Display title |
-| 소초호 | 36pt | 72 | Large title |
-| 1호 | 26pt | 52 | Chapter heading |
-| 소1호 | 24pt | 48 | Major heading |
-| 2호 | 22pt | 44 | Document title (중국 공문) |
-| 소2호 | 18pt | 36 | Western H1 equivalent |
-| 3호 | 16pt | 32 | CJK heading / 중국 공문 body |
-| 소3호 | 15pt | 30 | Sub-heading |
-| 4호 | 14pt | 28 | CJK subheading |
-| 소4호 | 12pt | 24 | Standard body (CJK) |
-| 5호 | 10.5pt | 21 | Compact CJK body |
-| 소5호 | 9pt | 18 | Footnotes |
-| 6호 | 7.5pt | 15 | Fine print |
+| Initial size | 42pt | 84 | Display title |
+| Small Initial | 36pt | 72 | Large title |
+| No. 1 | 26pt | 52 | Chapter heading |
+| Small No. 1 | 24pt | 48 | Major heading |
+| No. 2 | 22pt | 44 | Document title (Chinese government documents) |
+| Small No. 2 | 18pt | 36 | Western H1 equivalent |
+| No. 3 | 16pt | 32 | CJK heading / Chinese government document body |
+| Small No. 3 | 15pt | 30 | Sub-heading |
+| No. 4 | 14pt | 28 | CJK subheading |
+| Small No. 4 | 12pt | 24 | Standard body (CJK) |
+| No. 5 | 10.5pt | 21 | Compact CJK body |
+| Small No. 5 | 9pt | 18 | Footnotes |
+| No. 6 | 7.5pt | 15 | Fine print |
 
 ---
 
@@ -133,7 +133,7 @@ In mixed text, use the punctuation style of the **surrounding language context**
 </w:pPr>
 ```
 
-### Kinsoku Rules (금칙 처리)
+### Kinsoku Rules (line-breaking prohibition rules)
 
 Prevents certain characters from appearing at the start or end of a line:
 - **Cannot start a line**: `）」』】〉》。、，！？；：` and closing brackets
@@ -173,7 +173,7 @@ Preferred over `w:firstLine` with fixed DXA because `firstLineChars` scales with
 
 - CJK characters are taller than Latin characters at the same point size
 - Default `1.0` line spacing may feel cramped with CJK text
-- Recommended: `1.15–1.5` for mixed CJK+Latin, `1.0` with fixed 28pt for 중국 공문
+- Recommended: `1.15–1.5` for mixed CJK+Latin, `1.0` with fixed 28pt for Chinese government documents
 
 ### Auto Spacing
 
@@ -190,7 +190,7 @@ Adds ~¼ em spacing between CJK and non-CJK characters automatically. **Recommen
 
 ## GB/T 9704
 
-Chinese government document standard (당정기관 공문 형식). These are **strict requirements**, not suggestions.
+Chinese government document standard (format for official documents of Party and government organs). These are **strict requirements**, not suggestions.
 
 ### Page Setup
 
@@ -209,29 +209,29 @@ Chinese government document standard (당정기관 공문 형식). These are **s
 
 ```
 ┌─────────────────────────────────┐
-│     발신 기관 표지 (홍두)         │  ← XiaoBiaoSong 또는 빨간 큰 글자
-│     ══════════════════ (붉은 선) │  ← Red #FF0000, 2pt
+│  Issuer mark (red header)       │  ← XiaoBiaoSong or large red text
+│  ══════════════════ (red line)  │  ← Red #FF0000, 2pt
 ├─────────────────────────────────┤
-│  문서 번호: X기발〔2025〕X호     │  ← FangSong 3호, centered
+│  Doc number: X机发〔2025〕X号   │  ← FangSong No. 3, centered
 │                                 │
-│  제목 (Title)                   │  ← XiaoBiaoSong 2호, centered
-│                                 │     여러 줄 가능, 줄 바꿔 가운데 정렬
-│  주 수신 기관:                  │  ← FangSong 3호
+│  Title                          │  ← XiaoBiaoSong No. 2, centered
+│                                 │     May span lines, wrapped and centered
+│  Primary recipient:             │  ← FangSong No. 3
 │                                 │
-│  본문 (Body)...                 │  ← FangSong_GB2312 3호
-│  一、1단계 제목                  │  ← SimHei 3호
-│  （一）2단계 제목                │  ← KaiTi 3호
-│  1. 3단계 제목                  │  ← FangSong 3호 굵게
-│  (1) 4단계 제목                 │  ← FangSong 3호
+│  Body...                        │  ← FangSong_GB2312 No. 3
+│  一、Level 1 heading            │  ← SimHei No. 3
+│  （一）Level 2 heading          │  ← KaiTi No. 3
+│  1. Level 3 heading             │  ← FangSong No. 3 bold
+│  (1) Level 4 heading            │  ← FangSong No. 3
 │                                 │
-│  첨부: 1. xxx                   │  ← FangSong 3호
+│  Attachment: 1. xxx             │  ← FangSong No. 3
 │                                 │
-│  발신 기관 서명                  │  ← FangSong 3호
-│  작성 일자                      │  ← FangSong 3호, 소문자 중국어 숫자
+│  Issuer signature               │  ← FangSong No. 3
+│  Date of issue                  │  ← FangSong No. 3, lowercase Chinese numerals
 ├─────────────────────────────────┤
-│  ══════════════════ (판기선)     │
-│  참조 발송: xxx                 │  ← FangSong 4호
-│  인쇄 배포 기관 및 일자           │  ← FangSong 4호
+│  ══════════════════ (imprint)   │
+│  Copy to: xxx                   │  ← FangSong No. 4
+│  Printing office and date       │  ← FangSong No. 4
 └─────────────────────────────────┘
 ```
 
@@ -249,15 +249,15 @@ Chinese government document standard (당정기관 공문 형식). These are **s
 | Element | Color | Requirement |
 |---------|-------|-------------|
 | All body text | Black #000000 | Mandatory |
-| 홍두 (agency name) | Red #FF0000 | Mandatory |
-| 붉은 선 (separator) | Red #FF0000 | Mandatory |
-| 관인 (official seal) | Red | Mandatory |
+| Red header (agency name) | Red #FF0000 | Mandatory |
+| Red line (separator) | Red #FF0000 | Mandatory |
+| Official seal | Red | Mandatory |
 
 ### Page Numbers
 
 - Position: bottom center
 - Format: `-X-` (dash-number-dash)
-- Font: SimSun 4호 (SimSun 14pt, `sz="28"`)
+- Font: SimSun No. 4 (SimSun 14pt, `sz="28"`)
 - No page number on cover page if present
 
 ---
@@ -276,7 +276,7 @@ CJK characters appear larger than Latin characters at the same point size. Compe
 
 - **Chinese/Japanese have no true italic.** Word synthesizes a slant which looks poor
 - Use **bold** for emphasis in CJK text
-- Use 강조점 (emphasis dots) for traditional emphasis: `<w:em w:val="dot"/>` on RunProperties
+- Use emphasis dots for traditional emphasis: `<w:em w:val="dot"/>` on RunProperties
 
 ---
 
@@ -288,7 +288,7 @@ CJK characters appear larger than Latin characters at the same point size. Compe
 new Run(
     new RunProperties(
         new RunFonts { EastAsia = "SimSun", Ascii = "Calibri", HighAnsi = "Calibri" },
-        new FontSize { Val = "32" }  // 3호 = 16pt = sz 32
+        new FontSize { Val = "32" }  // No. 3 = 16pt = sz 32
     ),
     new Text("본문 내용입니다")
 );
@@ -306,16 +306,16 @@ new DocDefaults(new RunPropertiesDefault(new RunPropertiesBaseStyle(
 )));
 ```
 
-### 중국 공문 Style Definitions (C#)
+### Chinese Government Document Style Definitions (C#)
 
 ```csharp
-// Title style — XiaoBiaoSong 2호 centered
+// Title style — XiaoBiaoSong No. 2 centered
 new Style(
     new StyleName { Val = "GongWen Title" },
     new BasedOn { Val = "Normal" },
     new StyleRunProperties(
         new RunFonts { EastAsia = "FZXiaoBiaoSong-B05S" },
-        new FontSize { Val = "44" },  // 2호 = 22pt
+        new FontSize { Val = "44" },  // No. 2 = 22pt
         new Bold()
     ),
     new StyleParagraphProperties(
@@ -324,12 +324,12 @@ new Style(
     )
 ) { Type = StyleValues.Paragraph, StyleId = "GongWenTitle" };
 
-// Body style — FangSong_GB2312 3호
+// Body style — FangSong_GB2312 No. 3
 new Style(
     new StyleName { Val = "GongWen Body" },
     new StyleRunProperties(
         new RunFonts { EastAsia = "FangSong_GB2312", Ascii = "FangSong_GB2312" },
-        new FontSize { Val = "32" }  // 3호 = 16pt
+        new FontSize { Val = "32" }  // No. 3 = 16pt
     ),
     new StyleParagraphProperties(
         new SpacingBetweenLines { Line = "560", LineRule = LineSpacingRuleValues.Exact }
@@ -337,7 +337,7 @@ new Style(
 ) { Type = StyleValues.Paragraph, StyleId = "GongWenBody" };
 ```
 
-### Emphasis Dots (강조점)
+### Emphasis Dots
 
 ```csharp
 new RunProperties(new Emphasis { Val = EmphasisMarkValues.Dot });
@@ -349,7 +349,7 @@ new RunProperties(new Emphasis { Val = EmphasisMarkValues.Dot });
 <!-- Snap to grid (align CJK chars to character grid) -->
 <w:snapToGrid w:val="true"/>
 
-<!-- Two-lines-in-one (두 줄 겹쳐 쓰기) -->
+<!-- Two-lines-in-one (two lines stacked in one) -->
 <w:eastAsianLayout w:id="1" w:combine="true"/>
 
 <!-- Vertical text in a cell -->

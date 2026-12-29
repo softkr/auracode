@@ -84,10 +84,8 @@ export async function buildAgentGreetingReminder(
     promptReadContext?: PromptReadContext | PromptReadScope,
   ): Promise<string> => {
     const profile = await input.renderProfile(promptReadContext);
-    const template = await input.catalog.readGreetingTemplate(
-      profile.provenance.locale,
-      promptReadContext,
-    );
+    const template = await input.catalog.readGreetingTemplate(promptReadContext);
+    const korean = profile.provenance.locale.toLowerCase().startsWith('ko');
     const facts = [
       `agent_name: ${view.exactOwnerName}`,
       view.displayName ? `display_name: ${view.displayName}` : undefined,
@@ -96,7 +94,9 @@ export async function buildAgentGreetingReminder(
     ].filter((value): value is string => Boolean(value));
     return [
       '<system-reminder>',
-      'Reply in the user interface language when it is clear from context.',
+      korean
+        ? 'The user interface is in Korean. Write this greeting in Korean unless the user writes in another language.'
+        : 'Reply in the user interface language when it is clear from context.',
       '',
       "## What's already set on you",
       ...facts,

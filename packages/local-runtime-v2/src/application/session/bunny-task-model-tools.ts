@@ -69,7 +69,7 @@ export function taskModelTools(
       if (!models.length)
         throw taskModelError(
           'BUNNY_TASK_MODEL_CATALOG_UNAVAILABLE',
-          `지금은 선택할 수 있는 모델을 읽을 수 없어 “${wanted}”을(를) 확인하지 못했습니다. 작업 모델은 바꾸지 않았습니다.`,
+          `The available models cannot be read right now, so “${wanted}” could not be checked. The task model was not changed.`,
         );
       const byRef = models.filter((entry) => modelRef(entry) === wanted);
       const matches = byRef.length
@@ -79,12 +79,12 @@ export function taskModelTools(
       if (!match)
         throw taskModelError(
           'BUNNY_TASK_MODEL_NOT_FOUND',
-          `“${wanted}” 모델을 찾지 못해 작업 모델을 바꾸지 않았습니다. 선택할 수 있는 모델: ${models.map(describeModel).join(', ')}`,
+          `No model matches “${wanted}”, so the task model was not changed. Available models: ${models.map(describeModel).join(', ')}`,
         );
       if (matches.length > 1)
         throw taskModelError(
           'BUNNY_TASK_MODEL_AMBIGUOUS',
-          `“${wanted}”에 해당하는 모델이 여러 개라 작업 모델을 바꾸지 않았습니다. 사용자에게 하나를 고르게 하세요: ${matches.map(describeModel).join(', ')}`,
+          `Several models match “${wanted}”, so the task model was not changed. Ask the user to choose one: ${matches.map(describeModel).join(', ')}`,
         );
       const { providerId, modelId } = match;
       const saved = await bunny.taskModel();
@@ -95,7 +95,7 @@ export function taskModelTools(
       if (readBack?.providerId !== providerId || readBack.modelId !== modelId)
         throw taskModelError(
           'BUNNY_TASK_MODEL_READBACK_FAILED',
-          `작업 모델을 저장한 뒤 다시 읽은 값이 다릅니다. 저장하려던 값은 ${modelRef(match)}, 읽은 값은 ${readBack ? modelRef(readBack) : '없음'}입니다.`,
+          `The task model read back after saving differs. Tried to save ${modelRef(match)}, read back ${readBack ? modelRef(readBack) : 'none'}.`,
         );
       return { model: { name: match.displayName, providerId, modelId }, confirmed: true };
     },

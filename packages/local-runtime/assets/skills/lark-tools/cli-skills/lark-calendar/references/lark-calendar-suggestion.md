@@ -1,94 +1,94 @@
 # calendar +suggestion
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽으세요.
+> **Prerequisite:** read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) first.
 
-불명확한 시간이나 일정 기간을 바탕으로 사용 가능한 시간 블록안을 여러 개 추천한다. 시간 조율의 어려움을 풀어 준다.
+Recommend multiple available time block options from an indefinite time or a time period. Helps the user solve the problem of coordinating times.
 
-**호출 시점 (Agent Guidance):**
-- ✅ **사용자의 요청이 시간 블록 찾기와 관련되고 시간이 완전히 정해지지 않았을 때**(예: `오늘`, `3일 이내`, `이번 주`, `오후`, `시간 언급 없음`) 이 도구를 호출해 추천 시간 블록을 받아 사용자에게 선택하게 하세요(일정 예약에 국한되지 않습니다).
-- ❌ **사용자가 구체적인 시점을 이미 명확히 했으면**(예: `오늘 오후 3시`) 이 도구를 호출할 **필요가 없습니다**
+**When to call (Agent Guidance):**
+- ✅ **When the user's request involves finding time blocks and the time is not fully decided** (e.g. `today`, `within 3 days`, `this week`, `afternoon`, `no time mentioned`), call this tool to get recommended time blocks for the user to choose from (not limited to booking events).
+- ❌ **When the user has already specified an exact point in time** (e.g. `3 PM today`), there is **no need** to call this tool
 
-필요한 scopes: ["calendar:calendar.free_busy:read"]
+Required scopes: ["calendar:calendar.free_busy:read"]
 
-## 명령
+## Commands
 
 ```bash
-# 기본 시간 추천안 가져오기(검색 범위: 현재 시각부터 당일 끝까지)
+# Get the default time suggestions (search range: from the current time to the end of the day)
 lark-cli calendar +suggestion
 
-# 지정한 시간 구간 안의 추천안 가져오기(날짜 약식 또는 전체 ISO 8601 지원)
+# Get suggestions within a specified time range (date shorthand or full ISO 8601 supported)
 lark-cli calendar +suggestion \
   --start "2026-03-19" \
   --end "2026-03-20"
 
-# 참석자와 회의 소요 시간을 반영해 추천안 가져오기(시간 단위: 분)
-# --attendee-ids에는 사용자(ou_ 접두사)와 그룹(oc_ 접두사)을 섞은 목록을 전달할 수 있다
+# Get suggestions taking attendees and meeting duration into account (duration unit: minutes)
+# --attendee-ids accepts a mixed list of users (ou_ prefix) and groups (oc_ prefix)
 lark-cli calendar +suggestion \
   --start "2026-03-19T14:00:00+08:00" \
   --end "2026-03-19T18:00:00+08:00" \
   --attendee-ids ou_xxx,oc_yyy \
   --duration-minutes 60
 
-# 특정 시간대 제외
+# Exclude specific time periods
 lark-cli calendar +suggestion \
   --start "2026-03-19T08:00:00+08:00" \
   --end "2026-03-19T18:00:00+08:00" \
   --exclude "2026-03-19T12:00:00+08:00~2026-03-19T13:00:00+08:00"
 
-# JSON 형식 출력
+# JSON output
 lark-cli calendar +suggestion \
   --start "2026-03-19T08:00:00+08:00" \
   --end "2026-03-19T18:00:00+08:00" \
   --format json
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터                              | 필수    | 설명                                                                  |
+| Parameter                              | Required    | Description                                                                  |
 | ------------------------------- | ----- | ------------------------------------------------------------------- |
-| `--start <time>`                | 아니요     | 검색 구간 시작 시간(날짜/ISO 8601 등 지원, 기본값 **현재 시각**)                                |
-| `--end <time>`                  | 아니요     | 검색 구간 종료 시간(기본값은 `--start`와 같은 날이며, 당일 종료 시간을 자동 적용)                                                     |
-| `--attendee-ids <id_list>`     | 아니요     | 대상 참석자 ID 목록. 해당 대상의 ID를 추출한다. 사용자(`ou_` 접두사)와 그룹(`oc_` 접두사)을 지원한다. 여러 ID는 반각 쉼표로 구분한다 |
-| `--event-rrule <rrule>`         | 아니요     | 반복 일정의 반복 규칙. 설정 방식은 rfc5545를 참고한다. **[⚠️주의: 시스템은 COUNT를 전혀 지원하지 않는다. 반복 횟수를 제한해야 하면 반드시 UNTIL로 바꾼다]**. 예시 값: "FREQ=DAILY;INTERVAL=1"                                              |
-| `--duration-minutes <min>`      | 아니요     | 회의 소요 시간(분). 사용자가 명시한 값을 우선 사용하고, 없으면 맥락으로 추론해 보며, 추론에 실패하면 전달하지 않는다                                        |
-| `--timezone <tz>`               | 아니요     | 대화에서 명확히 언급된 예약 일정의 시간대(기본값은 사용자 기기의 시간대, 예: `Asia/Shanghai`)                                |
-| `--exclude <times>`             | 아니요     | 제외할 시간 블록. `start~end` 형식을 지원하며(예: `2026-03-19T12:00:00+08:00~2026-03-19T13:00:00+08:00`), 여러 개는 쉼표로 구분한다 |
-| `--format <flag>`               | 아니요     | 출력 형식(`json` 고정) |
-| `--dry-run`                     | 아니요     | API 호출을 미리 보기만 하고 실행하지 않음                                                       |
+| `--start <time>`                | No     | Start time of the search range (supports date/ISO 8601 etc.; default: **current time**)                                |
+| `--end <time>`                  | No     | End time of the search range (default: same day as `--start`, automatically using the end of that day)                                                     |
+| `--attendee-ids <id_list>`     | No     | List of target attendee IDs. Extract the IDs of the corresponding entities. Supports users (`ou_` prefix) and groups (`oc_` prefix). Separate multiple IDs with half-width (ASCII) commas |
+| `--event-rrule <rrule>`         | No     | Recurrence rule of a recurring event. See rfc5545 for how to set it. **[⚠️Note: the system does not support COUNT at all. To limit the number of repetitions, you must convert it to UNTIL]**. Example value: "FREQ=DAILY;INTERVAL=1"                                              |
+| `--duration-minutes <min>`      | No     | Meeting duration (minutes). Use the value the user explicitly specified first; if none, try to infer it from context; if inference fails, do not pass it                                        |
+| `--timezone <tz>`               | No     | Time zone of the event being booked, as explicitly mentioned in the conversation (default: the user's device time zone, e.g. `Asia/Shanghai`)                                |
+| `--exclude <times>`             | No     | Time blocks to exclude. Supports the `start~end` format (e.g. `2026-03-19T12:00:00+08:00~2026-03-19T13:00:00+08:00`); separate multiple blocks with commas |
+| `--format <flag>`               | No     | Output format (fixed to `json`) |
+| `--dry-run`                     | No     | Preview the API call without executing it                                                       |
 
-## 시간 형식
+## Time formats
 
-`--start`, `--end`, `--exclude`는 다음 형식을 자동 해석한다:
+`--start`, `--end`, and `--exclude` automatically parse the following formats:
 
-| 형식            | 예시                          | 설명                   |
+| Format            | Example                          | Description                   |
 | ------------- | --------------------------- | -------------------- |
-| ISO 8601      | `2026-03-19T08:40:29+08:00` | 전체 형식. 날짜, 시간, 콜론이 있는 시간대 오프셋을 정확히 포함 |
-| 날짜+시간       | `2026-03-19 08:40:29`       | 시간대 자동 보완               |
-| 날짜만          | `2026-03-19`                | start는 00:00:00, end는 23:59:59 |
-| Unix 타임스탬프     | `1741564800`                | 초 단위 타임스탬프               |
+| ISO 8601      | `2026-03-19T08:40:29+08:00` | Full format, precisely including date, time, and a time zone offset with a colon |
+| Date+time       | `2026-03-19 08:40:29`       | Time zone filled in automatically               |
+| Date only          | `2026-03-19`                | start is 00:00:00, end is 23:59:59 |
+| Unix timestamp     | `1741564800`                | Timestamp in seconds               |
 
-## 출력 형식
+## Output format
 
-**추천 결과를 읽기 쉬운 선택지 목록으로 정리하고, 다듬은 추천 이유를 덧붙이세요:**
+**Organize the suggestions into an easy-to-read list of options, with polished reasons for each recommendation:**
 
 ```text
-## 2026-03-19 목요일
+## 2026-03-19 Thursday
 
-- **옵션 1: 10:00 - 10:30**
-  추천 이유: 모든 참석자가 한가함.
+- **Option 1: 10:00 - 10:30**
+  Reason: all attendees are free.
 
 ```
-> **AI 행동 지침:** 
-> - **선택지와 이유를 구조화해 표시**: 명확한 목록으로 추천 시간안을 제시하고 사용자에게 의향을 직접 물으세요. **반드시** "사용자의 원래 요청"과 "추천 이유"를 결합해 각 시간 블록의 장점을 설명하고, 안내 문구는 간결하고 직접적이며 모호함이 없어야 합니다.
-> - **충돌 상황을 사실대로 알리기**: 반환된 추천안이 모두 완전히 비어 있는 것은 아닙니다(빈 시간을 찾으라고 명확히 요청해도, 조건을 맞추기 어려우면 시스템은 바쁨/한가함 충돌이 있는 안도 반환합니다). 추천안이 완전히 비어 있는지는 추천 이유에 "완전히 한가함" 또는 "바쁨/한가함 충돌이 전혀 없음"이 표현되어 있는지로 판단할 수 있습니다. 추천안에 바쁨/한가함 충돌이 있으면 안을 보여 줄 때 사용자에게 충돌 상황을 **반드시** 사실대로 설명하고, 완전히 비어 있다고 오해하게 만들어서는 절대 안 됩니다.
-> - **개선 제안을 먼저 내기**: 다음 조건 중 하나라도 해당하면(1. 반환 결과에 `ai_action_guidance` 필드 내용이 있음; 2. 사용자가 빈 시간을 찾아 달라고 했는데 모든 추천안이 완전히 비어 있지 않음) **반드시** 먼저 개선 제안을 해야 합니다. `ai_action_guidance` 필드가 있으면 그 핵심 의도에 엄격히 따라 안내 문구를 만들고, 없으면 실제 충돌 상황을 바탕으로 합리적인 대안을 먼저 제시하세요(예: 시간 범위, 회의 소요 시간, 참석자 조정 제안).
+> **AI behavior guidelines:** 
+> - **Show options and reasons in a structured way**: present the recommended time options as a clear list and ask the user directly for their preference. You **must** combine "the user's original request" with the "recommendation reason" to explain the advantages of each time block; the wording must be concise, direct, and unambiguous.
+> - **Report conflicts truthfully**: the returned suggestions are not all necessarily completely free (even when explicitly asked to find free time, the system also returns options with free/busy conflicts if the conditions are hard to meet). Whether a suggestion is completely free can be judged by whether its reason states "completely free" or "no free/busy conflicts at all". If a suggestion has a free/busy conflict, you **must** truthfully explain the conflict to the user when showing the option, and must never mislead the user into thinking it is completely free.
+> - **Offer improvement suggestions proactively**: when either of the following conditions is met (1. the returned result has content in the `ai_action_guidance` field; 2. the user asked to find a free time but none of the suggestions is completely free), you **must** proactively offer improvement suggestions. If the `ai_action_guidance` field exists, generate the guiding wording strictly according to its core intent; otherwise, proactively offer reasonable alternatives based on the actual conflicts (e.g. suggest adjusting the time range, meeting duration, or attendees).
 
-## 대표 시나리오
+## Typical scenarios
 
-### 1. 여러 사람이 공통으로 비는 회의 시간 찾기
+### 1. Finding a meeting time when several people are all free
 
 ```bash
-# 참석자 두 명을 지정하고 45분짜리 빈 시간대 찾기 요청
+# Specify two attendees and ask for a free 45-minute slot
 lark-cli calendar +suggestion \
   --start "2026-03-19T08:00:00+08:00" \
   --end "2026-03-19T18:00:00+08:00" \
@@ -96,30 +96,30 @@ lark-cli calendar +suggestion \
   --duration-minutes 45
 ```
 
-### 2. 사용자가 현재 추천에 만족하지 않아 "다른 걸로 다시"를 요청
+### 2. The user is not satisfied with the current suggestions and asks for "different ones"
 
 ```bash
-# 직전에 추천한 시간대를 제외 조건으로 전달
+# Pass the previously suggested time slots as exclusions
 lark-cli calendar +suggestion \
   --start "2026-03-19T08:00:00+08:00" \
   --end "2026-03-19T18:00:00+08:00" \
   --exclude "2026-03-19T10:00:00+08:00~2026-03-19T10:30:00+08:00"
 ```
 
-## 다른 명령과 비교
+## Comparison with other commands
 
-| 명령                     | 용도       | 출력 내용                |
+| Command                     | Purpose       | Output                |
 | ---------------------- | -------- | ------------------- |
-| `calendar +suggestion` | 불명확한 시간이나 일정 기간을 바탕으로 사용 가능한 시간 블록안을 여러 개 추천 | 추천 시간대 여러 개와 그 이유, 후속 제안 반환 |
-| `calendar +freebusy`   | 바쁨/한가함 시간대 조회   | 바쁜 시간대 목록과 rsvp 상태만 반환(일정 상세 없음)    |
+| `calendar +suggestion` | Recommend multiple available time block options from an indefinite time or a time period | Returns several recommended time slots with their reasons, plus follow-up suggestions |
+| `calendar +freebusy`   | Query free/busy periods   | Returns only the list of busy periods and rsvp status (no event details)    |
 
-**선택 권장**:
+**Which to choose**:
 
-- **사용 가능한 시간 찾기(회의 등 포함)** → `+suggestion`을 우선 사용해 지능 추천안을 바로 받는다
-- **개인의 현재 바쁜 상황 파악** → `+freebusy` 사용
+- **Finding available time (including for meetings, etc.)** → prefer `+suggestion` to get smart suggestions directly
+- **Finding out an individual's current busy status** → use `+freebusy`
 
-## 참고
+## See also
 
-- [lark-calendar-create](lark-calendar-create.md) — 일정 생성
-- [lark-calendar-freebusy](lark-calendar-freebusy.md) — 바쁨/한가함 시간대와 rsvp 상태 조회
-- [lark-calendar](../SKILL.md) — 캘린더 전체 API
+- [lark-calendar-create](lark-calendar-create.md) — create an event
+- [lark-calendar-freebusy](lark-calendar-freebusy.md) — query free/busy periods and rsvp status
+- [lark-calendar](../SKILL.md) — complete calendar API

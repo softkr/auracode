@@ -1,78 +1,78 @@
 
 # calendar +agenda
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-가까운 일정을 확인한다. 읽기 전용 작업이며 어떤 일정도 수정하지 않는다.
+View upcoming events. This is a read-only operation and does not modify any event.
 
-필요한 scopes: ["calendar:calendar.event:read"]
+Required scopes: ["calendar:calendar.event:read"]
 
-## 명령
+## Commands
 
 ```bash
-# 오늘 일정 보기(기본값)
+# View today's events (default)
 lark-cli calendar +agenda
 
-# 사용자 지정 시간 범위(ISO 8601)
+# Custom time range (ISO 8601)
 lark-cli calendar +agenda --start "2026-03-10T00:00+08:00" --end "2026-03-17T00:00+08:00"
 
-# 사용자 지정 시간 범위(날짜만)
+# Custom time range (date only)
 lark-cli calendar +agenda --start 2026-03-10 --end 2026-03-17
 
-# 사람이 읽기 쉬운 형식으로 출력
+# Human-readable output
 lark-cli calendar +agenda --format pretty
 
-# 캘린더 지정
+# Specify a calendar
 lark-cli calendar +agenda --calendar-id cal_xxx
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--start <time>` | 아니요 | 시작 시간(ISO 8601 또는 날짜만, 기본값 당일) |
-| `--end <time>` | 아니요 | 종료 시간(기본값은 `--start`와 같은 날이며, 당일 종료 시간을 자동 적용) |
-| `--calendar-id <id>` | 아니요 | 캘린더 ID(생략하면 기본 캘린더 사용) |
-| `--format` | 아니요 | 출력 형식: json(기본값) \| pretty |
-| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
+| `--start <time>` | No | Start time (ISO 8601 or date only; default: today) |
+| `--end <time>` | No | End time (default: same day as `--start`, automatically using the end of that day) |
+| `--calendar-id <id>` | No | Calendar ID (the primary calendar is used if omitted) |
+| `--format` | No | Output format: json (default) \| pretty |
+| `--dry-run` | No | Preview the API call without executing |
 
-## 시간 형식
+## Time formats
 
-`--start`와 `--end`는 다음 형식을 지원한다:
+`--start` and `--end` support the following formats:
 
-| 형식 | 예시 | 설명 |
+| Format | Example | Description |
 |------|------|------|
-| ISO 8601 | `2026-03-10T14:00:00+08:00` | 전체 형식 |
-| 날짜+시간 | `2026-03-10 14:00:00` | 시간대 자동 보완 |
-| 날짜만 | `2026-03-10` | start는 00:00:00, end는 23:59:59 |
-| Unix 타임스탬프 | `1741564800` | 초 단위 타임스탬프 |
+| ISO 8601 | `2026-03-10T14:00:00+08:00` | Full format |
+| Date+time | `2026-03-10 14:00:00` | Time zone filled in automatically |
+| Date only | `2026-03-10` | start is 00:00:00, end is 23:59:59 |
+| Unix timestamp | `1741564800` | Timestamp in seconds |
 
-## 출력 형식
+## Output format
 
-**결과를 읽기 쉬운 일정표로 정리하세요:**
+**Organize the results into an easy-to-read agenda:**
 
 ```
-## 2026-03-10 월요일
+## 2026-03-10 Monday
 
-09:00 - 09:30  스탠드업 회의
-10:00 - 11:00  제품 리뷰
-14:00 - 15:00  Alice와 1:1
+09:00 - 09:30  Stand-up meeting
+10:00 - 11:00  Product review
+14:00 - 15:00  1:1 with Alice
 
-## 2026-03-11 화요일
+## 2026-03-11 Tuesday
 
-(일정 없음)
+(No events)
 ```
 
-**주의: 날짜별로 묶고, 반드시 시작 시간 오름차순(이른 시간부터 늦은 시간 순의 타임라인)으로 정렬해 출력하세요.** 제목과 소요 시간을 표시하세요
+**Note: group by date, and you must output in ascending order of start time (a timeline from earliest to latest).** Show the title and duration
 
-## 안내
+## Tips
 
-- 취소된 일정은 자동으로 걸러지므로 따로 처리할 필요가 없다.
-- 일정이 없으면 사용자에게 "일정이 비어 있습니다"라고 알리세요.
-- 40일을 넘는 시간 범위는 자동으로 나눠 조회한 뒤 결과를 합친다.
-- 여러 캘린더 보기: 먼저 `lark-cli calendar calendars list --page-all`로 캘린더 목록을 가져온 뒤 하나씩 조회한다.
+- Canceled events are filtered out automatically and need no separate handling.
+- If there are no events, tell the user "Your schedule is clear".
+- Time ranges longer than 40 days are automatically split into multiple queries and the results merged.
+- Viewing multiple calendars: first get the calendar list with `lark-cli calendar calendars list --page-all`, then query them one by one.
 
-## 참고
+## See also
 
-- [lark-calendar](../SKILL.md) -- 캘린더 전체 명령
-- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
+- [lark-calendar](../SKILL.md) -- all calendar commands
+- [lark-shared](../../lark-shared/SKILL.md) -- authentication and global parameters

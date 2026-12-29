@@ -1,10 +1,10 @@
 # base +field-delete
 
-> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **Prerequisite:** first read [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) to understand authentication, global parameters and security rules.
 
-필드 하나를 삭제한다.
+Deletes a single field.
 
-## 권장 명령
+## Recommended command
 
 ```bash
 lark-cli base +field-delete \
@@ -14,38 +14,38 @@ lark-cli base +field-delete \
   --yes
 ```
 
-## 파라미터
+## Parameters
 
-| 파라미터 | 필수 | 설명 |
+| Parameter | Required | Description |
 |------|------|------|
-| `--base-token <token>` | 예 | Base Token |
-| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
-| `--field-id <id_or_name>` | 예 | 필드 ID 또는 필드 이름 |
+| `--base-token <token>` | Yes | Base Token |
+| `--table-id <id_or_name>` | Yes | Table ID or table name |
+| `--field-id <id_or_name>` | Yes | Field ID or field name |
 
-## API 입력 파라미터 상세
+## API input parameter details
 
-**HTTP 메서드와 경로:**
+**HTTP method and path:**
 
 ```
 DELETE /open-apis/base/v3/bases/:base_token/tables/:table_id/fields/:field_id
 ```
 
-## 반환 핵심
+## Return highlights
 
-- `deleted: true`와 대상 필드 식별자를 반환한다.
+- Returns `deleted: true` and the target field identifier.
 
-## 워크플로
+## Workflow
 
-> 이는 **위험도가 높은 쓰기 작업**이다. CLI 계층은 `--yes`를 명시적으로 전달하도록 요구한다. 사용자가 삭제를 명확히 요구했고 대상이 분명하면 `--yes`를 붙여 바로 실행하고, 다시 확인하지 마세요.
+> This is a **high-risk write operation**. The CLI layer requires `--yes` to be passed explicitly; if the user has already clearly asked for the deletion and the target is unambiguous, run it directly with `--yes` and do not ask for another confirmation.
 
-1. 먼저 `+field-get`이나 `+field-list`로 대상 필드를 확인할 것을 권장한다.
-2. 대상 필드가 여전히 불분명할 때만 추가로 묻는다. 삭제 의도와 대상이 모두 분명하면 바로 실행한다.
+1. It is recommended to confirm the target field with `+field-get` or `+field-list` first.
+2. Ask a follow-up only when the target field is still unclear; if both the intent to delete and the target are clear, run it directly.
 
-## 함정
+## Pitfalls
 
-- ⚠️ 위험도가 높은 쓰기 작업이며 삭제 후 복구할 수 없다.
-- ⚠️ `--yes`를 빠뜨리면 CLI가 차단한다.
+- ⚠️ High-risk write operation; a deleted field cannot be recovered.
+- ⚠️ If you forget `--yes`, the CLI blocks the command.
 
-## 참고
+## See also
 
-- [lark-base-field.md](lark-base-field.md) — field 색인 페이지
+- [lark-base-field.md](lark-base-field.md) — field index page

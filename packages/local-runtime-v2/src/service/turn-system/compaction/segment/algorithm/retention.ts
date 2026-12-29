@@ -251,6 +251,16 @@ export function previewBody(text: string, chars = PREVIEW_START_CHARS): string {
     : retainedOmission(trimmed.slice(0, chars), trimmed.length - chars * 2, trimmed.slice(-chars));
 }
 
+/** How such a note starts; notes stored in Korean and Chinese are still read. */
+const FINAL_REPLY_STARTS = [
+  retainedFinalText(''),
+  `${RETAINED_FINAL_REPLY} was too long`,
+  'Bunny가 이 턴의 마지막에 사용자에게 한 말:',
+  'Bunny의 마지막 답변이(가) 너무 길어',
+  'Bunny 在这一轮最后对用户说：',
+  'Bunny 的最后回复过长',
+];
+
 /**
  * A note this retention wrote for the coordinator's last visible words of a
  * reduced turn, verbatim or as a preview: it stands for the coordinator having
@@ -260,7 +270,7 @@ export function isRetainedFinalReply(message: AgentMessage): boolean {
   if (message.role !== 'custom' || Reflect.get(message, 'customType') !== SEGMENT_NOTE_TYPE)
     return false;
   const text = userText(message);
-  return text.startsWith(retainedFinalText('')) || text.startsWith(`${RETAINED_FINAL_REPLY}이(가) 너무 길어`);
+  return FINAL_REPLY_STARTS.some((start) => text.startsWith(start));
 }
 
 function planOlderUserWords(

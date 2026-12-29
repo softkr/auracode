@@ -1,7 +1,7 @@
 # Case: AI voice cloning regulatory survey → print-academic PDF
 
 Use this reference after `docs/pitfalls-index.md` §P4 matches a prompt like
-"AI 음성 복제 기술에 관한 전 세계 규제 심층 연구 보고서를 작성해 줘. 중국, EU, 미국, 일본, 한국을 다루고 PDF로 전달해 줘".
+"Write an in-depth research report on worldwide regulation of AI voice cloning technology. Cover China, the EU, the US, Japan, and Korea and deliver it as a PDF".
 It records a successful five-jurisdiction regulatory research run and the follow-up visual polish pass.
 Regenerate PDFs from the editable HTML; do not store rendered PDFs as case artifacts.
 
@@ -40,7 +40,7 @@ Do not use this case when:
 Original request, condensed:
 
 ```text
-AI 음성 복제 기술에 관한 전 세계 규제 심층 연구 보고서를 작성해 줘. 중국, EU, 미국, 일본, 한국의 5개 주요 관할권을 다뤄 줘. 국가/지역마다 다음을 포함해야 해: 현행 법령(핵심 조항 원문 발췌), 규제 기관과 그 책임, 대표 집행 사례(사건 요소, 판결 요지, 판결 결과), 업계 자율 규범. 마지막에 5개국 가로 비교 분석표를 만들고 결론과 추세 전망을 제시해 줘. 보고서에는 모든 참고 출처와 신뢰도 등급을 붙여야 해. PDF 형식으로 전달해 줘.
+Write an in-depth research report on worldwide regulation of AI voice cloning technology. Cover five major jurisdictions: China, the EU, the US, Japan, and Korea. Each country/region must include: current laws (verbatim excerpts of key provisions), regulators and their responsibilities, representative enforcement cases (case facts, holding, outcome), and industry self-regulation norms. At the end, build a side-by-side comparison table of the five and give conclusions and a trend outlook. The report must include all reference sources with reliability ratings. Deliver it as a PDF.
 ```
 
 Acceptance criteria from the run:
@@ -71,7 +71,7 @@ Acceptance criteria from the run:
 4. Check whether a more specific case exists with grep/glob:
 
 ```bash
-grep -R "AI 음성 복제\|voice cloning\|regulatory survey" <SKILL>/docs <SKILL>/templates -n
+grep -R "AI voice cloning\|voice cloning\|regulatory survey" <SKILL>/docs <SKILL>/templates -n
 ```
 
 If this case exists, reuse `source.html` and the workflow below instead of starting from the generic skeleton.
@@ -93,16 +93,16 @@ Expected Phase 1 artifacts:
 ### 3. Research plan and worker prompt shape
 
 Parallelize by jurisdiction. The successful run used five independent research workers plus a synthesis step.
-Use this worker prompt shape; do not ask workers to "전면적으로 연구" without boundaries.
+Use this worker prompt shape; do not ask workers to "research comprehensively" without boundaries.
 
 ```text
-Phase 1 하위 연구를 수행하세요: {JURISDICTION}의 AI voice cloning / synthetic voice / deepfake audio 규제. 한국어로 출력하세요:
-1) 현행 법령, 핵심 조항 원문 발췌(공식 언어 원문, 한국어 설명 첨부 가능, Article/조/Section 명시);
-2) 규제 기관과 책임;
-3) 대표 집행/사법 사례(사건 요소, 판결/처리 요지, 결과), 규제 기관/법원 공식 출처 우선. 음성 복제 전용 사건이 없으면 그렇게 밝히고 deepfake/생체 인식/퍼블리시티권/voice phishing 인접 사례를 사용;
-4) 업계 자율 규범;
-5) 출처마다 전체 URL, 출처 기관, 신뢰도 등급 Tier 1/2/3.
-지어내지 말고, 불확실하면 표시하세요.
+Perform Phase 1 sub-research: regulation of AI voice cloning / synthetic voice / deepfake audio in {JURISDICTION}. Output in the language of the user:
+1) Current laws, with verbatim excerpts of key provisions (original official-language text, an explanation in the language of the user may be attached, state Article/条/Section);
+2) Regulators and responsibilities;
+3) Representative enforcement/judicial cases (case facts, holding/disposition, outcome), preferring official regulator/court sources. If there is no case specific to voice cloning, say so and use adjacent cases on deepfake/biometrics/right of publicity/voice phishing;
+4) Industry self-regulation norms;
+5) For each source, the full URL, source organization, and reliability rating Tier 1/2/3.
+Do not fabricate; if uncertain, say so.
 ```
 
 Bilingual query seeds:
@@ -281,7 +281,7 @@ Required checks:
 |---|---|---|
 | Generic P4 plan stalls | Workers spend too long on open-ended research | Use the bounded worker prompt above; each worker returns laws/regulators/cases/self-regulation/source list only |
 | Table overflow | Comparison table text wraps badly or spills | Convert long sentences to `<br>`-separated short phrases; use fixed layout and 6.8-7.2pt font |
-| Bland report look | User says "보기에 아직 별로야" | Add dark cover, KPI cards, numbered TOC, jurisdiction tags, quote/case cards; keep print-academic restraint |
+| Bland report look | User says "it still does not look great" | Add dark cover, KPI cards, numbered TOC, jurisdiction tags, quote/case cards; keep print-academic restraint |
 | Korean tofu boxes | Hangul appears missing or wrong | Add `Apple SD Gothic Neo` / Noto CJK KR in font cascade after Japanese fonts |
 | Case overclaim | Japan/Korea/EU lack direct voice-cloning enforcement case | Label as `인접 사례` and explain relevance; do not call it a direct precedent |
 | FCC enforcement overclaim | Kramer/Lingo are treated as final fines | Say `Notice of Apparent Liability` / `부과 예고`; update only if final order exists |

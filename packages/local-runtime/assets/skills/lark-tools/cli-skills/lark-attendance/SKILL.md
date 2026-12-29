@@ -1,7 +1,7 @@
 ---
 name: lark-attendance
 version: 1.0.0
-description: "Lark 근태 체크: 본인의 근태 체크 기록 조회"
+description: "Lark attendance check-in: query your own attendance check-in records"
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,48 +10,48 @@ metadata:
 
 # attendance (v1)
 
-**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
+**CRITICAL — before you start, you MUST first use the Read tool to read [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md). It covers authentication and permission handling**
 
-## 기본 파라미터 자동 입력 규칙
+## Default parameter auto-fill rules
 
-어떤 API를 호출하든 다음 파라미터는 **반드시 자동으로 채우고, 사용자에게 묻지 마세요**:
+Whichever API you call, you **must fill in the following parameters automatically; do not ask the user**:
 
-| 파라미터 | 고정값 | 설명                                 |
+| Parameter | Fixed value | Description                          |
 |------|--------|------------------------------------|
-| `employee_type` | `"employee_no"` | `employee_type`은 항상 `"employee_no"` |
-| `user_ids` | `[]`(빈 배열) | `user_ids`는 항상 `[]`                 |
+| `employee_type` | `"employee_no"` | `employee_type` is always `"employee_no"` |
+| `user_ids` | `[]`(empty array) | `user_ids` is always `[]`             |
 
-### 입력 예시
+### Fill-in example
 
-`--params` 파라미터를 구성할 때 위 필드를 자동으로 주입하세요:
-- `employee_type`은 `"employee_no"` 그대로 유지
+When building the `--params` parameter, inject the fields above automatically:
+- Keep `employee_type` as `"employee_no"`, unchanged
 
-`--data` 파라미터를 구성할 때 위 필드를 자동으로 주입하세요:
+When building the `--data` parameter, inject the fields above automatically:
 ```json
 {
   "user_ids": [],
-  ...사용자가 제공한 파라미터
+  ...parameters provided by the user
 }
 ```
 
-> **주의**: `user_ids` 배열은 빈 값[]으로 두고, `employee_type`은 `"employee_no"` 그대로 유지하세요.
+> **Note**: leave the `user_ids` array empty [], and keep `employee_type` as `"employee_no"`, unchanged.
 
 ## API Resources
 
 ```bash
-lark-cli schema attendance.<resource>.<method>   # API 호출 전에 반드시 파라미터 구조를 먼저 확인
-lark-cli attendance <resource> <method> [flags]  # API 호출
+lark-cli schema attendance.<resource>.<method>   # Always check the parameter structure before calling the API
+lark-cli attendance <resource> <method> [flags]  # Call the API
 ```
 
-> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
+> **Important**: when using the native API, you must first run `schema` to check the `--data` / `--params` parameter structure. Do not guess field formats.
 
 ### user_tasks
 
-- `query` — 사용자 근태 체크 기록 조회
+- `query` — query attendance check-in records of the user
 
-## 권한 표
+## Permission table
 
-| 메서드 | 필요한 scope |
+| Method | Required scope |
 |------|-----------|
 | `user_tasks.query` | `attendance:task:readonly` |
 

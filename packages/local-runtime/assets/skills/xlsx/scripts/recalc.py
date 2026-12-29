@@ -165,12 +165,12 @@ def recalculate_workbook(
     """Recalculate all workbook formulas and return a JSON dictionary matching the upstream schema."""
     target = Path(workbook_path)
     if not target.exists():
-        return {"error": f"workbook이 없습니다: {target}"}
+        return {"error": f"workbook not found: {target}"}
 
     abs_path = str(target.resolve())
 
     if not install_recalc_basic():
-        return {"error": "LibreOffice Basic 재계산 모듈을 쓸 수 없습니다"}
+        return {"error": "the LibreOffice Basic recalculation module could not be written"}
 
     cmd = _wrap_with_timeout(_build_soffice_cmdline(abs_path), timeout_sec)
     # Popen + start_new_session so the Python-side timeout fallback can
@@ -206,7 +206,7 @@ def recalculate_workbook(
     if proc.returncode not in (0, 124):
         stderr_text = stderr_text or "Unknown error during recalculation"
         if "Module1" in stderr_text or "RecalculateAndSave" not in stderr_text:
-            return {"error": "LibreOffice Basic 모듈이 올바르게 로드되지 않았습니다"}
+            return {"error": "the LibreOffice Basic module was not loaded correctly"}
         return {"error": stderr_text}
 
     # LibreOffice succeeded; openpyxl may still choke on rewritten merged
