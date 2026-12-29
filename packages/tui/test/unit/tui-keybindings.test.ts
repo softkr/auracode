@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   TuiKeybindingRegistry,
   createDefaultTuiKeybindingRegistry,
@@ -59,7 +59,14 @@ describe('TUI shell keybindings', () => {
     expect(
       resolveTuiKeybinding('\u001B[47;5u', { interactionActive: true, hasLiveRun: false }),
     ).toBe('toggle-side-session');
+    // The label depends on the host terminal: Terminal.app shows the chord users can
+    // press (Ctrl+-), other terminals show the canonical Ctrl+/. Pin both cases so the
+    // test does not depend on the TERM_PROGRAM of the machine running it.
+    vi.stubEnv('TERM_PROGRAM', 'iTerm.app');
     expect(formatTuiKeybinding('app.toggle-side-session')).toContain('/');
+    vi.stubEnv('TERM_PROGRAM', 'Apple_Terminal');
+    expect(formatTuiKeybinding('app.toggle-side-session')).toContain('-');
+    vi.unstubAllEnvs();
   });
 
   it('reserves Ctrl+U for launch handoff only while the shell is idle', () => {
