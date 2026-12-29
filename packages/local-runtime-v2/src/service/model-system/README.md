@@ -63,7 +63,7 @@ Anthropic Messages 的 Provider 先请求协议原生的
 产品版本独立；模型 ID 和思考等级由响应提供。OAuth 解析复用可配置思考协议，将远端等级原样映射到请求；
 `ultra` 等新增等级不依赖 Pi 的静态等级枚举。
 
-只导入 `visibility=list` 的模型，ChatGPT OAuth 不用 `supported_in_api`
+只导入 `visibility=list` 的模型，并且只保留其中最高 GPT 版本的全部模型（清单里没有 GPT 版本号时全部保留），ChatGPT OAuth 不用 `supported_in_api`
 过滤。模型名称、思考选项和输入类型来自响应。默认上下文取 `context_window`，缺失时取
 `max_context_window`；远端仅给出最大可配置窗口时才用该值初始化。输出上限沿用已有配置，新模型使用 Runtime 的通用缺省值。
 

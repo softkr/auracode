@@ -7,6 +7,7 @@ import type {
   LocalRuntimeConfig,
 } from './contracts.js';
 import { CodexOAuthManager, CodexOAuthError } from './codex-oauth.js';
+import { CodexModelDiscoveryClient } from './connectivity/codex-model-discovery.js';
 import { waitFor } from '../../../test/helpers/time-budget.js';
 
 function createConfig(enabled: boolean): LocalRuntimeConfig {
@@ -812,6 +813,24 @@ describe('Codex device-code login', () => {
     });
     return { manager, config, storage, fetchImpl, authorize };
   }
+
+  it.each([
+    [
+      ['gpt-6.2-astra', 'gpt-6.10-astra', 'gpt-6.9-sol', 'gpt-6-luna', 'other', 'gpt-6.10-sol'],
+      ['gpt-6.10-astra', 'gpt-6.10-sol'],
+    ],
+    [['gpt-6.9-sol', 'gpt-7'], ['gpt-7']],
+    [
+      ['other', 'another'],
+      ['other', 'another'],
+    ],
+  ])('discovers only the newest GPT version from %o', async (slugs, expected) => {
+    const models = slugs.map((slug) => ({ slug, visibility: 'list' }));
+    const catalog = await new CodexModelDiscoveryClient(
+      async () => Response.json({ models: [...models, { slug: 'gpt-9', visibility: 'hide' }] }),
+    ).discover({ access: 'token', accountId: 'account' });
+    expect(Object.keys(catalog.models ?? {})).toEqual(expected);
+  });
 
   it('uses Pi device auth with the host fetch, saves credentials and configures models after approval', async () => {
     const h = deviceHarness();

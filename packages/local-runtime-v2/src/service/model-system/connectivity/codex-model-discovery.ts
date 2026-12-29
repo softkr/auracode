@@ -4,6 +4,9 @@ const CODEX_BASE_URL = 'https://chatgpt.com/backend-api';
 // Codex model discovery negotiates against the Codex client version, independent of our app version.
 const CODEX_CATALOG_CLIENT_VERSION = '0.200.0';
 
+/** Reads digit runs as numbers, so 6.10 sorts after 6.9. */
+const VERSION_ORDER = new Intl.Collator('en', { numeric: true });
+
 export interface CodexModelCredentials {
   access: string;
   accountId: string;
@@ -69,8 +72,18 @@ function parseCatalog(payload: unknown): LocalCustomProviderConfig {
     kind: 'oauth',
     enabled: true,
     options: { authMode: 'oauth', baseURL: CODEX_BASE_URL },
-    models: Object.fromEntries(entries),
+    models: Object.fromEntries(newestVersion(entries)),
   };
+}
+
+/** Keeps every model of the highest GPT version; a catalog without GPT versions stays whole. */
+function newestVersion(entries: [string, LocalModelConfig][]): [string, LocalModelConfig][] {
+  const version = ([id]: [string, LocalModelConfig]) =>
+    /^gpt-(\d+(?:\.\d+)?)(?:-|$)/u.exec(id)?.[1] ?? '';
+  const newest = entries
+    .map(version)
+    .reduce((best, next) => (VERSION_ORDER.compare(next, best) > 0 ? next : best));
+  return entries.filter((entry) => version(entry) === newest);
 }
 
 function parseModel(model: Record<string, unknown>, id: string): LocalModelConfig {
