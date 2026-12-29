@@ -81,3 +81,23 @@ condition = "AND"
 paths = ['''(^|/)packages/local-runtime/test/unit/error-reporting-privacy\.test\.ts$''']
 regexTarget = "match"
 regexes = ['''^SECRET = 'SYNTHETIC_PRIVATE_4cd7'$''']
+
+[[rules]]
+id = "jwt"
+
+[[rules.allowlists]]
+description = "RFC 7515 example token in the secret-mask tests, including historical commits"
+condition = "AND"
+paths = ['''(^|/)packages/agent-core/test/unit/pi-turn-runner/outbound-secret-mask\.test\.ts$''']
+regexTarget = "match"
+regexes = ['''^eyJhbGciOiJIUzI1NiJ9\.eyJzdWIiOiIxMjM0NTY3ODkwIn0\.dBjftJeZ4CVP-mB92K27uhbUJU1p1r"?$''']
+
+[[rules]]
+id = "private-key"
+
+[[rules.allowlists]]
+description = "Private key block without key material in the secret-mask tests, including historical commits"
+condition = "AND"
+paths = ['''(^|/)packages/agent-core/test/unit/pi-turn-runner/outbound-secret-mask\.test\.ts$''']
+regexTarget = "match"
+regexes = ['''^-----BEGIN OPENSSH PRIVATE KEY-----\\nAAAA\\n-----END OPENSSH PRIVATE KEY-----''']
