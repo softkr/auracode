@@ -2451,6 +2451,7 @@
     "packages/local-runtime-v2/src/service/turn-system/agent-host/preparation/memory-prompt-reader.ts",
     "packages/local-runtime-v2/src/service/turn-system/agent-host/preparation/session-model-selection.ts",
     "packages/local-runtime-v2/src/service/turn-system/agent-host/preparation/static-prompt-reader.ts",
+    "packages/local-runtime-v2/src/service/turn-system/agent-host/preparation/text-completion.test.ts",
     "packages/local-runtime-v2/src/service/turn-system/agent-host/preparation/text-completion.ts",
     "packages/local-runtime-v2/src/service/turn-system/agent-host/ptc-result-projection.ts",
     "packages/local-runtime-v2/src/service/turn-system/compaction/segment/algorithm/contracts.ts",

@@ -1,11 +1,13 @@
 import { streamSimple } from '@earendil-works/pi-ai';
 import {
+  maskSecretsInContext,
   withLLMRetry,
   type LLMRetryOptions,
   type LLMModelConfig,
 } from '@mavis/agent-core/pi-turn-runner';
 import type { Context, Tool } from '@earendil-works/pi-ai';
 
+// Every title and text completion stream builds its context here, so masking here covers them all.
 export function mutableTitleContext(context: {
   readonly systemPrompt: string;
   readonly messages: ReadonlyArray<{
@@ -15,11 +17,11 @@ export function mutableTitleContext(context: {
   }>;
   readonly tools?: readonly Tool[];
 }): Context {
-  return {
+  return maskSecretsInContext({
     systemPrompt: context.systemPrompt,
     messages: context.messages.map((message) => ({ ...message })),
     ...(context.tools ? { tools: [...context.tools] } : {}),
-  };
+  });
 }
 
 /** Auxiliary requests must open and settle the selected model's owned call. */
