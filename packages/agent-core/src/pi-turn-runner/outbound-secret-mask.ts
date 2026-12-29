@@ -26,7 +26,14 @@ const GENERIC_KEY =
   '(?:api[_\\s-]?(?:key|키)|access[_\\s-]?key|secret(?:[_-]?key)?|password|passwd|credentials?|private[_\\s-]?key|비밀번호|패스워드|비밀키|인증키|시크릿|암호)';
 const TOKEN_KEY = '(?:token|토큰)';
 const keyHead = (key: string): string => `(?<![A-Za-z0-9_])([A-Za-z0-9_.-]*?${key})`;
-const SEPARATOR = `(["']?\\s*[:=]\\s*)`;
+// Text that was serialized to JSON before it got here has backslashes before its quotes.
+const QUOTE = `\\\\*["']`;
+const SEPARATOR = `((?:${QUOTE})?\\s*[:=]\\s*)`;
+const QUOTED_VALUE = `(${QUOTE})(?!\\[REDACTED)[^"'\\n]{4,}\\3`;
+// Environment variable names, upper case only: `DB_PASS`, `MYSQL_PWD`, `API_KEY_PROD`.
+// The suffixes are a fixed list, so that `TOKEN_URL` and `MAX_TOKEN_COUNT` stay readable.
+const ENV_KEY_HEAD =
+  '(?<![A-Za-z0-9_])([A-Z0-9_]*(?:_PASS|_PWD|(?:API_KEY|ACCESS_KEY|SECRET_KEY|PRIVATE_KEY|SECRET|PASSWORD|TOKEN)_(?:BASE|PROD|PRODUCTION|STAGING|DEV|TEST|LIVE|V?[0-9]+)))';
 // A value ends at whitespace, quotes, brackets and code punctuation. Hangul is allowed.
 const VALUE_CHAR = '[^\\s"\'\\u0060,;{}()[\\]<>]';
 // Korean particle or ending between a label and its value: "비밀번호는 …", "여권번호: …".
@@ -48,16 +55,16 @@ const TEXT_RULES: ReadonlyArray<{ pattern: RegExp; replace: string; codeExempt?:
   },
   {
     pattern:
-      /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|(?:A3T[A-Z0-9]|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}|AIza[0-9A-Za-z_-]{35})/g,
+      /\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|glpat-[A-Za-z0-9_-]{20,}|npm_[A-Za-z0-9]{36}|[sr]k_(?:live|test)_[A-Za-z0-9]{16,}|(?:xox[abprs]|xapp)-[A-Za-z0-9-]{10,}|(?:A3T[A-Z0-9]|AKIA|AGPA|AIDA|AROA|AIPA|ANPA|ANVA|ASIA)[A-Z0-9]{16}|AIza[0-9A-Za-z_-]{35})/g,
     replace: '[REDACTED:token]',
   },
   {
-    pattern: /(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/:@]+:[^\s/@]+@/gi,
+    pattern: /(\b[a-z][a-z0-9+.-]*:\/\/)[^\s/:@]*:[^\s/@]+@/gi,
     replace: '$1[REDACTED:credential]@',
   },
   {
     pattern: new RegExp(
-      `(authorization["']?\\s*[:=]\\s*(?:(?:Basic|Digest|Bearer|Token)\\s+)?)(?=${VALUE_CHAR}{4,})${VALUE_CHAR}*${DIGIT}${VALUE_CHAR}*`,
+      `(authorization(?:${QUOTE})?\\s*[:=]\\s*(?:${QUOTE})?(?:(?:Basic|Digest|Bearer|Token)\\s+)?)(?=${VALUE_CHAR}{4,})${VALUE_CHAR}*${DIGIT}${VALUE_CHAR}*`,
       'gi',
     ),
     replace: '$1[REDACTED:credential]',
@@ -69,10 +76,21 @@ const TEXT_RULES: ReadonlyArray<{ pattern: RegExp; replace: string; codeExempt?:
   // Quoted values are always credentials here.
   {
     pattern: new RegExp(
-      `${keyHead(`(?:${GENERIC_KEY}|${TOKEN_KEY})`)}${SEPARATOR}(["'])(?!\\[REDACTED)[^"'\\n]{4,}\\3`,
+      `${keyHead(`(?:${GENERIC_KEY}|${TOKEN_KEY})`)}${SEPARATOR}${QUOTED_VALUE}`,
       'gi',
     ),
     replace: '$1$2$3[REDACTED:credential]$3',
+  },
+  {
+    pattern: new RegExp(`${ENV_KEY_HEAD}${SEPARATOR}${QUOTED_VALUE}`, 'g'),
+    replace: '$1$2$3[REDACTED:credential]$3',
+  },
+  {
+    pattern: new RegExp(
+      `${ENV_KEY_HEAD}${SEPARATOR}(?=${VALUE_CHAR}{4,})${VALUE_CHAR}*${DIGIT}${VALUE_CHAR}*`,
+      'g',
+    ),
+    replace: '$1$2[REDACTED:credential]',
   },
   // Unquoted values must contain a digit: code such as `apiKey: turn.llm.apiKey`
   // or `token: string` names identifiers and types, and masking those would

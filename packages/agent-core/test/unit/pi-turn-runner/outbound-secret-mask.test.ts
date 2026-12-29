@@ -71,6 +71,49 @@ describe("maskSecretsInText", () => {
     );
   });
 
+  it.each([
+    'DB_PASSWORD="hunter22abc"',
+    '{"client_secret":"hunter22abc"}',
+    '"Authorization": "Basic hunter22abc"',
+  ])("masks %s at every JSON escaping depth", (text) => {
+    const once = JSON.stringify({ out: text });
+    for (const value of [text, once, JSON.stringify(once)]) {
+      expect(maskSecretsInText(value)).not.toContain("hunter22abc");
+      expect(maskSecretsInText(value)).toContain("[REDACTED:credential]");
+    }
+  });
+
+  it.each([
+    "redis://:hunter22abc@localhost:6379",
+    '"Authorization": "token hunter22abc"',
+    "DB_PASS=hunter22abc",
+    "MYSQL_PWD='hunter-abc'",
+    "SECRET_KEY_BASE=hunter22abc",
+    "API_KEY_PROD=hunter22abc",
+    "ACCESS_TOKEN_V2=hunter22abc",
+  ])("masks the credential in %s", (text) => {
+    expect(maskSecretsInText(text)).toMatch(/\[REDACTED:credential\]/);
+    expect(maskSecretsInText(text)).not.toMatch(/hunter/);
+  });
+
+  it.each(["glpat-", "npm_", "sk_" + "live_", "rk_" + "live_", "xapp-"])("masks a bare %s token", (prefix) => {
+    expect(maskSecretsInText(`value ${prefix}${"x1".repeat(18)}`)).toBe("value [REDACTED:token]");
+  });
+
+  it("leaves names that only resemble credentials readable", () => {
+    const code = [
+      "MAX_TOKEN_COUNT=4096",
+      "TOKEN_URL=https://auth.example.test/v2",
+      "PWD=/work/app1",
+      "tests_pass: 1234",
+      "bypass=mode1234",
+      "npm_config_registry=https://registry.example.test",
+      "see http://localhost:8080/a@b",
+    ].join("\n");
+    expect(maskSecretsInText(code)).toBe(code);
+    expect(maskSecretsInText(JSON.stringify({ code }))).toBe(JSON.stringify({ code }));
+  });
+
   it("masks Korean resident registration numbers and Luhn-valid card numbers", () => {
     // 900101-1234568 has a valid check digit; ...567 does not.
     expect(maskSecretsInText("주민번호 900101-1234568")).toBe("주민번호 [REDACTED:rrn]");
