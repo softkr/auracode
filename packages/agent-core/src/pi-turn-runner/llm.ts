@@ -783,7 +783,7 @@ function validReplacement(metadata: PiBeforeLlmCallReplaceMetadata): string | un
   return undefined;
 }
 
-function withOutboundSecretMask(inner: StreamFn | undefined): StreamFn {
+export function withOutboundSecretMask(inner: StreamFn | undefined): StreamFn {
   const base = inner ?? streamSimple;
   return ((model, context, options) =>
     base(model, maskSecretsInContext(context), options)) as StreamFn;

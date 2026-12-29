@@ -24,7 +24,7 @@ export {
   type PiMessageIdAllocator,
   type PiTurnRunnerOptions,
 } from './pi-turn-runner.js';
-export { composeStreamFn, withSessionIdentity } from './llm.js';
+export { composeStreamFn, withOutboundSecretMask, withSessionIdentity } from './llm.js';
 export {
   maskSecretsInContext,
   maskSecretsInMessages,

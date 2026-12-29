@@ -15,6 +15,7 @@ import { randomUUID } from 'node:crypto';
 import {
   isLLMContextOverflowMessage,
   LLM_RETRY_CALL_IDENTITY,
+  withOutboundSecretMask,
   type LLMCallLifecycle,
   type LLMCallLease,
   type LLMCallFailure,
@@ -282,7 +283,7 @@ async function requestEvaluatorModel(
   requestPayloadTransform: ReturnType<typeof buildLocalTurnPayloadTransform>,
   onResponse: (response: NonNullable<LLMCallFailure['response']>) => void,
 ): Promise<AssistantMessage> {
-  const response = await (input.llm.streamFn ?? streamSimple)(
+  const response = await withOutboundSecretMask(input.llm.streamFn)(
     input.llm.model,
     {
       systemPrompt: input.input.systemPrompt,

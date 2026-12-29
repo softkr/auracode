@@ -1,9 +1,10 @@
-import type { AgentMessage } from "@earendil-works/pi-agent-core";
-import type { AssistantMessage, Message, Model, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
+import type { AgentMessage, StreamFn } from "@earendil-works/pi-agent-core";
+import type { Api, AssistantMessage, Context, Message, Model, ToolResultMessage, UserMessage } from "@earendil-works/pi-ai";
 import { describe, expect, it } from "vitest";
 
 import { maskSecretsInMessages, maskSecretsInText } from "../../../src/pi-turn-runner/outbound-secret-mask.js";
 import { projectAgentMessagesForModel } from "../../../src/pi-turn-runner/outbound-message-normalizer.js";
+import { withOutboundSecretMask } from "../../../src/pi-turn-runner/llm.js";
 
 // Fixture values are documented examples or obviously synthetic.
 const OPENAI_STYLE_KEY = `sk-${"x".repeat(24)}`;
@@ -275,5 +276,20 @@ describe("projectAgentMessagesForModel secret masking", () => {
     expect(JSON.stringify(projected.messages)).not.toContain(OPENAI_STYLE_KEY);
     expect(JSON.stringify(projected.messages)).toContain("[REDACTED:token]");
     expect(history).toEqual(snapshot);
+  });
+});
+
+describe("withOutboundSecretMask", () => {
+  it("masks the context handed to the provider stream", () => {
+    let sent: Context | undefined;
+    const inner = ((_model: unknown, context: Context) => {
+      sent = context;
+      return undefined;
+    }) as unknown as StreamFn;
+    withOutboundSecretMask(inner)({} as Model<Api>, {
+      systemPrompt: "ok",
+      messages: [{ role: "user", content: "key AKIAIOSFODNN7EXAMPLE", timestamp: 1 }],
+    }, undefined);
+    expect(sent?.messages[0]).toMatchObject({ content: "key [REDACTED:token]" });
   });
 });
