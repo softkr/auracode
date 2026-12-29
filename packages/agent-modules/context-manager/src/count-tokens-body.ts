@@ -19,6 +19,7 @@
 
 import { convertToLlm } from '@earendil-works/pi-coding-agent/messages';
 import type { AgentMessage } from '@earendil-works/pi-agent-core';
+import { maskSecretsInMessages, maskSecretsInText } from '@mavis/agent-core/pi-turn-runner';
 import type { Api, Model, Tool } from '@earendil-works/pi-ai';
 
 /** Temperature is required by the gateway body but ignored for counting. */
@@ -150,8 +151,9 @@ export function buildCountTokensRequestBody(
   model: Model<Api>,
   tools?: Tool[],
 ): CountTokensRequestBody {
-  const llm = convertToLlm(messages);
+  const llm = maskSecretsInMessages(convertToLlm(messages));
   const turns = flattenToAlternatingText(llm);
+  const system = systemPrompt === undefined ? undefined : maskSecretsInText(systemPrompt);
   // Normalize rather than filter: real LLM requests include all registered tools, even with empty
   // descriptions or missing schemas. Silently dropping them would underestimate the payload. Only
   // discard invalid entries without a name, and fill missing fields with valid defaults.
@@ -168,7 +170,7 @@ export function buildCountTokensRequestBody(
     stream: false,
     temperature: COUNT_TOKENS_TEMPERATURE,
     messages: turns,
-    ...(systemPrompt?.trim() ? { system: [{ type: 'text', text: systemPrompt }] } : {}),
+    ...(system?.trim() ? { system: [{ type: 'text', text: system }] } : {}),
     ...(countTools && countTools.length > 0 ? { tools: countTools } : {}),
   };
 }

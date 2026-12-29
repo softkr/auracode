@@ -1,6 +1,6 @@
 import type { AgentMessage } from '@earendil-works/pi-agent-core';
 import { convertToLlm } from '@earendil-works/pi-coding-agent/messages';
-import { removeOrphanToolResults } from '@mavis/agent-core/pi-turn-runner';
+import { maskSecretsInMessages, removeOrphanToolResults } from '@mavis/agent-core/pi-turn-runner';
 import type {
   Api,
   AssistantMessage,
@@ -31,6 +31,11 @@ import {
 } from './messages-count-tokens-wire.js';
 
 export function toProviderMessages(messages: AgentMessage[], model: Model<Api>): Message[] {
+  // Masked last: thinking projected to portable text is masked along with the rest.
+  return maskSecretsInMessages(projectProviderMessages(messages, model));
+}
+
+function projectProviderMessages(messages: AgentMessage[], model: Model<Api>): Message[] {
   const compatible = removeOrphanToolResults(convertToLlm(messages));
   return normalizeOutboundMessagesForModel(compatible.messages, model).map((message) => {
     if (typeof message.content === 'string' || !Array.isArray(message.content)) return message;

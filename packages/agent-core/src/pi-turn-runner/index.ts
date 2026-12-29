@@ -25,6 +25,11 @@ export {
   type PiTurnRunnerOptions,
 } from './pi-turn-runner.js';
 export { composeStreamFn, withSessionIdentity } from './llm.js';
+export {
+  maskSecretsInContext,
+  maskSecretsInMessages,
+  maskSecretsInText,
+} from './outbound-secret-mask.js';
 export { abortLLMCallWithFailure, withLLMStreamCleanup } from './llm-call-lifecycle.js';
 export type {
   LLMCallFailure,

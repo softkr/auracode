@@ -1,6 +1,7 @@
 import type { AgentMessage } from '@earendil-works/pi-agent-core';
 import { convertToLlm } from '@earendil-works/pi-coding-agent/messages';
 import {
+  maskSecretsInMessages,
   normalizeOutboundMessagesForModel,
   removeOrphanToolResults,
 } from '@mavis/agent-core/pi-turn-runner';
@@ -35,6 +36,11 @@ import {
  * replay rule the main request uses (agent-core `normalizeOutboundMessagesForModel`).
  */
 export function toProviderMessages(messages: AgentMessage[], model: Model<Api>): Message[] {
+  // Masked last: thinking projected to portable text is masked along with the rest.
+  return maskSecretsInMessages(projectProviderMessages(messages, model));
+}
+
+function projectProviderMessages(messages: AgentMessage[], model: Model<Api>): Message[] {
   const compatible = removeOrphanToolResults(convertToLlm(messages));
   return normalizeOutboundMessagesForModel(compatible.messages, model).map((message) => {
     if (typeof message.content === 'string' || !Array.isArray(message.content)) return message;

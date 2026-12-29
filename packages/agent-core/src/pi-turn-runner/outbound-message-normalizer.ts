@@ -16,6 +16,7 @@ import {
   projectUnsupportedMediaBlocks,
   resolveRequestMediaSupport,
 } from './request-media-support.js';
+import { maskSecretsInMessages } from './outbound-secret-mask.js';
 import { hasThinkingPrefixBinding } from './thinking-prefix-binding.js';
 
 const PRIOR_THINKING_OPEN = '<|prior-thinking|>';
@@ -98,7 +99,8 @@ export function projectAgentMessagesForModel(
     : limitRequestImages(projected, resolveMaxImagesPerRequest(targetModel));
   return {
     removedCount: compatible.removedCount,
-    messages: limited.messages,
+    // Last, so no earlier step sees masked text; the request copy only.
+    messages: maskSecretsInMessages(limited.messages),
     omittedImageCount: limited.omittedCount,
     undeterminedImageMimeTypes: Object.fromEntries(undetermined),
   };

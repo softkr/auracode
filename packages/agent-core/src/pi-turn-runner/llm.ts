@@ -3,6 +3,7 @@ import type { Agent, AgentMessage, StreamFn } from '@earendil-works/pi-agent-cor
 import { streamSimple, type CacheRetention, type SimpleStreamOptions } from '@earendil-works/pi-ai';
 import { withContentReviewErrorShield } from './content-review.js';
 import { LLM_REQUEST_TIMEOUT_MS } from './defaults.js';
+import { maskSecretsInContext } from './outbound-secret-mask.js';
 import {
   resolveLLMStreamTimeouts,
   withLLMStreamTimeouts,
@@ -28,7 +29,9 @@ export function composeStreamFn(resolved: LLMModelConfig, resume?: LLMStreamResu
     resolved.headers && Object.keys(resolved.headers).length > 0 ? resolved.headers : undefined;
   // 网关 content_error 的引导词只给模型看：紧贴 provider 换成中性文案，外层的重试、
   // 指标、超时、事件和历史都看不到它。
-  const shielded = withContentReviewErrorShield(resolved.streamFn);
+  // Innermost, next to the provider: every request leaves through this link, so
+  // the system prompt and any message that bypassed the projection are masked too.
+  const shielded = withContentReviewErrorShield(withOutboundSecretMask(resolved.streamFn));
   const hostClamped = withHostMaxOutputTokens(shielded, resolved);
   const cacheWrapped = withCacheRetention(hostClamped, resolved.cacheRetention);
   const maxTokensWrapped =
@@ -778,6 +781,12 @@ function validReplacement(metadata: PiBeforeLlmCallReplaceMetadata): string | un
     return 'firstKeptIndex must be a non-negative integer';
   }
   return undefined;
+}
+
+function withOutboundSecretMask(inner: StreamFn | undefined): StreamFn {
+  const base = inner ?? streamSimple;
+  return ((model, context, options) =>
+    base(model, maskSecretsInContext(context), options)) as StreamFn;
 }
 
 function withCacheRetention(
