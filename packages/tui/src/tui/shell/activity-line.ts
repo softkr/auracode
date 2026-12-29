@@ -41,7 +41,7 @@ export interface TuiActivityLineState {
    * absorbs the composer header row so the two never explain the same moment on two rows.
    */
   draftLabel?: string;
-  /** Replaces the `Running` label while the run waits on one known step; other phases keep theirs. */
+  /** Replaces the `Running` label with the step in progress; other phases keep theirs. */
   label?: string;
   /**
    * Start of the step the clock times instead of the run, such as one advisor call. The run's own
@@ -68,6 +68,12 @@ export interface TuiActivityLineOptions {
 
 const ACTIVITY_ANIMATION_INTERVAL_MS = 80;
 const ACTIVITY_SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const;
+
+/** Phases in which work advances; waiting on the network or a stop keeps a still label. */
+const SWEPT_PHASES: ReadonlySet<TuiActivityPhase> = new Set(['loading', 'running', 'compacting']);
+const SWEEP_WIDTH = 3;
+/** Frames the label rests between two sweeps. */
+const SWEEP_REST_FRAMES = 10;
 
 /** Elapsed time is noise before the user's natural patience starts to drain. */
 const ELAPSED_REVEAL_AFTER_MS = 1_500;
@@ -164,11 +170,16 @@ export class TuiActivityLine implements Component {
     const timed = isTimedPhase(this.state.phase);
     const glyph =
       this.animate && timed
-        ? (ACTIVITY_SPINNER_FRAMES[this.frameIndex] ?? ACTIVITY_SPINNER_FRAMES[0])
+        ? (ACTIVITY_SPINNER_FRAMES[this.frameIndex % ACTIVITY_SPINNER_FRAMES.length] ??
+          ACTIVITY_SPINNER_FRAMES[0])
         : phase.icon;
+    const label =
+      this.animate && SWEPT_PHASES.has(this.state.phase)
+        ? this.renderSweep(phase.label)
+        : this.chalk.bold.hex(phase.color)(phase.label);
     const primary = `${this.chalk.hex(colors.dim)('  ')}${this.chalk.bold.hex(phase.color)(
       glyph,
-    )} ${this.chalk.bold.hex(phase.color)(phase.label)}`;
+    )} ${label}`;
 
     const clockStartedAtMs = this.state.stepStartedAtMs ?? this.activeStartedAtMs;
     const elapsedMs = timed ? this.now() - (clockStartedAtMs ?? this.now()) : 0;
@@ -228,10 +239,24 @@ export class TuiActivityLine implements Component {
       .join('');
   }
 
+  /** Moves a short highlight through the label, then rests. */
+  private renderSweep(label: string): string {
+    const letters = [...label];
+    const head = this.frameIndex % (letters.length + SWEEP_WIDTH + SWEEP_REST_FRAMES);
+    const tail = Math.max(0, head - SWEEP_WIDTH);
+    const base = this.chalk.bold.hex(colors.muted);
+    const lit = this.chalk.bold.hex(colors.signal);
+    return (
+      base(letters.slice(0, tail).join('')) +
+      lit(letters.slice(tail, head).join('')) +
+      base(letters.slice(head).join(''))
+    );
+  }
+
   private startAnimation(): void {
     if (this.animationTimer) return;
     this.animationTimer = setInterval(() => {
-      this.frameIndex = (this.frameIndex + 1) % ACTIVITY_SPINNER_FRAMES.length;
+      this.frameIndex += 1;
       this.requestRender();
     }, ACTIVITY_ANIMATION_INTERVAL_MS);
     this.animationTimer.unref();
@@ -252,7 +277,7 @@ function renderPhase(state: TuiActivityLineState): {
   if (state.phase === 'loading') {
     return {
       icon: '◇',
-      label: state.loadingTarget === 'session' ? 'Loading session' : 'Loading',
+      label: state.loadingTarget === 'session' ? 'Loading session' : 'Thinking',
       color: colors.signal,
     };
   }

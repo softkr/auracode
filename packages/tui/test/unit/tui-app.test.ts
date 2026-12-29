@@ -2847,10 +2847,10 @@ describe("createTuiApp", () => {
     await vi.waitFor(() => {
       const rendered = app.tui.render(80).join("\n");
       expect(rendered).toContain("Reading (src/cart/price.ts)");
-      expect(rendered).toContain("Running");
-      expect(rendered).not.toContain("Running · 0s");
-      expect(rendered).not.toContain("Running · Read");
-      expect(rendered).not.toContain("Aura Code · Running");
+      expect(rendered).toMatch(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] Reading/u);
+      expect(rendered).not.toContain("Reading · 0s");
+      expect(rendered).not.toContain("Reading · Read");
+      expect(rendered).not.toContain("Aura Code · Reading");
       expect(rendered).toContain("Ctrl+O details");
       expect(rendered).toContain("Esc stop");
       expect(rendered).not.toContain("Enter run next");
@@ -2902,7 +2902,7 @@ describe("createTuiApp", () => {
     try {
       await vi.waitFor(() => {
         const rendered = stripAnsi(app.tui.render(100).join("\n"));
-        expect(rendered).toContain("Running");
+        expect(rendered).toMatch(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] Thinking/u);
         expect(rendered).toContain("Ctrl+Enter queue");
         expect(rendered).not.toContain("Alt+Enter queue");
         expect(
@@ -2963,8 +2963,8 @@ describe("createTuiApp", () => {
         expect(thinking?.content).toBe("Inspecting the repository");
         expect(thinking?.expanded).toBeUndefined();
         const rendered = app.tui.render(80).join("\n");
-        expect(rendered).toContain("Running");
-        expect(rendered).not.toContain("Running · 0s");
+        expect(rendered).toMatch(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] Thinking/u);
+        expect(rendered).not.toContain("Thinking · 0s");
         expect(rendered).toContain(`${formatTuiShortcut("alt+enter")} queue`);
         expect(rendered).toContain("Enter steer");
         expect(rendered).not.toContain(`${formatTuiShortcut("ctrl+x")} steer`);
@@ -3019,7 +3019,7 @@ describe("createTuiApp", () => {
           id: "chat",
         });
         expect(rendered).toContain("Message · Enter send");
-        expect(rendered).not.toContain("Running");
+        expect(rendered).not.toContain("Esc stop");
       });
     } finally {
       finishThinking?.();
@@ -3493,7 +3493,7 @@ describe("createTuiApp", () => {
 
     try {
       await vi.waitFor(() =>
-        expect(app.tui.render(80).join("\n")).toContain("Running"),
+        expect(app.tui.render(80).join("\n")).toContain("Responding"),
       );
       steerAvailable = true;
 
@@ -3615,7 +3615,7 @@ describe("createTuiApp", () => {
     const submission = app.submit("Inspect the failure");
     try {
       await vi.waitFor(() =>
-        expect(app.tui.render(80).join("\n")).toContain("Running"),
+        expect(app.tui.render(80).join("\n")).toContain("Responding"),
       );
       terminal.input?.("Use the preview branch directly");
       terminal.input?.("\x1b\r");
@@ -11045,8 +11045,8 @@ describe("createTuiApp", () => {
         activeTurnId: expect.any(String),
       });
     });
-    expect(app.tui.render(80).join("\n")).toContain("Loading");
-    expect(app.tui.render(80).join("\n")).not.toContain("Loading · 0s");
+    expect(app.tui.render(80).join("\n")).toContain("Thinking");
+    expect(app.tui.render(80).join("\n")).not.toContain("Thinking · 0s");
     expect(app.tui.render(80).join("\n")).not.toContain("Aura Code ·");
     terminal.input?.("\x1b");
     await vi.waitFor(() =>
@@ -12748,9 +12748,9 @@ describe("createTuiApp", () => {
     await app.ready;
     const resuming = app.submit("/resume session-running");
     await vi.waitFor(() =>
-      expect(app.tui.render(80).join("\n")).toContain("Loading"),
+      expect(app.tui.render(80).join("\n")).toContain("Thinking"),
     );
-    expect(app.tui.render(80).join("\n")).not.toContain("Loading · 0s");
+    expect(app.tui.render(80).join("\n")).not.toContain("Thinking · 0s");
 
     const followUp = app.submit("Send this through the Runtime queue");
     await vi.waitFor(() =>
@@ -12817,7 +12817,7 @@ describe("createTuiApp", () => {
     await app.ready;
     await app.submit("/resume session-stale");
     await vi.waitFor(() =>
-      expect(app.tui.render(80).join("\n")).not.toContain("Loading"),
+      expect(app.tui.render(80).join("\n")).not.toContain("Thinking"),
     );
 
     const rendered = app.tui.render(80).join("\n");
@@ -13051,8 +13051,8 @@ describe("createTuiApp", () => {
     app.start();
     await app.ready;
     await app.submit("/resume session-recovered");
-    expect(app.tui.render(80).join("\n")).toContain("Loading");
-    expect(app.tui.render(80).join("\n")).not.toContain("Loading · 0s");
+    expect(app.tui.render(80).join("\n")).toContain("Thinking");
+    expect(app.tui.render(80).join("\n")).not.toContain("Thinking · 0s");
     await vi.waitFor(() =>
       expect(runtime.watchSessionTurn).toHaveBeenCalledWith(
         "session-recovered",
@@ -13395,9 +13395,9 @@ describe("createTuiApp", () => {
       },
     });
     await vi.waitFor(() =>
-      expect(app.tui.render(80).join("\n")).toContain("Loading"),
+      expect(app.tui.render(80).join("\n")).toContain("Thinking"),
     );
-    expect(app.tui.render(80).join("\n")).not.toContain("Loading · 0s");
+    expect(app.tui.render(80).join("\n")).not.toContain("Thinking · 0s");
     expect(runtime.watchSessionTurn).toHaveBeenCalledWith(
       "session-existing",
       "turn-queued",
@@ -13747,9 +13747,9 @@ describe("createTuiApp", () => {
           },
         });
         await vi.waitFor(() =>
-          expect(app.tui.render(80).join("\n")).toContain("Loading"),
+          expect(app.tui.render(80).join("\n")).toContain("Thinking"),
         );
-        expect(app.tui.render(80).join("\n")).not.toContain("Loading · 0s");
+        expect(app.tui.render(80).join("\n")).not.toContain("Thinking · 0s");
 
         assertScreen();
         queuedItems.length = 0;

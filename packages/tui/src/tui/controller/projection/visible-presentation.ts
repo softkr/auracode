@@ -6,6 +6,7 @@ import { formatTuiKeybinding, type TuiKeybindingRegistry } from '../../shell/key
 import { resolveTuiSessionCacheMetrics } from '../../../application/session-cache-metrics.js';
 import type { TuiState } from '../../state/index.js';
 import type { TranscriptActivitySource } from '../../transcript/store.js';
+import { resolveTranscriptToolDefinition } from '../../transcript/tool-definitions.js';
 import type { TuiAccountStatus, TuiAdvisor, TuiModel } from '../../../runtime/port.js';
 import { tuiAccountNeedsProvider } from '../../../application/provider-gate.js';
 import type { TuiPermissionModeSnapshot } from '../interaction/permission-mode-flow.js';
@@ -190,11 +191,27 @@ function resolveVisibleActivity(input: ResolveTuiVisiblePresentationInput): TuiA
       : { phase: 'loading', loadingTarget: 'session' };
   }
   if (runId) {
-    return input.transcript.hasConcreteTurnActivity(runId)
-      ? { phase: 'running', runId, ...controls, ...resolveAdvisorWait(input, runId) }
+    const step = input.transcript.runningStep(runId);
+    return step
+      ? {
+          phase: 'running',
+          runId,
+          label: resolveStepLabel(step),
+          ...controls,
+          ...resolveAdvisorWait(input, runId),
+        }
       : { phase: 'loading', runId, ...controls };
   }
   return { phase: 'idle' };
+}
+
+/** Names the kind of step only; its target stays in the transcript row. */
+function resolveStepLabel(
+  step: NonNullable<ReturnType<TranscriptActivitySource['runningStep']>>,
+): string {
+  if (step.kind === 'thinking') return 'Thinking';
+  if (step.kind !== 'tool') return 'Responding';
+  return resolveTranscriptToolDefinition(step.title)?.runningAction ?? 'Running';
 }
 
 /**

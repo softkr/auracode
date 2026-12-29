@@ -10,7 +10,8 @@ export interface TranscriptActivitySource {
   readonly length: number;
   findVisibleError(error: string): { readonly turnId?: string } | undefined;
   latestSettledFailure(): { readonly turnId?: string } | undefined;
-  hasConcreteTurnActivity(turnId: string): boolean;
+  /** Latest still-open step of a Turn that has something to show; undefined between steps. */
+  runningStep(turnId: string): Pick<TranscriptCell, 'kind' | 'title'> | undefined;
   /** Start of the latest still-open `toolName` call in a Turn; undefined once none is open. */
   runningToolStartedAt(turnId: string, toolName: string): number | undefined;
 }
@@ -98,22 +99,22 @@ export class TranscriptStore implements TranscriptProjectionSource, TranscriptAc
     return undefined;
   }
 
-  hasConcreteTurnActivity(turnId: string): boolean {
+  runningStep(turnId: string): Pick<TranscriptCell, 'kind' | 'title'> | undefined {
     for (let index = this.orderedIds.length - 1; index >= 0; index -= 1) {
       const cell = this.cellAt(index);
       if (!cell || cell.turnId !== turnId) continue;
       if (cell.status !== 'pending' && cell.status !== 'running') continue;
-      if (cell.kind === 'tool') return true;
+      if (cell.kind === 'tool') return cell;
       if (
         (cell.kind === 'thinking' ||
           cell.kind === 'assistant' ||
           cell.kind === 'assistant-preamble') &&
         cell.content.trim()
       ) {
-        return true;
+        return cell;
       }
     }
-    return false;
+    return undefined;
   }
 
   runningToolStartedAt(turnId: string, toolName: string): number | undefined {
