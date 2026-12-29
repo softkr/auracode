@@ -11,6 +11,7 @@
   "scripts": {
     "build": "bun scripts/build.mjs",
     "release:cli": "bun scripts/release-cli.mjs",
+    "deploy:mac": "bash scripts/deploy-mac.sh",
     "start": "bun dist/cli.js",
     "aura": "bun dist/cli.js",
     "verify": "bun scripts/verify.mjs",

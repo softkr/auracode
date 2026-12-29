@@ -335,6 +335,25 @@ function cliReleaseFixture(t) {
   return { root, remote, git, base: git('rev-parse', 'HEAD') };
 }
 
+test('Mac deployment stops on uncommitted changes before building or installing', { skip: process.platform !== 'darwin' }, t => {
+  const home = mkdtempSync(path.join(tmpdir(), 'deploy-mac-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const checkout = path.join(home, 'checkout');
+  mkdirSync(path.join(checkout, 'scripts'), { recursive: true });
+  const script = path.join(checkout, 'scripts/deploy-mac.sh');
+  copyFileSync(fileURLToPath(new URL('../scripts/deploy-mac.sh', import.meta.url)), script);
+  const git = (...args) => execFileSync('git', args, { cwd: checkout, stdio: 'pipe' });
+  git('init', '-q', '-b', 'main');
+  git('add', '-A');
+  git('-c', 'user.name=t', '-c', 'user.email=t@example.com', '-c', 'commit.gpgsign=false', 'commit', '-qm', 'init');
+  writeFileSync(script, `${readFileSync(script, 'utf8')}\n`);
+  const result = spawnSync('bash', [script], { env: { ...process.env, HOME: home, BUN_INSTALL: path.join(home, '.bun') }, encoding: 'utf8' });
+  assert.equal(result.status, 1);
+  assert.match(result.stderr, /commit or stash your changes first/);
+  assert.equal(result.stdout, '');
+  assert.deepEqual(readdirSync(home), ['checkout']);
+});
+
 test('release command bumps source before tagging, pushes a release branch and opens its version PR', t => {
   const f = cliReleaseFixture(t);
   const prs = [];

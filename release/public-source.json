@@ -4472,6 +4472,7 @@
     "scripts/build.mjs",
     "scripts/check-standalone-boundary.mjs",
     "scripts/check-windows-source-location.mjs",
+    "scripts/deploy-mac.sh",
     "scripts/export-source-preview.mjs",
     "scripts/gen-tsconfig-paths.mjs",
     "scripts/lib/builtin-skills.mjs",
