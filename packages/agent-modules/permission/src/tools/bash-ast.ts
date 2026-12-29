@@ -11,7 +11,7 @@
  * Codex parity points (see bash.rs):
  *   - A script is a "plain command sequence" iff every command is built only
  *     from bare words / quoted strings / numbers / quote-concatenations, joined
- *     ONLY by the side-effect-free operators `&&`, `||`, `;`, `|`.
+ *     ONLY by newlines and the side-effect-free operators `&&`, `||`, `;`, `|`.
  *   - Any of the following make the whole script NON-plain (returns undefined):
  *       parentheses / subshells, redirections (`>` `<` `>>` `2>` …),
  *       background `&`, command substitution `$( … )` / backticks,
@@ -165,6 +165,10 @@ function containsForbiddenConstruct(script: string): boolean {
     // The remaining constructs are only meaningful OUTSIDE quotes.
     if (inDouble) continue;
 
+    // A comment ends at the newline whatever quotes it holds, but this scanner
+    // would read such a quote as opening a string that hides the next command.
+    if (ch === '#' && /^$|[\s;|&]/.test(script[i - 1] ?? '') && script.includes('\n', i)) return true;
+
     // Redirections.
     if (ch === '>' || ch === '<') return true;
     // Subshell / grouping / process substitution.
@@ -180,8 +184,8 @@ function containsForbiddenConstruct(script: string): boolean {
 }
 
 /**
- * Split a script into top-level command segments on the allowed operators
- * `&&`, `||`, `;`, `|` (quote-aware). Returns undefined if it finds a doubled
+ * Split a script into top-level command segments on newlines and the allowed
+ * operators `&&`, `||`, `;`, `|` (quote-aware). Returns undefined if it finds a doubled
  * or dangling operator (empty command position), matching Codex parse errors
  * like `ls ;;`, `ls &&`, `ls | | wc`, `&& ls`.
  */
@@ -191,6 +195,7 @@ function splitTopLevelSegments(script: string): string[] | undefined {
   let inSingle = false;
   let inDouble = false;
   let escaped = false;
+  let afterOperator = false;
 
   const pushSegment = (): boolean => {
     // An empty segment between two operators is an empty command position.
@@ -232,12 +237,19 @@ function splitTopLevelSegments(script: string): string[] | undefined {
     // `&&` and `||`
     if ((ch === '&' && next === '&') || (ch === '|' && next === '|')) {
       if (!pushSegment()) return undefined;
+      afterOperator = true;
       i += 1;
       continue;
     }
     // single `|` (pipe) and `;`
     if (ch === '|' || ch === ';') {
       if (!pushSegment()) return undefined;
+      afterOperator = true;
+      continue;
+    }
+    // A newline ends a command. Blank lines and a newline after an operator are fine.
+    if (ch === '\n') {
+      if (pushSegment()) afterOperator = false;
       continue;
     }
 
@@ -246,9 +258,9 @@ function splitTopLevelSegments(script: string): string[] | undefined {
 
   // Trailing operator leaves a dangling empty segment ⇒ reject.
   if (current.trim().length === 0) {
-    // If we have already collected segments, a trailing-empty means a dangling
-    // operator (`ls &&`). An all-empty script also yields no commands.
-    return segments.length > 0 ? undefined : [];
+    // After an operator this is a dangling operator (`ls &&`); after a newline it
+    // is just the end of the script. An all-empty script yields no commands.
+    return afterOperator ? undefined : segments;
   }
   segments.push(current);
   return segments;
@@ -286,6 +298,11 @@ function parsePlainCommandWords(command: string): string[] | undefined {
       continue;
     }
     if (ch === '\\' && !inSingle) {
+      // Line continuation: the shell drops both characters and joins the halves.
+      if (command[i + 1] === '\n') {
+        i += 1;
+        continue;
+      }
       escaped = true;
       hasToken = true;
       continue;

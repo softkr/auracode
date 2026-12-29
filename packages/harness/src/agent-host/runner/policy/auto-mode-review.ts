@@ -1,3 +1,4 @@
+import { maskSecretsInText } from '@mavis/agent-core/pi-turn-runner';
 import {
   capturedCompletion,
   completionText,
@@ -42,12 +43,15 @@ export async function reviewAutoModeCall(
   signal?: AbortSignal,
 ): Promise<boolean> {
   const request = JSON.stringify({
-    user_messages: recentUserTexts(call.messages, USER_MESSAGES),
+    user_messages: recentUserTexts(call.messages, USER_MESSAGES).map((text) => maskSecretsInText(text)),
     working_directory: call.cwd,
     tool: call.toolName,
     input: call.toolInput,
   });
   if (request.length > MAX_REQUEST_CHARS) return false;
+  // The provider only sees masked text. If that would hide part of the call, the model
+  // would judge something other than what runs, so the user is asked.
+  if (maskSecretsInText(request) !== request) return false;
   const timeout = AbortSignal.timeout(REVIEW_TIMEOUT_MS);
   try {
     const answer = await capturedCompletion(

