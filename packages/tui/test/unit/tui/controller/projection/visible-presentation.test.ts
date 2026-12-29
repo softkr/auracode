@@ -648,7 +648,7 @@ describe("visible presentation selector", () => {
   });
 
   it.each([
-    ["custom provider", "custom_provider:test", false, [], "Ready", false],
+    ["custom provider", "custom_provider:test", false, [], undefined, false],
     [
       "custom provider with no saved API key",
       "custom_provider:test",
@@ -657,18 +657,18 @@ describe("visible presentation selector", () => {
       "Setup warning",
       false,
     ],
-    ["no configured provider", "acme", true, [], "Provider required", true],
+    ["no configured provider", "acme", true, [], "Connect a model with /login or /provider", true],
     [
       "no configured provider and with a warning",
       "acme",
       true,
       ["Selected model is unavailable"],
-      "Provider required",
+      "Connect a model with /login or /provider",
       true,
     ],
   ] as const)(
     "renders the selected route's readiness: %s",
-    (_name, providerId, needsProvider, warnings, activity, providerRequired) => {
+    (_name, providerId, needsProvider, warnings, notice, providerRequired) => {
       const account = normalizeAccountStatus({
         selection: {
           providerId,
@@ -691,11 +691,10 @@ describe("visible presentation selector", () => {
       expect(account.warnings).toEqual(warnings);
       for (const width of [50, 80, 120]) {
         const rendered = stripAnsi(new TuiWelcome(shell).render(width).join("\n"));
-        expect(rendered).toContain(activity);
+        if (notice) expect(rendered).toContain(notice);
+        else expect(rendered).not.toMatch(/ready|provider required|warning|connect a model with/iu);
         expect(rendered.includes("Connect a model with /login or /provider")).toBe(providerRequired);
-        expect(rendered.includes("Provider required")).toBe(providerRequired);
         if (warnings.length && !providerRequired) {
-          expect(rendered).not.toContain("● Ready");
           expect(rendered).toContain("/provider or /status");
         }
       }
@@ -712,8 +711,8 @@ describe("visible presentation selector", () => {
         selectedModel: { providerId: "custom_provider:test", modelId: "test-model" },
       });
       const rendered = stripAnsi(new TuiWelcome(shell).render(80).join("\n"));
-      expect(rendered).toContain(account ? "Provider unavailable" : "Checking provider");
-      expect(rendered).not.toContain("● Ready");
+      expect(rendered.includes("Provider unavailable")).toBe(account !== undefined);
+      expect(rendered).not.toMatch(/ready/iu);
       expect(rendered).not.toContain("Provider required");
       expect(rendered).not.toContain("Connect a model with /login or /provider");
     }

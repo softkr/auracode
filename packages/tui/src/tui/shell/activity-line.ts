@@ -60,20 +60,19 @@ export interface TuiActivityNote {
 
 export interface TuiActivityLineOptions {
   animate?: boolean;
+  /** `false` keeps the light still; the clock then advances once a second. */
+  motion?: boolean;
   now?: () => number;
   requestRender?: () => void;
   chalk?: ChalkInstance;
   keybindings?: TuiKeybindingRegistry;
 }
 
-const ACTIVITY_ANIMATION_INTERVAL_MS = 80;
-const ACTIVITY_SPINNER_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const;
+/** Four gentle steps a second; anything faster starts to pull at the eye. */
+const MOTION_INTERVAL_MS = 250;
+const CLOCK_INTERVAL_MS = 1_000;
 
-/** Phases in which work advances; waiting on the network or a stop keeps a still label. */
-const SWEPT_PHASES: ReadonlySet<TuiActivityPhase> = new Set(['loading', 'running', 'compacting']);
-const SWEEP_WIDTH = 3;
-/** Frames the label rests between two sweeps. */
-const SWEEP_REST_FRAMES = 10;
+const GAP = '   ';
 
 /** Elapsed time is noise before the user's natural patience starts to drain. */
 const ELAPSED_REVEAL_AFTER_MS = 1_500;
@@ -104,17 +103,20 @@ const CONTROL_VERBS: Record<TuiActivityControl, string> = {
 export class TuiActivityLine implements Component {
   private state: TuiActivityLineState = { phase: 'idle' };
   private readonly animate: boolean;
+  private readonly motion: boolean;
   private readonly now: () => number;
   private readonly requestRender: () => void;
   private readonly chalk: ChalkInstance;
   private readonly keybindings?: TuiKeybindingRegistry;
-  private frameIndex = 0;
+  /** When the light above the prompt began to move. */
+  private lightStartedAtMs: number | undefined;
   private activeStartedAtMs: number | undefined;
   private animationTimer: ReturnType<typeof setInterval> | undefined;
   private animationPaused = false;
 
   constructor(state: TuiActivityLineState, options: TuiActivityLineOptions = {}) {
     this.animate = options.animate ?? true;
+    this.motion = options.motion ?? true;
     this.now = options.now ?? Date.now;
     this.requestRender = options.requestRender ?? (() => undefined);
     this.chalk = options.chalk ?? tuiChalk;
@@ -126,24 +128,21 @@ export class TuiActivityLine implements Component {
     const wasActive = isTimedPhase(this.state.phase);
     const isActive = isTimedPhase(state.phase);
     const continuesRun = state.runId !== undefined && state.runId === this.state.runId;
-    const activityChanged = activityKey(state) !== activityKey(this.state);
     const newRun =
       isActive && (!wasActive || (state.runId !== undefined && state.runId !== this.state.runId));
 
     this.state = state;
-    if (activityChanged) this.frameIndex = 0;
     if (state.startedAtMs !== undefined) {
       this.activeStartedAtMs = state.startedAtMs;
     } else if (newRun && !continuesRun) {
       this.activeStartedAtMs = this.now();
-      this.frameIndex = 0;
     } else if (!isActive && !continuesRun) {
       this.activeStartedAtMs = undefined;
-      this.frameIndex = 0;
     }
 
     if (isActive && this.animate && !this.animationPaused) this.startAnimation();
     else this.stopAnimation();
+    if (!isActive) this.lightStartedAtMs = undefined;
   }
 
   setAnimationPaused(paused: boolean): void {
@@ -154,6 +153,12 @@ export class TuiActivityLine implements Component {
       return;
     }
     if (this.animate && isTimedPhase(this.state.phase)) this.startAnimation();
+  }
+
+  /** How long the light has been moving, or `undefined` while it rests. */
+  lightElapsedMs(): number | undefined {
+    if (!this.animate || !this.motion || !isTimedPhase(this.state.phase)) return undefined;
+    return this.lightStartedAtMs === undefined ? undefined : this.now() - this.lightStartedAtMs;
   }
 
   invalidate(): void {}
@@ -168,18 +173,7 @@ export class TuiActivityLine implements Component {
 
     const phase = renderPhase(this.state);
     const timed = isTimedPhase(this.state.phase);
-    const glyph =
-      this.animate && timed
-        ? (ACTIVITY_SPINNER_FRAMES[this.frameIndex % ACTIVITY_SPINNER_FRAMES.length] ??
-          ACTIVITY_SPINNER_FRAMES[0])
-        : phase.icon;
-    const label =
-      this.animate && SWEPT_PHASES.has(this.state.phase)
-        ? this.renderSweep(phase.label)
-        : this.chalk.bold.hex(phase.color)(phase.label);
-    const primary = `${this.chalk.hex(colors.dim)('  ')}${this.chalk.bold.hex(phase.color)(
-      glyph,
-    )} ${label}`;
+    const primary = this.chalk.hex(phase.color)(phase.label);
 
     const clockStartedAtMs = this.state.stepStartedAtMs ?? this.activeStartedAtMs;
     const elapsedMs = timed ? this.now() - (clockStartedAtMs ?? this.now()) : 0;
@@ -187,13 +181,11 @@ export class TuiActivityLine implements Component {
     // phase, and the row needs the width for the draft label and controls that follow.
     const elapsed =
       timed && elapsedMs >= ELAPSED_REVEAL_AFTER_MS
-        ? ` ${this.chalk.hex(colors.muted)(formatTuiDuration(elapsedMs / 1_000))}`
+        ? `  ${this.chalk.hex(colors.dim)(formatTuiDuration(elapsedMs / 1_000))}`
         : '';
     const note = timed ? formatNote(this.state.note, elapsedMs, this.chalk) : '';
     const draftLabel = this.state.draftLabel?.trim()
-      ? `${this.chalk.hex(colors.dim)(' · ')}${this.chalk.hex(colors.muted)(
-          oneLine(this.state.draftLabel),
-        )}`
+      ? `${GAP}${this.chalk.hex(colors.muted)(oneLine(this.state.draftLabel))}`
       : '';
     const outputRate = formatOutputRate(
       this.state.outputTokensPerSecond,
@@ -230,35 +222,20 @@ export class TuiActivityLine implements Component {
 
   private renderControls(controls: readonly TuiActivityControl[]): string {
     return controls
-      .map(
-        (control) =>
-          `${this.chalk.hex(colors.dim)(' · ')}${this.chalk.hex(colors.muted)(
-            `${formatTuiKeybinding(CONTROL_KEYBINDINGS[control], this.keybindings)} ${CONTROL_VERBS[control]}`,
-          )}`,
-      )
+      .map((control) => {
+        const key = formatTuiKeybinding(CONTROL_KEYBINDINGS[control], this.keybindings);
+        return `${GAP}${this.chalk.hex(colors.muted)(key)} ${this.chalk.hex(colors.dim)(CONTROL_VERBS[control])}`;
+      })
       .join('');
-  }
-
-  /** Moves a short highlight through the label, then rests. */
-  private renderSweep(label: string): string {
-    const letters = [...label];
-    const head = this.frameIndex % (letters.length + SWEEP_WIDTH + SWEEP_REST_FRAMES);
-    const tail = Math.max(0, head - SWEEP_WIDTH);
-    const base = this.chalk.bold.hex(colors.muted);
-    const lit = this.chalk.bold.hex(colors.signal);
-    return (
-      base(letters.slice(0, tail).join('')) +
-      lit(letters.slice(tail, head).join('')) +
-      base(letters.slice(head).join(''))
-    );
   }
 
   private startAnimation(): void {
     if (this.animationTimer) return;
-    this.animationTimer = setInterval(() => {
-      this.frameIndex += 1;
-      this.requestRender();
-    }, ACTIVITY_ANIMATION_INTERVAL_MS);
+    this.lightStartedAtMs ??= this.now();
+    this.animationTimer = setInterval(
+      () => this.requestRender(),
+      this.motion ? MOTION_INTERVAL_MS : CLOCK_INTERVAL_MS,
+    );
     this.animationTimer.unref();
   }
 
@@ -270,53 +247,41 @@ export class TuiActivityLine implements Component {
 }
 
 function renderPhase(state: TuiActivityLineState): {
-  icon: string;
   label: string;
   color: string;
 } {
   if (state.phase === 'loading') {
     return {
-      icon: '◇',
       label: state.loadingTarget === 'session' ? 'Loading session' : 'Thinking',
       color: colors.signal,
     };
   }
   if (state.phase === 'running') {
     const label = state.label?.trim() ? oneLine(state.label) : 'Running';
-    return { icon: '◇', label, color: colors.orbit };
+    return { label, color: colors.warning };
   }
   if (state.phase === 'retrying') {
     return {
-      icon: '◇',
       label: state.message ? oneLine(state.message) : 'Retrying model request',
-      color: colors.orbit,
+      color: colors.warning,
     };
   }
   if (state.phase === 'reconnecting') {
     return {
-      icon: '◇',
-      label: state.message ? `Reconnecting · ${oneLine(state.message)}` : 'Reconnecting',
+      label: state.message ? `Reconnecting  ${oneLine(state.message)}` : 'Reconnecting',
       color: colors.signal,
     };
   }
   if (state.phase === 'compacting') {
-    return { icon: '◇', label: 'Compacting context', color: colors.orbit };
+    return { label: 'Compacting context', color: colors.warning };
   }
   if (state.phase === 'stopping') {
-    return { icon: '!', label: 'Stopping response', color: colors.error };
+    return { label: 'Stopping response', color: colors.error };
   }
   return {
-    icon: '×',
-    label: state.message ? `Error · ${oneLine(state.message)}` : 'Runtime error',
+    label: state.message ? `Error  ${oneLine(state.message)}` : 'Runtime error',
     color: colors.error,
   };
-}
-
-export function resolveTuiActivityColor(state: TuiActivityLineState): string {
-  if (state.phase === 'error' || state.phase === 'stopping') return colors.error;
-  return state.phase === 'running' || state.phase === 'retrying' || state.phase === 'compacting'
-    ? colors.orbit
-    : colors.signal;
 }
 
 function isTimedPhase(phase: TuiActivityPhase): boolean {
@@ -329,8 +294,8 @@ function formatOutputRate(
   chalk: ChalkInstance,
 ): string {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return '';
-  return `${chalk.hex(colors.dim)(' · ')}${chalk.bold.hex(colors.signal)(
-    `⚡ ${estimated ? '~' : ''}${formatTokensPerSecond(value)} tok/s`,
+  return `${GAP}${chalk.hex(colors.dim)(
+    `${estimated ? '~' : ''}${formatTokensPerSecond(value)} tok/s`,
   )}`;
 }
 
@@ -340,11 +305,7 @@ function formatNote(
   chalk: ChalkInstance,
 ): string {
   if (!note?.text.trim() || elapsedMs < note.afterMs) return '';
-  return `${chalk.hex(colors.dim)(' · ')}${chalk.hex(colors.muted)(oneLine(note.text))}`;
-}
-
-function activityKey(state: TuiActivityLineState): string {
-  return `${state.phase}\u001F${state.loadingTarget ?? ''}\u001F${state.message ?? ''}`;
+  return `${GAP}${chalk.hex(colors.muted)(oneLine(note.text))}`;
 }
 
 function oneLine(value: string): string {

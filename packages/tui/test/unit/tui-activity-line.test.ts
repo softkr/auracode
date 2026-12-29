@@ -3,10 +3,9 @@ import { Chalk } from 'chalk';
 import { describe, expect, it, vi } from 'vitest';
 import {
   TuiActivityLine,
-  resolveTuiActivityColor,
   type TuiActivityLineState,
 } from '../../src/tui/shell/activity-line.js';
-import { createTuiChalk, tuiColors } from '../../src/tui/theme/runtime.js';
+import { tuiColors } from '../../src/tui/theme/runtime.js';
 import { formatTuiShortcut } from '../../src/tui/shell/shortcut-labels.js';
 import { createDefaultTuiKeybindingRegistry } from '../../src/tui/shell/keybindings.js';
 
@@ -64,30 +63,32 @@ describe('TuiActivityLine', () => {
       startedAtMs: 10_000 - elapsedMs,
       controls: ['guide', 'details', 'interrupt'],
     };
-    expect(render(state, 120)).toContain(`Thinking ${expected}`);
+    expect(render(state, 120)).toContain(`Thinking  ${expected}`);
     for (const width of [16, 24, 40, 80]) {
       expect(visibleWidth(render(state, width))).toBeLessThanOrEqual(width);
     }
   });
 
   it('makes a stopping response read as a danger state instead of running', () => {
-    const output = render({ phase: 'stopping', runId: 'turn-1', startedAtMs: 8_000 });
+    const chalk = new Chalk({ level: 3 });
+    const paint = (phase: 'stopping' | 'running') =>
+      new TuiActivityLine({ phase, runId: 'turn-1' }, { animate: false, now: () => 0, chalk })
+        .render(80)
+        .join('');
 
-    expect(output).toContain('! Stopping response');
-    expect(resolveTuiActivityColor({ phase: 'stopping' })).toBe(tuiColors.error);
-    expect(resolveTuiActivityColor({ phase: 'running' })).toBe(tuiColors.orbit);
+    expect(paint('stopping')).toBe(chalk.hex(tuiColors.error)('Stopping response'));
+    expect(paint('running')).toBe(chalk.hex(tuiColors.warning)('Running'));
   });
 
-  it('renders a bounded Runtime error without a spinner or elapsed timer', () => {
+  it('renders a bounded Runtime error without an elapsed timer', () => {
     const component = new TuiActivityLine(
       { phase: 'error', message: 'authentication expired\u001B[31m' },
       { animate: true, now: () => 10_000 },
     );
 
     const rendered = stripAnsi(component.render(80).join('\n'));
-    expect(rendered).toContain('Error · authentication expired');
+    expect(rendered).toContain('Error  authentication expired');
     expect(rendered).not.toContain('10s');
-    expect(rendered).not.toContain('⠋');
     component.dispose();
   });
 
@@ -102,17 +103,15 @@ describe('TuiActivityLine', () => {
     const rendered = stripAnsi(
       render({ phase: 'error', errorSettled: true, message: 'boom' }),
     );
-    expect(rendered).toContain('Error · boom');
+    expect(rendered).toContain('Error  boom');
   });
 
   it.each([80, 40, 28])(
-    'fits the aggregate spinner, label, and elapsed time at %s columns',
+    'fits the label and elapsed time at %s columns',
     (width) => {
       const output = render({ phase: 'running', runId: 'turn-1', startedAtMs: 8_000 }, width);
 
-      expect(output).toContain('◇');
-      expect(output).toContain('Running');
-      expect(output).toContain('2s');
+      expect(stripAnsi(output)).toMatch(/^Running {2}2s/u);
       expect(visibleWidth(output)).toBeLessThanOrEqual(width);
     },
   );
@@ -125,7 +124,7 @@ describe('TuiActivityLine', () => {
       controls: ['guide', 'interrupt'],
     });
 
-    expect(output).toContain('Running 2s');
+    expect(output).toContain('Running  2s');
     expect(output).toContain(`${formatTuiShortcut('enter')} steer`);
     expect(output).toContain('Esc stop');
   });
@@ -154,7 +153,7 @@ describe('TuiActivityLine', () => {
       outputTokensPerSecond: 63,
     });
 
-    expect(output).toContain('⚡ 63 tok/s');
+    expect(output).toContain('   63 tok/s');
   });
 
   it.each([undefined, 0, Number.NaN, Number.POSITIVE_INFINITY])(
@@ -201,7 +200,7 @@ describe('TuiActivityLine', () => {
     expect(component.render(80).join('\n')).toContain('Thinking');
     expect(component.render(80).join('\n')).not.toContain('0s');
     now = 2_500;
-    expect(component.render(80).join('\n')).toContain('Thinking 1s');
+    expect(component.render(80).join('\n')).toContain('Thinking  1s');
   });
 
   it('keeps one turn clock across loading, running, reconnecting, and stopping', () => {
@@ -245,7 +244,7 @@ describe('TuiActivityLine', () => {
       label: 'Consulting advisor · gpt-x',
     });
 
-    expect(output).toContain('Consulting advisor · gpt-x 2s');
+    expect(output).toContain('Consulting advisor · gpt-x  2s');
     expect(output).not.toContain('Running');
     expect(
       render({ phase: 'compacting', runId: 'turn-1', startedAtMs: 8_000, label: 'Other' }),
@@ -265,10 +264,10 @@ describe('TuiActivityLine', () => {
     );
 
     now = 35_999;
-    expect(component.render(80).join('\n')).toContain('Running 34s');
+    expect(component.render(80).join('\n')).toContain('Running  34s');
     expect(component.render(80).join('\n')).not.toContain('max 5min');
     now = 36_000;
-    expect(component.render(80).join('\n')).toContain('Running 35s · max 5min');
+    expect(component.render(80).join('\n')).toContain('Running  35s   max 5min');
   });
 
   it('drops run controls before a revealed note on a narrow line', () => {
@@ -282,80 +281,70 @@ describe('TuiActivityLine', () => {
     const width = visibleWidth(render(state, 200)) - 1;
 
     const output = render(state, width);
-    expect(output).toContain('Running 2s · max 5min');
+    expect(output).toContain('Running  2s   max 5min');
     expect(output).not.toContain('steer');
     expect(visibleWidth(output)).toBeLessThanOrEqual(width);
   });
 
-  it('animates a Braille spinner without painting terminal backgrounds', () => {
+  it.each([1, 2, 3] as const)(
+    'keeps every run phase still at color level %s while only the clock advances',
+    (level) => {
+      let now = 10_000;
+      const chalk = new Chalk({ level });
+      for (const phase of ['loading', 'running', 'retrying', 'compacting', 'stopping'] as const) {
+        const component = new TuiActivityLine(
+          { phase, runId: 'turn-1', startedAtMs: 8_000 },
+          { animate: false, now: () => now, chalk },
+        );
+        now = 10_000;
+        const first = component.render(80);
+        now = 10_900;
+        expect(component.render(80)).toEqual(first);
+        expect(first.join('')).not.toMatch(/\u001B\[48;|[\u2800-\u28FF]/u);
+      }
+    },
+  );
+
+  it('redraws at most four times a second, and once a second with motion off', () => {
     vi.useFakeTimers();
     try {
-      const component = new TuiActivityLine(
-        { phase: 'running', runId: 'turn-1', startedAtMs: 8_000 },
-        {
-          animate: true,
-          now: () => 10_000,
-          chalk: createTuiChalk({ isTTY: true, noColor: false }),
-        },
-      );
-
-      const first = component.render(80).join('\n');
-      vi.advanceTimersByTime(80);
-      const second = component.render(80).join('\n');
-
-      expect(stripAnsi(first)).toContain('⠋ Running 2s');
-      expect(stripAnsi(second)).toContain('⠙ Running 2s');
-      expect(first).not.toContain('\u001B[48;2;');
-      component.dispose();
+      for (const [motion, frames] of [
+        [true, 12],
+        [false, 3],
+      ] as const) {
+        const requestRender = vi.fn();
+        const component = new TuiActivityLine(
+          { phase: 'running', runId: 'turn-1' },
+          { requestRender, motion },
+        );
+        vi.advanceTimersByTime(3_000);
+        expect(requestRender).toHaveBeenCalledTimes(frames);
+        component.dispose();
+      }
     } finally {
       vi.useRealTimers();
     }
   });
 
-  it.each([1, 2, 3] as const)(
-    'sweeps a highlight across the label at color level %s without changing its text',
-    (level) => {
-      vi.useFakeTimers();
-      try {
-        const component = new TuiActivityLine(
-          { phase: 'running', runId: 'turn-1', startedAtMs: 10_000, label: 'Editing' },
-          { now: () => 10_000, chalk: new Chalk({ level }) },
-        );
-        const labels = new Set<string>();
-        for (let frame = 0; frame < 40; frame += 1) {
-          const line = component.render(80).join('\n');
-          expect(stripAnsi(line)).toMatch(/^ {2}[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] Editing$/u);
-          labels.add(line.replace(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/u, ''));
-          vi.advanceTimersByTime(80);
-        }
-        // One resting label, plus one per step of a three-letter highlight over seven letters.
-        expect(labels.size).toBe(10);
-        component.dispose();
-      } finally {
-        vi.useRealTimers();
-      }
-    },
-  );
-
-  it.each(['retrying', 'reconnecting', 'stopping'] as const)(
-    'keeps the %s label still while its spinner turns',
-    (phase) => {
-      vi.useFakeTimers();
-      try {
-        const component = new TuiActivityLine(
-          { phase, runId: 'turn-1', startedAtMs: 10_000 },
-          { now: () => 10_000, chalk: new Chalk({ level: 2 }) },
-        );
-        const frame = () => component.render(80).join('\n').replace(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏]/u, '');
-        const first = frame();
-        vi.advanceTimersByTime(80 * 4);
-        expect(frame()).toBe(first);
-        component.dispose();
-      } finally {
-        vi.useRealTimers();
-      }
-    },
-  );
+  it('moves the light only while a run is live and motion is on', () => {
+    let now = 1_000;
+    const options = { now: () => now };
+    const moving = new TuiActivityLine({ phase: 'idle' }, options);
+    const still = new TuiActivityLine(
+      { phase: 'running', runId: 'turn-1' },
+      { ...options, motion: false },
+    );
+    expect(moving.lightElapsedMs()).toBeUndefined();
+    moving.setState({ phase: 'loading', runId: 'turn-1' });
+    now = 3_000;
+    moving.setState({ phase: 'running', runId: 'turn-1' });
+    expect(moving.lightElapsedMs()).toBe(2_000);
+    expect(still.lightElapsedMs()).toBeUndefined();
+    moving.setState({ phase: 'idle' });
+    expect(moving.lightElapsedMs()).toBeUndefined();
+    moving.dispose();
+    still.dispose();
+  });
 
   it('releases the animation timer when idle', () => {
     vi.useFakeTimers();
@@ -366,10 +355,10 @@ describe('TuiActivityLine', () => {
         { requestRender },
       );
 
-      vi.advanceTimersByTime(240);
+      vi.advanceTimersByTime(750);
       expect(requestRender).toHaveBeenCalledTimes(3);
       component.setState({ phase: 'idle' });
-      vi.advanceTimersByTime(240);
+      vi.advanceTimersByTime(750);
       expect(requestRender).toHaveBeenCalledTimes(3);
       component.dispose();
       expect(vi.getTimerCount()).toBe(0);

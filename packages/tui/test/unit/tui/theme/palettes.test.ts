@@ -33,16 +33,17 @@ const ALL_PALETTES = BUILT_IN_THEMES.flatMap((theme) => [
 ]);
 
 describe('built-in TUI themes', () => {
-  it('ships one theme: greys, one green, and separate warning and error colors', () => {
+  it('ships one theme: porcelain neutrals, one celadon, and separate warning and error colors', () => {
     expect(BUILT_IN_THEMES.map((theme) => theme.id)).toEqual(['aura']);
     for (const { colors } of [AURA_CODE_DARK_THEME, AURA_CODE_LIGHT_THEME]) {
       expect(new Set([colors.brand, colors.signal, colors.accent, colors.success]).size).toBe(1);
       expect(new Set([colors.brand, colors.warning, colors.error]).size).toBe(3);
-      for (const grey of [colors.text, colors.muted, colors.dim, colors.border, colors.line]) {
-        expect(new Set(grey.slice(1).match(/../gu)).size, grey).toBe(1);
+      for (const neutral of [colors.text, colors.muted, colors.dim, colors.border, colors.line]) {
+        const channels = (neutral.slice(1).match(/../gu) ?? []).map((part) => parseInt(part, 16));
+        expect(Math.max(...channels) - Math.min(...channels), neutral).toBeLessThanOrEqual(20);
       }
     }
-    expect(AURA_CODE_DARK_THEME.colors.brand).toBe('#3FEF7F');
+    expect(AURA_CODE_DARK_THEME.colors.brand).toBe('#93B8A8');
     expect(DEFAULT_THEME_ID).toBe('aura');
   });
 

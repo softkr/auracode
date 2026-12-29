@@ -1,82 +1,33 @@
 export const AURA_CODE_WELCOME_PASTE_IMAGE_SHORTCUT = '{paste-image-shortcut}';
-const AURA_CODE_WELCOME_PROVIDER_TIP = '/provider connects your model provider.';
 
-export const AURA_CODE_WELCOME_DESIGN = {
-  sectionTitles: {
-    tips: 'Tips for getting started',
-    news: "What's new · /changelog for history",
-  },
+export interface TuiWelcomeTip {
+  /** What to type; shown in the brand color. */
+  readonly key: string;
+  readonly text: string;
+}
+
+const FILES_TIP: TuiWelcomeTip = { key: '@', text: 'Point at files, folders or images' };
+const INIT_TIP: TuiWelcomeTip = { key: '/init', text: 'Teach Aura Code this repository' };
+const PROVIDER_TIP: TuiWelcomeTip = { key: '/provider', text: 'Connect a model' };
+
+/** Welcome copy. The drawing has its own measures in `moon-jar.ts`. */
+export const AURA_CODE_WELCOME_DESIGN: {
+  readonly tipCount: number;
+  readonly defaultTips: readonly TuiWelcomeTip[];
+  readonly tipPool: readonly TuiWelcomeTip[];
+} = {
+  tipCount: 3,
+  defaultTips: [FILES_TIP, INIT_TIP, PROVIDER_TIP],
   tipPool: [
-    'Say what you want and how to verify it.',
-    `Use @ for files; ${AURA_CODE_WELCOME_PASTE_IMAGE_SHORTCUT} for images.`,
-    'Run /init to teach Aura Code this repo.',
-    'Use /plan before a change that needs design or investigation.',
-    'Use /context to check the current Session context budget.',
-    'Use /sessions to resume earlier work.',
-    'Use /history to review and branch from earlier prompts.',
-    'Use /goal to keep long-running work focused on a finish line.',
-    'Use /permission to choose how Aura Code handles tool approvals.',
-    AURA_CODE_WELCOME_PROVIDER_TIP,
+    FILES_TIP,
+    INIT_TIP,
+    PROVIDER_TIP,
+    { key: AURA_CODE_WELCOME_PASTE_IMAGE_SHORTCUT, text: 'Paste a screenshot' },
+    { key: '/plan', text: 'Think a change through first' },
+    { key: '/context', text: 'See how much context is left' },
+    { key: '/sessions', text: 'Pick up earlier work' },
+    { key: '/history', text: 'Branch from an earlier prompt' },
+    { key: '/goal', text: 'Keep long work on course' },
+    { key: '/permission', text: 'Choose which tools ask first' },
   ],
-  wide: {
-    tips: [
-      'Say what you want and how to verify it.',
-      `Use @ for files; ${AURA_CODE_WELCOME_PASTE_IMAGE_SHORTCUT} for images.`,
-      'Run /init to teach Aura Code this repo.',
-      AURA_CODE_WELCOME_PROVIDER_TIP,
-    ],
-    news: [
-      'Send follow-ups while Aura Code works.',
-      '/context shows read-only session context.',
-    ],
-  },
-  stacked: {
-    tips: [
-      'Say what you want and how to verify it.',
-      `@ files · ${AURA_CODE_WELCOME_PASTE_IMAGE_SHORTCUT} images · /init guidance`,
-      '/provider model connections',
-    ],
-    news: ['Follow-ups wait while Aura Code works.', '/context budget'],
-  },
-  compact: {
-    tips: [
-      `@ files · ${AURA_CODE_WELCOME_PASTE_IMAGE_SHORTCUT} images`,
-      '/init repo guidance',
-      '/provider connections',
-    ],
-    news: ['Follow-ups wait', '/context budget'],
-  },
-  hero: {
-    fullMinWidth: 72,
-    mediumMinWidth: 35,
-    microMinWidth: 11,
-    fallbackTitle: 'A',
-  },
-} as const;
-
-export const AURA_CODE_TERMINAL_WORDMARK = [
-  ' █████╗ ██╗   ██╗██████╗  █████╗      ██████╗ ██████╗ ██████╗ ███████╗',
-  '██╔══██╗██║   ██║██╔══██╗██╔══██╗    ██╔════╝██╔═══██╗██╔══██╗██╔════╝',
-  '███████║██║   ██║██████╔╝███████║    ██║     ██║   ██║██║  ██║█████╗',
-  '██╔══██║██║   ██║██╔══██╗██╔══██║    ██║     ██║   ██║██║  ██║██╔══╝',
-  '██║  ██║╚██████╔╝██║  ██║██║  ██║    ╚██████╗╚██████╔╝██████╔╝███████╗',
-  '╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝     ╚═════╝ ╚═════╝ ╚═════╝ ╚══════╝',
-] as const;
-
-export const AURA_CODE_TERMINAL_MEDIUM_WORDMARK = [
-  ' █████╗ ██╗   ██╗██████╗  █████╗',
-  '██╔══██╗██║   ██║██╔══██╗██╔══██╗',
-  '███████║██║   ██║██████╔╝███████║',
-  '██╔══██║██║   ██║██╔══██╗██╔══██║',
-  '██║  ██║╚██████╔╝██║  ██║██║  ██║',
-  '╚═╝  ╚═╝ ╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝',
-] as const;
-
-export const AURA_CODE_TERMINAL_MICRO_WORDMARK = [
-  ' █████╗',
-  '██╔══██╗',
-  '███████║',
-  '██╔══██║',
-  '██║  ██║',
-  '╚═╝  ╚═╝',
-] as const;
+};

@@ -41,6 +41,8 @@ export interface TuiConfig {
   };
   /** Show contextual Tips in the idle composer header. Defaults to true. */
   showTips?: boolean;
+  /** Move the light above the prompt while a turn runs. `off` keeps it still. Defaults to on. */
+  motion?: boolean;
   /** Report OSC 7501 program status to the terminal. Defaults to true. */
   programStatus?: boolean;
   /**
@@ -112,11 +114,18 @@ export function parseTuiConfig(raw: Record<string, unknown>): TuiConfig {
           }
         : {}),
     ...(typeof tui.showTips === 'boolean' ? { showTips: tui.showTips } : {}),
+    ...(parseMotion(tui.motion) === undefined ? {} : { motion: parseMotion(tui.motion) }),
     ...(typeof tui.programStatus === 'boolean' ? { programStatus: tui.programStatus } : {}),
     ...(notifications ? { notifications } : {}),
     ...(statusLine ? { statusLine } : {}),
     ...(customStatusLine ? { customStatusLine } : {}),
   };
+}
+
+/** YAML reads a bare `off` as text or as false, depending on its version. */
+function parseMotion(value: unknown): boolean | undefined {
+  if (value === 'off' || value === false) return false;
+  return value === 'on' || value === true ? true : undefined;
 }
 
 /**

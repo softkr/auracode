@@ -41,6 +41,27 @@ hidden in partial clones and in repositories whose own Git config defines conten
 (for example `git lfs install --local`), and edits inside submodules are not counted. A
 filter in your global Git config, such as a normal Git LFS setup, works as usual.
 
+## First screen, colors and motion
+
+`aura` draws its welcome screen before the app has loaded, then replaces it in place
+without clearing the terminal. Keys typed meanwhile go to the prompt. The colors, model
+name and effort come from the previous start, stored in `first-frame.json` in the data
+directory. The first start, starts with arguments or a profile, fullscreen mode, Windows,
+and terminals without true color skip the early drawing. Deleting the file is safe.
+
+The default theme takes its colors from Korean ceramics. Text stays below pure white,
+no color is neon, and the red is kept for failures and destructive states. The moon jar on the welcome
+screen needs true color, 72 columns and 24 rows; smaller terminals show the words only.
+
+While a turn runs, a soft light travels slowly along the line above the prompt. It moves
+four times a second at most and stops with the turn. To keep it still, set this in
+`config.yaml` in the data directory and restart:
+
+```yaml
+tui:
+  motion: off
+```
+
 ## Terminal titles and notifications
 
 The interactive TUI also reports [OSC 7501 program status](https://www.superlogical.com/rex/docs/build/program-status)

@@ -1,5 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+
+test('the build ships the release notes that the welcome and /changelog read', () => {
+  const headings = ['CHANGELOG.md', 'CHANGELOG.ko.md'].map((name) =>
+    readFileSync(new URL(`../dist/${name}`, import.meta.url), 'utf8').match(/^## \S+/gmu),
+  );
+  assert.ok(headings[0]?.length);
+  assert.deepEqual(headings[0], headings[1]);
+});
 
 test('the built image preview worker processes a synthetic PNG and exits cleanly', { timeout: 15000 }, async (t) => {
   const { Worker } = await import('node:worker_threads');

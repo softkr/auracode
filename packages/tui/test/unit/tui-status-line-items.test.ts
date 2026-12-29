@@ -73,15 +73,14 @@ describe('status line item parsing', () => {
 describe('TuiStatusLine default items', () => {
   it('adds a compact lightweight indicator without changing the standard footer', () => {
     const standard = render(BASE_STATE);
-    expect(stripAnsi(standard)).toMatchInlineSnapshot(`
-      "
-      ~/repo │ ◇ Ship status line │ ⎇ feat/status-line │ Auto │ ✦ m2 · Thinking On"
-    `);
+    const row = stripAnsi(standard).split('\n').at(-1) ?? '';
+    expect(row).toMatch(/^Auto {3}m2 {2}Thinking On {20,}~\/repo {3}Ship status line {3}feat\/status-line$/u);
+    expect(visibleWidth(row)).toBe(200);
     expect(render({ ...BASE_STATE, lightweightMode: false })).toBe(standard);
 
     const lightweight = stripAnsi(render({ ...BASE_STATE, lightweightMode: true }));
     expect(lightweight).toContain('Lightweight');
-    expect(lightweight).toContain(stripAnsi(standard).trim());
+    for (const part of stripAnsi(standard).trim().split(/ {3,}/u)) expect(lightweight).toContain(part);
     expect(stripAnsi(render({ ...BASE_STATE, lightweightMode: true }, 12))).toContain('Lite');
   });
 
@@ -111,8 +110,8 @@ describe('TuiStatusLine default items', () => {
       contextUsage: { usedTokens: 80_000, contextWindowTokens: 100_000 },
     };
     const lowContext = stripAnsi(render(state));
-    expect(lowContext).toContain('Context 20% left');
-    expect(lowContext).not.toContain('Context 100K');
+    expect(lowContext).toContain('20% left');
+    expect(lowContext).not.toContain('100K context');
     expect(lowContext).not.toContain('Cache');
 
     const healthyContext = stripAnsi(
@@ -121,9 +120,9 @@ describe('TuiStatusLine default items', () => {
         contextUsage: { usedTokens: 50_000, contextWindowTokens: 100_000 },
       }),
     );
-    expect(healthyContext).toContain('Context 50% left');
-    expect(healthyContext).not.toContain('Context 100K');
-    expect(render({ ...state, statusLineItems: ['model'] })).not.toContain('Context');
+    expect(healthyContext).toContain('50% left');
+    expect(healthyContext).not.toContain('100K context');
+    expect(render({ ...state, statusLineItems: ['model'] })).not.toMatch(/context|left/u);
     expect(render({ ...state, statusLineItems: ['cache-read-ratio'] })).toContain('Cache 90%');
     expect(
       render({
@@ -141,8 +140,8 @@ describe('TuiStatusLine default items', () => {
         contextUsage: { usedTokens: 50_000, contextWindowTokens: 100_000 },
       }),
     );
-    expect(explicit).toContain('Context 100K');
-    expect(explicit).toContain('Context 50% left');
+    expect(explicit).toContain('100K context');
+    expect(explicit).toContain('50% left');
   });
 
   it('keeps rotating prose out of the stable status rail', () => {
@@ -157,7 +156,7 @@ describe('TuiStatusLine default items', () => {
       contextUsage: { usedTokens: 40_000, contextWindowTokens: 200_000 },
     });
     expect(line).toContain('[V]');
-    expect(line).not.toContain('Context 80% left');
+    expect(line).not.toContain('80% left');
   });
 });
 
@@ -168,7 +167,7 @@ describe('context window capacity', () => {
     [128_001, '128001'],
   ] as const)('shows %d tokens by default before any usage is available', (tokens, label) => {
     expect(stripAnsi(render({ ...BASE_STATE, contextWindowTokens: tokens }))).toContain(
-      `Context ${label}`,
+      `${label} context`,
     );
   });
 
@@ -181,8 +180,8 @@ describe('context window capacity', () => {
         contextUsage: { usedTokens: 1_000, contextWindowTokens: 512_000 },
       }),
     );
-    expect(line).toContain('Context 512K');
-    expect(line).not.toContain('Context 1M');
+    expect(line).toContain('512K context');
+    expect(line).not.toContain('1M context');
     expect(line).not.toContain('% left');
   });
 
@@ -201,13 +200,13 @@ describe('context window capacity', () => {
 
   it('honours configured items and keeps capacity readable at common widths', () => {
     const state = { ...BASE_STATE, contextWindowTokens: 1_000_000 };
-    expect(render({ ...state, statusLineItems: ['model'] })).not.toContain('Context');
+    expect(render({ ...state, statusLineItems: ['model'] })).not.toMatch(/context|left/u);
     expect(stripAnsi(render({ ...state, statusLineItems: ['context-window'] }))).toContain(
-      'Context 1M',
+      '1M context',
     );
     for (const width of [80, 120]) {
       const line = render(state, width);
-      expect(stripAnsi(line)).toMatch(/(?:Context|Ctx) 1M/u);
+      expect(stripAnsi(line)).toMatch(/1M context/u);
       expect(line.split('\n').every((row) => visibleWidth(row) <= width)).toBe(true);
     }
   });
@@ -268,7 +267,7 @@ describe('context-remaining item', () => {
       contextUsage: { usedTokens: 50_000 },
       contextWindowTokens: 100_000,
     });
-    expect(line).toContain('Context 50% left');
+    expect(line).toContain('50% left');
   });
 
   it('renders nothing when no context window can be resolved', () => {
@@ -286,7 +285,7 @@ describe('context-remaining item', () => {
       statusLineItems: items,
       contextUsage: { usedTokens: 150_000, contextWindowTokens: 100_000 },
     });
-    expect(line).toContain('Context 0% left');
+    expect(line).toContain('0% left');
   });
 
   it('shrinks to a compact label on a narrow terminal', () => {
@@ -295,10 +294,10 @@ describe('context-remaining item', () => {
       statusLineItems: ['current-dir', 'context-remaining'],
       contextUsage: { usedTokens: 25_000, contextWindowTokens: 100_000 },
     };
-    expect(render(state)).toContain('Context 75% left');
+    expect(render(state)).toContain('75% left');
 
-    const narrow = render(state, 16);
-    expect(narrow).not.toContain('Context 75% left');
+    const narrow = render(state, 10);
+    expect(narrow).not.toContain('75% left');
     expect(narrow).toContain('75%');
   });
 });
@@ -636,7 +635,7 @@ describe('context meter item', () => {
       statusLineItems: ['context-meter'],
       contextUsage: { usedTokens: 20_000, contextWindowTokens: 100_000 },
     };
-    expect(stripAnsi(render(state))).toContain('Context ▕██████░░▏ 80% left');
+    expect(stripAnsi(render(state))).toContain('▕██████░░▏ 80% left');
   });
 
   it('drains the gauge with the remaining headroom', () => {
@@ -654,8 +653,7 @@ describe('context meter item', () => {
       statusLineItems: ['context-meter'],
       contextUsage: { usedTokens: 50_000, contextWindowTokens: 100_000 },
     };
-    const narrow = stripAnsi(render(state, 20));
-    expect(narrow).toContain('Ctx');
+    const narrow = stripAnsi(render(state, 14));
     expect(narrow).toContain('50%');
     expect(narrow).not.toContain('left');
     expect(narrow).not.toContain('▕████░░░░▏');
@@ -687,8 +685,8 @@ describe('context meter presentation contract', () => {
       contextUsage: { usedTokens: 50_000, contextWindowTokens: 100_000 },
     }));
     expect(line.match(/50%/gu)).toHaveLength(1);
-    expect(line).toContain('Context ▕████░░░░▏ 50% left');
-    expect(line.indexOf('Context') < line.indexOf('m2')).toBe(configured[0] === 'context-gauge');
+    expect(line).toContain('▕████░░░░▏ 50% left');
+    expect(line.indexOf('50%') < line.indexOf('m2')).toBe(configured[0] === 'context-gauge');
   });
 });
 
@@ -748,10 +746,12 @@ describe('context meter boundaries', () => {
   });
 
   it.each([
-    [30, 'Context ▕████░░░░▏ 50% left'],
-    [20, 'Ctx ▕███░░░▏ 50%'],
-    [7, 'Ctx 50%'],
-    [6, ''],
+    [30, '▕████░░░░▏ 50% left'],
+    [19, '▕████░░░░▏ 50% left'],
+    [18, '▕███░░░▏ 50%'],
+    [11, '50%'],
+    [3, '50%'],
+    [2, ''],
   ])('fits a width of %d with the expected presentation', (width, expected) => {
     const line = render({
       ...BASE_STATE,

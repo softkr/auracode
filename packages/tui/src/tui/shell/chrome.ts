@@ -26,6 +26,23 @@ export { TuiWelcome } from './welcome/component.js';
 
 type ResolvedStatusLineItem = TuiStatusLineItem | 'lightweight-mode';
 
+const SEPARATOR = '   ';
+/** In the default line, where you are and what is left stand at the right edge. */
+const RIGHT_ITEMS: ReadonlySet<ResolvedStatusLineItem> = new Set([
+  'current-dir',
+  'session-title',
+  'git-branch',
+  'review-link',
+  'context-window',
+  'context-remaining',
+] satisfies TuiStatusLineItem[]);
+/** What stays in sight while the run's own line takes the place of the status line. */
+const RUN_COMPANION_ITEMS: readonly TuiStatusLineItem[] = [
+  'plan-mode',
+  'approval-mode',
+  'context-remaining',
+];
+
 export class TuiStatusLine implements Component {
   constructor(
     private state: TuiShellState,
@@ -54,12 +71,11 @@ export class TuiStatusLine implements Component {
     if (items.length === 0) return [];
 
     const block = this.customStatusConfig?.display === 'block' && items.includes('custom-command');
-    const segments = items
-      .filter((item) => !block || item !== 'custom-command')
-      .map((item) => buildStatusSegment(item, this.state, this.customStatusConfig))
-      .filter((segment): segment is StatusSegment => segment !== undefined);
-
-    const line = fitStatusSegments(segments, safeWidth);
+    const inline = items.filter((item) => !block || item !== 'custom-command');
+    const line =
+      this.state.statusLineItems === undefined
+        ? renderSplitStatus(inline, this.state, safeWidth)
+        : fitStatusSegments(buildStatusSegments(inline, this.state, this.customStatusConfig), safeWidth);
     const originalLines = stripAnsi(line).trim() ? [line] : [];
     const customLines = block
       ? this.renderCustomBlock(safeWidth, height - originalLines.length - 1)
@@ -68,6 +84,15 @@ export class TuiStatusLine implements Component {
     return this.customStatusConfig?.position === 'below'
       ? ['', ...originalLines, ...customLines]
       : ['', ...customLines, ...originalLines];
+  }
+
+  /**
+   * What a run's activity line shows at its right edge when it stands in for this line.
+   * A configured status line is the user's own and is never replaced.
+   */
+  renderRunCompanion(width: number): string | undefined {
+    if (this.state.statusLineItems !== undefined || this.state.lightweightMode) return undefined;
+    return renderTuiStatusItems(RUN_COMPANION_ITEMS, this.state, width, SEPARATOR);
   }
 
   private renderCustomBlock(width: number, availableRows: number): string[] {
@@ -93,11 +118,39 @@ export function renderTuiStatusItems(
   width: number,
   separator: string,
 ): string {
-  const segments = resolveStatusLineItems({ ...state, statusLineItems: undefined })
-    .filter((item) => item === 'lightweight-mode' || items.includes(item))
-    .map((item) => buildStatusSegment(item, state))
+  const shown = resolveStatusLineItems({ ...state, statusLineItems: undefined }).filter(
+    (item) => item === 'lightweight-mode' || items.includes(item),
+  );
+  return fitStatusSegments(buildStatusSegments(shown, state), normalizeWidth(width), separator);
+}
+
+function buildStatusSegments(
+  items: readonly ResolvedStatusLineItem[],
+  state: TuiShellState,
+  customStatusConfig?: TuiCustomStatusLineConfig,
+): StatusSegment[] {
+  return items
+    .map((item) => buildStatusSegment(item, state, customStatusConfig))
     .filter((segment): segment is StatusSegment => segment !== undefined);
-  return fitStatusSegments(segments, normalizeWidth(width), separator);
+}
+
+function renderSplitStatus(
+  items: readonly ResolvedStatusLineItem[],
+  state: TuiShellState,
+  width: number,
+): string {
+  const left = buildStatusSegments(items.filter((item) => !RIGHT_ITEMS.has(item)), state);
+  const right = buildStatusSegments(items.filter((item) => RIGHT_ITEMS.has(item)), state);
+  const segments = fitVariants([...left, ...right], width, SEPARATOR);
+  const side = (part: readonly StatusSegment[]) =>
+    joinStatusGroups(
+      segments.filter(({ segment }) => part.includes(segment)).map(({ text }) => text),
+      SEPARATOR,
+    );
+  const start = side(left);
+  const end = side(right);
+  const gap = width - visibleWidth(start) - visibleWidth(end);
+  return fitLine(start && end ? `${start}${' '.repeat(Math.max(1, gap))}${end}` : start || end, width);
 }
 
 /**
@@ -321,8 +374,18 @@ function createStatusSegment(
 function fitStatusSegments(
   segments: readonly StatusSegment[],
   width: number,
-  separator = ' │ ',
+  separator = SEPARATOR,
 ): string {
+  const texts = fitVariants(segments, width, separator).map(({ text }) => text);
+  return fitLine(joinStatusGroups(texts, separator), width);
+}
+
+/** Shortens, then drops, segments until the rest fits. */
+function fitVariants(
+  segments: readonly StatusSegment[],
+  width: number,
+  separator: string,
+): readonly { readonly segment: StatusSegment; readonly text: string }[] {
   const active = segments.map((segment) => ({ segment, variant: 0 }));
   const render = () =>
     joinStatusGroups(
@@ -361,7 +424,10 @@ function fitStatusSegments(
     active.splice(active.indexOf(fallbackDroppable), 1);
   }
 
-  return fitLine(render(), width);
+  return active.map(({ segment, variant }) => ({
+    segment,
+    text: segment.variants[variant] ?? '',
+  }));
 }
 
 function lightweightModeLabels(locale = Intl.DateTimeFormat().resolvedOptions().locale): string[] {
@@ -375,7 +441,7 @@ function renderSessionTitle(state: TuiShellState, maxWidth?: number): string {
   const title = sanitizeTerminalText(state.sessionTitle?.trim() ?? '');
   if (!title || title.toLocaleLowerCase() === 'new session') return '';
   const visible = maxWidth ? truncateToWidth(title, maxWidth, '…') : title;
-  return `${chalk.hex(colors.signal)('◇')} ${chalk.hex(colors.muted)(visible)}`;
+  return chalk.hex(colors.muted)(visible);
 }
 
 function renderStatusIdentity(
@@ -392,19 +458,17 @@ function renderStatusIdentity(
   const effort =
     density === 'minimal' || !state.effort
       ? undefined
-      : density === 'compact'
-        ? `Eff ${state.effort}`
-        : `Effort ${state.effort}`;
+      : state.effort;
   // The advisor yields with the other details: minimal keeps only the model.
   const advisor =
     density === 'minimal' || !state.advisor
       ? undefined
-      : `adv ${sanitizeTerminalText(formatStatusContextLabel(state.advisor))}`;
+      : `advisor ${sanitizeTerminalText(formatStatusContextLabel(state.advisor))}`;
   const detail = [thinking, effort, advisor]
     .filter((part): part is string => Boolean(part))
-    .map((part) => `${statusDot()}${chalk.hex(colors.muted)(part)}`)
+    .map((part) => `  ${chalk.hex(colors.dim)(part)}`)
     .join('');
-  return `${chalk.hex(colors.accent)('✦')} ${chalk.hex(colors.accent)(model)}${detail}`;
+  return `${chalk.hex(colors.muted)(model)}${detail}`;
 }
 
 function contextWindowTokens(state: TuiShellState): number | undefined {
@@ -422,7 +486,7 @@ function contextWindowTokens(state: TuiShellState): number | undefined {
 function renderContextWindow(state: TuiShellState, compact = false): string {
   const window = contextWindowTokens(state);
   if (window === undefined) return '';
-  return chalk.hex(colors.muted)(`${compact ? 'Ctx' : 'Context'} ${formatContextWindow(window)}`);
+  return chalk.hex(colors.muted)(`${formatContextWindow(window)}${compact ? '' : ' context'}`);
 }
 
 /**
@@ -459,8 +523,8 @@ function renderContextRemaining(
   }
   const label =
     density === 'full'
-      ? `Context ${gauge}${remaining}% left`
-      : `Ctx ${gauge}${remaining}%`;
+      ? `${gauge}${remaining}% left`
+      : `${gauge}${remaining}%`;
   return chalk.hex(color)(label);
 }
 
@@ -480,8 +544,8 @@ function renderGitContext(
   const label =
     density === 'full' ? ref : stripAnsi(truncateToWidth(ref, density === 'minimal' ? 7 : 12));
   const worktree = metadata.isWorktree ? (density === 'full' ? 'worktree' : 'wt') : undefined;
-  return `${chalk.hex(colors.accent)('⎇')} ${chalk.hex(colors.muted)(label)}${
-    worktree ? `${statusDot()}${chalk.hex(colors.muted)(worktree)}` : ''
+  return `${chalk.hex(colors.muted)(label)}${
+    worktree ? `  ${chalk.hex(colors.dim)(worktree)}` : ''
   }`;
 }
 
@@ -541,10 +605,6 @@ function reviewStatusColor(status: TuiReviewStatus | undefined): string {
 
 function joinStatusGroups(groups: readonly string[], separator: string): string {
   return groups.filter(Boolean).join(chalk.hex(colors.dim)(separator));
-}
-
-function statusDot(): string {
-  return chalk.hex(colors.dim)(' · ');
 }
 
 function renderPlanMode(state: TuiShellState, compact = false): string {

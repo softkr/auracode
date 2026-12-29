@@ -220,7 +220,7 @@ describe('TuiChatController', () => {
     await controller.submit('Say hello');
 
     const view = new TranscriptView(() => transcript.snapshot());
-    expect(view.render(80).join('\n')).toContain('⚡ 63 tok/s');
+    expect(view.render(80).join('\n')).toContain('63 tok/s');
   });
 
   it('accumulates provider output throughput for one turn and resets it for the next', () => {
@@ -2849,13 +2849,13 @@ describe('TuiChatController', () => {
     const view = new TranscriptView(() => transcript.snapshot());
     const compact = view.render(80).join('\n');
     expect(compact).toContain('Thought');
-    expect(compact).toContain('Searched (hydrateHistory in packages/tui)');
+    expect(compact).toContain('Searched  hydrateHistory in packages/tui');
     expect(compact).not.toContain('Inspect the history projection.');
     expect(compact).not.toContain('packages/tui/src/a.ts:12:hydrateHistory');
     view.toggleDetailMode();
     const detailed = view.render(80).join('\n');
     expect(detailed).toContain('Inspect the history projection.');
-    expect(detailed).toContain('Searched (hydrateHistory in packages/tui)');
+    expect(detailed).toContain('Searched  hydrateHistory in packages/tui');
     expect(detailed).toContain('packages/tui/src/a.ts:12:hydrateHistory');
     expect(detailed).not.toContain('todo_updated');
     expect(detailed).not.toContain('TodoWrite');

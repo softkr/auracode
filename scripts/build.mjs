@@ -120,6 +120,9 @@ for (const name of ["configs", "native"])
   cpSync(path.join(root, "packages/tui", name), path.join(outdir, name), {
     recursive: true,
   });
+// The welcome and /changelog read the release notes from beside cli.js.
+for (const name of ["CHANGELOG.md", "CHANGELOG.ko.md"])
+  cpSync(path.join(root, "packages/tui", name), path.join(outdir, name));
 for (const name of ["seccomp", "srt-win", "java-proxy-agent"]) {
   cpSync(
     path.join(root, "third_party/sandbox-runtime/vendor", name),

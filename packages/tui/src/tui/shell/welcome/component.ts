@@ -1,33 +1,60 @@
 import type { Component } from '../../rendering/component.js';
-import { tuiChalk as chalk, tuiColors as colors } from '../../theme/runtime.js';
-import { TUI_PROVIDER_REQUIRED_STATUS, type TuiShellState } from '../contracts.js';
+import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
+import { truncateToWidth, visibleWidth } from '../../rendering/text.js';
 import {
-  fitLine,
-  normalizeWidth,
-  renderFrameBottom,
-  renderFrameDivider,
-  renderFrameHeader,
-  renderFrameRow,
-} from '../frame.js';
-import { resolveTuiLayoutPolicy } from '../layout-policy.js';
+  getTuiThemeSnapshot,
+  tuiChalk as chalk,
+  tuiColors as colors,
+} from '../../theme/runtime.js';
+import { TUI_PROVIDER_REQUIRED_STATUS, type TuiShellState } from '../contracts.js';
+import { fitLine, normalizeWidth } from '../frame.js';
 import { formatTuiKeybinding, type TuiKeybindingRegistry } from '../keybindings.js';
 import {
   AURA_CODE_WELCOME_DESIGN,
   AURA_CODE_WELCOME_PASTE_IMAGE_SHORTCUT,
+  type TuiWelcomeTip,
 } from './design.js';
-import { renderTuiWelcomeHero } from './hero.js';
+import {
+  composeWelcomeFrame,
+  welcomeShowsJar,
+  type WelcomeFrame,
+  type WelcomePaint,
+} from './frame.js';
+import { renderMoonJar } from './moon-jar.js';
 
 export interface TuiWelcomeContent {
-  readonly tips?: readonly string[];
-  readonly changelogEntries?: readonly string[];
+  readonly tips?: readonly TuiWelcomeTip[];
+  /** One line about a new version, shown only on the first run after an update. */
+  readonly news?: string;
+  /** Model shown until the runtime reports the selected one. */
+  readonly rememberedModel?: { readonly model: string; readonly effort?: string };
+  readonly rows?: () => number;
 }
 
+const PAINT: WelcomePaint = {
+  text: (role, value, bold) => {
+    const color = role === 'brand' ? colors.brand : colors[role];
+    return (bold ? chalk.bold : chalk).hex(color)(value);
+  },
+  width: visibleWidth,
+  truncate: (value, width) => truncateToWidth(value, width, '…'),
+};
+
 export class TuiWelcome implements Component {
+  /** What the banner said when the conversation began; native scrollback cannot follow changes. */
+  private banner: { readonly state: TuiShellState; readonly jar: boolean } | undefined;
+
   constructor(
     private state: TuiShellState,
     private readonly keybindings?: TuiKeybindingRegistry,
     private readonly content: TuiWelcomeContent = {},
   ) {}
+
+  /** Model on display, for the next start's first frame. */
+  shownModel(): { readonly model?: string; readonly effort?: string } {
+    const { model, effort } = this.state;
+    return model ? { model, effort } : (this.content.rememberedModel ?? {});
+  }
 
   setState(state: TuiShellState): void {
     this.state = state;
@@ -40,229 +67,109 @@ export class TuiWelcome implements Component {
   }
 
   renderViewport(width: number, height: number): string[] {
-    return this.renderFrame(width, height, false);
+    this.banner = undefined;
+    return this.renderFrame(this.state, width, height, this.showsJar(width));
   }
 
   /**
    * Static banner above a conversation. In regular mode it becomes native
-   * scrollback, so it omits live account and runtime status; the conversation
-   * footer shows those through renderPreludeNotice().
+   * scrollback, so it keeps what the welcome showed when the conversation
+   * began; the conversation footer shows live notices through renderPreludeNotice().
    */
   renderPrelude(width: number): string[] {
-    return this.renderFrame(width, Number.POSITIVE_INFINITY, true);
+    this.banner ??= { state: this.state, jar: this.showsJar(width) };
+    const { state, jar } = this.banner;
+    return this.renderFrame(
+      { ...state, accountStatus: undefined, runtimeStatus: 'ready' },
+      width,
+      Number.POSITIVE_INFINITY,
+      jar && welcomeShowsJar(width, Number.POSITIVE_INFINITY),
+    );
   }
 
   /** Live account notice for the conversation footer; empty when nothing needs action. */
   renderPreludeNotice(width: number): string[] {
     const safeWidth = normalizeWidth(width);
-    const message = resolveWelcomeAccountNotice(this.state);
+    const message = resolveAccountNotice(this.state);
     if (!message || safeWidth === 0) return [];
-    return [fitLine(`  ${renderWelcomeAccountNotice(message)}`, safeWidth)];
+    return [fitLine(`  ${chalk.hex(colors.warning)(message)}`, safeWidth)];
   }
 
-  private renderFrame(width: number, height: number, staticBanner: boolean): string[] {
-    const safeWidth = normalizeWidth(width);
-    if (safeWidth === 0) return [];
-    if (safeWidth < 4) return [fitLine('A', safeWidth)];
+  private showsJar(width: number): boolean {
+    return welcomeShowsJar(normalizeWidth(width), this.content.rows?.() ?? 40);
+  }
 
-    const policy = resolveTuiLayoutPolicy(safeWidth);
-    const options = { keybindings: this.keybindings, content: this.content, staticBanner };
-    let frame =
-      policy.welcome === 'compact'
-        ? renderCompactWelcome(this.state, safeWidth, options)
-        : policy.welcome === 'stacked'
-          ? renderStackedWelcome(this.state, safeWidth, options)
-          : renderWideWelcome(this.state, safeWidth, options);
-    if (frame.length + 2 > height && policy.welcome !== 'compact') {
-      frame = renderCompactWelcome(this.state, safeWidth, options);
-    }
-    return fitWelcomeHeight(['', ...frame, ''], height);
+  private renderFrame(
+    state: TuiShellState,
+    width: number,
+    height: number,
+    jar: boolean,
+  ): string[] {
+    const { appearance, colorLevel } = getTuiThemeSnapshot();
+    const model = state.model
+      ? { model: state.model, effort: state.effort }
+      : this.content.rememberedModel;
+    const tips = this.content.tips?.length
+      ? this.content.tips
+      : AURA_CODE_WELCOME_DESIGN.defaultTips;
+    const notice = resolveNotice(state);
+    const frame: WelcomeFrame = {
+      width: normalizeWidth(width),
+      height,
+      ...(jar && colorLevel === 3
+        ? {
+            jar: renderMoonJar({
+              appearance,
+              highlight: colors.wordmarkHighlight,
+              shadow: colors.wordmarkShadow,
+            }),
+          }
+        : {}),
+      ...(model ? { model: sanitizeTerminalText(model.model) } : {}),
+      ...(model?.effort ? { effort: sanitizeTerminalText(model.effort) } : {}),
+      folder: sanitizeTerminalText(shortenHome(state.workspace, state.homeDir)),
+      tips: this.resolveTips(tips),
+      ...(notice ? { notice } : {}),
+      ...(this.content.news ? { news: this.content.news } : {}),
+    };
+    return composeWelcomeFrame(frame, PAINT).map((line) => fitLine(line, frame.width));
+  }
+
+  private resolveTips(tips: readonly TuiWelcomeTip[]): readonly TuiWelcomeTip[] {
+    return tips.slice(0, AURA_CODE_WELCOME_DESIGN.tipCount).map(({ key, text }) => ({
+      key: key.replaceAll(
+        AURA_CODE_WELCOME_PASTE_IMAGE_SHORTCUT,
+        formatTuiKeybinding('composer.paste-image', this.keybindings),
+      ),
+      text,
+    }));
   }
 }
 
-interface WelcomeRenderOptions {
-  readonly keybindings: TuiKeybindingRegistry | undefined;
-  readonly content?: TuiWelcomeContent;
-  readonly staticBanner: boolean;
+export function shortenHome(folder: string, homeDir: string | undefined): string {
+  if (!homeDir) return folder;
+  if (folder === homeDir) return '~';
+  return folder.startsWith(`${homeDir}/`) || folder.startsWith(`${homeDir}\\`)
+    ? `~${folder.slice(homeDir.length)}`
+    : folder;
 }
 
-function fitWelcomeHeight(lines: string[], height: number): string[] {
-  if (!Number.isFinite(height)) return lines;
-  const maxRows = Math.max(1, Math.floor(height));
-  const fitted = [...lines];
-  while (fitted.length > maxRows) {
-    const blankIndex = fitted.findIndex((line) => line.length === 0);
-    if (blankIndex < 0) break;
-    fitted.splice(blankIndex, 1);
-  }
-  return fitted.slice(0, maxRows);
-}
-
-function renderWideWelcome(
-  state: TuiShellState,
-  width: number,
-  { keybindings, content, staticBanner }: WelcomeRenderOptions,
-): string[] {
-  const tips = resolveWelcomeItems(content?.tips, AURA_CODE_WELCOME_DESIGN.wide.tips, 3);
-  const news = resolveWelcomeItems(
-    content?.changelogEntries,
-    AURA_CODE_WELCOME_DESIGN.wide.news,
-    3,
-  );
-  return [
-    ...renderTuiWelcomeHero(width),
-    '',
-    renderWelcomeHeader(state, width, staticBanner),
-    ...(staticBanner ? [] : renderWelcomeAccountNoticeRows(state, width)),
-    renderFrameRow(renderSectionTitle(AURA_CODE_WELCOME_DESIGN.sectionTitles.tips), width),
-    ...tips.map((text) =>
-      renderFrameRow(renderWelcomeBullet(resolveWelcomeCopy(text, keybindings)), width),
-    ),
-    renderFrameDivider(width),
-    renderFrameRow(renderSectionTitle(AURA_CODE_WELCOME_DESIGN.sectionTitles.news), width),
-    ...news.map((text) =>
-      renderFrameRow(renderWelcomeBullet(resolveWelcomeCopy(text, keybindings)), width),
-    ),
-    renderFrameBottom(width),
-  ];
-}
-
-function renderStackedWelcome(
-  state: TuiShellState,
-  width: number,
-  { keybindings, content, staticBanner }: WelcomeRenderOptions,
-): string[] {
-  const tips = resolveWelcomeItems(content?.tips, AURA_CODE_WELCOME_DESIGN.stacked.tips, 2);
-  const news = resolveWelcomeItems(
-    content?.changelogEntries,
-    AURA_CODE_WELCOME_DESIGN.stacked.news,
-    3,
-  );
-  return [
-    ...renderTuiWelcomeHero(width),
-    '',
-    renderWelcomeHeader(state, width, staticBanner),
-    ...(staticBanner ? [] : renderWelcomeAccountNoticeRows(state, width)),
-    renderFrameDivider(width),
-    renderFrameRow(renderSectionTitle(AURA_CODE_WELCOME_DESIGN.sectionTitles.tips), width),
-    ...tips.map((text) =>
-      renderFrameRow(renderWelcomeBullet(resolveWelcomeCopy(text, keybindings)), width),
-    ),
-    renderFrameRow('', width),
-    renderFrameRow(renderSectionTitle(AURA_CODE_WELCOME_DESIGN.sectionTitles.news), width),
-    ...news.map((text) =>
-      renderFrameRow(renderWelcomeBullet(resolveWelcomeCopy(text, keybindings)), width),
-    ),
-    renderFrameRow('', width),
-    renderFrameBottom(width),
-  ];
-}
-
-function renderCompactWelcome(
-  state: TuiShellState,
-  width: number,
-  { keybindings, content, staticBanner }: WelcomeRenderOptions,
-): string[] {
-  const tips = resolveWelcomeItems(content?.tips, AURA_CODE_WELCOME_DESIGN.compact.tips, 2);
-  const news = resolveWelcomeItems(
-    content?.changelogEntries,
-    AURA_CODE_WELCOME_DESIGN.compact.news,
-    3,
-  );
-  return [
-    ...renderTuiWelcomeHero(width),
-    '',
-    renderFrameHeader(
-      `${chalk.bold.hex(colors.brand)('Aura Code')} ${chalk.hex(colors.muted)(`v${state.version}`)}`,
-      staticBanner ? '' : renderActivity(state),
-      width,
-    ),
-    ...(staticBanner ? [] : renderWelcomeAccountNoticeRows(state, width)),
-    renderFrameRow(renderSectionTitle('Tips'), width),
-    ...tips.map((text) =>
-      renderFrameRow(chalk.hex(colors.muted)(resolveWelcomeCopy(text, keybindings)), width),
-    ),
-    renderFrameRow(renderSectionTitle(AURA_CODE_WELCOME_DESIGN.sectionTitles.news), width),
-    ...news.map((text) => renderFrameRow(chalk.hex(colors.muted)(text), width)),
-    renderFrameBottom(width),
-  ];
-}
-
-function renderWelcomeHeader(state: TuiShellState, width: number, staticBanner: boolean): string {
-  return renderFrameHeader(
-    chalk.hex(colors.muted)(`v${state.version}`),
-    staticBanner ? '' : renderActivity(state),
-    width,
-  );
-}
-
-function resolveWelcomeItems(
-  selected: readonly string[] | undefined,
-  fallback: readonly string[],
-  count: number,
-): readonly string[] {
-  return selected?.length ? selected.slice(0, count) : fallback;
-}
-
-function renderSectionTitle(title: string): string {
-  return chalk.bold.hex(colors.brand)(title);
-}
-
-function renderWelcomeBullet(text: string): string {
-  return `${chalk.bold.hex(colors.orbit)('›')} ${chalk.hex(colors.text)(text)}`;
-}
-
-function resolveWelcomeCopy(value: string, keybindings: TuiKeybindingRegistry | undefined): string {
-  return value.replaceAll(
-    AURA_CODE_WELCOME_PASTE_IMAGE_SHORTCUT,
-    formatTuiKeybinding('composer.paste-image', keybindings),
-  );
-}
-
-function resolveWelcomeAccountNotice(state: TuiShellState): string | undefined {
-  return state.accountStatus === TUI_PROVIDER_REQUIRED_STATUS
-    ? state.accountStatus
-    : state.accountStatus === 'Connected with warnings'
-      ? 'Check /provider or /status for details.'
-      : state.accountStatus === 'Provider unavailable'
-        ? 'Check /status for details.'
-        : undefined;
-}
-
-function renderWelcomeAccountNotice(message: string): string {
-  return `${chalk.bold.hex(colors.warning)('○')} ${chalk.bold.hex(colors.warning)(message)}`;
-}
-
-function renderWelcomeAccountNoticeRows(state: TuiShellState, width: number): string[] {
-  const message = resolveWelcomeAccountNotice(state);
-  if (!message) return [];
-  return [renderFrameRow(renderWelcomeAccountNotice(message), width)];
-}
-
-function renderActivity(state: TuiShellState): string {
-  if (state.accountStatus === TUI_PROVIDER_REQUIRED_STATUS) {
-    return chalk.bold.hex(colors.warning)('○ Provider required');
-  }
-  if (state.runtimeStatus === 'error') {
-    return chalk.bold.hex(colors.error)('× Error');
-  }
-  if (state.accountStatus === 'Checking provider') {
-    return chalk.bold.hex(colors.signal)('◌ Checking provider');
-  }
+function resolveAccountNotice(state: TuiShellState): string | undefined {
+  if (state.accountStatus === TUI_PROVIDER_REQUIRED_STATUS) return state.accountStatus;
   if (state.accountStatus === 'Connected with warnings') {
-    return chalk.bold.hex(colors.warning)('○ Setup warning');
+    return 'Setup warning. Check /provider or /status for details.';
   }
-  if (state.accountStatus === 'Provider unavailable') {
-    return chalk.bold.hex(colors.warning)('○ Provider unavailable');
+  return state.accountStatus === 'Provider unavailable'
+    ? 'Provider unavailable. Check /status for details.'
+    : undefined;
+}
+
+/** Only what needs attention; a working setup says nothing. */
+function resolveNotice(state: TuiShellState): WelcomeFrame['notice'] {
+  if (state.runtimeStatus === 'error') {
+    return { text: 'Aura Code hit an error. Check /status for details.', role: 'error' };
   }
-  if (state.runtimeStatus === 'ready') {
-    return chalk.bold.hex(colors.orbit)('● Ready');
-  }
-  if (state.runtimeStatus === 'starting') {
-    return chalk.bold.hex(colors.signal)('◌ Starting');
-  }
-  if (state.runtimeStatus === 'offline') {
-    return chalk.bold.hex(colors.warning)('○ Offline');
-  }
-  return chalk.bold.hex(colors.error)('× Error');
+  const account = resolveAccountNotice(state);
+  if (account) return { text: account, role: 'warning' };
+  return state.runtimeStatus === 'offline' ? { text: 'Offline', role: 'warning' } : undefined;
 }

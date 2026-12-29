@@ -93,19 +93,19 @@ describe("IME cursor through the product renderer", () => {
         await terminal.waitForRender();
         expect(renderer.ui.getShowHardwareCursor()).toBe(true);
         expect(terminal.writes.join("")).toContain("\x1b[?25h");
-        expect(terminal.getCursorPosition()).toEqual({ x: 3, y: 2 });
+        expect(terminal.getCursorPosition()).toEqual({ x: 2, y: 1 });
         editor.setText("中文abc");
         renderer.ui.renderNow();
         await terminal.flush();
         expect(terminal.getCursorPosition()).toEqual(
-          columns === 8 ? { x: 6, y: 3 } : { x: 10, y: 2 },
+          columns === 8 ? { x: 5, y: 2 } : { x: 9, y: 1 },
         );
         renderer.switchMode(mode === "regular" ? "fullscreen" : "regular");
         renderer.ui.renderNow();
         await terminal.flush();
         expect(renderer.ui.getShowHardwareCursor()).toBe(true);
         expect(terminal.getCursorPosition()).toEqual(
-          columns === 8 ? { x: 6, y: 3 } : { x: 10, y: 2 },
+          columns === 8 ? { x: 5, y: 2 } : { x: 9, y: 1 },
         );
         renderer.ui.setFocus(null);
         terminal.writes = [];
@@ -175,23 +175,23 @@ describe("IME cursor through the product renderer", () => {
       };
       try {
         renderer.start();
-        expect(await assertFrame({ x: 3, y: 2 })).toBeGreaterThan(0);
+        expect(await assertFrame({ x: 2, y: 1 })).toBeGreaterThan(0);
         editor.setText("中文abc");
-        expect(await assertFrame({ x: 10, y: 2 })).toBeGreaterThan(0);
+        expect(await assertFrame({ x: 9, y: 1 })).toBeGreaterThan(0);
         editor.handleInput("\x1b[D");
-        await assertFrame({ x: 9, y: 2 });
+        await assertFrame({ x: 8, y: 1 });
         trailing.lines = ["status"]; // deleted-lines-only branch
-        expect(await assertFrame({ x: 9, y: 2 })).toBeGreaterThan(0);
+        expect(await assertFrame({ x: 8, y: 1 })).toBeGreaterThan(0);
         editor.setText("中文\nabc");
-        expect(await assertFrame({ x: 6, y: 3 })).toBeGreaterThan(0);
+        expect(await assertFrame({ x: 5, y: 2 })).toBeGreaterThan(0);
         editor.setText(""); // differential shrink and placeholder restoration
-        expect(await assertFrame({ x: 3, y: 2 })).toBeGreaterThan(0);
-        await assertFrame({ x: 3, y: 2 }); // unchanged frame
+        expect(await assertFrame({ x: 2, y: 1 })).toBeGreaterThan(0);
+        await assertFrame({ x: 2, y: 1 }); // unchanged frame
         terminal.resize(32, 16);
         replay.resize(32, 16);
-        expect(await assertFrame({ x: 3, y: 2 })).toBeGreaterThan(0);
+        expect(await assertFrame({ x: 2, y: 1 })).toBeGreaterThan(0);
         renderer.ui.requestRender(true); // forced full repaint
-        expect(await assertFrame({ x: 3, y: 2 })).toBeGreaterThan(0);
+        expect(await assertFrame({ x: 2, y: 1 })).toBeGreaterThan(0);
       } finally {
         renderer.dispose();
       }
@@ -218,7 +218,7 @@ describe("IME cursor through the product renderer", () => {
         const frame = terminal.writes.join("");
         expect(frame).toContain(below.trim());
         expect(frame.split("\x1b[2K")).toHaveLength(3); // the input row and the row below
-        expect(terminal.getCursorPosition()).toEqual({ x: 8, y: 2 });
+        expect(terminal.getCursorPosition()).toEqual({ x: 7, y: 1 });
       } finally {
         renderer.dispose();
       }

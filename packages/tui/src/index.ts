@@ -5,6 +5,7 @@ import {
   resolveTuiStartupEnvironmentOption,
 } from './cli/environment.js';
 import { isTuiWorkspaceRun } from './build-info.js';
+import { paintFirstFrame } from './tui/first-frame.js';
 
 function isHelpOrVersionOnly(argv: readonly string[]): boolean {
   return argv.some(
@@ -41,4 +42,5 @@ async function main(): Promise<void> {
   });
 }
 
+paintFirstFrame();
 await main();

@@ -1,4 +1,4 @@
-import { truncateToWidth, visibleWidth, wrapTextWithAnsi } from '../rendering/text.js';
+import { truncateToWidth, wrapTextWithAnsi } from '../rendering/text.js';
 import { sanitizeTerminalText } from '../rendering/terminal-text.js';
 import { tuiChalk as chalk, tuiColors as colors } from '../theme/runtime.js';
 import type { TranscriptCell } from './model.js';
@@ -31,31 +31,23 @@ export function renderShellBlock(cell: TranscriptCell, width: number): string[] 
       border(truncateToWidth(line, columns, '')),
     );
   }
-  const innerWidth = columns - 4;
-  const background = (line: string) => chalk.bgHex(colors.userMessageBg)(line);
-  const row = (line: string) => {
-    const clipped = truncateToWidth(line, innerWidth, '');
-    return background(
-      `${border('│')} ${clipped}${' '.repeat(innerWidth - visibleWidth(clipped))} ${border('│')}`,
-    );
-  };
-  const rule = (left: string, right: string, label = '') => {
-    const text = truncateToWidth(label ? `─ ${label} ` : '', columns - 2, '');
-    return background(
-      border(`${left}${text}${'─'.repeat(columns - 2 - visibleWidth(text))}${right}`),
-    );
-  };
+  // The mark stands where a prompt has its own, because the user typed this command too.
+  const innerWidth = columns - 2;
+  const row = (line: string, lead = '  ') =>
+    `${lead}${truncateToWidth(line, innerWidth, '')}`;
   const wrap = (text: string) => wrapTextWithAnsi(text.replace(/\t/gu, '    '), innerWidth);
   const emptyOutput = cell.status === 'running' ? 'Waiting for output…' : 'No output';
+  const [first = '', ...more] = wrap(command.replace(/^!!?\s*/u, ''));
   return [
-    rule('╭', '╮', heading),
-    ...wrap(command).map((line) => row(chalk.bold.hex(colors.warning)(line))),
-    rule('├', '┤'),
+    row(chalk.bold.hex(colors.text)(first), `${border('!')} `),
+    ...more.map((line) => row(chalk.bold.hex(colors.text)(line))),
+    '',
     ...(output
       ? wrap(output).map((line) => row(chalk.hex(colors.text)(line)))
       : wrap(emptyOutput).map((line) => row(chalk.hex(colors.muted)(line)))),
-    rule('├', '┤'),
-    ...wrap(status).map((line) => row(chalk.hex(statusColor)(line))),
-    rule('╰', '╯'),
+    '',
+    ...wrap(`${heading === 'Shell' ? '' : 'Local only  '}${status}`).map((line) =>
+      row(chalk.hex(statusColor)(line)),
+    ),
   ];
 }

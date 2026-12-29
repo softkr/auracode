@@ -78,6 +78,7 @@ import { Editor } from './widgets/editor/editor.js';
 import { AURA_CODE_DEFAULT_AGENT_NAME } from '../product-context.js';
 import { createTuiAutomationResultWriter } from './automation/result-writer.js';
 import { AURA_CODE_WELCOME_DESIGN } from './shell/welcome/design.js';
+import { firstFrameTips, readFirstFrameRecord } from './first-frame.js';
 
 // ---------------------------------------------------------------------------
 // Small numeric / utility helpers
@@ -338,7 +339,8 @@ export function createTuiApplicationWidgets(options: {
   readonly requestRender: () => void;
 }) {
   const singlePane = createTuiSinglePaneModes(options.terminal, options.mode);
-  const changelog = readPackagedTuiChangelog();
+  const { dataDir } = options.app;
+  const lastFrame = dataDir ? readFirstFrameRecord(dataDir) : undefined;
   const welcome = new TuiWelcome(
     {
       version: options.app.version,
@@ -348,15 +350,16 @@ export function createTuiApplicationWidgets(options: {
     },
     options.app.keybindings,
     {
-      tips: selectRandomTuiItems(AURA_CODE_WELCOME_DESIGN.tipPool, 3),
-      ...(changelog
-        ? {
-            changelogEntries: selectRandomTuiItems(
-              extractTuiVersionChangelogEntries(changelog, options.app.version),
-              3,
-            ),
-          }
+      tips:
+        firstFrameTips() ??
+        selectRandomTuiItems(AURA_CODE_WELCOME_DESIGN.tipPool, AURA_CODE_WELCOME_DESIGN.tipCount),
+      ...(lastFrame && lastFrame.version !== options.app.version
+        ? { news: describeNewVersion(options.app.version) }
         : {}),
+      ...(lastFrame?.model
+        ? { rememberedModel: { model: lastFrame.model, effort: lastFrame.effort } }
+        : {}),
+      rows: () => options.terminal.rows || 24,
     },
   );
   const status = createTuiWorkspaceStatusLine(options.app, options.requestRender, singlePane);
@@ -372,6 +375,7 @@ export function createTuiApplicationWidgets(options: {
     { phase: 'idle' },
     {
       requestRender: () => options.tui.requestRender(),
+      motion: options.app.motion !== false,
       keybindings: options.app.keybindings,
     },
   );
@@ -390,6 +394,7 @@ export function createTuiApplicationWidgets(options: {
       imagePreview,
       supportsShiftEnter: () => options.terminal.kittyProtocolActive,
       showTips: options.app.showTips,
+      lightElapsedMs: () => activity.lightElapsedMs(),
       tips: availableTuiTips({
         advisor: resolveTuiProductFeatures(options.app.productFeatures).advisor,
       }),
@@ -416,6 +421,13 @@ export function createTuiApplicationWidgets(options: {
     imagePreview,
     singlePane: { active: singlePane.active, header: paneHeader, changes: changedFiles },
   };
+}
+
+/** One line for the first run after an update; `/changelog` has the rest. */
+function describeNewVersion(version: string): string {
+  const changelog = readPackagedTuiChangelog();
+  const [entry] = changelog ? extractTuiVersionChangelogEntries(changelog, version) : [];
+  return `${version}  ${entry ?? 'Updated'}  /changelog`;
 }
 
 /** Terminals of compact density have no room for the header and the boxed composer. */

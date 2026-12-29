@@ -1,16 +1,15 @@
-const STARTUP_STATUS_FRAMES = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏'] as const;
-const STARTUP_STATUS_INTERVAL_MS = 80;
+/** Most starts are done before this; saying so earlier would only make the screen flicker. */
+const STARTUP_STATUS_DELAY_MS = 1_200;
 
 export interface TuiStartupStatus {
   stop(): void;
 }
 
+/** Says that the server is still starting, once the wait is long enough to wonder about. */
 export function startTuiStartupStatus(
   render: (status: string | undefined) => void,
 ): TuiStartupStatus {
-  let frameIndex = 0;
-  let stopped = false;
-
+  let shown = false;
   const notify = (status: string | undefined) => {
     try {
       render(status);
@@ -18,22 +17,17 @@ export function startTuiStartupStatus(
       // Startup feedback must never affect Runtime or TUI initialization.
     }
   };
-  const renderFrame = () => {
-    if (stopped) return;
-    notify(`${STARTUP_STATUS_FRAMES[frameIndex]} Starting server...`);
-    frameIndex = (frameIndex + 1) % STARTUP_STATUS_FRAMES.length;
-  };
-
-  renderFrame();
-  const interval = setInterval(renderFrame, STARTUP_STATUS_INTERVAL_MS);
-  interval.unref?.();
+  const timer = setTimeout(() => {
+    shown = true;
+    notify('Starting server…');
+  }, STARTUP_STATUS_DELAY_MS);
+  timer.unref?.();
 
   return {
     stop() {
-      if (stopped) return;
-      stopped = true;
-      clearInterval(interval);
-      notify(undefined);
+      clearTimeout(timer);
+      if (shown) notify(undefined);
+      shown = false;
     },
   };
 }

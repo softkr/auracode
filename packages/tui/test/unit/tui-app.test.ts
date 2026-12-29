@@ -1417,7 +1417,7 @@ describe("createTuiApp", () => {
       );
       const rendered = app.tui.render(120).join("\n");
       expect(rendered).toContain("~/github/agent-archon");
-      expect(rendered).toContain("⎇ feat/status-context · worktree");
+      expect(rendered).toContain("feat/status-context  worktree");
     });
     await app.stop();
   });
@@ -1497,7 +1497,7 @@ describe("createTuiApp", () => {
       sessions: [],
     });
     expect(app.tui.render(80).join("\n")).toContain(
-      "Error · Couldn't load sessions:",
+      "Error  Couldn't load sessions:",
     );
     await app.stop();
   });
@@ -1539,7 +1539,7 @@ describe("createTuiApp", () => {
     );
 
     const welcome = app.tui.render(100).join("\n");
-    expect(welcome).toContain("Start");
+    expect(welcome).toContain("A u r a   C o d e");
     expect(welcome).not.toContain("Coming from Codex?");
 
     terminal.input?.("\x15");
@@ -1711,16 +1711,15 @@ describe("createTuiApp", () => {
 
       const starting = app.tui.render(80).join("\n");
       expect(starting).toContain("⠋ Starting server...");
-      expect(starting).not.toContain("Start · @ file or Plugin · / autocomplete");
       expect(starting).not.toContain("Loading session");
 
       releaseSessions?.();
       await app.ready;
       app.setStartupStatus(undefined);
 
-      expect(app.tui.render(80).join("\n")).toContain(
-        "Start · @ file or Plugin · / autocomplete",
-      );
+      const settled = app.tui.render(80).join("\n");
+      expect(settled).not.toContain("Starting server");
+      expect(settled).toContain("sk Aura Code to do anything");
     } finally {
       releaseSessions?.();
       await app.stop();
@@ -1870,9 +1869,9 @@ describe("createTuiApp", () => {
       app.start();
       await app.ready;
 
-      await vi.waitFor(() => expect(app.tui.render(120).join("\n")).toContain("✦ m3.05"));
+      await vi.waitFor(() => expect(app.tui.render(120).join("\n")).toContain("m3.05"));
       const welcome = stripAnsi(app.tui.render(120).join("\n"));
-      expect(welcome).toContain("● Ready");
+      expect(welcome).toContain("A u r a   C o d e");
       expect(welcome).not.toContain("Provider required");
       expect(welcome).not.toContain("Sign in with /login");
       await app.stop();
@@ -1998,7 +1997,6 @@ describe("createTuiApp", () => {
     app.start();
     await app.ready;
     const welcome = stripAnsi(app.tui.render(120).join("\n"));
-    expect(welcome).toContain("● Ready");
     expect(welcome).toContain("state=ready");
     expect(welcome).not.toContain("Sign in with /login");
     expect(welcome).not.toContain("Provider required");
@@ -2039,7 +2037,7 @@ describe("createTuiApp", () => {
 
     expect(app.getSurface()).toBe("conversation");
     const conversation = app.tui.render(80).join("\n");
-    expect(conversation).toContain("Tips for getting started");
+    expect(conversation).toContain("A u r a   C o d e");
     expect(conversation).toContain("Say hello");
     expect(conversation).toContain("Hello from the Agent");
     expect(terminal.started).toBe(true);
@@ -2555,7 +2553,7 @@ describe("createTuiApp", () => {
 
       const closed = screen();
       expect(closed[0]).toMatch(/^ {2}workspace {2}fix\/timeout/u);
-      expect(closed.some((line) => /● .*bun test session .*40 output lines/u.test(line))).toBe(true);
+      expect(closed.some((line) => /^ {2}Ran {7}bun test session .*40 lines/u.test(line))).toBe(true);
       expect(closed.at(-1)).toMatch(/^ {2}╰─+╯/u);
       expect(closed.at(-2)).toMatch(/│ .*(?:Auto|auto).* │/u);
       expect(closed.join("\n")).not.toContain("result 1");
@@ -2594,7 +2592,7 @@ describe("createTuiApp", () => {
       app.surfaceHost.setChatMode("fullscreen");
       expect(runtime.getWorkspaceChanges).toHaveBeenCalledTimes(1);
       app.surfaceHost.setChatMode("regular");
-      expect(app.tui.render(80).join("\n")).toContain("/workspace │ ");
+      expect(app.tui.render(80).join("\n")).toMatch(/ {3}\/workspace\s*$/u);
     } finally {
       await app.stop();
     }
@@ -2846,15 +2844,14 @@ describe("createTuiApp", () => {
 
     await vi.waitFor(() => {
       const rendered = app.tui.render(80).join("\n");
-      expect(rendered).toContain("Reading (src/cart/price.ts)");
-      expect(rendered).toMatch(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] Reading/u);
-      expect(rendered).not.toContain("Reading · 0s");
-      expect(rendered).not.toContain("Reading · Read");
+      expect(rendered).toContain("Reading   src/cart/price.ts");
+      expect(rendered).toMatch(/^ {2}Reading {3}/mu);
+      expect(rendered).not.toMatch(/[\u2800-\u28FF]/u);
+      expect(rendered).not.toContain("Reading  0s");
       expect(rendered).not.toContain("Aura Code · Reading");
       expect(rendered).toContain("Ctrl+O details");
       expect(rendered).toContain("Esc stop");
       expect(rendered).not.toContain("Enter run next");
-      expect(rendered).not.toContain("Message · Enter send");
       expect(rendered).not.toContain("Follow-up");
       expect(rendered).not.toContain("waiting");
     });
@@ -2902,7 +2899,7 @@ describe("createTuiApp", () => {
     try {
       await vi.waitFor(() => {
         const rendered = stripAnsi(app.tui.render(100).join("\n"));
-        expect(rendered).toMatch(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] Thinking/u);
+        expect(rendered).toMatch(/^ {2}Thinking {2,}/mu);
         expect(rendered).toContain("Ctrl+Enter queue");
         expect(rendered).not.toContain("Alt+Enter queue");
         expect(
@@ -2963,14 +2960,13 @@ describe("createTuiApp", () => {
         expect(thinking?.content).toBe("Inspecting the repository");
         expect(thinking?.expanded).toBeUndefined();
         const rendered = app.tui.render(80).join("\n");
-        expect(rendered).toMatch(/[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏] Thinking/u);
-        expect(rendered).not.toContain("Thinking · 0s");
+        expect(rendered).toMatch(/^ {2}Thinking {2,}/mu);
+        expect(rendered).not.toContain("Thinking  0s");
         expect(rendered).toContain(`${formatTuiShortcut("alt+enter")} queue`);
         expect(rendered).toContain("Enter steer");
         expect(rendered).not.toContain(`${formatTuiShortcut("ctrl+x")} steer`);
         expect(rendered).toContain("Ctrl+O details");
         expect(rendered).toContain("Esc stop");
-        expect(rendered).toContain("Thinking…");
         expect(rendered).not.toContain("Aura Code ·");
         expect(rendered).not.toContain("Thinking · Inspecting the repository");
         expandedThinkingRows = countThinkingBodyRows(rendered);
@@ -3018,7 +3014,7 @@ describe("createTuiApp", () => {
           kind: "chat",
           id: "chat",
         });
-        expect(rendered).toContain("Message · Enter send");
+        expect(rendered).toContain("sk Aura Code to do anything");
         expect(rendered).not.toContain("Esc stop");
       });
     } finally {
@@ -3249,7 +3245,7 @@ describe("createTuiApp", () => {
     });
 
     const compact = app.tui.render(80).join("\n");
-    expect(compact).toContain("Thought for 3.2s");
+    expect(compact).toContain("Thought   3.2s");
     expect(compact).not.toContain("Private settled reasoning");
 
     terminal.input?.("\x0f");
@@ -4126,25 +4122,25 @@ describe("createTuiApp", () => {
     terminal.input?.("\x1b[Z");
     expect(app.tui.render(100).join("\n")).toContain("PLAN next");
     expect(app.tui.render(100).join("\n")).toContain(
-      "Plan Mode · next message enters Plan",
+      "Plan Mode   next message enters Plan",
     );
 
     terminal.input?.("计");
     expect(app.tui.render(100).join("\n")).toContain(
-      "Plan Mode · next message enters Plan",
+      "Plan Mode   next message enters Plan",
     );
     expect(app.tui.render(32).join("\n")).toContain("Plan Mode");
     terminal.input?.("\x7f");
     expect(app.editor.getText()).toBe("");
     expect(app.tui.render(100).join("\n")).toContain(
-      "Plan Mode · next message enters Plan",
+      "Plan Mode   next message enters Plan",
     );
     terminal.input?.("计");
     terminal.input?.("划");
     expect(app.editor.getText()).toBe("计划");
     expect(app.tui.render(100).join("\n")).toContain("PLAN next");
     expect(app.tui.render(100).join("\n")).toContain(
-      "Plan Mode · next message enters Plan",
+      "Plan Mode   next message enters Plan",
     );
 
     terminal.input?.("\r");
@@ -4184,7 +4180,7 @@ describe("createTuiApp", () => {
       expect.any(AbortSignal),
     );
     expect(app.tui.render(100).join("\n")).toContain(
-      "/workspace │ PLAN │ Auto",
+      "PLAN   Auto",
     );
 
     await app.submit("/plan off");
@@ -4255,7 +4251,7 @@ describe("createTuiApp", () => {
 
     expect(runtime.getSession).toHaveBeenCalledWith("session-1");
     expect(app.tui.render(100).join("\n")).toContain(
-      "/workspace │ PLAN │ Auto",
+      "PLAN   Auto",
     );
     expect(app.tui.render(100).join("\n")).not.toContain("PLAN next");
     await app.stop();
@@ -4282,7 +4278,7 @@ describe("createTuiApp", () => {
       expect.objectContaining({ content: "OK", clientIntent: "plan-entry" }),
       expect.any(AbortSignal),
     );
-    expect(app.tui.render(100).join("\n")).not.toContain("/workspace │ PLAN");
+    expect(app.tui.render(100).join("\n")).not.toContain("PLAN   Auto");
     expect(app.tui.render(100).join("\n")).not.toContain("DEFAULT next");
     await app.stop();
   });
@@ -4495,7 +4491,7 @@ describe("createTuiApp", () => {
     const planTurn = app.submit("Draft a plan");
     await vi.waitFor(() =>
       expect(app.tui.render(100).join("\n")).toContain(
-        "/workspace │ PLAN │ Auto",
+        "PLAN   Auto",
       ),
     );
     await app.submit("/plan off");
@@ -4570,7 +4566,7 @@ describe("createTuiApp", () => {
 
     expect(app.interaction.isActive()).toBe(true);
     expect(app.tui.render(100).join("\n")).toContain(
-      "/workspace │ PLAN │ Auto",
+      "PLAN   Auto",
     );
     expect(app.tui.render(100).join("\n")).not.toContain("DEFAULT next");
 
@@ -4578,7 +4574,7 @@ describe("createTuiApp", () => {
 
     expect(app.interaction.isActive()).toBe(true);
     expect(app.tui.render(100).join("\n")).toContain(
-      "/workspace │ PLAN │ Auto",
+      "PLAN   Auto",
     );
     expect(app.tui.render(100).join("\n")).not.toContain("DEFAULT next");
     expect(runtime.sendMessage).toHaveBeenCalledTimes(1);
@@ -4598,7 +4594,7 @@ describe("createTuiApp", () => {
     );
     await vi.waitFor(() => expect(app.interaction.isActive()).toBe(false));
     expect(app.tui.render(100).join("\n")).toContain(
-      "/workspace │ PLAN │ Auto",
+      "PLAN   Auto",
     );
     await app.stop();
   });
@@ -4732,7 +4728,7 @@ describe("createTuiApp", () => {
     );
     expect(app.tui.render(100).join("\n")).toContain("Revised frozen plan");
     expect(app.tui.render(100).join("\n")).not.toContain(
-      "Message · Enter send",
+      "sk Aura Code to do anything",
     );
     await app.stop();
   });
@@ -5073,7 +5069,7 @@ describe("createTuiApp", () => {
 
     expect(terminal.started).toBe(true);
     expect(firstFrameCommitted).toBe(true);
-    expect(terminal.writes.join("")).toContain("Tips for getting started");
+    expect(terminal.writes.join("")).toContain("A u r a   C o d e");
     await app.stop();
   });
 
@@ -5327,24 +5323,20 @@ describe("createTuiApp", () => {
 
     app.editor.setText("/docs summarize this repository");
     expect(stripAnsi(app.tui.render(80).join("\n"))).toContain(
-      "Skill · instructions · Enter invoke",
+      "Skill   instructions   Enter invoke",
     );
     app.editor.setText("/context");
     expect(stripAnsi(app.tui.render(80).join("\n"))).toContain(
-      "Command · Enter run",
+      "Command   Enter run",
     );
     app.editor.setText("/context explain this repository");
-    expect(stripAnsi(app.tui.render(80).join("\n"))).toContain(
-      "Prompt · Enter send",
-    );
+    expect(stripAnsi(app.tui.render(80).join("\n"))).not.toMatch(/Enter (?:run|invoke)/u);
     app.editor.setText("/stop");
     expect(stripAnsi(app.tui.render(80).join("\n"))).toContain(
-      "Command · Enter run",
+      "Command   Enter run",
     );
     app.editor.setText("/config");
-    expect(stripAnsi(app.tui.render(80).join("\n"))).toContain(
-      "Prompt · Enter send",
-    );
+    expect(stripAnsi(app.tui.render(80).join("\n"))).not.toMatch(/Enter (?:run|invoke)/u);
     app.editor.setText("");
 
     await app.submit("/help");
@@ -5564,7 +5556,7 @@ describe("createTuiApp", () => {
         expect(history.filter((line) => line.trimEnd().endsWith(`› Message ${index}`))).toHaveLength(1);
       }
       expect(history.join("\n")).not.toContain("Session usage");
-      expect(terminal.getViewport().join("\n")).toContain("Ask Aura Code to do anything");
+      expect(terminal.getViewport().join("\n")).toContain("sk Aura Code to do anything");
       expect(terminal.getViewport().join("\n")).toContain("/workspace");
     } finally {
       await app.stop();
@@ -10836,7 +10828,7 @@ describe("createTuiApp", () => {
     );
     await vi.waitFor(() => {
       const rendered = app.tui.render(120).join("\n");
-      expect(rendered).toContain("✦ Acme M3");
+      expect(rendered).toMatch(/Auto {3}Acme M3 {2}Thinking On/u);
       expect(rendered).toContain("Thinking On");
       expect(rendered).not.toContain("Acme M3#thinking");
     });
@@ -11046,7 +11038,7 @@ describe("createTuiApp", () => {
       });
     });
     expect(app.tui.render(80).join("\n")).toContain("Thinking");
-    expect(app.tui.render(80).join("\n")).not.toContain("Thinking · 0s");
+    expect(app.tui.render(80).join("\n")).not.toContain("Thinking  0s");
     expect(app.tui.render(80).join("\n")).not.toContain("Aura Code ·");
     terminal.input?.("\x1b");
     await vi.waitFor(() =>
@@ -11264,7 +11256,7 @@ describe("createTuiApp", () => {
     );
     await vi.waitFor(() =>
       expect(app.tui.render(160).join("\n")).toContain(
-        "Stopped · message restored to the Composer.",
+        "Stopped   message restored to the Composer.",
       ),
     );
     await app.stop();
@@ -11465,7 +11457,7 @@ describe("createTuiApp", () => {
         expect(screen.text()).toContain("Edited query");
         expect(screen.text()).not.toContain("Interrupted after");
         if (action === "fast-completion")
-          expect(screen.text()).toContain("Completed in 2s");
+          expect(screen.text()).toContain("Done in 2s");
         expect(
           frames.filter((frame) => frame.includes("Interrupted after")),
         ).toEqual([]);
@@ -11657,7 +11649,7 @@ describe("createTuiApp", () => {
     expect(app.editor.getText()).toBe("");
     expect(app.transcript.get(`user:${turnId}`)).toBeDefined();
     expect(app.tui.render(160).join("\n")).not.toContain(
-      "Stopped · message restored to the Composer.",
+      "Stopped   message restored to the Composer.",
     );
     await app.stop();
   });
@@ -11991,7 +11983,7 @@ describe("createTuiApp", () => {
 
     expect(app.editor.getText()).toBe("");
     expect(app.tui.render(160).join("\n")).not.toContain(
-      "Stopped · message restored to the Composer.",
+      "Stopped   message restored to the Composer.",
     );
     // The restore never fired; the user row is untouched by it. (Its status
     // may legitimately read 'cancelled' from abort-time markTurn when Esc
@@ -12750,7 +12742,7 @@ describe("createTuiApp", () => {
     await vi.waitFor(() =>
       expect(app.tui.render(80).join("\n")).toContain("Thinking"),
     );
-    expect(app.tui.render(80).join("\n")).not.toContain("Thinking · 0s");
+    expect(app.tui.render(80).join("\n")).not.toContain("Thinking  0s");
 
     const followUp = app.submit("Send this through the Runtime queue");
     await vi.waitFor(() =>
@@ -12790,7 +12782,8 @@ describe("createTuiApp", () => {
     await app.submit("/resume session-finished");
 
     expect(app.tui.render(80).join("\n")).not.toContain("Esc to interrupt");
-    expect(app.tui.render(80).join("\n")).toContain("Message · Enter send");
+    expect(app.tui.render(80).join("\n")).not.toContain("Esc stop");
+    expect(app.tui.render(80).join("\n")).toContain("sk Aura Code to do anything");
     await app.stop();
   });
 
@@ -12824,7 +12817,8 @@ describe("createTuiApp", () => {
     expect(rendered).not.toContain("Thinking");
     expect(rendered).not.toContain("Stopping response");
     expect(rendered).not.toContain("Stopping the current response");
-    expect(rendered).toContain("Message · Enter send");
+    expect(rendered).not.toContain("Esc stop");
+    expect(rendered).toContain("sk Aura Code to do anything");
     await app.stop();
   });
 
@@ -13052,7 +13046,7 @@ describe("createTuiApp", () => {
     await app.ready;
     await app.submit("/resume session-recovered");
     expect(app.tui.render(80).join("\n")).toContain("Thinking");
-    expect(app.tui.render(80).join("\n")).not.toContain("Thinking · 0s");
+    expect(app.tui.render(80).join("\n")).not.toContain("Thinking  0s");
     await vi.waitFor(() =>
       expect(runtime.watchSessionTurn).toHaveBeenCalledWith(
         "session-recovered",
@@ -13397,7 +13391,7 @@ describe("createTuiApp", () => {
     await vi.waitFor(() =>
       expect(app.tui.render(80).join("\n")).toContain("Thinking"),
     );
-    expect(app.tui.render(80).join("\n")).not.toContain("Thinking · 0s");
+    expect(app.tui.render(80).join("\n")).not.toContain("Thinking  0s");
     expect(runtime.watchSessionTurn).toHaveBeenCalledWith(
       "session-existing",
       "turn-queued",
@@ -13590,7 +13584,7 @@ describe("createTuiApp", () => {
         expect(screen.getScrollBuffer().filter((line) => line.match(/Answer (\d+)/u)?.[1] === String(index))).toHaveLength(1);
       }
       screen.scrollLines(10000);
-      expect(screen.getViewport().join("\n")).toContain("Ask Aura Code to do anything");
+      expect(screen.getViewport().join("\n")).toContain("sk Aura Code to do anything");
     } finally {
       finish?.();
       await app.stop();
@@ -13749,7 +13743,7 @@ describe("createTuiApp", () => {
         await vi.waitFor(() =>
           expect(app.tui.render(80).join("\n")).toContain("Thinking"),
         );
-        expect(app.tui.render(80).join("\n")).not.toContain("Thinking · 0s");
+        expect(app.tui.render(80).join("\n")).not.toContain("Thinking  0s");
 
         assertScreen();
         queuedItems.length = 0;
@@ -13814,8 +13808,8 @@ describe("createTuiApp", () => {
           }),
         );
         const settledUi = app.tui.render(80).join("\n");
-        expect(settledUi).toContain("Completed in 3s");
-        expect(settledUi.indexOf("Completed in 3s")).toBeGreaterThan(
+        expect(settledUi).toContain("Done in 3s");
+        expect(settledUi.indexOf("Done in 3s")).toBeGreaterThan(
           settledUi.indexOf("Queued answer"),
         );
         expect(settledUi).not.toContain("message waiting");
@@ -14165,8 +14159,8 @@ describe.each([
       const history = terminal.getScrollBuffer().join("\n");
       if (mode === "regular" && count > 0) {
         expect(history).not.toContain("OLD TRANSCRIPT");
-        expect(history.match(/Tips for getting started/gu)).toHaveLength(1);
-        const banner = history.indexOf("Tips for getting started");
+        expect(history.match(/A u r a {3}C o d e/gu)).toHaveLength(1);
+        const banner = history.indexOf("A u r a   C o d e");
         for (let i = 0; i < count; i++) {
           const line = `› Restored message ${i}`;
           expect(terminal.getScrollBuffer().filter((row) => row.trim() === line), line).toHaveLength(1);

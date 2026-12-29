@@ -71,6 +71,8 @@ export interface CreateTuiAppOptions {
   customStatusLine?: TuiCustomStatusLineConfig;
   /** Whether the idle conversation composer may show contextual Tips. Defaults to true. */
   showTips?: boolean;
+  /** Animations from `tui.motion`; false keeps the screen still. Defaults to true. */
+  motion?: boolean;
   /** Ordered terminal title items from tui.terminalTitle; null or [] disables updates. */
   terminalTitle?: readonly string[] | null;
   notifications?: TuiNotificationSettings;
@@ -116,6 +118,8 @@ export interface TuiApp {
   continueLatestSession(): Promise<boolean>;
   /** Internal startup chrome shown while the embedded Runtime is initializing. */
   setStartupStatus(status?: string): void;
+  /** Saves what the next start may draw before the app has loaded. */
+  rememberFirstFrame(): void;
   submit(input: string): Promise<void>;
   /** Exposed for integration tests that submit with an explicit seed. */
   commandFlow: TuiCommandFlow;

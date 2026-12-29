@@ -30,7 +30,7 @@ describe('Shell transcript block', () => {
       const onChange = vi.fn();
       const projection = new TuiTurnProjection({ transcript, now: () => 10, onChange });
       projection.recordTerminalDuration('previous-turn', status, 12_000);
-      const label = status === 'cancelled' ? 'Interrupted after 12s' : 'Completed in 12s';
+      const label = status === 'cancelled' ? 'Interrupted after 12s' : 'Done in 12s';
       expect(stripAnsi(view.render(80).join('\n'))).toContain(label);
 
       transcript.replaceDurableProjection(() => projection.hydrateHistory([]));
@@ -43,7 +43,7 @@ describe('Shell transcript block', () => {
       expect(onChange).toHaveBeenCalledOnce();
 
       projection.recordTerminalDuration('next-turn', 'succeeded', 3_000);
-      expect(stripAnsi(view.render(80).join('\n'))).toContain('Completed in 3s');
+      expect(stripAnsi(view.render(80).join('\n'))).toContain('Done in 3s');
     },
   );
 
@@ -124,14 +124,14 @@ describe('Shell transcript block', () => {
     runTurn('t2', 3);
     runTurn('t3', 2);
     const expectOrder = (rendered: string) => {
-      const order = ['Answer t1', 'Completed in 4s', 'Background task finished', 'Answer t2', 'Answer t3', 'Completed in 2s'];
+      const order = ['Answer t1', 'Done in 4s', 'Background task finished', 'Answer t2', 'Answer t3', 'Done in 2s'];
       const positions = order.map((label) => rendered.indexOf(label));
       expect(positions.every((position) => position >= 0)).toBe(true);
       expect([...positions].sort((left, right) => left - right)).toEqual(positions);
-      expect(rendered.match(/Completed in 4s/g)).toHaveLength(1);
-      expect(rendered.match(/Completed in 2s/g)).toHaveLength(1);
+      expect(rendered.match(/Done in 4s/g)).toHaveLength(1);
+      expect(rendered.match(/Done in 2s/g)).toHaveLength(1);
       // t2's note was still the live tail when t3 started, so it was dismissed.
-      expect(rendered).not.toContain('Completed in 3s');
+      expect(rendered).not.toContain('Done in 3s');
     };
     expectOrder(text());
 
@@ -161,18 +161,18 @@ describe('Shell transcript block', () => {
     transcript.upsert({ id: 'terminal-error:t2:1', kind: 'error', status: 'failed', content: 'Stale error t2', turnId: 't2', ephemeral: true, createdAtMs: 12 });
     notice('local:2');
     runTurn('t3', 2);
-    expect(stripAnsi(view.render(80).join('\n'))).toContain('Completed in 3s');
+    expect(stripAnsi(view.render(80).join('\n'))).toContain('Done in 3s');
 
     // Editing t2's prompt removes t2 and t3 from history and starts a new turn.
     transcript.replaceDurableProjection(() =>
       projection.hydrateHistory([...messagesFor('t1'), ...messagesFor('t2-edited')]),
     );
     const rendered = stripAnsi(view.render(80).join('\n'));
-    expect(rendered.match(/Completed in 4s/g)).toHaveLength(1);
-    expect(rendered.indexOf('Answer t1')).toBeLessThan(rendered.indexOf('Completed in 4s'));
-    expect(rendered.indexOf('Completed in 4s')).toBeLessThan(rendered.indexOf('Answer t2-edited'));
-    expect(rendered).not.toContain('Completed in 3s');
-    expect(rendered).not.toContain('Completed in 2s');
+    expect(rendered.match(/Done in 4s/g)).toHaveLength(1);
+    expect(rendered.indexOf('Answer t1')).toBeLessThan(rendered.indexOf('Done in 4s'));
+    expect(rendered.indexOf('Done in 4s')).toBeLessThan(rendered.indexOf('Answer t2-edited'));
+    expect(rendered).not.toContain('Done in 3s');
+    expect(rendered).not.toContain('Done in 2s');
     expect(rendered).not.toContain('Stale error t2');
     expect(transcript.snapshot().filter((cell) => cell.kind === 'turn-duration').map((cell) => cell.id)).toEqual([
       'turn-duration:t1',
@@ -254,7 +254,6 @@ describe('Shell transcript block', () => {
       }),
     ]);
     const text = stripAnsi(view.render(80).join('\n'));
-    expect(text).toContain('Shell');
     expect(text.indexOf('Before shell')).toBeLessThan(text.indexOf('! printf output'));
     expect(text.indexOf('! printf output')).toBeLessThan(text.indexOf('first line'));
     expect(text.indexOf('first line')).toBeLessThan(text.indexOf('Exit code: 0'));
@@ -294,8 +293,8 @@ describe('Shell transcript block', () => {
         60,
       ).join('\n'),
     );
-    expect(text).toContain('Shell · Local only');
-    expect(text).toContain('!! echo local');
+    expect(text).toMatch(/^! echo local$/mu);
+    expect(text).toContain('Local only  ✓ Exit code: 0');
     expect(text).toContain('# heading');
     expect(text).toContain('**literal**');
     expect(text).not.toContain('\u001b[2J');
@@ -349,7 +348,7 @@ describe('Shell transcript block', () => {
     await flow.run({ command: 'test', excludeFromContext: false }, '/workspace');
     const text = stripAnsi(new TranscriptView(transcript).render(80).join('\n'));
     expect(transcript.snapshot()[0]).toMatchObject({ kind: 'shell', status });
-    expect(text).toContain('Shell');
+    expect(text).toMatch(/^! test$/mu);
     expect(text).toContain('No output');
     expect(text).toContain(detail);
   });

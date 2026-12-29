@@ -38,7 +38,11 @@ export function detectTerminalCapabilities(
   const multiplexer = detectTerminalMultiplexer(input.env);
   const transport = detectTransport(input.env);
   const interactive = input.isTTY && input.env.TERM !== 'dumb';
-  const colorLevel = detectColorLevel(input, interactive);
+  // The runtime knows the macOS terminal by name and still reports 256 colors for it, although
+  // it draws true color since macOS 26 and announces that itself.
+  const announcesTrueColor =
+    terminalId === 'apple-terminal' && multiplexer === 'none' && hasTrueColorTerm(input.env);
+  const colorLevel = detectColorLevel(input, interactive, announcesTrueColor);
   return Object.freeze({
     terminalId,
     platform: input.platform,
@@ -66,6 +70,7 @@ export function detectProcessTerminalCapabilities(): TerminalCapabilities {
 function detectColorLevel(
   input: DetectTerminalCapabilitiesInput,
   interactive: boolean,
+  announcesTrueColor: boolean,
 ): TerminalColorLevel {
   if (!interactive || input.env.NO_COLOR !== undefined || input.env.FORCE_COLOR === '0') return 0;
   if (input.env.FORCE_COLOR !== undefined) {
@@ -73,15 +78,19 @@ function detectColorLevel(
     if (Number.isInteger(forced)) return Math.max(1, Math.min(3, forced)) as TerminalColorLevel;
     return 1;
   }
-  if ((input.colorDepth ?? 0) >= 24) return 3;
+  if (announcesTrueColor || (input.colorDepth ?? 0) >= 24) return 3;
   if ((input.colorDepth ?? 0) >= 8) return 2;
   if ((input.colorDepth ?? 0) >= 4) return 1;
-  const colorTerm = input.env.COLORTERM?.toLocaleLowerCase();
-  if (colorTerm === 'truecolor' || colorTerm === '24bit') return 3;
+  if (hasTrueColorTerm(input.env)) return 3;
   const term = input.env.TERM?.toLocaleLowerCase() ?? '';
   if (term.includes('truecolor') || term.includes('24bit')) return 3;
   if (term.includes('256color')) return 2;
   return 1;
+}
+
+function hasTrueColorTerm(env: Readonly<Record<string, string | undefined>>): boolean {
+  const colorTerm = env.COLORTERM?.toLocaleLowerCase();
+  return colorTerm === 'truecolor' || colorTerm === '24bit';
 }
 
 function detectTerminalId(env: Readonly<Record<string, string | undefined>>): TerminalId {

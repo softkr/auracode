@@ -125,7 +125,7 @@ describe('Aura Code Pi Engine local deltas', () => {
           '',
           '| Cookbook | Description |',
           '| --- | --- |',
-          ...Array.from({ length: 14 }, (_, index) => `| recipe-${index} | Example ${index} |`),
+          ...Array.from({ length: 30 }, (_, index) => `| recipe-${index} | Example ${index} |`),
         ].join('\n'),
       });
       const transcript = new TranscriptView(() => [cell]);
@@ -165,8 +165,8 @@ describe('Aura Code Pi Engine local deltas', () => {
       const after = terminal.getScrollBuffer();
       expect(after).toEqual(original);
       expect(terminal.getCursorPosition().y).toBe(22);
-      const tableStart = original.findIndex((line) => line.includes('┌'));
-      const tableEnd = original.findIndex((line) => line.includes('└'));
+      const tableStart = original.findIndex((line) => line.includes('Description'));
+      const tableEnd = original.findIndex((line) => line.includes('recipe-29'));
       expect(tableStart).toBeGreaterThanOrEqual(0);
       expect(tableEnd).toBeGreaterThan(tableStart);
       expect(after.slice(tableStart, tableEnd + 1)).toEqual(
@@ -177,12 +177,12 @@ describe('Aura Code Pi Engine local deltas', () => {
       await terminal.flush();
       expect(terminal.getScrollBuffer()).toEqual(after);
       // Continue streaming the same table while the freed panel rows are reused.
-      cell.content += '\n| recipe-14 | Example 14 |';
+      cell.content += '\n| recipe-30 | Example 30 |';
       tui.renderNow();
       await terminal.flush();
       const grown = terminal.getScrollBuffer();
-      const grownEnd = grown.findIndex((line) => line.includes('└'));
-      expect(grown.filter((line) => line.includes('recipe-14'))).toHaveLength(1);
+      const grownEnd = grown.findIndex((line) => line.includes('recipe-30'));
+      expect(grown.filter((line) => line.includes('recipe-30'))).toHaveLength(1);
       expect(grownEnd).toBeGreaterThan(tableEnd);
       expect(grown.slice(tableStart, grownEnd + 1).every((line) => line.trim().length > 0)).toBe(
         true,
@@ -1181,13 +1181,13 @@ describe('Aura Code Pi Engine local deltas', () => {
       terminal.scrollLines(-12);
       const before = terminal.getScrollPosition();
       terminal.takeWrites();
-      expect(terminal.getScrollBuffer().some((line) => line.includes('Completed in 4s'))).toBe(true);
+      expect(terminal.getScrollBuffer().some((line) => line.includes('Done in 4s'))).toBe(true);
 
       cells = cells.filter((entry) => entry.id !== 'turn-duration:t1');
       tui.renderNow();
       await terminal.flush();
       await expectDeferredThenExact(terminal, tui, layout, before);
-      expect(terminal.getScrollBuffer().some((line) => line.includes('Completed in 4s'))).toBe(false);
+      expect(terminal.getScrollBuffer().some((line) => line.includes('Done in 4s'))).toBe(false);
     });
 
     it.each([
@@ -1251,8 +1251,8 @@ describe('Aura Code Pi Engine local deltas', () => {
       await terminal.flush();
       expectHistoryUntouched();
       const history = terminal.getScrollBuffer().join('\n');
-      expect(history.match(/Completed in 4s/g)).toHaveLength(1);
-      expect(history.match(/Completed in 3s/g)).toHaveLength(1);
+      expect(history.match(/Done in 4s/g)).toHaveLength(1);
+      expect(history.match(/Done in 3s/g)).toHaveLength(1);
     });
 
     it('logs the pid, the deferral and the changed row shape with PI_DEBUG_REDRAW', async () => {

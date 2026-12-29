@@ -1,19 +1,18 @@
-/** Turns connector-style execution rows into the dotted timeline of the single-pane layout. */
-import { sliceByColumn, stripAnsi, truncateToWidth, visibleWidth } from '../rendering/text.js';
+/** Opened steps and change counts of the single-pane layout. */
+import { sliceByColumn, truncateToWidth } from '../rendering/text.js';
 import { tuiChalk as chalk, tuiColors as colors } from '../theme/runtime.js';
 import { paintTuiSurface } from '../theme/surface.js';
 import type { TranscriptCell } from './model.js';
 
 /** Body rows of an opened step before the rest waits behind a "more lines" row. */
 const STEP_BODY_LIMIT = 30;
-/** Connector (`└ `) before step headers, and the least indent before step bodies. */
-const CONNECTOR_WIDTH = 2;
+/** Indent of step headers, and the least indent before step bodies. */
+const INDENT_WIDTH = 2;
 /** `│ ` before a body row. */
 const RAIL_WIDTH = 2;
 const RIGHT_MARGIN = 2;
-const NOTE_PATTERN = / · ((?:\d+|no) (?:output )?(?:lines?|match(?:es)?|files?|output))$/u;
 
-export function renderTimelineRail(): string {
+function renderTimelineRail(): string {
   return chalk.hex(colors.line)('│');
 }
 
@@ -29,13 +28,12 @@ export function renderTimelineStep(
 ): string[] {
   const [first, ...body] = rows;
   if (first === undefined) return [];
-  let header = sliceByColumn(first, CONNECTOR_WIDTH, width);
-  if (/^[•✓]/u.test(stripAnsi(header))) header = header.replace(/[•✓]/u, '●');
+  let header = sliceByColumn(first, INDENT_WIDTH, width);
   if (!options.open) header = header.replaceAll('\x1b[1m', '');
   const bodyWidth = Math.max(1, width - RAIL_WIDTH - RIGHT_MARGIN);
   const hidden = options.limited ? body.length - STEP_BODY_LIMIT : 0;
   const visible = hidden > 0 ? body.slice(0, STEP_BODY_LIMIT) : body;
-  const lines = visible.map((line) => sliceByColumn(line, CONNECTOR_WIDTH, bodyWidth, true));
+  const lines = visible.map((line) => sliceByColumn(line, INDENT_WIDTH, bodyWidth, true));
   if (hidden > 0) {
     lines.push(
       chalk.hex(colors.accent)(
@@ -53,39 +51,17 @@ export function renderTimelineStep(
   ];
 }
 
-/** `● Verb  target ………… note`, still behind the connector column the caller's rows use. */
-export function renderTimelineToolHeader(options: {
-  readonly marker: string;
-  readonly action: string;
-  readonly target: string;
-  readonly note: string;
-  readonly width: number;
-}): string {
-  const available = Math.max(0, options.width - RIGHT_MARGIN);
-  const noteWidth = visibleWidth(options.note);
-  const left = truncateToWidth(
-    `${options.marker} ${options.action}${options.target ? `  ${options.target}` : ''}`,
-    Math.max(0, available - (noteWidth > 0 ? noteWidth + 2 : 0)),
-    chalk.hex(colors.muted)('…'),
-  );
-  const gap = noteWidth > 0 ? available - visibleWidth(left) - noteWidth : 0;
-  return `${' '.repeat(CONNECTOR_WIDTH)}${left}${' '.repeat(Math.max(0, gap))}${options.note}`;
-}
-
 /** Added and removed line counts in the diff colors, such as `+7 -2`. */
 export function renderLineCounts(counts: {
   readonly additions: number;
   readonly deletions: number;
 }): string {
-  return `${chalk.hex(colors.success)(`+${counts.additions}`)} ${chalk.hex(colors.error)(`-${counts.deletions}`)}`;
-}
-
-/** Splits `path · 48 lines` into the subject and the count shown at the right edge. */
-export function splitTimelineNote(summary: string): { subject: string; note: string } {
-  const match = NOTE_PATTERN.exec(summary);
-  return match
-    ? { subject: summary.slice(0, match.index), note: match[1] ?? '' }
-    : { subject: summary, note: '' };
+  return [
+    counts.additions > 0 ? chalk.hex(colors.success)(`+${counts.additions}`) : '',
+    counts.deletions > 0 ? chalk.hex(colors.error)(`-${counts.deletions}`) : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** Line counts of a file change, or `undefined` when the step changed no text. */

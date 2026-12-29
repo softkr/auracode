@@ -18,6 +18,25 @@ const capabilities = (
   isTTY = true,
 ) => detectTerminalCapabilities({ platform, isTTY, env });
 
+describe('terminal colors', () => {
+  const appleTerminal = (env: NodeJS.ProcessEnv) =>
+    detectTerminalCapabilities({
+      platform: 'darwin',
+      isTTY: true,
+      env: { TERM_PROGRAM: 'Apple_Terminal', TERM: 'xterm-256color', ...env },
+      // The runtime reports 256 colors for this name whatever the terminal announces.
+      colorDepth: 8,
+    }).colorLevel;
+
+  it('uses true color in the macOS terminal once the terminal announces it', () => {
+    expect(appleTerminal({ COLORTERM: 'truecolor' })).toBe(3);
+    expect(appleTerminal({})).toBe(2);
+    expect(appleTerminal({ COLORTERM: 'truecolor', TERM: 'screen-256color' })).toBe(2);
+    expect(appleTerminal({ COLORTERM: 'truecolor', NO_COLOR: '1' })).toBe(0);
+    expect(appleTerminal({ COLORTERM: 'truecolor', FORCE_COLOR: '2' })).toBe(2);
+  });
+});
+
 describe('terminal title ownership', () => {
   it('sanitizes session names and preserves status and configured order', () => {
     const input = {

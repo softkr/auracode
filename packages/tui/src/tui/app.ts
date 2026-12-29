@@ -1,6 +1,8 @@
 import { readConversationStopConfig } from '@mavis/config';
 
 import { disposeComponents } from './rendering/component.js';
+import { rememberFirstFrame } from './first-frame.js';
+import { getTuiThemeSnapshot, tuiColors } from './theme/runtime.js';
 import {
   createTuiApplicationDraftLifecycle,
   createTuiApplicationEditor as createEditor,
@@ -1064,6 +1066,16 @@ export function createTuiApp(options: CreateTuiAppOptions): TuiApp {
     setStartupStatus(message) {
       chromeFlow?.setStartupHint(message);
       updateChromeAndRequestRender();
+    },
+    rememberFirstFrame() {
+      if (!options.dataDir) return;
+      rememberFirstFrame(options.dataDir, {
+        version: options.version,
+        mode: renderer.mode,
+        appearance: getTuiThemeSnapshot().appearance,
+        colors: tuiColors,
+        ...welcome.shownModel(),
+      });
     },
     submit: (input) => commandFlow.submit(input).then(() => undefined),
     /** Exposed for integration tests that submit with an explicit seed. */

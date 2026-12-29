@@ -69,11 +69,11 @@ describe('Aura Code terminal theme palettes', () => {
       expect(tuiChalk.hex(tuiColors.text)('text')).toBe('text');
       expect(tuiChalk.bold.hex(tuiColors.text)('strong')).toContain('\u001B[1m');
       expect(tuiChalk.hex(tuiColors.muted)('muted')).toContain('\u001B[2m');
-      expect(tuiChalk.hex(tuiColors.brand)('brand')).toContain('\u001B[92m');
-      expect(tuiChalk.hex(tuiColors.signal)('signal')).toContain('\u001B[92m');
-      expect(tuiChalk.hex(tuiColors.accent)('accent')).toContain('\u001B[92m');
+      expect(tuiChalk.hex(tuiColors.brand)('brand')).toContain('\u001B[36m');
+      expect(tuiChalk.hex(tuiColors.signal)('signal')).toContain('\u001B[36m');
+      expect(tuiChalk.hex(tuiColors.accent)('accent')).toContain('\u001B[36m');
       expect(tuiChalk.hex(tuiColors.line)('line')).toContain('\u001B[90m');
-      expect(tuiChalk.hex(tuiColors.warning)('warning')).toContain('\u001B[93m');
+      expect(tuiChalk.hex(tuiColors.warning)('warning')).toContain('\u001B[33m');
       expect(tuiChalk.hex(tuiColors.error)('error')).toContain('\u001B[91m');
       expect(tuiChalk.bgHex(tuiColors.userMessageBg)('message')).toBe('message');
       expect(tuiChalk.bgHex(tuiColors.diffAddedBg)('addition')).toBe('addition');
@@ -234,7 +234,7 @@ describe('TuiThemeController', () => {
     expect(controller.snapshot()).toMatchObject({ appearance: 'light', source: 'colorfgbg' });
     expect(getTuiThemeSnapshot()).toMatchObject({ appearance: 'light' });
     expect(tuiColors.text).toBe(AURA_CODE_LIGHT_THEME.colors.text);
-    expect(tuiChalk.hex(tuiColors.text)('body')).toContain('38;2;31;31;31');
+    expect(tuiChalk.hex(tuiColors.text)('body')).toContain('38;2;46;43;38');
     controller.dispose();
   });
 

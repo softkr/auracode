@@ -1,7 +1,18 @@
 import type { Component } from '../rendering/component.js';
 import type { Editor } from '../widgets/editor/editor.js';
+import {
+  RESTING_LIGHT,
+  WELCOME_LIGHT,
+  renderHorizon,
+  workingLight,
+} from './horizon.js';
 import { sliceByColumn, stripAnsi, truncateToWidth, visibleWidth } from '../rendering/text.js';
-import { renderTuiActionHint, tuiChalk as chalk, tuiColors as colors } from '../theme/runtime.js';
+import {
+  getTuiThemeSnapshot,
+  renderTuiActionHint,
+  tuiChalk as chalk,
+  tuiColors as colors,
+} from '../theme/runtime.js';
 import { sanitizeTerminalText } from '../rendering/terminal-text.js';
 import type { TuiComposerInputIntent } from '../commands/input-intent.js';
 import { composerText } from '../features/composer/copy.js';
@@ -53,7 +64,15 @@ export interface TuiComposerOptions {
    * string omits the row; `undefined` keeps the open layout.
    */
   readonly boxFooter?: (width: number) => string | undefined;
+  /** How long the current run's light has been moving; `undefined` while it rests. */
+  readonly lightElapsedMs?: () => number | undefined;
 }
+
+const HINT_GAP = '   ';
+/** A tip leaves the rule at least a third of its row; what Enter does may take all of it. */
+const MAX_TIP_SHARE = 2 / 3;
+/** A shorter rule reads as a stray mark, so the label then stands alone. */
+const MIN_RULE_WIDTH = 4;
 
 export class TuiComposer implements Component {
   constructor(
@@ -86,60 +105,112 @@ export class TuiComposer implements Component {
         : sanitizeTerminalText(this.state.placeholder);
     if (safeWidth <= 2) return [...this.editor.render(safeWidth, placeholder)];
 
-    const innerWidth = safeWidth - 2;
-    const boxFooter = this.options.boxFooter?.(Math.max(0, innerWidth - 2));
+    const boxFooter = this.options.boxFooter?.(Math.max(0, safeWidth - 4));
     if (boxFooter !== undefined) return this.renderBox(safeWidth, boxFooter);
+    // The editor's own padding is the gap after the prompt mark, so the draft lines up with the
+    // conversation above it.
+    const padding = this.editor.getPaddingX?.() ?? 0;
+    const markWidth = padding > 0 ? 1 : 2;
+    const innerWidth = safeWidth - markWidth;
     const body = this.editor.render(
       innerWidth,
       this.state.promptSuggestion && placeholder
-        ? fitPlaceholder(placeholder, innerWidth - 2 * (this.editor.getPaddingX?.() ?? 0))
+        ? fitPlaceholder(placeholder, innerWidth - 2 * padding)
         : placeholder,
     );
-    const rendered = this.state.headerHidden
-      ? []
-      : [
-          truncateToWidth(
-            `${chalk.hex(colors.dim)('  ')}${renderComposerHeaderWithTip(
-              this.state,
-              innerWidth,
-              this.options.supportsShiftEnter?.() === true,
-              this.options.showTips !== false,
-              this.options.now?.() ?? Date.now(),
-              this.options.tips ?? TUI_TIPS,
-              this.options.keybindings,
-            )}`,
-            safeWidth,
-            chalk.hex(colors.dim)('…'),
-          ),
-        ];
-    let renderedPrompt = false;
-    let insideEditor = false;
+    // The editor frames its rows with two rules. The first becomes the horizon; the second only
+    // matters when it says that more rows follow below.
+    const hasTop = isEditorBorder(body[0] ?? '');
+    const bottom = hasTop ? body.findLastIndex((line, row) => row > 0 && isEditorBorder(line)) : -1;
+    const above = hasTop ? editorScrollHint(body[0]) : undefined;
+    const label = [
+      above ? chalk.hex(colors.muted)(above) : '',
+      this.state.headerHidden ? '' : this.renderRuleLabel(innerWidth),
+    ]
+      .filter(Boolean)
+      .join(HINT_GAP);
     let highlightedToken = false;
-    const renderedBody = body.map((line) => {
-      const border = isEditorBorder(line);
-      if (border) insideEditor = !insideEditor;
-      let content = border
-        ? chalk.hex(resolveTuiComposerBorderColor(this.state))(stripAnsi(line))
-        : line;
-      if (insideEditor && !border && !highlightedToken) {
+    const rows = body.flatMap((line, row) => {
+      if (hasTop && row === 0) return [];
+      if (row === bottom) {
+        const below = editorScrollHint(line);
+        return below ? [`  ${chalk.hex(colors.muted)(below)}`] : [];
+      }
+      let content = line;
+      if ((bottom < 0 || row < bottom) && !highlightedToken) {
         const decorated = highlightComposerInputToken(content, this.state);
         content = decorated.line;
         highlightedToken = decorated.highlighted;
       }
-      const prefix = border
-        ? chalk.hex(colors.dim)('  ')
-        : !renderedPrompt
-          ? chalk.bold.hex(resolveTuiComposerColor(this.state))('› ')
-          : chalk.hex(colors.dim)('  ');
-      if (!border) renderedPrompt = true;
-      return truncateToWidth(`${prefix}${content}`, safeWidth, chalk.hex(colors.dim)('…'));
+      const first = row === (hasTop ? 1 : 0);
+      const mark = first ? chalk.hex(resolveTuiComposerColor(this.state))('›') : ' ';
+      const prefix = `${mark}${' '.repeat(markWidth - 1)}`;
+      return [truncateToWidth(`${prefix}${content}`, safeWidth, chalk.hex(colors.dim)('…'))];
     });
     return [
       ...(this.options.imagePreview?.render(safeWidth) ?? []),
-      ...rendered,
-      ...renderedBody,
+      this.renderRule(safeWidth, label),
+      ...rows,
       ...this.renderContextLabel(safeWidth),
     ];
+  }
+
+  /** What the draft will do; an ordinary message needs no explanation. */
+  private renderRuleLabel(width: number): string {
+    if (isOrdinaryDraft(this.state)) return this.renderTip(Math.floor(width * MAX_TIP_SHARE));
+    return renderComposerHeader(
+      this.state,
+      width,
+      this.options.supportsShiftEnter?.() === true,
+      this.options.keybindings,
+      HINT_GAP,
+    );
+  }
+
+  private renderTip(width: number): string {
+    const { state } = this;
+    if (
+      this.options.showTips === false ||
+      (state.surface !== 'conversation' && !state.contextualTip) ||
+      (state.draftCharacterCount ?? 0) > 0
+    ) {
+      return '';
+    }
+    const tips = this.options.tips ?? TUI_TIPS;
+    const tip = selectTuiTipAt(
+      this.options.now?.() ?? Date.now(),
+      state.contextualTip ? [...tips, state.contextualTip] : tips,
+    );
+    const text = [tip?.text, tip?.shortText]
+      .map((candidate) => sanitizeTerminalText(candidate ?? ''))
+      .find((candidate) => candidate && visibleWidth(candidate) <= width);
+    return text ? chalk.hex(colors.dim)(text) : '';
+  }
+
+  private renderRule(width: number, label: string): string {
+    const labelWidth = visibleWidth(label);
+    const ruleWidth = labelWidth > 0 ? width - labelWidth - 2 : width;
+    if (ruleWidth < MIN_RULE_WIDTH) return truncateToWidth(label, width, '…');
+    const tail = labelWidth > 0 ? `  ${label}` : '';
+    const { appearance, colorLevel } = getTuiThemeSnapshot();
+    const intent = this.state.inputIntent?.kind;
+    if (colorLevel < 3) {
+      return `${chalk.hex(resolveTuiComposerBorderColor(this.state))('─'.repeat(ruleWidth))}${tail}`;
+    }
+    const elapsedMs = this.options.lightElapsedMs?.();
+    const light =
+      elapsedMs !== undefined
+        ? workingLight(elapsedMs)
+        : this.state.surface === 'welcome'
+          ? WELCOME_LIGHT
+          : RESTING_LIGHT;
+    const plain = !intent || intent === 'empty' || intent === 'prompt';
+    const lit = plain
+      ? appearance === 'light'
+        ? colors.wordmarkShadow
+        : colors.wordmarkHighlight
+      : resolveTuiComposerColor(this.state);
+    return `${renderHorizon(ruleWidth, light, { base: colors.border, lit })}${tail}`;
   }
 
   private renderContextLabel(width: number): string[] {
@@ -178,7 +249,7 @@ export class TuiComposer implements Component {
       // Draft rows start with the editor padding, so a typed rule is not a border.
       if (borders < 2 && stripAnsi(line).startsWith('─') && isEditorBorder(line)) {
         borders += 1;
-        const scroll = /[↑↓] \d+ more/u.exec(stripAnsi(line))?.[0];
+        const scroll = editorScrollHint(line);
         if (borders === 1) {
           rows.push(renderBoxEdge('╭', '╮', label, scroll, innerWidth, paintBorder));
           continue;
@@ -254,40 +325,22 @@ function padToWidth(line: string, width: number): string {
   return `${fitted}${' '.repeat(Math.max(0, width - visibleWidth(fitted)))}`;
 }
 
-function renderComposerHeaderWithTip(
-  state: TuiComposerState,
-  width: number,
-  supportsShiftEnter: boolean,
-  showTips: boolean,
-  nowMs: number,
-  tips: readonly TuiTip[],
-  keybindings: TuiKeybindingRegistry | undefined,
-): string {
-  const header = renderComposerHeader(state, width, supportsShiftEnter, keybindings);
-  const availableTips = state.contextualTip ? [...tips, state.contextualTip] : tips;
-  if (
-    !showTips ||
-    (state.surface !== 'conversation' && !state.contextualTip) ||
-    state.mode !== 'message' ||
-    state.hint?.trim() ||
-    (state.attachmentCount ?? 0) > 0 ||
-    (state.draftCharacterCount ?? 0) > 0
-  ) {
-    return header;
-  }
+/** A plain message that needs no word about what Enter does. */
+function isOrdinaryDraft(state: TuiComposerState): boolean {
+  const intent = state.inputIntent?.kind ?? 'empty';
+  return (
+    state.mode === 'message' &&
+    !state.hint?.trim() &&
+    !state.promptSuggestion &&
+    !state.attachmentCount &&
+    (intent === 'empty' || intent === 'prompt') &&
+    (state.draftLineCount ?? 0) <= 1 &&
+    (state.draftCharacterCount ?? 0) <= 1_000
+  );
+}
 
-  // The suggestion row already explains the empty composer; a tip would compete with it.
-  if (state.promptSuggestion) return header;
-  const tip = selectTuiTipAt(nowMs, availableTips);
-  if (!tip) return header;
-
-  for (const candidate of [tip.text, tip.shortText]) {
-    const text = sanitizeTerminalText(candidate);
-    const gap = width - visibleWidth(header) - visibleWidth(text);
-    if (gap < 4) continue;
-    return `${header}${' '.repeat(gap)}${chalk.hex(colors.muted)(text)}`;
-  }
-  return header;
+function editorScrollHint(line: string | undefined): string | undefined {
+  return /[↑↓] \d+ more/u.exec(stripAnsi(line ?? ''))?.[0];
 }
 
 /** A suggestion wider than the editor ends in an ellipsis instead of being cut silently. */
@@ -314,16 +367,16 @@ function renderComposerHeader(
   width: number,
   supportsShiftEnter: boolean,
   keybindings: TuiKeybindingRegistry | undefined,
+  separator = ' · ',
 ): string {
   const labels = composerLabels(state, supportsShiftEnter, keybindings);
   const label = labels.find((candidate) => visibleWidth(candidate) <= width) ?? labels.at(-1) ?? '';
   const color = resolveTuiComposerColor(state);
   const [title = '', ...detailParts] = label.split(' · ');
-  const detail = detailParts.join(' · ');
-  const header = detail
-    ? `${chalk.bold.hex(color)(title)}${chalk.hex(colors.dim)(' · ')}${renderTuiActionHint(detail)}`
-    : chalk.bold.hex(color)(title);
-  return header;
+  return [
+    chalk.bold.hex(color)(title),
+    ...detailParts.map((part) => renderTuiActionHint(part)),
+  ].join(chalk.hex(colors.dim)(separator));
 }
 
 function composerLabels(

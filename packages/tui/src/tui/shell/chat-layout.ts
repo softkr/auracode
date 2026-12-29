@@ -6,7 +6,7 @@ import {
   VStack,
 } from '../engine/public.js';
 import type { Component } from '../rendering/component.js';
-import { stripAnsi, truncateToWidth } from '../rendering/text.js';
+import { stripAnsi, truncateToWidth, visibleWidth } from '../rendering/text.js';
 import { tuiChalk as chalk, tuiColors as colors } from '../theme/runtime.js';
 import { resolveTuiLayoutPolicy } from './layout-policy.js';
 
@@ -57,6 +57,11 @@ interface StableRowsAwareComponent extends Component {
 interface PreludeAwareComponent extends Component {
   renderPrelude(width: number): string[];
   renderPreludeNotice(width: number): string[];
+}
+
+/** A status line that lets the activity line stand in for it while a run is live. */
+interface RunCompanionAwareComponent extends Component {
+  renderRunCompanion(width: number): string | undefined;
 }
 
 interface MouseAwareComponent extends Component {
@@ -268,15 +273,16 @@ export class TuiChatLayout implements Component {
         ? []
         : renderPart(this.parts.interaction);
     const interactionActive = interactionMounted ?? fullInteraction.length > 0;
-    const activity = renderPart(this.parts.activity);
-    const composer = interactionActive ? [] : renderPart(this.parts.composer);
+    const run = this.parts.activity.render(frame.contentWidth);
+    const activity = insetLines(run, frame.horizontalPadding);
+    const composerRows = interactionActive ? [] : renderPart(this.parts.composer);
     const followUp = interactionActive ? [] : renderPart(this.parts.followUp);
     const goal = !interactionActive && this.parts.goal ? renderPart(this.parts.goal) : [];
     const notice = surface === 'welcome' && this.parts.notice ? renderPart(this.parts.notice) : [];
     const status = this.renderStatus(
       frame,
       activity.length +
-        composer.length +
+        composerRows.length +
         followUp.length +
         goal.length +
         notice.length +
@@ -291,6 +297,7 @@ export class TuiChatLayout implements Component {
           : 0) +
         2,
     );
+    const dock = this.dockRunLine(frame, run, status);
     const interaction =
       interactionActive && isHeightAwareComponent(this.parts.interaction)
         ? insetLines(
@@ -299,8 +306,7 @@ export class TuiChatLayout implements Component {
               Math.max(
                 1,
                 (this.terminal.rows || 24) -
-                  activity.length -
-                  status.length -
+                  dock.length -
                   (surface === 'conversation' ? 2 : 0),
               ),
             ),
@@ -311,22 +317,25 @@ export class TuiChatLayout implements Component {
       ? []
       : this.renderTasks(
           frame,
-          goal.length + followUp.length + activity.length + composer.length + status.length,
+          goal.length + followUp.length + composerRows.length + dock.length,
           surface === 'conversation' ? 2 : Math.max(1, notice.length + 1),
         );
+    // Lists above the prompt keep clear of its rule.
+    const crowded = notice.length + goal.length + followUp.length + tasks.length > 0;
+    const composer = crowded && composerRows.length > 0 ? ['', ...composerRows] : composerRows;
     // Activity/transcript updates may preserve host scrolling. Every transient
     // section participates here so new controls cannot silently leave blank rows.
     const viewportLayout = [
       surface, interactionActive, interaction.length, composer.length, followUp.length,
-      goal.length, notice.length, tasks.length, status.length,
+      goal.length, notice.length, tasks.length, dock.length - activity.length,
     ];
     if (surface === 'welcome') {
       if (interactionActive) {
         this.viewportLayoutKey = JSON.stringify([...viewportLayout, 0]);
         return this.fitDocumentFrame(
           this.viewport() === 'fixed'
-            ? [interaction, activity, composer, status]
-            : [interaction, goal, followUp, tasks, activity, composer, status],
+            ? [interaction, composer, dock]
+            : [interaction, goal, followUp, tasks, composer, dock],
         );
       }
       const tailEntries = [
@@ -334,9 +343,8 @@ export class TuiChatLayout implements Component {
         goal,
         followUp,
         tasks,
-        activity,
         composer,
-        status,
+        dock,
       ];
       const tailRows = tailEntries.reduce((total, lines) => total + lines.length, 0);
       const availableWelcomeRows = Math.max(1, this.terminal.rows - tailRows);
@@ -357,25 +365,14 @@ export class TuiChatLayout implements Component {
         goal,
         followUp,
         tasks,
-        activity,
         composer,
-        status,
+        dock,
       ]);
     }
     const footerEntries =
       interactionActive && this.viewport() === 'fixed'
-        ? [interaction, activity, composer, status]
-        : [
-            interaction,
-            goal,
-            followUp,
-            tasks,
-            // The activity line carries the composer's draft label while a run is live, so it sits
-            // directly above the editor it describes rather than above the waiting list.
-            activity,
-            composer,
-            status,
-          ];
+        ? [interaction, composer, dock]
+        : [interaction, goal, followUp, tasks, composer, dock];
     const transcript = renderPart(this.parts.transcript);
     const welcome = renderPart(this.parts.welcome);
     this.viewportLayoutKey = JSON.stringify([...viewportLayout, welcome.length]);
@@ -645,6 +642,30 @@ export class TuiChatLayout implements Component {
     return [...insetLines(lines, frame.horizontalPadding)];
   }
 
+  /**
+   * The rows below the prompt. While a run is live its own line takes the place of the status
+   * line, so nothing above the prompt moves when the run starts or ends.
+   */
+  private dockRunLine(
+    frame: ChatFrameLayout,
+    run: readonly string[],
+    status: readonly string[],
+  ): readonly string[] {
+    const [line, ...more] = run;
+    if (line === undefined) return status;
+    const { status: part } = this.parts;
+    const lineWidth = visibleWidth(line);
+    const companion = isRunCompanionAwareComponent(part)
+      ? part.renderRunCompanion(Math.max(0, frame.contentWidth - lineWidth - 3))
+      : undefined;
+    if (companion === undefined) {
+      return ['', ...insetLines(run, frame.horizontalPadding), ...status.slice(1)];
+    }
+    const gap = Math.max(0, frame.contentWidth - lineWidth - visibleWidth(companion));
+    const joined = `${line}${companion ? `${' '.repeat(gap)}${companion}` : ''}`;
+    return ['', ...insetLines([joined, ...more], frame.horizontalPadding)];
+  }
+
   private renderTasks(
     frame: ChatFrameLayout,
     reservedRows: number,
@@ -697,6 +718,12 @@ function isHeightAwareComponent(component: Component): component is HeightAwareC
 
 function isActiveAwareComponent(component: Component): component is ActiveAwareComponent {
   return 'isActive' in component && typeof component.isActive === 'function';
+}
+
+function isRunCompanionAwareComponent(
+  component: Component,
+): component is RunCompanionAwareComponent {
+  return 'renderRunCompanion' in component && typeof component.renderRunCompanion === 'function';
 }
 
 function isMouseAwareComponent(component: Component): component is MouseAwareComponent {

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- The first screen appears at once: Aura Code draws it before the app has loaded, and keeps what you type meanwhile.
+- New look, drawn from Korean ceramics: a moon jar on the welcome screen, porcelain text, and celadon, ochre and cobalt in place of bright green.
+- Steps line up as a quiet table: what was done, to what, and the numbers.
+- One slow light above the prompt replaces the spinner; `tui.motion: off` keeps it still.
+
 ## 0.8.5 · 2026-12-28
 
 - First release of Aura Code: an interactive terminal agent, `aura exec`, and `aura acp`, running on Bun.

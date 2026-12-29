@@ -24,6 +24,13 @@ function editor(lines: string[]): Component {
   };
 }
 
+/** The words at the right end of the rule above the draft. */
+function ruleLabel(rendered: readonly string[]): string {
+  return stripAnsi(rendered[0] ?? "")
+    .replace(/^─+/u, "")
+    .trim();
+}
+
 describe("TuiComposer", () => {
   const queueShortcut = formatTuiShortcut("alt+enter");
 
@@ -41,25 +48,41 @@ describe("TuiComposer", () => {
     expect(rendered).toContain("draft");
   });
 
-  it("turns the editor into a clear primary input with truthful key hints", () => {
-    const composer = new TuiComposer(editor(["──────", "draft", "──────"]), {
+  it("sets an ordinary draft under one full-width rule without explaining Enter", () => {
+    const composer = new TuiComposer(
+      editor(["──────", "draft", "──────"]),
+      { mode: "message", surface: "conversation", draftCharacterCount: 5 },
+    );
+
+    expect(composer.render(64).map(stripAnsi)).toEqual(["─".repeat(64), "› draft"]);
+  });
+
+  it("lines the draft up with the conversation when the editor brings its own padding", () => {
+    const input = new Editor(
+      { terminal: { rows: 24 }, requestRender: () => undefined },
+      tuiEditorTheme,
+      { paddingX: 1 },
+    );
+    input.setText("draft");
+    const composer = new TuiComposer(input, {
       mode: "message",
       surface: "conversation",
+      draftCharacterCount: 5,
     });
 
-    const lines = composer.render(64);
-    const rendered = lines.join("\n");
+    expect(stripAnsi(composer.render(40)[1] ?? "")).toMatch(/^› draft/u);
+  });
 
-    expect(rendered).toContain("Message");
-    expect(rendered).toContain("Enter send");
-    expect(rendered).toContain("Ctrl+J newline");
-    expect(rendered).not.toContain("Shift+Enter");
-    expect(rendered).not.toContain("Shift+Tab");
-    expect(rendered).toContain("› draft");
-    expect(lines.filter((line) => line.includes("─"))).toHaveLength(2);
-    expect(
-      lines.some((line) => line.includes("Message") && line.includes("─")),
-    ).toBe(false);
+  it("puts what the draft will do at the right end of the rule", () => {
+    const composer = new TuiComposer(editor(["──────", "!pwd", "──────"]), {
+      mode: "message",
+      surface: "conversation",
+      inputIntent: { kind: "bash" },
+    });
+
+    const rule = stripAnsi(composer.render(64)[0] ?? "");
+    expect(rule).toMatch(/^─+ {2}Shell {3}Enter run$/u);
+    expect(visibleWidth(rule)).toBe(64);
   });
 
   it("renders the side-mode placeholder inside an empty editor and a stable context label below it", () => {
@@ -100,7 +123,7 @@ describe("TuiComposer", () => {
     const lines = composer.render(80);
     const rendered = lines.map(stripAnsi).join("\n");
 
-    expect(rendered).toContain("Suggested next message · Tab accept");
+    expect(rendered).toContain("Suggested next message   Tab accept");
     expect(rendered).toContain(suggestion);
     // Everything after the cursor cell uses the editor's muted placeholder style.
     expect(lines.join("\n")).toContain(tuiEditorTheme.placeholder!(suggestion.slice(1)));
@@ -150,37 +173,37 @@ describe("TuiComposer", () => {
     {
       input: "Explain this repository",
       intent: { kind: "prompt" },
-      header: "Prompt · Enter send · Ctrl+J newline",
+      header: "",
       color: tuiColors.signal,
     },
     {
       input: "!pwd",
       intent: { kind: "bash" },
-      header: "Shell · Enter run",
+      header: "Shell   Enter run",
       color: tuiColors.warning,
     },
     {
       input: "/context",
       intent: { kind: "command", token: "/context" },
-      header: "Command · Enter run",
+      header: "Command   Enter run",
       color: tuiColors.accent,
     },
     {
       input: "/compact preserve evidence",
       intent: { kind: "command-arguments", token: "/compact" },
-      header: "Command · arguments · Enter run",
+      header: "Command   arguments   Enter run",
       color: tuiColors.accent,
     },
     {
       input: "/docs",
       intent: { kind: "skill", token: "/docs" },
-      header: "Skill · Enter invoke",
+      header: "Skill   Enter invoke",
       color: tuiColors.orbit,
     },
     {
       input: "/docs summarize this repository",
       intent: { kind: "skill-instructions", token: "/docs" },
-      header: "Skill · instructions · Enter invoke",
+      header: "Skill   instructions   Enter invoke",
       color: tuiColors.orbit,
     },
   ] satisfies Array<{
@@ -203,7 +226,7 @@ describe("TuiComposer", () => {
       );
       const rendered = composer.render(80);
 
-      expect(stripAnsi(rendered[0] ?? "").trim()).toBe(header);
+      expect(ruleLabel(rendered)).toBe(header);
       expect(stripAnsi(rendered.join("\n"))).toContain(input);
       expect(resolveTuiComposerColor(state)).toBe(color);
       expect(resolveTuiComposerBorderColor(state)).toBe(color);
@@ -224,18 +247,16 @@ describe("TuiComposer", () => {
       },
     );
 
-    expect(stripAnsi(composer.render(80)[0] ?? "").trim()).toBe(
-      "Message · Enter send · Ctrl+J newline",
-    );
+    expect(stripAnsi(composer.render(80)[0] ?? "")).toBe("─".repeat(80));
     expect(resolveTuiComposerBorderColor(state)).toBe(tuiColors.line);
   });
 
   it.each([
-    [{ kind: "prompt" }, `Prompt · Enter steer · ${queueShortcut} queue`],
-    [{ kind: "command", token: "/context" }, "Command · Enter run"],
+    [{ kind: "prompt" }, `Prompt   Enter steer   ${queueShortcut} queue`],
+    [{ kind: "command", token: "/context" }, "Command   Enter run"],
     [
       { kind: "skill-instructions", token: "/docs" },
-      `Skill · instructions · Enter steer · ${queueShortcut} queue`,
+      `Skill   instructions   Enter steer   ${queueShortcut} queue`,
     ],
   ] satisfies Array<[TuiComposerInputIntent, string]>)(
     "keeps intent-specific Enter guidance accurate while a Turn is active",
@@ -253,7 +274,7 @@ describe("TuiComposer", () => {
     },
   );
 
-  it("preserves intent borders, prefix, and token hierarchy while the Editor is scrolled", () => {
+  it("says how many rows are out of view while the Editor is scrolled", () => {
     const composer = new TuiComposer(
       editor(["─── ↑ 2 more ─────", " /docs summarize ", "─── ↓ 1 more ─────"]),
       {
@@ -262,11 +283,12 @@ describe("TuiComposer", () => {
         inputIntent: { kind: "skill-instructions", token: "/docs" },
       },
     );
-    const rendered = composer.render(80).slice(1).map(stripAnsi);
+    const rendered = composer.render(80).map(stripAnsi);
 
-    expect(rendered[0]).toMatch(/^ {2}─── ↑ 2 more/u);
+    expect(ruleLabel(rendered)).toBe("↑ 2 more   Skill   instructions   Enter invoke");
     expect(rendered[1]).toContain("›  /docs summarize");
-    expect(rendered[2]).toMatch(/^ {2}─── ↓ 1 more/u);
+    expect(rendered[2]).toBe("  ↓ 1 more");
+    expect(rendered).toHaveLength(3);
   });
 
   it("keeps permission controls out of the idle input header", () => {
@@ -277,9 +299,7 @@ describe("TuiComposer", () => {
 
     const header = stripAnsi(composer.render(80)[0] ?? "");
 
-    expect(header.trimStart()).toMatch(
-      /^Message · Enter send · Ctrl\+J newline/u,
-    );
+    expect(header).toMatch(/^─+/u);
     expect(header).not.toContain("Shift+Tab");
     expect(visibleWidth(header)).toBeLessThanOrEqual(80);
   });
@@ -298,7 +318,7 @@ describe("TuiComposer", () => {
 
     const header = stripAnsi(composer.render(120)[0] ?? "");
 
-    expect(header).toContain("Message · Enter send · Ctrl+J newline");
+    expect(header).toMatch(/^─{40,} {2}Tip:/u);
     expect(
       header
         .trimEnd()
@@ -310,7 +330,8 @@ describe("TuiComposer", () => {
     expect(compactHeader).toContain("Tip: /goal tracks multi-step work");
     expect(compactHeader).not.toContain("focused on a finish line");
 
-    expect(stripAnsi(composer.render(64)[0] ?? "")).not.toContain("Tip:");
+    // The rule keeps a third of its row; a tip that would take more stays away.
+    expect(stripAnsi(composer.render(44)[0] ?? "")).toBe("─".repeat(44));
   });
 
   it("keeps the idle header stable when Tips are disabled", () => {
@@ -333,7 +354,7 @@ describe("TuiComposer", () => {
 
     const header = stripAnsi(composer.render(120)[0] ?? "");
 
-    expect(header.trim()).toBe("Message · Enter send · Ctrl+J newline");
+    expect(header).toBe("─".repeat(120));
   });
 
   it("rotates a contextual Welcome Tip with ordinary Tips instead of replacing the main hint", () => {
@@ -356,7 +377,6 @@ describe("TuiComposer", () => {
     );
 
     const firstHeader = stripAnsi(composer.render(120)[0] ?? "");
-    expect(firstHeader).toContain("Start · @ file or Plugin · / autocomplete");
     expect(firstHeader).toContain(
       "Tip: /goal keeps multi-step work focused on a finish line",
     );
@@ -373,7 +393,6 @@ describe("TuiComposer", () => {
       { now: () => 30_000, tips: ordinaryTip ? [ordinaryTip] : [] },
     );
     const nextHeader = stripAnsi(nextComposer.render(120)[0] ?? "");
-    expect(nextHeader).toContain("Start · @ file or Plugin · / autocomplete");
     expect(nextHeader).toContain(
       "Tip: Ctrl+U resumes your recent Codex session",
     );
@@ -437,6 +456,8 @@ describe("TuiComposer", () => {
       {
         mode: "message",
         surface: "conversation",
+        attachmentCount: 2,
+        inputIntent: { kind: "prompt" },
       },
       {
         supportsShiftEnter: () => supportsShiftEnter,
@@ -445,12 +466,12 @@ describe("TuiComposer", () => {
       },
     );
 
-    expect(stripAnsi(composer.render(80)[0] ?? "")).toContain("Ctrl+J newline");
+    expect(ruleLabel(composer.render(80))).toBe("Prompt   2 attachments   Enter send   Ctrl+J newline");
 
     supportsShiftEnter = true;
-    const header = stripAnsi(composer.render(80)[0] ?? "");
-    expect(header).toContain("Shift+Enter newline");
-    expect(header).not.toContain("Ctrl+J");
+    expect(ruleLabel(composer.render(80))).toBe(
+      "Prompt   2 attachments   Enter send   Shift+Enter newline",
+    );
 
     manager.setUserBindings({
       ...hostOverrides,
@@ -459,8 +480,8 @@ describe("TuiComposer", () => {
     });
     for (const enhanced of [false, true]) {
       supportsShiftEnter = enhanced;
-      expect(stripAnsi(composer.render(100)[0] ?? "").trim()).toBe(
-        "Message · Ctrl+S / Ctrl+Q send · Ctrl+N / Ctrl+J newline",
+      expect(ruleLabel(composer.render(100))).toBe(
+        "Prompt   2 attachments   Ctrl+S / Ctrl+Q send   Ctrl+N / Ctrl+J newline",
       );
     }
 
@@ -469,13 +490,13 @@ describe("TuiComposer", () => {
       "tui.input.submit": [],
       "tui.input.newLine": [],
     });
-    expect(stripAnsi(composer.render(80)[0] ?? "").trim()).toBe(
-      "Message · Unbound send · Unbound newline",
+    expect(ruleLabel(composer.render(80))).toBe(
+      "Prompt   2 attachments   Unbound send   Unbound newline",
     );
 
     manager.setUserBindings(hostOverrides);
-    expect(stripAnsi(composer.render(80)[0] ?? "").trim()).toBe(
-      "Message · Enter send · Shift+Enter newline",
+    expect(ruleLabel(composer.render(80))).toBe(
+      "Prompt   2 attachments   Enter send   Shift+Enter newline",
     );
   });
 
@@ -495,22 +516,18 @@ describe("TuiComposer", () => {
     [{ mode: "working", surface: "conversation" }, "Working"],
     [
       { mode: "follow-up", surface: "conversation" },
-      `Message · Enter steer · ${queueShortcut} queue`,
+      `Message   Enter steer   ${queueShortcut} queue`,
     ],
     [
       { mode: "blocked", surface: "conversation" },
-      "Reply required · choose an action",
-    ],
-    [
-      { mode: "message", surface: "welcome" },
-      "Start · @ file or Plugin · / autocomplete",
+      "Reply required   choose an action",
     ],
   ] satisfies Array<[TuiComposerState, string]>)(
     "explains the %s submission mode before the user presses Enter",
     (state, expected) => {
       const composer = new TuiComposer(editor(["──────", "", "──────"]), state);
 
-      expect(composer.render(64).join("\n")).toContain(expected);
+      expect(stripAnsi(composer.render(64).join("\n"))).toContain(expected);
     },
   );
 
@@ -536,8 +553,8 @@ describe("TuiComposer", () => {
   });
 
   it.each([
-    [80, `Message · Enter steer · ${queueShortcut} queue`],
-    [40, `Enter steer · ${queueShortcut} queue`],
+    [80, `Message   Enter steer   ${queueShortcut} queue`],
+    [40, `Enter steer   ${queueShortcut} queue`],
     [28, `${queueShortcut} queue`],
     [18, process.platform === "darwin" ? "Message" : `${queueShortcut} queue`],
     [16, "Message"],
@@ -613,7 +630,7 @@ describe("TuiComposer", () => {
 
     const rendered = composer.render(80).join("\n");
     expect(rendered).toContain(
-      `1 attachment · Enter steer · ${queueShortcut} queue`,
+      `1 attachment   Enter steer   ${queueShortcut} queue`,
     );
   });
 
@@ -625,15 +642,10 @@ describe("TuiComposer", () => {
     });
 
     const rendered = composer.render(64).join("\n");
-    expect(rendered).toContain("2 attachments · Enter send");
+    expect(rendered).toContain("2 attachments   Enter send");
     expect(rendered).not.toContain("image-123.png");
     expect(rendered).not.toContain("Delete remove");
     expect(rendered).toContain("› ");
-    expect(
-      rendered
-        .split("\n")
-        .some((line) => line.includes("2 attachments") && line.includes("─")),
-    ).toBe(false);
   });
 
   it("keeps the inline-attachment header inside a narrow terminal", () => {

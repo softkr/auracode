@@ -253,8 +253,8 @@ describe("Aura Code stream event projection", () => {
     const rendered = stripVTControlCharacters(
       new TranscriptView(transcript).render(100).join('\n'),
     );
-    expect(rendered).toContain('Code failed · Scan the repo · 2 calls · 1 interrupted');
-    expect(rendered).toContain('⊘ Reading src/b.ts · interrupted');
+    expect(rendered).toMatch(/Ran +code +Scan the repo +Failed +1 interrupted +2 calls/u);
+    expect(rendered).toMatch(/Reading +src\/b\.ts +Interrupted/u);
     expect(rendered).not.toContain('Read 2 files');
   });
 

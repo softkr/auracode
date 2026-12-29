@@ -64,6 +64,7 @@ import {
   createTuiProductContext,
   BUNNY_TUI_AGENT_NAME,
 } from '../product-context.js';
+import { adoptFirstFrame, releaseFirstFrame } from './first-frame.js';
 import { startTuiStartupStatus, type TuiStartupStatus } from './startup-status.js';
 import type { AuraContextMode } from '@mavis/protocol/local';
 
@@ -101,6 +102,7 @@ export interface LaunchTuiOptions {
 type LaunchApp = Pick<TuiApp, 'ready' | 'firstFrame' | 'start' | 'stop' | 'stopped' | 'submit'> & {
   readonly editor?: Pick<TuiApp['editor'], 'disableSubmit'>;
   readonly setStartupStatus?: TuiApp['setStartupStatus'];
+  readonly rememberFirstFrame?: TuiApp['rememberFirstFrame'];
   readonly controller?: Pick<TuiApp['controller'], 'snapshot'> &
     Partial<Pick<TuiApp['controller'], 'ensureSession'>>;
   readonly openSession?: TuiApp['openSession'];
@@ -173,8 +175,9 @@ export async function launchTui(
   const homeDirectory = options.homeDir ?? homedir();
   const workspaceDir = options.workspaceDir ?? process.cwd();
   const dataDir = options.dataDir ?? (await (dependencies.prepareDataDir ?? prepareTuiDataDir)());
-  const baseTerminal = options.terminal ?? new ProcessTerminal();
   const tuiMode = options.tuiMode ?? (dependencies.readTuiMode ?? readTuiModeSetting)(dataDir);
+  if (tuiMode === 'fullscreen') releaseFirstFrame();
+  const baseTerminal = options.terminal ?? adoptFirstFrame(new ProcessTerminal());
   const theme = options.theme ?? (dependencies.readTuiTheme ?? readTuiThemeSetting)(dataDir);
   const terminalCapabilities = detectProcessTerminalCapabilities();
   const authEnvironment = resolveAuraAuthEnvironment({
@@ -338,6 +341,7 @@ export async function launchTui(
         ...(presentationConfig.showTips === undefined
           ? {}
           : { showTips: presentationConfig.showTips }),
+        ...(presentationConfig.motion === undefined ? {} : { motion: presentationConfig.motion }),
         ...(presentationConfig.notifications
           ? { notifications: presentationConfig.notifications }
           : {}),
@@ -467,6 +471,7 @@ export async function launchTui(
       startupStatus.stop();
       startupStatus = undefined;
       if (app.editor) app.editor.disableSubmit = false;
+      app.rememberFirstFrame?.();
     } catch (error) {
       observability.recordStartup({
         phase: 'tui.start',

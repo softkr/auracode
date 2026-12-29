@@ -1,11 +1,9 @@
 export type TuiLayoutDensity = 'compact' | 'standard' | 'wide';
-export type TuiWelcomeLayout = 'compact' | 'stacked' | 'split';
 
 export interface TuiLayoutPolicy {
   readonly columns: number;
   readonly rows: number;
   readonly density: TuiLayoutDensity;
-  readonly welcome: TuiWelcomeLayout;
   readonly horizontalPadding: 0 | 1 | 2;
   readonly transcriptOverscanRows: number;
 }
@@ -25,7 +23,6 @@ export function resolveTuiLayoutPolicy(columns: number, rows = 24): TuiLayoutPol
     columns: safeColumns,
     rows: safeRows,
     density,
-    welcome: density === 'compact' ? 'compact' : density === 'wide' ? 'split' : 'stacked',
     horizontalPadding: density === 'compact' ? 0 : density === 'wide' ? 2 : 1,
     transcriptOverscanRows: density === 'compact' ? 4 : density === 'wide' ? 12 : 8,
   };

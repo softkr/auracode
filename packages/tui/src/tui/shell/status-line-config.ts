@@ -6,6 +6,7 @@ import type { TuiCustomStatusLineConfig } from '../../host/custom-status-command
 export interface TuiPresentationConfig {
   readonly terminalTitle?: readonly string[] | null;
   readonly showTips?: boolean;
+  readonly motion?: boolean;
   readonly statusLineItems?: readonly string[];
   readonly notifications?: TuiNotificationSettings;
   readonly programStatus?: boolean;
@@ -31,6 +32,7 @@ export async function readTuiPresentationConfig(dataDir: string): Promise<TuiPre
     return {
       ...(tui?.terminalTitle !== undefined ? { terminalTitle: tui.terminalTitle } : {}),
       ...(typeof tui?.showTips === 'boolean' ? { showTips: tui.showTips } : {}),
+      ...(typeof tui?.motion === 'boolean' ? { motion: tui.motion } : {}),
       ...(Array.isArray(tui?.statusLine) ? { statusLineItems: tui.statusLine } : {}),
       ...(tui?.notifications ? { notifications: tui.notifications } : {}),
       ...(typeof tui?.programStatus === 'boolean' ? { programStatus: tui.programStatus } : {}),

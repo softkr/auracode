@@ -84,7 +84,7 @@ describe('Vela build-mode status-line contract', () => {
     expect(rendered).not.toMatch(/(?:^|\n)\s*\[V\](?:\s|$)/u);
     expect(rendered).toContain('~/repo');
     expect(rendered).toContain('m2');
-    expect(rendered).toContain('Context 1M');
+    expect(rendered).toContain('1M context');
   });
 
   it('lets explicit build-mode own one ANSI-free machine line', async () => {

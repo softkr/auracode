@@ -76,16 +76,16 @@ describe('single-pane timeline', () => {
   const user = cell('user', { kind: 'user', content: 'Extend the timeout' });
   const reply = cell('reply', { kind: 'assistant', content: 'Done.' });
 
-  it('draws steps as dots with right-aligned notes and keeps every row inside the width', () => {
+  it('sets steps as a table with one column of numbers and keeps every row inside the width', () => {
     const { render } = timeline([user, edit, bash('run', 'bun test', lines(12)), reply]);
     const rendered = render();
     const editRow = rendered.findIndex((line) => line.includes('src/session.ts'));
 
     expect(rendered.filter((line) => line.includes('Extend the timeout'))).toHaveLength(1);
     expect(rendered[1]).toBe(' ');
-    expect(rendered[editRow]).toMatch(/^● \S+ {2}src\/session\.ts .*\+1 -1$/u);
-    expect(rendered[editRow + 1]).toBe('│');
-    expect(rendered[editRow + 2]).toMatch(/^● .*bun test .*12 output lines$/u);
+    expect(rendered[editRow]).toMatch(/^Edited {4}src\/session\.ts .*\+1 -1$/u);
+    expect(rendered[editRow + 1]).toMatch(/^Ran {7}bun test .*12 lines$/u);
+    expect(rendered[editRow]?.indexOf('+1')).toBe(rendered[editRow + 1]?.indexOf('12 lines'));
     expect(rendered.at(-1)).toMatch(/^Done\./u);
     for (const line of rendered) expect(visibleWidth(line)).toBeLessThanOrEqual(WIDTH);
   });
@@ -127,13 +127,13 @@ describe('single-pane timeline', () => {
     view.toggleDetailMode();
     expect(render().join('\n')).toContain('all good');
     view.toggleDetailMode();
-    expect(render()).toHaveLength(3);
+    expect(render()).toHaveLength(2);
   });
 
-  it('leaves the connector layout alone outside the single pane', () => {
+  it('keeps steps closed to the mouse outside the single pane', () => {
     const { render, view } = timeline([edit, bash('run', 'bun test', 'ok')], false);
     const before = render();
-    expect(before[0]).toMatch(/^├ /u);
+    expect(before[0]).toMatch(/^ {2}Edited {4}src\/session\.ts/u);
     view.handleMouse(press(0));
     view.handleMouse(release(0));
     expect(render()).toEqual(before);
@@ -173,7 +173,7 @@ describe('single-pane chrome', () => {
 
   it('puts mode, model and context into the composer footer', () => {
     const footer = stripAnsi(renderTuiPaneFooter(state, 70));
-    expect(footer).toMatch(/m1.*Effort high.*Context 82% left$/u);
+    expect(footer).toMatch(/^Auto {2}m1 {2}high +82% left$/u);
     expect(footer).not.toContain('my-shop');
     expect(visibleWidth(footer)).toBe(70);
     expect(visibleWidth(renderTuiPaneFooter(state, 24))).toBeLessThanOrEqual(24);
@@ -195,7 +195,7 @@ describe('single-pane chrome', () => {
     const open = plain(row.render(WIDTH));
     expect(open[0]).toMatch(/^▾ 2 files changed/u);
     expect(open[1]).toMatch(/^ {2}M {2}src\/a\.ts .*\+1 -1$/u);
-    expect(open[2]).toMatch(/^ {2}A {2}test\/b\.ts .*\+6 -0$/u);
+    expect(open[2]).toMatch(/^ {2}A {2}test\/b\.ts .*\+6$/u);
     files = Array.from({ length: 30 }, (_, index) => ({
       path: `f${index}`, status: 'added' as const, additions: 1, deletions: 0,
     }));
