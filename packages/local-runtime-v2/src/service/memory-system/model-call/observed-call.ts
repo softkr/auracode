@@ -8,7 +8,7 @@ import {
 import type { LocalModelResolverLike } from '../../model-system/index.js';
 import type { MemoryToolLoopRequest } from './contracts.js';
 
-/** 元数据观察接口；记忆模块拥有任务关联与持久化，模型层只报告真实请求。 */
+/** 메타데이터 관찰 인터페이스. 기억 모듈이 작업 연관과 영속화를 소유하고, 모델 계층은 실제 요청만 보고한다. */
 export interface MemoryModelCallObserver {
   started(input: {
     readonly model: string;
@@ -32,8 +32,8 @@ export interface MemoryModelCallObserver {
 }
 
 /**
- * 每个 physical attempt 独立建账；写入失败阻止后续请求，不被 best-effort observer 吞掉。
- * 记忆模型调用一律经 withLLMRetry 发出，按它的请求前与结算回调记账，重试的每次请求各记一笔。
+ * physical attempt마다 따로 장부를 만든다. 쓰기 실패는 이후 요청을 막으며 best-effort observer가 삼키지 않는다.
+ * 기억 모델 호출은 모두 withLLMRetry를 통해 보내고 요청 전 콜백과 정산 콜백에서 장부를 남기므로, 재시도 요청도 각각 한 건씩 기록된다.
  */
 async function observeMemoryModelCall(
   input: {
@@ -107,7 +107,7 @@ async function observeMemoryModelCall(
   return result;
 }
 
-/** 单发、轮次循环与整理 Agent 共用请求参数与物理尝试记账；循环和终态解释仍由调用方负责。 */
+/** 단발, 턴 루프, 정리 Agent가 요청 매개변수와 물리 시도 장부를 함께 쓴다. 루프와 종료 상태 해석은 여전히 호출자가 맡는다. */
 export async function callMemoryModel(input: {
   readonly resolved: Awaited<ReturnType<LocalModelResolverLike['resolveModel']>>;
   readonly stream: StreamFn;
@@ -118,7 +118,7 @@ export async function callMemoryModel(input: {
   readonly signal: AbortSignal;
   readonly nowMs: () => number;
   readonly modelCalls?: MemoryModelCallObserver;
-  /** 需要转发流式事件时由调用方消费事件流，并返回最终消息。 */
+  /** 스트리밍 이벤트를 전달해야 하면 호출자가 이벤트 스트림을 소비하고 최종 메시지를 반환한다. */
   readonly consume?: (stream: Awaited<ReturnType<StreamFn>>) => Promise<AssistantMessage>;
 }): Promise<AssistantMessage> {
   const { resolved } = input;
@@ -137,7 +137,7 @@ export async function callMemoryModel(input: {
         ...(resolved.headers ? { headers: resolved.headers } : {}),
         ...(resolved.fetch ? { fetch: resolved.fetch } : {}),
         ...(retryOptions ?? {}),
-        // 推理强度来自记忆配置（设计 §2.3），覆盖会话侧 thinkingLevel。
+        // 추론 강도는 기억 설정(설계 §2.3)에서 오며 세션 쪽 thinkingLevel을 덮어쓴다.
         reasoning: input.reasoningEffort,
         maxTokens: input.maxTokens,
         signal: input.signal,

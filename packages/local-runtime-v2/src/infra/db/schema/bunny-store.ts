@@ -11,9 +11,9 @@ import {
 } from 'drizzle-orm/sqlite-core';
 
 /**
- * Bunny 独立库（`<dataDir>/bunny/data/bunny.sqlite`）的表。
+ * Bunny 독립 DB(`<dataDir>/bunny/data/bunny.sqlite`)의 테이블.
  *
- * 表名沿用 `local_runtime_*` 前缀；这些表只在本库，大库里没有同名表。
+ * 테이블 이름은 `local_runtime_*` 접두사를 따른다. 이 테이블들은 이 DB에만 있고 메인 DB에는 같은 이름의 테이블이 없다.
  */
 export const bunnySpaces = sqliteTable('local_runtime_task_spaces', {
   id: text('id').primaryKey().notNull(),
@@ -29,7 +29,7 @@ export const bunnySpaces = sqliteTable('local_runtime_task_spaces', {
   updatedAtMs: integer('updated_at_ms').notNull(),
 });
 
-/** 会话归属哪个空间。会话在大库，所以这里不设指向会话的外键，读取时按大库过滤。 */
+/** 세션이 속한 공간. 세션은 메인 DB에 있으므로 여기에는 세션을 가리키는 외래 키를 두지 않고, 읽을 때 메인 DB 기준으로 거른다. */
 export const bunnySpaceSessions = sqliteTable('local_runtime_task_space_sessions', {
   sessionId: text('session_id').primaryKey().notNull(),
   spaceId: text('space_id')
@@ -44,7 +44,7 @@ export const bunnyMemoryCursors = sqliteTable('local_runtime_bunny_memory_cursor
   updatedAtMs: integer('updated_at_ms').notNull(),
 });
 
-/** Bunny 自己的设置项，值是 JSON。 */
+/** Bunny 자체 설정 항목. 값은 JSON. */
 export const bunnySettings = sqliteTable('bunny_settings', {
   key: text('key').primaryKey().notNull(),
   valueJson: text('value_json').notNull(),
@@ -65,7 +65,7 @@ export const bunnyAssignmentTasks = sqliteTable(
   'local_runtime_assignment_tasks',
   {
     taskId: text('task_id').primaryKey().notNull(),
-    /** 会话在大库，这里不设外键；会话删除时由删除流程清理（C1），启动时清理孤儿（C13）。 */
+    /** 세션은 메인 DB에 있어 여기에는 외래 키를 두지 않는다. 세션을 삭제할 때 삭제 흐름이 정리하고(C1), 시작할 때 고아를 정리한다(C13). */
     sessionId: text('session_id').notNull(),
     assignerSessionId: text('assigner_session_id').notNull(),
     assignerAgentName: text('assigner_agent_name').notNull(),
@@ -197,7 +197,7 @@ export const bunnyAssignmentTaskEvents = sqliteTable(
 );
 
 /**
- * Bunny's working-state ledger ("近期约定"): cross-space corrections, constraints, open
+ * Bunny's working-state ledger ("최근 합의"): cross-space corrections, constraints, open
  * questions and decisions not yet in a space context.md. Rows are never deleted except by Bunny
  * initialization; closing or replacing an entry changes its status.
  */
@@ -431,15 +431,15 @@ const BUNNY_STORE_TABLES = [
   bunnyReadStates,
 ] as const;
 
-/** 启动时的轻量 schema 检查用：每张表应有的列。 */
+/** 시작 시 가벼운 schema 검사용: 각 테이블에 있어야 할 컬럼. */
 export const BUNNY_STORE_TABLE_METADATA = BUNNY_STORE_TABLES.map((table) => {
   const config = getTableConfig(table);
   return { name: config.name, columns: config.columns.map((column) => column.name) };
 });
 
 /**
- * Bunny 步快照（service/bunny-step-snapshot，经 infra/db/bunny-store-snapshot.ts 只读）整表复制的表：
- * 这些行原地更新，只有副本能说明当时的值。不含任务遥测、媒体描述、产物库、消息表情、已读状态（不进提示词）和只追加的事件表。
+ * Bunny 스텝 스냅샷(service/bunny-step-snapshot, infra/db/bunny-store-snapshot.ts를 통해 읽기 전용)이 테이블째 복사하는 테이블:
+ * 이 행들은 제자리에서 갱신되므로 사본만이 당시 값을 말해 준다. 작업 텔레메트리, 미디어 설명, 산출물 DB, 메시지 이모지, 읽음 상태(프롬프트에 들어가지 않음)와 추가 전용 이벤트 테이블은 포함하지 않는다.
  */
 export const BUNNY_STEP_SNAPSHOT_TABLE_NAMES: readonly string[] = [
   bunnySpaces,
@@ -452,7 +452,7 @@ export const BUNNY_STEP_SNAPSHOT_TABLE_NAMES: readonly string[] = [
   bunnyScheduleOrigins,
 ].map((table) => getTableConfig(table).name);
 
-/** 步快照只记最大 seq 的只追加事件表：按 seq 截断即可还原。 */
+/** 스텝 스냅샷이 최대 seq만 기록하는 추가 전용 이벤트 테이블: seq로 잘라 내면 복원된다. */
 export const BUNNY_STEP_HIGH_WATER_TABLE_NAMES: readonly string[] = [
   bunnyAssignmentTaskEvents,
   bunnyWorkingStateEvents,

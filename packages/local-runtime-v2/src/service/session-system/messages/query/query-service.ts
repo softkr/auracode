@@ -72,7 +72,7 @@ export class MessageQueryService {
       .filter(
         (text) =>
           text.trim() &&
-          !/^(?:ok|okay|yes|thanks|continue|retry|好|好的|是|收到|明白|谢谢|继续|重试)[.!。！\s]*$/iu.test(
+          !/^(?:ok|okay|yes|thanks|continue|retry|好|好的|是|收到|明白|谢谢|继续|重试|네|넵|응|좋아요?|좋습니다|알겠어요?|알겠습니다|확인|감사합니다|고마워요?|계속|계속해|다시 시도)[.!。！\s]*$/iu.test(
             text.trim(),
           ),
       )

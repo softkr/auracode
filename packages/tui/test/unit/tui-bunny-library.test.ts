@@ -175,14 +175,14 @@ describe('TuiBunnyLibraryPanel', () => {
     // The panel is a single fixed page with no pager, so it says what is missing instead of
     // `more…`, which reads as a scroll affordance that does not exist.
     const truncated = render(createPanel({ page: page({ hasMore: true }) }));
-    expect(truncated).toContain('只显示最近 200 个');
+    expect(truncated).toContain('최근 200개만 표시');
     expect(truncated).not.toContain('more');
   });
 
   it('reports Sessions whose indexing failed, whose files are missing from the page', () => {
-    expect(render(createPanel())).not.toContain('索引失败');
+    expect(render(createPanel())).not.toContain('색인 실패');
     expect(render(createPanel({ page: page({ indexErrorCount: 2 }) }))).toContain(
-      '2 个会话索引失败',
+      '세션 2개 색인 실패',
     );
   });
 
@@ -253,7 +253,7 @@ describe('Bunny /library', () => {
 
     expect(runtime.listBunnyArtifacts).not.toHaveBeenCalled();
     expect(pushed).toHaveLength(0);
-    expect(append).toHaveBeenCalledWith(expect.stringContaining('没有找到事项'), 'warning');
+    expect(append).toHaveBeenCalledWith(expect.stringContaining('찾을 수 없습니다'), 'warning');
   });
 
   it('reports a failed listing instead of opening an empty panel', async () => {
@@ -263,7 +263,7 @@ describe('Bunny /library', () => {
     await flow.execute('');
 
     expect(pushed).toHaveLength(0);
-    expect(append).toHaveBeenCalledWith('资料库操作失败：runtime down', 'error');
+    expect(append).toHaveBeenCalledWith('자료실 작업에 실패했습니다: runtime down', 'error');
   });
 
   it('closes the library once the Session handover really happened', async () => {

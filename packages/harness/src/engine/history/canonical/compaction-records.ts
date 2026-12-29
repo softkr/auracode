@@ -24,12 +24,12 @@ interface CanonicalCompactionChangeBase extends Omit<
   readonly placedMarkerCount?: number;
 }
 
-/** 类型化压缩：checkpoint 的替换消息。 */
+/** 타입이 있는 압축: checkpoint의 대체 메시지. */
 export type CanonicalCompactionChange = CanonicalCompactionChangeBase & {
   readonly method: 'llm_checkpoint';
 };
 
-/** 压缩替换记录（不含标记）：一条原生摘要，加上按结构保留的当前用户尾部。 */
+/** 압축 대체 기록(표시 제외): 네이티브 요약 하나에 구조에 따라 남긴 현재 사용자 끝부분을 더한다. */
 export function planCompactionRecords(
   change: CanonicalCompactionChange,
   active: readonly CanonicalHistoryRecord[],

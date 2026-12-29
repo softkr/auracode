@@ -440,12 +440,12 @@ export function extractAssistantUsage(
     total_tokens: total,
     context_window: contextWindow,
     ...(contextTokens !== undefined && contextTokens > 0 ? { context_tokens: contextTokens } : {}),
-    // input_tokens / output_tokens 落 IRuntimeUsage 主列,RecordTokenUsage RPC
-    // 上报 token_usage 表时 InputTokens/OutputTokens 是 required IDL 字段,不
-    // 输的话整批被 archon-server billing pipeline 当 0 写入,污染 reports。
-    // 只要 provider 给出了有限数就原样透传,包括显式的 0:全量 cache 命中时
-    // input 就是 0,省略会让下游把"已知为 0"误判成"未知",进而标记
-    // usageIncomplete。缺失或非有限值仍然省略,保留"未知"语义。
+    // input_tokens / output_tokens는 IRuntimeUsage 주 컬럼에 기록된다. RecordTokenUsage RPC가
+    // token_usage 테이블을 보고할 때 InputTokens/OutputTokens는 required IDL 필드라서,
+    // 출력하지 않으면 배치 전체가 archon-server billing pipeline에서 0으로 기록되어 reports를 오염시킨다.
+    // provider가 유한한 수를 주기만 하면 명시적인 0을 포함해 그대로 전달한다: 전량 cache 적중이면
+    // input이 0인데, 이를 생략하면 하위 단계가 "0으로 확인됨"을 "알 수 없음"으로 오판해
+    // usageIncomplete를 표시하게 된다. 누락되거나 유한하지 않은 값은 계속 생략해 "알 수 없음" 의미를 유지한다.
     ...(input === undefined ? {} : { input_tokens: input }),
     ...(output === undefined ? {} : { output_tokens: output }),
     ...(cacheRead > 0 ? { cache_read: cacheRead } : {}),
@@ -607,7 +607,7 @@ export async function buildCompletedAssistantMessage(
     { sessionId: input.sessionId, turnId: input.turnId },
     input.logger,
   );
-  // 只标记未被 transform 改写的系统错误，不能让替换后的正文跳过审核。
+  // transform으로 바뀌지 않은 시스템 오류만 표시한다. 교체된 본문이 심사를 건너뛰게 해서는 안 된다.
   if (input.systemErrorContent && respData.agent_message?.msg_content === input.text) {
     respData.agent_message.msg_content_source = 'system_error';
   }

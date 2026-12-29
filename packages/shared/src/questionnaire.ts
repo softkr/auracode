@@ -176,7 +176,7 @@ export interface AskQuestionnaireModePayload {
   planReview?: QuestionnairePlanReview;
 }
 
-/** runtime 根据一份已回答的问卷重新创建待回答问卷的原因。 */
+/** runtime이 이미 답변된 설문을 바탕으로 답변 대기 설문을 다시 만든 이유. */
 export type AskQuestionnaireReopenReason = 'content_recall';
 
 export interface OrdinaryQuestionnaireResponseOrigin {
@@ -193,13 +193,13 @@ export interface OrdinaryQuestionnaireResponseOrigin {
  * dropping it like other machine steering.
  */
 export const QUESTIONNAIRE_ANSWER_STEERING_PRODUCER = 'questionnaire-reply' as const;
-/** 任何问卷回答的 origin，不管问卷是做什么用的。 */
+/** 설문의 용도와 관계없이 모든 설문 답변의 origin. */
 export function isQuestionnaireResponseOrigin(value: unknown): boolean {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   return (value as Readonly<Record<string, unknown>>).kind === 'questionnaire-response';
 }
 
-/** 消息正文是问卷回答，而不是用户打的字。 */
+/** 메시지 본문이 사용자가 입력한 글이 아니라 설문 답변이다. */
 export function isQuestionnaireResponseText(content: string): boolean {
   return /<questionnaire-response\b/u.test(content);
 }
@@ -276,9 +276,9 @@ export interface AskQuestionnaireRequest {
   mode?: AskQuestionnaireMode;
   /** Mode-specific data. Plan review Markdown lives only under this payload. */
   modePayload?: AskQuestionnaireModePayload;
-  /** 由 runtime 设置；只出现在回答被撤回后重新创建的问卷上。 */
+  /** runtime이 설정한다. 답변이 회수된 뒤 다시 만든 설문에만 나타난다. */
   reopenReason?: AskQuestionnaireReopenReason;
-  /** 被撤回那次回答的答案；客户端用它预填重新创建的问卷。 */
+  /** 회수된 그 답변의 내용. 클라이언트가 다시 만든 설문을 미리 채우는 데 쓴다. */
   prefillAnswers?: AskQuestionnaireReplyAnswer[];
 }
 

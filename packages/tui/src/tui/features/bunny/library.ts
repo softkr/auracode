@@ -151,10 +151,10 @@ export class TuiBunnyLibraryPanel implements TuiFeatureScreen {
     if (indexing) counts.push('indexing…');
     // The panel is a single fixed-size page with no pager, so say what is missing rather
     // than leaving `more…` to be read as a scroll affordance that does not exist.
-    if (hasMore) counts.push(`只显示最近 ${String(LIBRARY_PAGE_LIMIT)} 个`);
+    if (hasMore) counts.push(`최근 ${String(LIBRARY_PAGE_LIMIT)}개만 표시`);
     // A failed index means files are missing from the page entirely; silence reads as "you
     // have everything", so say how many Sessions did not make it in.
-    if (indexErrorCount > 0) counts.push(`${String(indexErrorCount)} 个会话索引失败`);
+    if (indexErrorCount > 0) counts.push(`세션 ${String(indexErrorCount)}개 색인 실패`);
     return [renderPanelHeader('Library', counts.join(' · '), width)].map((line) =>
       truncateToWidth(line, width, ''),
     );
@@ -306,7 +306,7 @@ export class TuiBunnyLibraryFlow {
       }
       await this.show(undefined);
     } catch (error) {
-      this.options.append(`资料库操作失败：${errorMessage(error)}`, 'error');
+      this.options.append(`자료실 작업에 실패했습니다: ${errorMessage(error)}`, 'error');
     }
   }
 
@@ -314,7 +314,7 @@ export class TuiBunnyLibraryFlow {
     const spaces = await (this.options.listSpaces?.() ?? this.options.runtime.listBunnySpaces());
     const space = resolveBunnySpace(spaces, query);
     if (!space) {
-      this.options.append(`没有找到事项「${query}」。输入 /space 查看进行中的事项。`, 'warning');
+      this.options.append(`업무 「${query}」을(를) 찾을 수 없습니다. /space를 입력해 진행 중인 업무를 확인하세요.`, 'warning');
       return undefined;
     }
     return space.id;
@@ -371,14 +371,14 @@ export class TuiBunnyLibraryFlow {
 
 /** Plain-text fallback for a host without a feature surface. */
 function formatLibraryDigest(page: TuiBunnyArtifactPage): string {
-  if (page.artifacts.length === 0) return '资料库暂时没有文件。';
+  if (page.artifacts.length === 0) return '자료실에 아직 파일이 없습니다.';
   const lines = page.artifacts
     .slice(0, 8)
     .map(
       (artifact) => `${artifact.name}  ${compactLibraryPath(artifact.path, artifact.workspaceDir)}`,
     );
   const hidden = page.artifacts.length - lines.length;
-  return ['资料库：', ...lines, ...(hidden > 0 ? [`… 还有 ${String(hidden)} 个文件`] : [])].join(
+  return ['자료실:', ...lines, ...(hidden > 0 ? [`… 파일 ${String(hidden)}개 더 있음`] : [])].join(
     '\n',
   );
 }

@@ -321,7 +321,7 @@ export interface ModelProviderModelEntry {
   defaultContextLimit?: number;
   thinking?: { effort?: string };
   contextWindowOptions?: number[];
-  /** Usage hint delivered with the model, e.g. "用量翻倍". */
+  /** Usage hint delivered with the model, e.g. "사용량 2배". */
   hint?: string;
   maxOutputTokens?: number;
   effortOptions?: string[];
@@ -439,7 +439,7 @@ export class ModelLoginRequiredError extends Error {
 
 /** The error a refused dispatch returns to the calling model. No other model is picked. */
 export function modelLoginRequiredMessage(modelName: string): string {
-  return `${modelName} 需要登录，请换一个模型或请用户登录`;
+  return `${modelName}을(를) 사용하려면 로그인해야 합니다. 다른 모델로 바꾸거나 사용자에게 로그인을 요청하세요`;
 }
 
 export class LocalModelProviderError extends Error {

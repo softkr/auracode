@@ -22,7 +22,7 @@ export function fileFailure(
   return { status: 'failed', code, message };
 }
 
-/** 逻辑路径从根寻址，不把模型参数交给宿主路径解析器。 */
+/** 논리 경로는 루트부터 찾으며, 모델 매개변수를 호스트 경로 해석기에 넘기지 않는다. */
 export function isMemoryPath(path: unknown, allowRoot = false): path is string {
   if (typeof path !== 'string') return false;
   if (path === '') return allowRoot;
@@ -40,7 +40,7 @@ export function renderStateMirror(state: SessionStateRow): string {
   return renderSessionMirror(state, state.content ?? '');
 }
 
-/** 对一份摘要正文的编辑结果：改了、没改，或拒绝改（带原因）。 */
+/** 요약 본문 하나의 편집 결과: 고침, 고치지 않음, 또는 거부(원인 포함). */
 export type SummaryEdit =
   | { readonly status: 'changed'; readonly markdown: string }
   | { readonly status: 'unchanged' }
@@ -53,10 +53,10 @@ export type SummaryEditOutcome =
   | { readonly status: 'baseline-stale'; readonly reason: string };
 
 /**
- * 磁盘摘要与基线摘要做同一个编辑(§5.18)：先改磁盘，再以基线行当前内容为条件更新基线。
- * 基线做同样的编辑而不是抄磁盘内容，用户在上次整理后的手改才保持"相对基线的修改"身份。
- * `requireBoth` 时两侧任一缺失就不动手（写入请求行）；否则缺哪侧跳过哪侧（删除请求行）。
- * 调用方必须已持有 scope 互斥区。
+ * 디스크 요약과 기준선 요약에 같은 편집을 한다(§5.18): 디스크를 먼저 고치고, 기준선 줄의 현재 내용을 조건으로 기준선을 갱신한다.
+ * 기준선에는 디스크 내용을 베끼지 않고 같은 편집을 해야, 지난 정리 후 사용자의 직접 수정이 "기준선 대비 수정"이라는 신원을 유지한다.
+ * `requireBoth`일 때는 어느 한쪽이라도 없으면 손대지 않는다(요청 줄 쓰기). 아니면 없는 쪽만 건너뛴다(요청 줄 삭제).
+ * 호출자는 반드시 scope 상호 배제 구역을 이미 잡고 있어야 한다.
  */
 export async function editSummaryAndBaseline(
   deps: SummaryEditDeps,
@@ -93,7 +93,7 @@ function editOrKeep(
   return markdown === undefined ? { status: 'unchanged' } : edit(markdown);
 }
 
-/** 以基线行当前内容为条件写回；被并发改写时返回 baseline-stale，不覆盖。 */
+/** 기준선 줄의 현재 내용을 조건으로 되쓴다. 동시에 수정되었으면 baseline-stale을 반환하고 덮어쓰지 않는다. */
 async function commitBaselineEdit(
   deps: SummaryEditDeps,
   scopeKey: ScopeKey,
@@ -122,7 +122,7 @@ function outputFits(value: unknown, maxBytes = Number.POSITIVE_INFINITY): boolea
   );
 }
 
-/** 保留原始换行；末尾换行不额外制造空行。 */
+/** 원래 줄바꿈을 유지한다. 끝의 줄바꿈이 빈 줄을 더 만들지 않는다. */
 function fileLines(content: string): string[] {
   return content.match(/[^\n]*\n|[^\n]+$/gu) ?? [];
 }
@@ -155,7 +155,7 @@ export function readFileWindow(
   return { status: 'ok', result: resultAt(end) };
 }
 
-/** 与既有记忆搜索保持同一 NFKC 和大小写处理顺序。 */
+/** 기존 기억 검색과 같은 NFKC 및 대소문자 처리 순서를 유지한다. */
 export function searchFiles(
   files: ReadonlyMap<string, string>,
   query: string,

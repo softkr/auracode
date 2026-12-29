@@ -13,10 +13,10 @@ export const migration: MigrationEntry = {
 };
 
 /**
- * 只建立集中式 Session storage 的物理契约。
+ * 중앙 집중식 Session storage의 물리 계약만 만든다.
  *
- * 旧行的数据回填、投影重建和 JSONL 发布属于后续 migration；本 migration 只做可回滚的
- * additive DDL，且不读取 legacy owner marker 来替代物理后置条件。
+ * 이전 행의 데이터 백필, 투영 재구성, JSONL 발행은 후속 migration의 몫이다. 이 migration은 롤백할 수 있는
+ * additive DDL만 수행하며, legacy owner marker를 읽어 물리 사후 조건을 대신하지 않는다.
  */
 function createSessionStorage(database: Database): void {
   const adoptsLegacyProjects = matchesLegacyProjectSource(database);
@@ -797,8 +797,8 @@ const TURN_INGRESS_ADOPTION_COLUMNS: readonly AdoptionColumn[] = [
 ] as const;
 
 /**
- * 旧 Project 表的 project_kind 需要后续数据迁移判定 default/workspace；这里保持 NULL，
- * 避免 m0005 擅自改写历史 Project 身份。
+ * 이전 Project 테이블의 project_kind가 default인지 workspace인지는 후속 데이터 마이그레이션이 판정해야 하므로 여기서는 NULL로 두어
+ * m0005가 과거 Project 식별자를 임의로 고치지 않게 한다.
  */
 const PROJECT_ADOPTION_COLUMNS: readonly AdoptionColumn[] = [
   { name: 'project_kind', definition: 'TEXT' },

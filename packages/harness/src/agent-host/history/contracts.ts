@@ -52,7 +52,7 @@ export type HistoryReconcileIntent =
     }
   | { readonly kind: 'safety-reconcile'; readonly approvedContent: string }
   | { readonly kind: 'abort-reconcile'; readonly approvedContent: string }
-  /** 输出被拦：只删被拦的那一条回复，不放占位或结束语。 */
+  /** 출력 차단: 차단된 답변 한 건만 삭제하고 자리 표시나 마무리 문구를 넣지 않는다. */
   | { readonly kind: 'reply-reconcile' };
 
 export type HistoryCommitOperationKind =
@@ -75,8 +75,8 @@ export interface HistoryCommitOperation {
   readonly kind: HistoryCommitOperationKind;
   readonly variant?: 'content' | 'network' | 'auth';
   /**
-   * 只用于展示：`network` 停止或撤回时，导致失败的那次送审等了 15 秒以上。
-   * 持久化层收不到这个字段，所以不会落库。
+   * 표시에만 쓴다: `network`로 중지하거나 철회할 때, 실패를 일으킨 그 심사가 15초 넘게 걸렸다.
+   * 영속화 계층은 이 필드를 받지 않으므로 DB에 저장되지 않는다.
    */
   readonly slowNetworkRead?: true;
 }

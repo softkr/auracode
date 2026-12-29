@@ -9,7 +9,7 @@ export interface SettleTurnTailInput {
   readonly sessionId: string;
   readonly turnId: string;
   readonly operationId: string;
-  /** `reply`：网关模式下输出被拦，只删被拦的那一条（见 `planReplyTurnTail`）。 */
+  /** `reply`: 게이트웨이 모드에서 출력이 차단되어 차단된 건만 삭제한다(`planReplyTurnTail` 참고). */
   readonly mode: 'abort' | 'network' | 'safety' | 'reply';
   readonly approvedContent: string;
 }
@@ -134,9 +134,9 @@ function planSafetyTurnTail<T extends CanonicalHistoryRecord>(
 }
 
 /**
- * 输出被拦只删被拦的那一条。agent-core 不会把被拦的回复写进历史，通常什么都不用删；它若作为
- * 本轮最后一条（出错结束的 assistant）留在历史里，就连同它带的、没执行过的工具调用一起删掉。
- * 不像 network 那样删本轮最后一条 assistant：那可能是正常结束的回复。
+ * 출력이 차단되면 차단된 한 건만 삭제한다. agent-core는 차단된 답변을 기록에 쓰지 않으므로 대개 삭제할 것이 없다. 만약
+ * 이번 턴의 마지막 건(오류로 끝난 assistant)으로 기록에 남아 있으면, 딸린 실행되지 않은 도구 호출까지 함께 삭제한다.
+ * network처럼 이번 턴의 마지막 assistant를 삭제하지는 않는다: 그것은 정상 종료된 답변일 수 있다.
  */
 function planReplyTurnTail<T extends CanonicalHistoryRecord>(
   active: readonly T[],

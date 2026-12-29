@@ -6,7 +6,7 @@ import {
   type SessionHistoryCopyKey,
   type SessionMutationCopyKey,
 } from './copy.en.js';
-import { ZH_HANS_SESSION_HISTORY_COPY, ZH_HANS_SESSION_MUTATION_COPY } from './copy.zh-Hans.js';
+import { KO_SESSION_HISTORY_COPY, KO_SESSION_MUTATION_COPY } from './copy.ko.js';
 
 export type { SessionHistoryCopyKey } from './copy.en.js';
 
@@ -18,22 +18,22 @@ export function sessionMutationLocale(): string {
   }
 }
 
-function isChineseLocale(locale: string): boolean {
-  return getRuntimeLocaleLanguage(locale) === 'zh';
+function isKoreanLocale(locale: string): boolean {
+  return getRuntimeLocaleLanguage(locale) === 'ko';
 }
 
 export function sessionHistoryText(
   key: SessionHistoryCopyKey,
   locale = sessionMutationLocale(),
 ): string {
-  return isChineseLocale(locale) ? ZH_HANS_SESSION_HISTORY_COPY[key] : SESSION_HISTORY_COPY[key];
+  return isKoreanLocale(locale) ? KO_SESSION_HISTORY_COPY[key] : SESSION_HISTORY_COPY[key];
 }
 
 export function sessionMutationText(
   key: SessionMutationCopyKey,
   locale = sessionMutationLocale(),
 ): string {
-  return isChineseLocale(locale) ? ZH_HANS_SESSION_MUTATION_COPY[key] : SESSION_MUTATION_COPY[key];
+  return isKoreanLocale(locale) ? KO_SESSION_MUTATION_COPY[key] : SESSION_MUTATION_COPY[key];
 }
 
 export function sessionMutationTemplate(

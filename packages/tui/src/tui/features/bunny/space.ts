@@ -12,14 +12,14 @@ const ASSIGNMENT_DIGEST_LIMIT = 8;
 const CLEAR_ARGUMENT = 'clear';
 
 const ASSIGNMENT_STATE_LABELS: Readonly<Record<TuiBunnyAssignmentState, string>> = {
-  queued: '排队中',
-  running: '进行中',
-  waiting_approval: '等你批准',
-  waiting_answer: '等你回答',
-  completed: '已结束待核对',
-  failed: '出错',
-  stopped: '已停止',
-  review_failed: '核对出错',
+  queued: '대기 중',
+  running: '진행 중',
+  waiting_approval: '승인 대기',
+  waiting_answer: '답변 대기',
+  completed: '종료됨, 검증 대기',
+  failed: '오류',
+  stopped: '중지됨',
+  review_failed: '검증 오류',
 };
 
 type AppendLocalLine = (content: string, kind?: 'final-summary' | 'warning' | 'error') => void;
@@ -51,7 +51,7 @@ export class TuiBunnySpaceFlow {
       else if (query.toLocaleLowerCase() === CLEAR_ARGUMENT) await this.select(undefined);
       else await this.selectByQuery(query);
     } catch (error) {
-      this.options.append(`事项操作失败：${errorMessage(error)}`, 'error');
+      this.options.append(`업무 작업에 실패했습니다: ${errorMessage(error)}`, 'error');
     }
   }
 
@@ -78,13 +78,13 @@ export class TuiBunnySpaceFlow {
     ]);
     const currentId = view?.panelOpen ? view.spaceId : undefined;
     const current = currentId
-      ? `当前事项：${spaceLabel(currentId, spaces)}（${currentId}）`
-      : '当前事项：未选择';
+      ? `현재 업무: ${spaceLabel(currentId, spaces)}(${currentId})`
+      : '현재 업무: 선택 안 함';
     const rows = spaces.map(
       (space) => `${space.id === currentId ? '●' : '·'} ${space.name}  ${space.id}`,
     );
     this.options.append(
-      [current, '', '事项：', ...(rows.length > 0 ? rows : ['（无）']), '', USAGE].join('\n'),
+      [current, '', '업무:', ...(rows.length > 0 ? rows : ['(없음)']), '', USAGE].join('\n'),
     );
   }
 
@@ -92,7 +92,7 @@ export class TuiBunnySpaceFlow {
     const spaces = await this.options.runtime.listBunnySpaces();
     const space = resolveBunnySpace(spaces, query);
     if (!space) {
-      this.options.append(`没有找到事项「${query}」。输入 /space 查看事项。`, 'warning');
+      this.options.append(`업무 「${query}」을(를) 찾을 수 없습니다. /space를 입력해 업무를 확인하세요.`, 'warning');
       return;
     }
     await this.select(space);
@@ -101,7 +101,7 @@ export class TuiBunnySpaceFlow {
   private async select(space: TuiBunnySpace | undefined): Promise<void> {
     this.selected = space ? { panelOpen: true, spaceId: space.id } : { panelOpen: false };
     await this.options.runtime.reportBunnyViewState(this.selected);
-    this.options.append(space ? `已切换到事项：${space.name}（${space.id}）` : '已取消指定事项。');
+    this.options.append(space ? `업무를 전환했습니다: ${space.name}(${space.id})` : '업무 지정을 해제했습니다.');
   }
 }
 
@@ -131,7 +131,7 @@ export function resolveTuiBunnyPort(runtime: Partial<TuiBunnyPort>): TuiBunnyPor
   };
 }
 
-const USAGE = '用法：/space <名称或 id> 切换事项；/space clear 取消指定。';
+const USAGE = '사용법: /space <이름 또는 id> 업무 전환, /space clear 지정 해제.';
 
 /** Exact id wins over exact name, so a space named like another's id stays addressable. */
 export function resolveBunnySpace(
@@ -152,7 +152,7 @@ export function formatBunnyAssignmentDigest(
         `[${ASSIGNMENT_STATE_LABELS[item.state]}] ${item.title}${item.spaceId ? ` · ${spaceLabel(item.spaceId, spaces)}` : ''}`,
     );
   const hidden = assignments.length - lines.length;
-  return hidden > 0 ? [...lines, `… 还有更多未结束的任务`] : lines;
+  return hidden > 0 ? [...lines, `… 끝나지 않은 작업이 더 있음`] : lines;
 }
 
 export function createTuiBunnySpaceCommand(flow: TuiBunnySpaceFlow): TuiCommandContribution {

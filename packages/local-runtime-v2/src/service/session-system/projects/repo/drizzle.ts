@@ -101,7 +101,7 @@ class DrizzleProjectRepository implements ProjectRepository {
    *
    * The private rule governs creation (`ensureByWorkspaceDir`) and the lists
    * (`userProjectPredicate`), not this read. A row that exists is the Project the sidebar
-   * shows and offers 「移除项目」/「置顶」/改名 on, and those writes are keyed by directory:
+   * shows and offers 「프로젝트 제거」/「고정」/이름 변경 on, and those writes are keyed by directory:
    * pretending the row is absent sends them to the default Project instead of the named one.
    */
   async getByWorkspaceDir(workspaceDir: string) {

@@ -522,13 +522,13 @@ async function builtinConfigBrokenError(
   error: unknown,
   state: 'missing' | 'corrupted' = isMissingBuiltinConfig(error) ? 'missing' : 'corrupted',
 ): Promise<AgentServiceError> {
-  const chinese = resolveLocale().toLowerCase().startsWith('zh');
+  const korean = resolveLocale().toLowerCase().startsWith('ko');
   const filePath = join(builtinAgentDir(dependencies.repository, name), 'agent.md');
   const displayName = await builtinDisplayName(dependencies.catalog, name);
-  const reason = builtinConfigFailureReason(error, chinese);
+  const reason = builtinConfigFailureReason(error, korean);
   const message = (state === 'missing' ? missingBuiltinConfigMessage : brokenBuiltinConfigMessage)(
     { displayName, filePath, reason },
-    chinese,
+    korean,
   );
   return new AgentServiceError('BUILTIN_AGENT_CONFIG_BROKEN', message, undefined, {
     agentName: name,
@@ -543,20 +543,20 @@ interface BuiltinConfigMessageFacts {
   readonly reason: string;
 }
 
-function brokenBuiltinConfigMessage(facts: BuiltinConfigMessageFacts, chinese: boolean): string {
+function brokenBuiltinConfigMessage(facts: BuiltinConfigMessageFacts, korean: boolean): string {
   const { displayName, filePath, reason } = facts;
-  return chinese
-    ? `内置 Agent「${displayName}」的配置文件已损坏，暂时无法回复。请复制下面这段内容，切换到其他 Agent 新建对话发送，让它帮你修复：\n\n` +
-        `请修复 Aura Code 内置 Agent 的配置文件 \`${filePath}\`。错误：\`${reason}\`。请检查文件开头两行 \`---\` 之间的 YAML 格式并修正；如果无法修复，删除这个文件后重启 Aura Code，系统会按默认配置重新生成。`
+  return korean
+    ? `내장 Agent 「${displayName}」의 설정 파일이 손상되어 지금은 답변할 수 없습니다. 아래 내용을 복사한 뒤 다른 Agent로 새 대화를 열어 보내고 복구를 맡기세요.\n\n` +
+        `Aura Code 내장 Agent의 설정 파일 \`${filePath}\`을(를) 고쳐 주세요. 오류: \`${reason}\`. 파일 맨 앞 두 줄의 \`---\` 사이에 있는 YAML 형식을 확인해 수정해 주세요. 고칠 수 없으면 이 파일을 삭제한 뒤 Aura Code를 다시 시작하면 기본 설정으로 다시 생성됩니다.`
     : `The configuration file of the built-in Agent "${displayName}" is broken, so it cannot reply right now. Copy the text below, switch to another Agent, and send it in a new conversation so that Agent can fix the file:\n\n` +
         `Please fix the Aura Code built-in Agent configuration file \`${filePath}\`. Error: \`${reason}\`. Check the YAML between the two \`---\` lines at the top of the file and correct it. If it cannot be fixed, delete the file and restart Aura Code; the default configuration will be regenerated.`;
 }
 
-function missingBuiltinConfigMessage(facts: BuiltinConfigMessageFacts, chinese: boolean): string {
+function missingBuiltinConfigMessage(facts: BuiltinConfigMessageFacts, korean: boolean): string {
   const { displayName, filePath, reason } = facts;
-  return chinese
-    ? `内置 Agent「${displayName}」的配置文件缺失，自动重新生成也失败了，暂时无法回复。请复制下面这段内容，切换到其他 Agent 新建对话发送，让它帮你修复：\n\n` +
-        `请修复 Aura Code 内置 Agent 的配置文件 \`${filePath}\`：文件不存在，自动重新生成失败，错误：\`${reason}\`。请检查这个文件所在目录是否存在且可写，修好后重启 Aura Code，系统会按默认配置重新生成。`
+  return korean
+    ? `내장 Agent 「${displayName}」의 설정 파일이 없고 자동 재생성도 실패해 지금은 답변할 수 없습니다. 아래 내용을 복사한 뒤 다른 Agent로 새 대화를 열어 보내고 복구를 맡기세요.\n\n` +
+        `Aura Code 내장 Agent의 설정 파일 \`${filePath}\`을(를) 고쳐 주세요. 파일이 없고 자동 재생성에 실패했습니다. 오류: \`${reason}\`. 이 파일이 있는 디렉터리가 존재하고 쓸 수 있는지 확인해 주세요. 고친 뒤 Aura Code를 다시 시작하면 기본 설정으로 다시 생성됩니다.`
     : `The configuration file of the built-in Agent "${displayName}" is missing and could not be regenerated, so it cannot reply right now. Copy the text below, switch to another Agent, and send it in a new conversation so that Agent can fix the file:\n\n` +
         `Please fix the Aura Code built-in Agent configuration file \`${filePath}\`: the file does not exist and regenerating it failed with \`${reason}\`. Check that its directory exists and is writable, then restart Aura Code; the default configuration will be regenerated.`;
 }
@@ -575,9 +575,9 @@ async function builtinDisplayName(catalog: BuiltinAgentCatalog, name: string): P
 }
 
 /** One line so the reason stays inside the copyable inline-code span. */
-function builtinConfigFailureReason(error: unknown, chinese: boolean): string {
+function builtinConfigFailureReason(error: unknown, korean: boolean): string {
   if (error instanceof AgentConfigError && error.code === 'AGENT_CONFIG_NOT_FOUND') {
-    return chinese ? '文件不存在' : 'file not found';
+    return korean ? '파일이 없습니다' : 'file not found';
   }
   let detail = error instanceof Error ? error.message : String(error);
   if (error instanceof AgentConfigError) detail = `${error.field}: ${error.message}`;
@@ -775,7 +775,7 @@ function frozenPreloadSkills(
  * snapshot stores the Agent's own selector in a field releases up to v3.1.4
  * require, so `[]` means unrestricted and `[":none"]` means no MCP. An older
  * snapshot stored the servers ready at capture: it is used as written, so
- * `[]` still means no MCP. See README "Desktop Local Agent 定义".
+ * `[]` still means no MCP. See README "Desktop Local Agent 정의".
  */
 function frozenMcpServers(
   value: readonly string[] | undefined,

@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 
-<html lang="zh-CN">
+<html lang="ko">
 <head>
 <meta charset="utf-8"/>
-<title>Apple M系列芯片AI部署全面分析报告（图文可视化合格版）</title>
+<title>Apple M 시리즈 칩 AI 배포 종합 분석 보고서(도표 시각화 완성판)</title>
 <style>
 @page { size: A4 portrait; margin: 16mm 14mm 17mm 14mm; }
 * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-html, body { margin:0; padding:0; background:#fff; color:#172033; font-family:"PingFang SC","Songti SC","Noto Sans CJK SC","Microsoft YaHei",Arial,sans-serif; font-size:10.2pt; line-height:1.62; }
+html, body { margin:0; padding:0; background:#fff; color:#172033; font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR","PingFang SC","Songti SC","Noto Sans CJK SC","Microsoft YaHei",Arial,sans-serif; font-size:10.2pt; line-height:1.62; }
 body { counter-reset: page; }
 main { max-width: 182mm; margin: 0 auto; }
 h1 { font-size:24pt; line-height:1.25; text-align:center; margin: 16mm 0 9mm; letter-spacing:.2px; color:#102033; font-weight:800; }
@@ -40,42 +40,42 @@ code { font-family:"SFMono-Regular",Menlo,Consolas,monospace; background:#f1f5f9
 <main>
 
 
-<h1 class="h1">Apple M系列芯片AI部署全面分析报告</h1>
-<h2 class="h2">引言</h2>
-<p>随着人工智能技术的飞速发展，大语言模型（LLM）在各类应用中扮演着越来越重要的角色。为了在终端设备和个人电脑上高效、低成本地部署这些模型，硬件平台的选择变得至关重要。Apple凭借其M系列自研芯片，以其高能效和统一内存架构（UMA）在AI领域崭露头角。与此同时，NVIDIA作为传统GPU巨头，其新一代RTX 5090显卡在AI推理和训练方面同样设定了新的性能标杆。</p>
-<p>本报告旨在为技术决策者、开发者和AI爱好者提供一份全面的分析指南。基于先前完成的五项深度研究，报告将系统性地回答以下三个核心问题：</p>
+<h1 class="h1">Apple M 시리즈 칩 AI 배포 종합 분석 보고서</h1>
+<h2 class="h2">서론</h2>
+<p>인공지능 기술이 빠르게 발전하면서 대규모 언어 모델(LLM)은 다양한 애플리케이션에서 점점 더 중요한 역할을 하고 있다. 단말 기기와 개인용 컴퓨터에서 이러한 모델을 효율적이고 저렴하게 배포하려면 하드웨어 플랫폼 선택이 매우 중요해졌다. Apple은 자체 개발한 M 시리즈 칩의 높은 에너지 효율과 통합 메모리 아키텍처(UMA)를 앞세워 AI 분야에서 두각을 나타내고 있다. 동시에 전통적인 GPU 강자인 NVIDIA의 차세대 RTX 5090 그래픽 카드도 AI 추론과 학습에서 새로운 성능 기준을 세웠다.</p>
+<p>이 보고서는 기술 의사 결정자, 개발자, AI 애호가에게 종합적인 분석 가이드를 제공하는 것을 목표로 한다. 앞서 마친 다섯 건의 심층 연구를 바탕으로 다음 세 가지 핵심 질문에 체계적으로 답한다.</p>
 <ol>
-<li><strong>Apple M系列芯片的硬件实力如何？</strong> 本报告将详细梳理从M1到M4各代芯片的硬件规格、GeekBench性能得分，并进行深入的代际对比分析。</li>
-<li><strong>在Apple M系列芯片上部署Qwen 32B这类中等规模模型，应如何选型？</strong> 报告将分析不同量化模式（INT4/INT8）下的硬件要求，评估各型号M芯片的适用性，并给出兼顾性能与成本的部署建议。</li>
-<li><strong>对于AI部署，顶级Mac与搭载RTX 5090的PC，哪个是更优选择？</strong> 报告将从量化支持能力、推理训练速度、价格性价比等多个维度进行全面对比，并提供明确的最终选型建议。</li>
+<li><strong>Apple M 시리즈 칩의 하드웨어 역량은 어느 정도인가?</strong> M1부터 M4까지 각 세대 칩의 하드웨어 사양과 GeekBench 성능 점수를 상세히 정리하고 세대 간 심층 비교 분석을 수행한다.</li>
+<li><strong>Apple M 시리즈 칩에 Qwen 32B급 중간 규모 모델을 배포하려면 어떤 모델을 골라야 하는가?</strong> 양자화 방식(INT4/INT8)별 하드웨어 요구 사항을 분석하고, M 칩 모델별 적합성을 평가해 성능과 비용을 함께 고려한 배포 제안을 제시한다.</li>
+<li><strong>AI 배포에는 최상위 Mac과 RTX 5090 탑재 PC 중 어느 쪽이 더 나은가?</strong> 양자화 지원 능력, 추론·학습 속도, 가격 대비 성능 등 여러 관점에서 종합 비교하고 명확한 최종 선택 제안을 제공한다.</li>
 </ol>
-<p>通过整合详细的技术数据、性能基准和实际应用场景分析，本报告力求为读者在复杂的硬件选择中提供清晰、可靠的决策依据。</p>
+<p>상세한 기술 데이터, 성능 벤치마크, 실제 활용 시나리오 분석을 통합해, 복잡한 하드웨어 선택에서 독자에게 명확하고 믿을 수 있는 의사 결정 근거를 제공하고자 한다.</p>
 <hr/>
-<h2 class="h2">第一部分：Apple M系列芯片硬件规格与性能分析</h2>
-<p>本部分将深入探讨Apple M系列芯片的硬件规格演进和性能表现，为后续的AI部署分析提供坚实的基础。</p>
-<h3 class="h3">2.1 硬件规格概览</h3>
-<p>从M1到M4，Apple Silicon在制程、CPU/GPU核心数量、内存带宽和神经网络引擎（Neural Engine）等方面均实现了显著的代际提升。</p>
-<p><strong>核心技术演进：</strong></p>
+<h2 class="h2">제1부: Apple M 시리즈 칩 하드웨어 사양과 성능 분석</h2>
+<p>이 부에서는 Apple M 시리즈 칩의 하드웨어 사양 발전과 성능을 자세히 살펴, 이후 AI 배포 분석의 탄탄한 기초를 마련한다.</p>
+<h3 class="h3">2.1 하드웨어 사양 개요</h3>
+<p>M1부터 M4까지 Apple Silicon은 공정, CPU/GPU 코어 수, 메모리 대역폭, 신경망 엔진(Neural Engine) 등에서 세대마다 뚜렷한 향상을 이뤘다.</p>
+<p><strong>핵심 기술의 발전:</strong></p>
 <ul>
-<li><strong>制程工艺</strong>：从M1的5nm工艺，逐步演进到M3/M4系列的3nm及“第二代3nm”工艺，带来了能效和性能的持续优化。</li>
-<li><strong>CPU架构</strong>：维持“性能核心+能效核心”的混合架构，并在M4基础版中将能效核心扩展至6个（4P+6E），提供了更强的多线程处理能力。</li>
-<li><strong>GPU架构</strong>：M3系列引入了支持动态缓存、硬件加速光线追踪和网格着色的新一代GPU架构，M4系列在此基础上进一步增强。</li>
-<li><strong>统一内存架构（UMA）</strong>：内存带宽持续提升，从M2的100GB/s，到M4 Max最高可达546GB/s，为GPU和CPU之间的数据共享提供了极高的效率。</li>
-<li><strong>神经网络引擎（NE）</strong>：核心数量保持在16核，但算力（TOPS）大幅提升，从M1的11 TOPS增长至M4的38 TOPS，显著增强了端侧AI推理能力。</li>
-<li><strong>媒体引擎</strong>：持续增强对H.264, HEVC, ProRes等格式的硬件编解码能力，M3/M4系列加入了对AV1格式的硬件解码支持。</li>
+<li><strong>제조 공정</strong>: M1의 5nm 공정에서 M3/M4 시리즈의 3nm 및 “2세대 3nm” 공정으로 점차 발전해 에너지 효율과 성능이 계속 개선됐다.</li>
+<li><strong>CPU 아키텍처</strong>: “성능 코어+효율 코어” 하이브리드 구조를 유지하면서, M4 기본형에서는 효율 코어를 6개(4P+6E)로 늘려 더 강력한 멀티스레드 처리 능력을 제공한다.</li>
+<li><strong>GPU 아키텍처</strong>: M3 시리즈는 동적 캐싱, 하드웨어 가속 레이 트레이싱, 메시 셰이딩을 지원하는 차세대 GPU 아키텍처를 도입했고, M4 시리즈는 이를 한층 강화했다.</li>
+<li><strong>통합 메모리 아키텍처(UMA)</strong>: 메모리 대역폭이 M2의 100GB/s에서 M4 Max의 최대 546GB/s까지 계속 높아져, GPU와 CPU 간 데이터 공유 효율이 매우 높다.</li>
+<li><strong>신경망 엔진(NE)</strong>: 코어 수는 16코어를 유지하지만 연산 성능(TOPS)은 M1의 11 TOPS에서 M4의 38 TOPS로 크게 늘어 온디바이스 AI 추론 능력이 눈에 띄게 강화됐다.</li>
+<li><strong>미디어 엔진</strong>: H.264, HEVC, ProRes 등의 하드웨어 인코딩·디코딩 능력을 계속 강화했고, M3/M4 시리즈에는 AV1 하드웨어 디코딩 지원이 추가됐다.</li>
 </ul>
-<p>下表总结了M1至M4系列各型号的关键硬件规格：</p>
-<p><strong>表1.1：Apple M系列芯片关键硬件规格对比</strong></p>
+<p>다음 표는 M1부터 M4 시리즈까지 각 모델의 주요 하드웨어 사양을 정리한 것이다.</p>
+<p><strong>표 1.1: Apple M 시리즈 칩 주요 하드웨어 사양 비교</strong></p>
 <table class="data-table">
 <thead>
 <tr>
-<th style="text-align:left">芯片型号</th>
-<th style="text-align:left">制程</th>
-<th style="text-align:left">CPU核心 (性能+能效)</th>
-<th style="text-align:left">GPU核心 (最多)</th>
-<th style="text-align:left">神经网络引擎 (算力)</th>
-<th style="text-align:left">统一内存带宽 (最高)</th>
-<th style="text-align:left">统一内存容量 (最高)</th>
+<th style="text-align:left">칩 모델</th>
+<th style="text-align:left">공정</th>
+<th style="text-align:left">CPU 코어 (성능+효율)</th>
+<th style="text-align:left">GPU 코어 (최대)</th>
+<th style="text-align:left">신경망 엔진 (연산 성능)</th>
+<th style="text-align:left">통합 메모리 대역폭 (최고)</th>
+<th style="text-align:left">통합 메모리 용량 (최대)</th>
 </tr>
 </thead>
 <tbody>
@@ -84,8 +84,8 @@ code { font-family:"SFMono-Regular",Menlo,Consolas,monospace; background:#f1f5f9
 <td style="text-align:left">5nm</td>
 <td style="text-align:left">8 (4P+4E)</td>
 <td style="text-align:left">8</td>
-<td style="text-align:left">16核 (11 TOPS)</td>
-<td style="text-align:left">未披露</td>
+<td style="text-align:left">16코어 (11 TOPS)</td>
+<td style="text-align:left">미공개</td>
 <td style="text-align:left">16GB</td>
 </tr>
 <tr>
@@ -93,7 +93,7 @@ code { font-family:"SFMono-Regular",Menlo,Consolas,monospace; background:#f1f5f9
 <td style="text-align:left">5nm</td>
 <td style="text-align:left">10 (8P+2E)</td>
 <td style="text-align:left">16</td>
-<td style="text-align:left">16核</td>
+<td style="text-align:left">16코어</td>
 <td style="text-align:left">200 GB/s</td>
 <td style="text-align:left">32GB</td>
 </tr>
@@ -102,7 +102,7 @@ code { font-family:"SFMono-Regular",Menlo,Consolas,monospace; background:#f1f5f9
 <td style="text-align:left">5nm</td>
 <td style="text-align:left">10 (8P+2E)</td>
 <td style="text-align:left">32</td>
-<td style="text-align:left">16核</td>
+<td style="text-align:left">16코어</td>
 <td style="text-align:left">400 GB/s</td>
 <td style="text-align:left">64GB</td>
 </tr>
@@ -111,43 +111,43 @@ code { font-family:"SFMono-Regular",Menlo,Consolas,monospace; background:#f1f5f9
 <td style="text-align:left">5nm</td>
 <td style="text-align:left">20 (16P+4E)</td>
 <td style="text-align:left">64</td>
-<td style="text-align:left">32核</td>
+<td style="text-align:left">32코어</td>
 <td style="text-align:left">800 GB/s</td>
 <td style="text-align:left">128GB</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>M2</strong></td>
-<td style="text-align:left">5nm (增强)</td>
+<td style="text-align:left">5nm (개선)</td>
 <td style="text-align:left">8 (4P+4E)</td>
 <td style="text-align:left">10</td>
-<td style="text-align:left">16核 (15.8 TOPS)</td>
+<td style="text-align:left">16코어 (15.8 TOPS)</td>
 <td style="text-align:left">100 GB/s</td>
 <td style="text-align:left">24GB</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>M2 Pro</strong></td>
-<td style="text-align:left">5nm (增强)</td>
+<td style="text-align:left">5nm (개선)</td>
 <td style="text-align:left">12 (8P+4E)</td>
 <td style="text-align:left">19</td>
-<td style="text-align:left">16核</td>
+<td style="text-align:left">16코어</td>
 <td style="text-align:left">200 GB/s</td>
 <td style="text-align:left">32GB</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>M2 Max</strong></td>
-<td style="text-align:left">5nm (增强)</td>
+<td style="text-align:left">5nm (개선)</td>
 <td style="text-align:left">12 (8P+4E)</td>
 <td style="text-align:left">38</td>
-<td style="text-align:left">16核</td>
+<td style="text-align:left">16코어</td>
 <td style="text-align:left">400 GB/s</td>
 <td style="text-align:left">96GB</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>M2 Ultra</strong></td>
-<td style="text-align:left">5nm (增强)</td>
+<td style="text-align:left">5nm (개선)</td>
 <td style="text-align:left">24 (16P+8E)</td>
 <td style="text-align:left">76</td>
-<td style="text-align:left">32核</td>
+<td style="text-align:left">32코어</td>
 <td style="text-align:left">800 GB/s</td>
 <td style="text-align:left">192GB</td>
 </tr>
@@ -156,7 +156,7 @@ code { font-family:"SFMono-Regular",Menlo,Consolas,monospace; background:#f1f5f9
 <td style="text-align:left">3nm</td>
 <td style="text-align:left">8 (4P+4E)</td>
 <td style="text-align:left">10</td>
-<td style="text-align:left">16核</td>
+<td style="text-align:left">16코어</td>
 <td style="text-align:left">100 GB/s</td>
 <td style="text-align:left">24GB</td>
 </tr>
@@ -165,7 +165,7 @@ code { font-family:"SFMono-Regular",Menlo,Consolas,monospace; background:#f1f5f9
 <td style="text-align:left">3nm</td>
 <td style="text-align:left">12 (6P+6E)</td>
 <td style="text-align:left">18</td>
-<td style="text-align:left">16核</td>
+<td style="text-align:left">16코어</td>
 <td style="text-align:left">150 GB/s</td>
 <td style="text-align:left">36GB</td>
 </tr>
@@ -174,50 +174,50 @@ code { font-family:"SFMono-Regular",Menlo,Consolas,monospace; background:#f1f5f9
 <td style="text-align:left">3nm</td>
 <td style="text-align:left">16 (12P+4E)</td>
 <td style="text-align:left">40</td>
-<td style="text-align:left">16核</td>
+<td style="text-align:left">16코어</td>
 <td style="text-align:left">300/400 GB/s</td>
 <td style="text-align:left">128GB</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>M4</strong></td>
-<td style="text-align:left">3nm (二代)</td>
+<td style="text-align:left">3nm (2세대)</td>
 <td style="text-align:left">10 (4P+6E)</td>
 <td style="text-align:left">10</td>
-<td style="text-align:left">16核 (38 TOPS)</td>
+<td style="text-align:left">16코어 (38 TOPS)</td>
 <td style="text-align:left">120 GB/s</td>
 <td style="text-align:left">32GB</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>M4 Pro</strong></td>
-<td style="text-align:left">3nm (二代)</td>
+<td style="text-align:left">3nm (2세대)</td>
 <td style="text-align:left">14 (10P+4E)</td>
 <td style="text-align:left">20</td>
-<td style="text-align:left">16核</td>
+<td style="text-align:left">16코어</td>
 <td style="text-align:left">273 GB/s</td>
 <td style="text-align:left">64GB</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>M4 Max</strong></td>
-<td style="text-align:left">3nm (二代)</td>
+<td style="text-align:left">3nm (2세대)</td>
 <td style="text-align:left">16 (12P+4E)</td>
 <td style="text-align:left">40</td>
-<td style="text-align:left">16核</td>
+<td style="text-align:left">16코어</td>
 <td style="text-align:left">546 GB/s</td>
 <td style="text-align:left">128GB</td>
 </tr>
 </tbody>
-</table><figure class="figure-block"><img alt="图1.1：Apple M系列芯片关键硬件规格可视化" src="assets/fig_1_1_table_1_1_specs.png"/><figcaption>图1.1：Apple M系列芯片关键硬件规格可视化（对应原文表1.1；数据未增改）。</figcaption></figure>
-<p><em>数据来源：基于Apple官方发布会、技术规格页面及权威分析报告（[1], [24]）。</em></p>
-<h3 class="h3">2.2 GeekBench性能得分总结</h3>
-<p>GeekBench 6是衡量CPU和GPU计算性能的常用基准测试工具。本节汇总了M系列各芯片在单核、多核及GPU（Metal）测试中的典型得分。</p>
-<p><strong>表1.2：Apple M系列芯片GeekBench 6性能得分</strong></p>
+</table><figure class="figure-block"><img alt="그림 1.1: Apple M 시리즈 칩 주요 하드웨어 사양 시각화" src="assets/fig_1_1_table_1_1_specs.png"/><figcaption>그림 1.1: Apple M 시리즈 칩 주요 하드웨어 사양 시각화(원문 표 1.1에 해당하며 데이터는 가감하지 않음).</figcaption></figure>
+<p><em>데이터 출처: Apple 공식 발표회, 기술 사양 페이지, 공신력 있는 분석 보고서 기반([1], [24]).</em></p>
+<h3 class="h3">2.2 GeekBench 성능 점수 요약</h3>
+<p>GeekBench 6는 CPU와 GPU의 연산 성능을 측정하는 데 널리 쓰이는 벤치마크 도구이다. 이 절에서는 M 시리즈 칩별 싱글 코어, 멀티 코어, GPU(Metal) 테스트의 대표 점수를 모았다.</p>
+<p><strong>표 1.2: Apple M 시리즈 칩 GeekBench 6 성능 점수</strong></p>
 <table class="data-table">
 <thead>
 <tr>
-<th style="text-align:left">芯片型号</th>
-<th style="text-align:left">单核得分 (约)</th>
-<th style="text-align:left">多核得分 (约)</th>
-<th style="text-align:left">GPU (Metal)得分 (约)</th>
+<th style="text-align:left">칩 모델</th>
+<th style="text-align:left">싱글 코어 점수 (약)</th>
+<th style="text-align:left">멀티 코어 점수 (약)</th>
+<th style="text-align:left">GPU (Metal) 점수 (약)</th>
 </tr>
 </thead>
 <tbody>
@@ -306,337 +306,337 @@ code { font-family:"SFMono-Regular",Menlo,Consolas,monospace; background:#f1f5f9
 <td style="text-align:left">187,169</td>
 </tr>
 </tbody>
-</table><figure class="figure-block"><img alt="图1.2：Apple M系列芯片GeekBench 6性能得分可视化" src="assets/fig_1_2_table_1_2_geekbench.png"/><figcaption>图1.2：Apple M系列芯片GeekBench 6性能得分可视化（对应原文表1.2；数据未增改）。</figcaption></figure>
-<p><em>数据来源：GeekBench官方数据库及相关评测报告（[24]-[36]）。分数可能因具体设备型号和散热条件略有差异。</em></p>
-<p><strong>关键观察：</strong></p>
+</table><figure class="figure-block"><img alt="그림 1.2: Apple M 시리즈 칩 GeekBench 6 성능 점수 시각화" src="assets/fig_1_2_table_1_2_geekbench.png"/><figcaption>그림 1.2: Apple M 시리즈 칩 GeekBench 6 성능 점수 시각화(원문 표 1.2에 해당하며 데이터는 가감하지 않음).</figcaption></figure>
+<p><em>데이터 출처: GeekBench 공식 데이터베이스 및 관련 리뷰 보고서([24]-[36]). 점수는 구체적인 기기 모델과 냉각 조건에 따라 약간 다를 수 있다.</em></p>
+<p><strong>주요 관찰:</strong></p>
 <ul>
-<li><strong>单核性能</strong>：M4系列相较M3系列实现了约25%的显著提升，是历代升级中单核性能增幅最大的一次。</li>
-<li><strong>多核性能</strong>：Pro、Max和Ultra型号通过增加性能核心数量，多核性能远超基础版。M4 Max的多核性能已达到M1 Max的两倍以上。</li>
-<li><strong>GPU性能</strong>：GPU性能的提升与核心数量和架构改进密切相关。M4 Max的Metal得分相较M1 Max提升了约61%，显示出强大的图形处理和通用计算能力。</li>
+<li><strong>싱글 코어 성능</strong>: M4 시리즈는 M3 시리즈보다 약 25% 크게 향상돼, 역대 업그레이드 중 싱글 코어 성능 증가 폭이 가장 컸다.</li>
+<li><strong>멀티 코어 성능</strong>: Pro, Max, Ultra 모델은 성능 코어 수를 늘려 멀티 코어 성능이 기본형을 크게 앞선다. M4 Max의 멀티 코어 성능은 M1 Max의 두 배를 넘는다.</li>
+<li><strong>GPU 성능</strong>: GPU 성능 향상은 코어 수와 아키텍처 개선에 밀접하게 연관된다. M4 Max의 Metal 점수는 M1 Max보다 약 61% 높아져 강력한 그래픽 처리와 범용 연산 능력을 보여 준다.</li>
 </ul>
-<h3 class="h3">2.3 性能代际对比分析</h3>
-<p>为了更直观地展示M系列芯片的性能演进，我们对Max系列芯片进行代际对比。</p>
-<p><strong>图1.1：Apple M-Max系列芯片性能代际对比</strong></p>
-<figure class="figure-block"><img alt="图1.3：M-Max系列芯片性能代际对比" src="assets/fig_1_3_mmax_generation.png"/><figcaption>图1.3：M-Max系列芯片性能代际对比（对应原文“图1.1”位置，使用原文表1.2数据指数化展示）。</figcaption></figure>
+<h3 class="h3">2.3 세대 간 성능 비교 분석</h3>
+<p>M 시리즈 칩의 성능 발전을 더 직관적으로 보여 주기 위해 Max 계열 칩을 세대별로 비교한다.</p>
+<p><strong>그림 1.1: Apple M-Max 시리즈 칩 세대 간 성능 비교</strong></p>
+<figure class="figure-block"><img alt="그림 1.3: M-Max 시리즈 칩 세대 간 성능 비교" src="assets/fig_1_3_mmax_generation.png"/><figcaption>그림 1.3: M-Max 시리즈 칩 세대 간 성능 비교(원문 “그림 1.1” 위치에 해당하며, 원문 표 1.2 데이터를 지수화해 표시).</figcaption></figure>
 <ul>
 <li>
-<p><strong>CPU性能</strong>：</p>
+<p><strong>CPU 성능</strong>:</p>
 <ul>
-<li><strong>单核</strong>：从M1到M4，单核性能 लगभग每代提升15-25%，M4 Max相较M1 Max提升了约65%。这保证了在日常应用和单线程任务中的流畅体验。</li>
-<li><strong>多核</strong>：M4 Max的多核性能相较M1 Max实现了超过100%的飞跃，这得益于核心数量的增加和架构效率的提升，使其在专业级应用（如编译、渲染、科学计算）中表现出色。</li>
+<li><strong>싱글 코어</strong>: M1부터 M4까지 싱글 코어 성능은 세대마다 대략 15-25% 향상됐고, M4 Max는 M1 Max보다 약 65% 높아졌다. 덕분에 일상 작업과 싱글스레드 작업에서 매끄러운 경험이 보장된다.</li>
+<li><strong>멀티 코어</strong>: M4 Max의 멀티 코어 성능은 M1 Max보다 100% 넘게 도약했다. 코어 수 증가와 아키텍처 효율 향상 덕분이며, 전문가용 작업(컴파일, 렌더링, 과학 계산 등)에서 뛰어난 성능을 낸다.</li>
 </ul>
 </li>
 <li>
-<p><strong>GPU性能</strong>：</p>
+<p><strong>GPU 성능</strong>:</p>
 <ul>
-<li>M4 Max的GPU Metal得分比M1 Max高出约61%。这一提升不仅来自GPU核心数量的增加，更重要的是M3/M4系列引入的新GPU架构，为图形密集型和AI计算任务提供了更强的动力。</li>
+<li>M4 Max의 GPU Metal 점수는 M1 Max보다 약 61% 높다. 이는 GPU 코어 수 증가뿐 아니라, 더 중요하게는 M3/M4 시리즈에 도입된 새 GPU 아키텍처 덕분이며, 그래픽 집약적 작업과 AI 연산에 더 강력한 동력을 제공한다.</li>
 </ul>
 </li>
 <li>
-<p><strong>神经网络引擎（NE）</strong>：</p>
+<p><strong>신경망 엔진(NE)</strong>:</p>
 <ul>
-<li>虽然核心数保持不变，但M4的NE算力（38 TOPS）是M1（11 TOPS）的三倍多。这意味着在依赖NE进行加速的AI任务（如图像识别、自然语言处理）中，M4系列设备将有数倍的性能提升和更低的功耗。</li>
+<li>코어 수는 그대로지만 M4의 NE 연산 성능(38 TOPS)은 M1(11 TOPS)의 세 배가 넘는다. 따라서 NE 가속에 의존하는 AI 작업(이미지 인식, 자연어 처리 등)에서 M4 시리즈 기기는 성능이 몇 배 향상되고 전력 소모는 줄어든다.</li>
 </ul>
 </li>
 </ul>
-<p><strong>综合结论：</strong></p>
-<p>Apple M系列芯片通过稳健的代际迭代，在CPU、GPU和AI算力方面均取得了长足进步。M4系列，尤其是M4 Max，凭借其领先的3nm制程、强大的多核性能、高带宽统一内存以及算力翻倍的神经网络引擎，为在Mac上进行复杂的AI模型部署和开发奠定了坚实的硬件基础。</p>
+<p><strong>종합 결론:</strong></p>
+<p>Apple M 시리즈 칩은 안정적인 세대 교체를 거치며 CPU, GPU, AI 연산 성능 모두에서 큰 진전을 이뤘다. M4 시리즈, 특히 M4 Max는 앞선 3nm 공정, 강력한 멀티 코어 성능, 고대역폭 통합 메모리, 두 배로 늘어난 신경망 엔진 연산 성능을 바탕으로 Mac에서 복잡한 AI 모델을 배포하고 개발하기 위한 탄탄한 하드웨어 기반을 갖췄다.</p>
 <hr/>
-<h2 class="h2">第二部分：Qwen 32B模型部署芯片选择分析</h2>
-<p>选择合适的硬件平台是成功部署大型语言模型的关键。本部分将以Qwen3-32B这一中等规模模型为例，深入分析在Apple M系列芯片上进行部署的可行性与最佳实践。</p>
-<h3 class="h3">3.1 Qwen 32B模型与量化模式简介</h3>
-<p><strong>Qwen3-32B</strong> 是一款包含328亿参数的密集型（Dense）Transformer模型。其主要特点包括：</p>
+<h2 class="h2">제2부: Qwen 32B 모델 배포용 칩 선택 분석</h2>
+<p>적합한 하드웨어 플랫폼을 고르는 것이 대규모 언어 모델 배포 성공의 관건이다. 이 부에서는 중간 규모 모델인 Qwen3-32B를 예로 들어, Apple M 시리즈 칩에 배포할 때의 실현 가능성과 모범 사례를 깊이 분석한다.</p>
+<h3 class="h3">3.1 Qwen 32B 모델과 양자화 방식 소개</h3>
+<p><strong>Qwen3-32B</strong>는 328억 개의 파라미터를 가진 밀집형(Dense) Transformer 모델이다. 주요 특징은 다음과 같다.</p>
 <ul>
-<li><strong>架构</strong>：采用GQA（分组查询注意力）机制，拥有64个查询头和8个键/值头。</li>
-<li><strong>上下文长度</strong>：原生支持32K（32,768个token）的上下文长度，可通过YaRN技术扩展至131K。</li>
-<li><strong>多功能性</strong>：支持“思考模式”（用于复杂推理、编程、数学）和“非思考模式”（用于通用高效对话）两种范式。</li>
+<li><strong>아키텍처</strong>: GQA(그룹 쿼리 어텐션) 메커니즘을 채택했으며 쿼리 헤드 64개와 키/값 헤드 8개를 갖는다.</li>
+<li><strong>컨텍스트 길이</strong>: 32K(32,768 토큰) 컨텍스트를 기본 지원하며, YaRN 기술로 131K까지 확장할 수 있다.</li>
+<li><strong>다기능성</strong>: “사고 모드”(복잡한 추론, 프로그래밍, 수학용)와 “비사고 모드”(일반적인 고효율 대화용) 두 가지 방식을 지원한다.</li>
 </ul>
-<p>由于模型规模较大，直接以全精度（如FP16/BF16）进行部署需要约65GB的显存，这超出了绝大多数消费级硬件的承受范围。因此，<strong>模型量化</strong>成为在Apple M系列芯片等终端设备上部署Qwen 32B的必要手段。</p>
-<p><strong>量化模式简介：</strong></p>
-<p>量化是指将模型中高精度的浮点数（如32位或16位）转换为低精度的整数（如8位或4位）的过程。这样做可以显著降低模型文件的体积和内存占用，并可能提升推理速度。</p>
+<p>모델 규모가 커서 전체 정밀도(FP16/BF16 등)로 그대로 배포하려면 약 65GB의 VRAM이 필요하며, 이는 대다수 소비자용 하드웨어가 감당할 수 있는 범위를 넘는다. 따라서 <strong>모델 양자화</strong>는 Apple M 시리즈 칩 같은 단말 기기에 Qwen 32B를 배포하는 데 꼭 필요한 수단이다.</p>
+<p><strong>양자화 방식 소개:</strong></p>
+<p>양자화는 모델의 고정밀 부동소수점 수(32비트나 16비트 등)를 저정밀 정수(8비트나 4비트 등)로 변환하는 과정이다. 이렇게 하면 모델 파일 크기와 메모리 사용량이 크게 줄고 추론 속도가 빨라질 수 있다.</p>
 <ul>
-<li><strong>INT8（8位整型）</strong>：一种较为成熟的量化方案，能在较大程度上保留模型精度，同时将内存占用减半。GGUF等格式的Q8_0量化模型大小约为34.8GB。</li>
-<li><strong>INT4（4位整型）</strong>：一种更激进的量化方案，可将内存占用压缩至原始大小的1/8。常见的INT4量化（如Q4_K_M）模型大小约为20GB。AWQ、GPTQ是两种主流的INT4量化算法。</li>
+<li><strong>INT8(8비트 정수)</strong>: 비교적 성숙한 양자화 방식으로, 모델 정확도를 상당 부분 유지하면서 메모리 사용량을 절반으로 줄인다. GGUF 등 형식의 Q8_0 양자화 모델 크기는 약 34.8GB이다.</li>
+<li><strong>INT4(4비트 정수)</strong>: 더 공격적인 양자화 방식으로, 메모리 사용량을 원래 크기의 1/8까지 줄일 수 있다. 흔히 쓰는 INT4 양자화(Q4_K_M 등) 모델 크기는 약 20GB이다. AWQ와 GPTQ가 대표적인 INT4 양자화 알고리즘이다.</li>
 </ul>
-<h3 class="h3">3.2 INT4/INT8量化模式下的硬件要求</h3>
-<p>模型部署的硬件要求主要由两部分构成：<strong>模型权重（Model Weights）<strong>和</strong>键值缓存（KV Cache）</strong>。</p>
+<h3 class="h3">3.2 INT4/INT8 양자화 방식의 하드웨어 요구 사항</h3>
+<p>모델 배포의 하드웨어 요구 사항은 주로 <strong>모델 가중치(Model Weights)<strong>와 </strong>키-값 캐시(KV Cache)</strong> 두 부분으로 구성된다.</p>
 <ul>
-<li><strong>模型权重</strong>：在模型加载时一次性占用，大小固定。如上所述，Qwen 32B在INT8和INT4量化后，权重大小分别约为35GB和20GB。</li>
-<li><strong>KV Cache</strong>：在推理过程中动态生成，其大小与<strong>上下文长度</strong>和批量大小（Batch Size）成正比。上下文越长，需要缓存的注意力键值对就越多，内存占用就越大。</li>
+<li><strong>모델 가중치</strong>: 모델을 적재할 때 한 번에 점유하며 크기가 고정된다. 앞서 설명했듯 Qwen 32B는 INT8과 INT4 양자화 후 가중치 크기가 각각 약 35GB와 20GB이다.</li>
+<li><strong>KV Cache</strong>: 추론 중에 동적으로 생성되며 크기는 <strong>컨텍스트 길이</strong> 및 배치 크기(Batch Size)에 비례한다. 컨텍스트가 길수록 캐시할 어텐션 키-값 쌍이 많아져 메모리 사용량이 커진다.</li>
 </ul>
-<p>因此，硬件的统一内存容量必须<strong>大于“模型权重大小”与“峰值KV Cache大小”之和</strong>。</p>
-<p><strong>表2.1：Qwen 32B在不同量化模式下的内存需求</strong></p>
+<p>따라서 하드웨어의 통합 메모리 용량은 <strong>“모델 가중치 크기”와 “최대 KV Cache 크기”의 합보다 커야</strong> 한다.</p>
+<p><strong>표 2.1: 양자화 방식별 Qwen 32B 메모리 요구량</strong></p>
 <table class="data-table">
 <thead>
 <tr>
-<th style="text-align:left">量化模式</th>
-<th style="text-align:left">模型权重 (约)</th>
-<th style="text-align:left">推荐最小内存/显存</th>
-<th style="text-align:left">备注</th>
+<th style="text-align:left">양자화 방식</th>
+<th style="text-align:left">모델 가중치 (약)</th>
+<th style="text-align:left">권장 최소 메모리/VRAM</th>
+<th style="text-align:left">비고</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>BF16 (全精度)</strong></td>
+<td style="text-align:left"><strong>BF16 (전체 정밀도)</strong></td>
 <td style="text-align:left">65.5 GB</td>
 <td style="text-align:left">80 GB+</td>
-<td style="text-align:left">适用于数据中心级GPU（如H100）</td>
+<td style="text-align:left">데이터센터급 GPU(H100 등)에 적합</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>INT8 (Q8_0)</strong></td>
 <td style="text-align:left">34.8 GB</td>
 <td style="text-align:left">48 GB+</td>
-<td style="text-align:left">需要为KV Cache预留充足空间</td>
+<td style="text-align:left">KV Cache용 여유 공간을 충분히 확보해야 함</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>INT4 (Q4_K_M)</strong></td>
 <td style="text-align:left">20.0 GB</td>
 <td style="text-align:left">32 GB+</td>
-<td style="text-align:left">消费级硬件部署的可行选择</td>
+<td style="text-align:left">소비자용 하드웨어 배포의 현실적인 선택</td>
 </tr>
 </tbody>
 </table>
-<p><em>数据来源：基于Qwen官方文档及Hugging Face模型信息（[17], [19], [22]）。</em></p>
-<p>社区实践表明，要在Mac上流畅运行Qwen 32B，至少需要36GB的统一内存。这验证了在INT4量化（约20GB权重）的基础上，还需要为KV Cache和系统运行预留超过16GB的空间。</p>
-<h3 class="h3">3.3 Apple M系列芯片适用性评估</h3>
-<p>结合M系列芯片的硬件规格，我们可以评估不同型号对部署Qwen 32B的适用性。</p>
-<p><strong>表2.2：Apple M系列芯片部署Qwen 32B适用性评估</strong></p>
+<p><em>데이터 출처: Qwen 공식 문서 및 Hugging Face 모델 정보 기반([17], [19], [22]).</em></p>
+<p>커뮤니티 경험에 따르면 Mac에서 Qwen 32B를 원활히 실행하려면 최소 36GB의 통합 메모리가 필요하다. 이는 INT4 양자화(가중치 약 20GB)에 더해 KV Cache와 시스템 실행용으로 16GB 넘는 공간을 남겨야 함을 확인해 준다.</p>
+<h3 class="h3">3.3 Apple M 시리즈 칩 적합성 평가</h3>
+<p>M 시리즈 칩의 하드웨어 사양을 바탕으로 모델별 Qwen 32B 배포 적합성을 평가할 수 있다.</p>
+<p><strong>표 2.2: Apple M 시리즈 칩의 Qwen 32B 배포 적합성 평가</strong></p>
 <table class="data-table">
 <thead>
 <tr>
-<th style="text-align:left">芯片型号</th>
-<th style="text-align:left">统一内存容量 (最高)</th>
-<th style="text-align:left">部署Qwen 32B可行性评估 (INT4量化)</th>
+<th style="text-align:left">칩 모델</th>
+<th style="text-align:left">통합 메모리 용량 (최대)</th>
+<th style="text-align:left">Qwen 32B 배포 가능성 평가 (INT4 양자화)</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>M1/M2/M3 (基础版)</strong></td>
+<td style="text-align:left"><strong>M1/M2/M3 (기본형)</strong></td>
 <td style="text-align:left">16-24 GB</td>
-<td style="text-align:left"><strong>不可行</strong>：内存容量不足以同时容纳INT4权重和KV Cache。</td>
+<td style="text-align:left"><strong>불가</strong>: 메모리 용량이 INT4 가중치와 KV Cache를 함께 담기에 부족하다.</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>M1 Pro / M2 Pro</strong></td>
 <td style="text-align:left">32 GB</td>
-<td style="text-align:left"><strong>勉强可行</strong>：32GB内存是运行INT4模型的最低门槛，但在长上下文场景下会非常紧张，可能需要关闭所有其他应用。</td>
+<td style="text-align:left"><strong>간신히 가능</strong>: 32GB는 INT4 모델 실행의 최저 기준이지만, 긴 컨텍스트에서는 매우 빠듯해 다른 앱을 모두 닫아야 할 수 있다.</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>M3 Pro / M4 (基础版)</strong></td>
+<td style="text-align:left"><strong>M3 Pro / M4 (기본형)</strong></td>
 <td style="text-align:left">32-36 GB</td>
-<td style="text-align:left"><strong>可行</strong>：36GB内存为运行INT4模型提供了必要的空间。适合进行基本的模型推理和开发测试。</td>
+<td style="text-align:left"><strong>가능</strong>: 36GB 메모리는 INT4 모델 실행에 필요한 공간을 제공한다. 기본적인 모델 추론과 개발 테스트에 적합하다.</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>M1 Max / M2 Max / M4 Pro</strong></td>
 <td style="text-align:left">64-96 GB</td>
-<td style="text-align:left"><strong>良好</strong>：64GB及以上的内存提供了充足的余量，可以从容应对更长的上下文和更复杂的推理任务，无需担心内存耗尽。</td>
+<td style="text-align:left"><strong>양호</strong>: 64GB 이상의 메모리는 여유가 충분해, 메모리 고갈 걱정 없이 더 긴 컨텍스트와 복잡한 추론 작업을 여유 있게 처리한다.</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>M3 Max / M4 Max</strong></td>
 <td style="text-align:left">128 GB</td>
-<td style="text-align:left"><strong>优秀</strong>：128GB的超大内存容量，不仅可以轻松运行INT4模型，甚至可以尝试运行INT8量化模型，或在长上下文场景下获得极佳性能。</td>
+<td style="text-align:left"><strong>우수</strong>: 128GB의 초대용량 메모리는 INT4 모델을 가볍게 실행할 뿐 아니라 INT8 양자화 모델 실행까지 시도할 수 있고, 긴 컨텍스트에서도 탁월한 성능을 낸다.</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>Ultra 系列</strong></td>
+<td style="text-align:left"><strong>Ultra 시리즈</strong></td>
 <td style="text-align:left">128-192 GB</td>
-<td style="text-align:left"><strong>极佳</strong>：为运行最大规模的量化模型和最苛刻的多任务场景提供了顶级支持。</td>
+<td style="text-align:left"><strong>최상</strong>: 가장 큰 양자화 모델과 가장 까다로운 멀티태스킹 환경에 최고 수준의 지원을 제공한다.</td>
 </tr>
 </tbody>
 </table>
-<p><strong>性能考量：</strong></p>
-<p>除了内存容量，推理速度也是关键指标。Apple官方在M1 Max上的测试显示，通过Core ML对Llama-3.1-8B模型进行INT4量化和优化，推理速度可达<strong>33.67 tokens/s</strong>。考虑到M4系列芯片，尤其是M4 Max，拥有更强的CPU/GPU性能、更高的内存带宽和算力翻倍的神经网络引擎，我们可以合理预期其在运行Qwen 32B等类似模型时，将获得比M1 Max快得多的推理速度。</p>
-<h3 class="h3">3.4 部署建议</h3>
-<p>综合考虑内存、性能和成本，为在Apple M系列芯片上部署Qwen 32B模型提供以下建议：</p>
+<p><strong>성능 고려 사항:</strong></p>
+<p>메모리 용량 외에 추론 속도도 핵심 지표이다. Apple이 M1 Max에서 공식 테스트한 결과, Core ML로 Llama-3.1-8B 모델을 INT4 양자화·최적화하면 추론 속도가 <strong>33.67 tokens/s</strong>에 이른다. M4 시리즈 칩, 특히 M4 Max는 CPU/GPU 성능이 더 강하고 메모리 대역폭이 더 높으며 신경망 엔진 연산 성능이 두 배이므로, Qwen 32B 같은 모델을 실행할 때 M1 Max보다 훨씬 빠른 추론 속도를 낼 것으로 합리적으로 기대할 수 있다.</p>
+<h3 class="h3">3.4 배포 제안</h3>
+<p>메모리, 성능, 비용을 종합해 Apple M 시리즈 칩에 Qwen 32B 모델을 배포할 때의 제안은 다음과 같다.</p>
 <ol>
 <li>
-<p><strong>入门级选择：M3 Pro / M4 （36GB/32GB内存配置）</strong></p>
+<p><strong>입문용 선택: M3 Pro / M4 (36GB/32GB 메모리 구성)</strong></p>
 <ul>
-<li><strong>适用场景</strong>：开发者进行本地模型测试、轻度推理应用和学习探索。</li>
-<li><strong>优势</strong>：成本相对较低，满足了INT4量化模型运行的基本内存要求。</li>
-<li><strong>限制</strong>：在处理长文本或高并发任务时，内存依然是瓶颈，性能可能受限。</li>
+<li><strong>적합한 용도</strong>: 개발자의 로컬 모델 테스트, 가벼운 추론 활용, 학습과 탐색.</li>
+<li><strong>장점</strong>: 비용이 비교적 낮으면서 INT4 양자화 모델 실행의 기본 메모리 요구를 충족한다.</li>
+<li><strong>한계</strong>: 긴 텍스트나 높은 동시성 작업에서는 메모리가 여전히 병목이며 성능이 제한될 수 있다.</li>
 </ul>
 </li>
 <li>
-<p><strong>推荐选择：M4 Pro / M2 Max （64GB及以上内存配置）</strong></p>
+<p><strong>권장 선택: M4 Pro / M2 Max (64GB 이상 메모리 구성)</strong></p>
 <ul>
-<li><strong>适用场景</strong>：专业AI开发者、内容创作者以及需要流畅运行中等规模LLM进行日常工作的用户。</li>
-<li><strong>优势</strong>：64GB内存提供了充足的“舒适区”，可以轻松应对大多数应用场景，无需为内存管理而烦恼。M4 Pro/M2 Max强大的芯片性能和高内存带宽也能保证流畅的推理速度。</li>
-<li><strong>性价比</strong>：在性能和价格之间取得了很好的平衡。</li>
+<li><strong>적합한 용도</strong>: 전문 AI 개발자, 콘텐츠 제작자, 일상 업무에서 중간 규모 LLM을 원활히 실행해야 하는 사용자.</li>
+<li><strong>장점</strong>: 64GB 메모리는 충분한 “여유 구간”을 제공해 대부분의 활용 상황을 메모리 관리 걱정 없이 처리한다. M4 Pro/M2 Max의 강력한 칩 성능과 높은 메모리 대역폭은 원활한 추론 속도도 보장한다.</li>
+<li><strong>가성비</strong>: 성능과 가격의 균형이 잘 잡혀 있다.</li>
 </ul>
 </li>
 <li>
-<p><strong>极致性能选择：M4 Max （128GB内存配置）</strong></p>
+<p><strong>최고 성능 선택: M4 Max (128GB 메모리 구성)</strong></p>
 <ul>
-<li><strong>适用场景</strong>：追求极致性能的AI研究人员、需要处理超长上下文或进行多模型并行推理的重度用户。</li>
-<li><strong>优势</strong>：128GB的超大内存容量提供了极大的灵活性，不仅能运行INT4模型，也可探索INT8量化以获得更高精度。M4 Max顶级的CPU/GPU性能和高达546 GB/s的内存带宽将提供当前Mac平台最快的推理体验。</li>
-<li><strong>投资</strong>：这是最高性能的选择，相应地也需要更高的预算投入。</li>
+<li><strong>적합한 용도</strong>: 최고 성능을 원하는 AI 연구자, 초장문 컨텍스트나 다중 모델 병렬 추론이 필요한 헤비 유저.</li>
+<li><strong>장점</strong>: 128GB의 초대용량 메모리는 유연성이 매우 커서 INT4 모델 실행뿐 아니라 더 높은 정확도를 위한 INT8 양자화도 시도할 수 있다. M4 Max의 최상급 CPU/GPU 성능과 최대 546 GB/s의 메모리 대역폭은 현재 Mac 플랫폼에서 가장 빠른 추론 경험을 제공한다.</li>
+<li><strong>투자</strong>: 성능이 가장 높은 선택인 만큼 더 많은 예산이 필요하다.</li>
 </ul>
 </li>
 </ol>
-<p><strong>部署框架建议：</strong></p>
-<p>对于在Mac上本地部署，推荐使用<strong>Ollama</strong>或<strong>MLX</strong>等框架。这些工具针对Apple Silicon进行了优化，简化了模型下载、量化和运行的过程，让开发者可以快速上手。</p>
+<p><strong>배포 프레임워크 제안:</strong></p>
+<p>Mac에서 로컬 배포를 할 때는 <strong>Ollama</strong>나 <strong>MLX</strong> 같은 프레임워크를 권장한다. 이 도구들은 Apple Silicon에 최적화돼 있고 모델 다운로드, 양자화, 실행 과정을 단순화해 개발자가 빠르게 시작할 수 있다.</p>
 <hr/>
-<h2 class="h2">第三部分：Mac vs. RTX 5090 PC AI部署全面对比</h2>
-<p>对于追求极致AI性能的用户而言，选择顶级配置的Mac还是组建一台搭载NVIDIA RTX 5090的PC，是一个核心决策。本部分将从量化支持、性能、价格等多个维度进行深入对比。</p>
-<h3 class="h3">4.1 INT4/INT8量化支持能力对比</h3>
-<p>两个平台都支持INT8和INT4量化，但实现路径和优化重点不同。</p>
+<h2 class="h2">제3부: Mac vs. RTX 5090 PC AI 배포 종합 비교</h2>
+<p>최고의 AI 성능을 원하는 사용자에게는 최상위 구성의 Mac을 고를지 NVIDIA RTX 5090을 탑재한 PC를 조립할지가 핵심 결정이다. 이 부에서는 양자화 지원, 성능, 가격 등 여러 관점에서 깊이 비교한다.</p>
+<h3 class="h3">4.1 INT4/INT8 양자화 지원 능력 비교</h3>
+<p>두 플랫폼 모두 INT8과 INT4 양자화를 지원하지만 구현 경로와 최적화의 초점이 다르다.</p>
 <ul>
 <li>
-<p><strong>Apple M系列 (以M4 Max为例)</strong>：</p>
+<p><strong>Apple M 시리즈 (M4 Max 기준)</strong>:</p>
 <ul>
-<li><strong>实现路径</strong>：通过<strong>Core ML</strong>框架实现。权重支持INT4和INT8，激活函数支持INT8。</li>
-<li><strong>优化重点</strong>：软硬协同优化。Apple在硬件层面（特别是神经网络引擎ANE）为<code>W8A8</code>（8位权重+8位激活）等模式提供了深度优化，旨在实现低延迟和高能效。其<strong>统一内存架构</strong>允许CPU和GPU高效共享数据，避免了数据在不同内存区域间的拷贝，这对于LLM推理中频繁的内存访问至关重要。</li>
-<li><strong>优势</strong>：端到端解决方案成熟，能效比高，非常适合在终端设备上实现快速响应和长续航的AI应用。</li>
+<li><strong>구현 경로</strong>: <strong>Core ML</strong> 프레임워크로 구현한다. 가중치는 INT4와 INT8을, 활성화 함수는 INT8을 지원한다.</li>
+<li><strong>최적화 초점</strong>: 소프트웨어와 하드웨어의 공동 최적화. Apple은 하드웨어 수준(특히 신경망 엔진 ANE)에서 <code>W8A8</code>(8비트 가중치+8비트 활성화) 같은 모드를 깊이 최적화해 낮은 지연 시간과 높은 에너지 효율을 노린다. <strong>통합 메모리 아키텍처</strong>는 CPU와 GPU가 데이터를 효율적으로 공유하게 해 서로 다른 메모리 영역 간 데이터 복사를 없애며, 이는 메모리 접근이 잦은 LLM 추론에 매우 중요하다.</li>
+<li><strong>장점</strong>: 엔드투엔드 솔루션이 성숙하고 전력 대비 성능이 높아, 단말 기기에서 응답이 빠르고 배터리가 오래가는 AI 애플리케이션을 구현하기에 매우 적합하다.</li>
 </ul>
 </li>
 <li>
 <p><strong>NVIDIA RTX 5090</strong>：</p>
 <ul>
-<li><strong>实现路径</strong>：通过<strong>TensorRT-LLM</strong>等NVIDIA软件栈实现。其Blackwell架构原生支持INT8和INT4的<strong>权重量化（Weight-Only, WoQ）</strong>，以及更低精度的FP8/FP4矩阵运算（GEMM）。</li>
-<li><strong>优化重点</strong>：追求极致的原始吞吐量（Throughput）。RTX 5090拥有海量的CUDA核心（21,760个）和专用的Tensor Core（680个），专为大规模并行计算设计。</li>
-<li><strong>优势</strong>：原始计算能力极强，支持更广泛的模型和更复杂的计算任务。生态系统成熟，社区支持广泛，提供了丰富的工具和预训练模型。</li>
+<li><strong>구현 경로</strong>: <strong>TensorRT-LLM</strong> 같은 NVIDIA 소프트웨어 스택으로 구현한다. Blackwell 아키텍처는 INT8과 INT4의 <strong>가중치 양자화(Weight-Only, WoQ)</strong>와 더 낮은 정밀도의 FP8/FP4 행렬 연산(GEMM)을 기본 지원한다.</li>
+<li><strong>최적화 초점</strong>: 최대의 원시 처리량(Throughput) 추구. RTX 5090은 방대한 CUDA 코어(21,760개)와 전용 Tensor Core(680개)를 갖추고 대규모 병렬 연산에 맞춰 설계됐다.</li>
+<li><strong>장점</strong>: 원시 연산 능력이 매우 강해 더 폭넓은 모델과 더 복잡한 연산 작업을 지원한다. 생태계가 성숙하고 커뮤니티 지원이 넓어 풍부한 도구와 사전 학습 모델을 제공한다.</li>
 </ul>
 </li>
 </ul>
-<p><strong>表3.1：量化支持能力对比</strong></p>
+<p><strong>표 3.1: 양자화 지원 능력 비교</strong></p>
 <table class="data-table">
 <thead>
 <tr>
-<th style="text-align:left">特性</th>
+<th style="text-align:left">특성</th>
 <th style="text-align:left">Apple M4 Max</th>
 <th style="text-align:left">NVIDIA RTX 5090</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td style="text-align:left"><strong>核心技术</strong></td>
-<td style="text-align:left">Core ML, 神经网络引擎, 统一内存</td>
+<td style="text-align:left"><strong>핵심 기술</strong></td>
+<td style="text-align:left">Core ML, 신경망 엔진, 통합 메모리</td>
 <td style="text-align:left">TensorRT-LLM, CUDA, Tensor Cores</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>INT8 支持</strong></td>
-<td style="text-align:left">支持 (W8A8 经ANE优化)</td>
-<td style="text-align:left">支持 (原生WoQ GEMM)</td>
+<td style="text-align:left"><strong>INT8 지원</strong></td>
+<td style="text-align:left">지원 (W8A8은 ANE 최적화)</td>
+<td style="text-align:left">지원 (네이티브 WoQ GEMM)</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>INT4 支持</strong></td>
-<td style="text-align:left">支持 (权重)</td>
-<td style="text-align:left">支持 (原生WoQ GEMM)</td>
+<td style="text-align:left"><strong>INT4 지원</strong></td>
+<td style="text-align:left">지원 (가중치)</td>
+<td style="text-align:left">지원 (네이티브 WoQ GEMM)</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>更低精度</strong></td>
-<td style="text-align:left">不支持FP8/FP4</td>
-<td style="text-align:left">原生支持FP8/FP4 GEMM</td>
+<td style="text-align:left"><strong>더 낮은 정밀도</strong></td>
+<td style="text-align:left">FP8/FP4 미지원</td>
+<td style="text-align:left">FP8/FP4 GEMM 네이티브 지원</td>
 </tr>
 <tr>
-<td style="text-align:left"><strong>优化方向</strong></td>
-<td style="text-align:left">低延迟、高能效、端侧集成</td>
-<td style="text-align:left">高吞吐、高并发、通用计算</td>
+<td style="text-align:left"><strong>최적화 방향</strong></td>
+<td style="text-align:left">낮은 지연, 높은 에너지 효율, 온디바이스 통합</td>
+<td style="text-align:left">높은 처리량, 높은 동시성, 범용 연산</td>
 </tr>
 </tbody>
 </table>
-<p><em>数据来源：基于Apple及NVIDIA官方技术文档（[1], [2], [8], [9]）。</em></p>
-<h3 class="h3">4.2 推理与训练性能对比</h3>
-<p><strong>推理性能（Inference Performance）：</strong></p>
-<p>推理性能是衡量终端AI能力的核心指标，通常用<code>tokens/s</code>（每秒生成的token数）来衡量。</p>
+<p><em>데이터 출처: Apple 및 NVIDIA 공식 기술 문서 기반([1], [2], [8], [9]).</em></p>
+<h3 class="h3">4.2 추론·학습 성능 비교</h3>
+<p><strong>추론 성능(Inference Performance):</strong></p>
+<p>추론 성능은 단말 AI 능력을 가늠하는 핵심 지표이며, 보통 <code>tokens/s</code>(초당 생성 토큰 수)로 측정한다.</p>
 <ul>
 <li>
 <p><strong>Apple M4 Max</strong>：</p>
 <ul>
-<li>根据Apple在M1 Max上的测试数据（Llama 8B模型，INT4量化后达33.67 tokens/s），我们可以推断，拥有更高内存带宽（546 GB/s）和更强NE（38 TOPS）的<strong>M4 Max</strong>，在类似任务上将达到<strong>50-100 tokens/s</strong>的水平。</li>
-<li>其优势在于首个token生成时间（Time To First Token, TTFT）极短，这得益于统一内存架构带来的低延迟。</li>
+<li>Apple의 M1 Max 테스트 데이터(Llama 8B 모델, INT4 양자화 후 33.67 tokens/s)를 보면, 메모리 대역폭이 더 높고(546 GB/s) NE가 더 강한(38 TOPS) <strong>M4 Max</strong>는 비슷한 작업에서 <strong>50-100 tokens/s</strong> 수준에 이를 것으로 추정할 수 있다.</li>
+<li>강점은 첫 토큰 생성 시간(Time To First Token, TTFT)이 매우 짧다는 것이며, 통합 메모리 아키텍처의 낮은 지연 덕분이다.</li>
 </ul>
 </li>
 <li>
 <p><strong>NVIDIA RTX 5090</strong>：</p>
 <ul>
-<li>根据Runpod等第三方机构的基准测试，RTX 5090在运行类似规模的7B模型时，推理速度可高达<strong>5,841 tokens/s</strong>。</li>
-<li>其优势在于强大的并行计算能力，能够在高批量大小（Batch Size）下实现极高的总吞吐量。</li>
+<li>Runpod 등 제3자 기관의 벤치마크에 따르면, RTX 5090은 비슷한 규모의 7B 모델을 실행할 때 추론 속도가 최대 <strong>5,841 tokens/s</strong>에 이른다.</li>
+<li>강점은 강력한 병렬 연산 능력으로, 큰 배치 크기(Batch Size)에서 매우 높은 총처리량을 낼 수 있다.</li>
 </ul>
 </li>
 </ul>
-<p><strong>表3.2：推理性能对比 (7B-8B级别模型)</strong></p>
+<p><strong>표 3.2: 추론 성능 비교 (7B-8B급 모델)</strong></p>
 <table class="data-table">
 <thead>
 <tr>
-<th style="text-align:left">平台</th>
-<th style="text-align:left">推理速度 (tokens/s, 约)</th>
-<th style="text-align:left">优势场景</th>
+<th style="text-align:left">플랫폼</th>
+<th style="text-align:left">추론 속도 (tokens/s, 약)</th>
+<th style="text-align:left">강점 시나리오</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td style="text-align:left"><strong>Apple M4 Max (128GB)</strong></td>
 <td style="text-align:left">50 - 100</td>
-<td style="text-align:left"><strong>单用户、低延迟交互</strong> (如AI助手)</td>
+<td style="text-align:left"><strong>단일 사용자, 저지연 상호작용</strong> (AI 비서 등)</td>
 </tr>
 <tr>
 <td style="text-align:left"><strong>NVIDIA RTX 5090 (32GB)</strong></td>
 <td style="text-align:left">5,841 (Batch=8)</td>
-<td style="text-align:left"><strong>高并发、高吞吐服务</strong> (如云端API)</td>
+<td style="text-align:left"><strong>높은 동시성, 고처리량 서비스</strong> (클라우드 API 등)</td>
 </tr>
 </tbody>
 </table>
-<p><em>数据来源：基于Apple官方博客及Runpod评测数据（[3], [16]）。</em></p>
-<p><strong>结论</strong>：在推理任务上，两者定位不同。<strong>Mac（M4 Max）是顶级的“个人AI电脑”</strong>，追求极致的单用户交互体验和响应速度。而<strong>RTX 5090 PC是强大的“AI工作站或小型服务器”</strong>，目标是在多用户或高并发场景下实现吞吐量最大化。</p>
-<p><strong>训练性能（Training Performance）：</strong></p>
-<p>模型训练是一个计算密集型任务，对原始算力和显存带宽的要求远高于推理。</p>
+<p><em>데이터 출처: Apple 공식 블로그 및 Runpod 평가 데이터 기반([3], [16]).</em></p>
+<p><strong>결론</strong>: 추론 작업에서 두 제품의 위치는 다르다. <strong>Mac(M4 Max)은 최상급 “개인용 AI 컴퓨터”</strong>로, 단일 사용자의 상호작용 경험과 응답 속도를 극대화한다. 반면 <strong>RTX 5090 PC는 강력한 “AI 워크스테이션 또는 소형 서버”</strong>로, 다중 사용자나 높은 동시성 환경에서 처리량을 최대화하는 것이 목표다.</p>
+<p><strong>학습 성능(Training Performance):</strong></p>
+<p>모델 학습은 연산 집약적 작업이며, 원시 연산 성능과 VRAM 대역폭 요구가 추론보다 훨씬 높다.</p>
 <ul>
-<li><strong>Apple M4 Max</strong>：虽然可以进行模型微调（Fine-tuning）或小规模训练，但由于缺乏像NVIDIA CUDA那样成熟和广泛支持的训练生态系统（如PyTorch, TensorFlow对Metal的优化仍在进行中），其训练效率和兼容性远不及NVIDIA平台。</li>
-<li><strong>NVIDIA RTX 5090</strong>：凭借其无与伦比的CUDA生态、海量的计算单元和高达1.79 TB/s的显存带宽，RTX 5090在模型训练方面拥有绝对优势。它是进行严肃模型开发、训练和微调工作的标准平台。</li>
+<li><strong>Apple M4 Max</strong>: 모델 미세 조정(Fine-tuning)이나 소규모 학습은 가능하지만, NVIDIA CUDA처럼 성숙하고 널리 지원되는 학습 생태계가 없어(PyTorch, TensorFlow의 Metal 최적화는 아직 진행 중) 학습 효율과 호환성이 NVIDIA 플랫폼에 크게 못 미친다.</li>
+<li><strong>NVIDIA RTX 5090</strong>: 독보적인 CUDA 생태계, 방대한 연산 유닛, 최대 1.79 TB/s의 VRAM 대역폭을 바탕으로 모델 학습에서 절대적 우위를 가진다. 본격적인 모델 개발, 학습, 미세 조정 작업의 표준 플랫폼이다.</li>
 </ul>
-<p><strong>结论</strong>：对于任何严肃的模型训练任务，<strong>搭载RTX 5090的PC是无可争议的更优选择</strong>。</p>
-<h3 class="h3">4.3 价格与性价比分析</h3>
+<p><strong>결론</strong>: 본격적인 모델 학습 작업이라면 <strong>RTX 5090 탑재 PC가 논란의 여지 없이 더 나은 선택</strong>이다.</p>
+<h3 class="h3">4.3 가격 및 가성비 분석</h3>
 <ul>
 <li>
-<p><strong>硬件成本</strong>：</p>
+<p><strong>하드웨어 비용</strong>:</p>
 <ul>
-<li><strong>顶级MacBook Pro (M4 Max, 128GB)</strong>：起售价预计在<strong>4,500美元</strong>以上。</li>
-<li><strong>RTX 5090 PC</strong>：仅RTX 5090显卡的官方建议零售价（MSRP）就为<strong>1,999美元</strong>。组装一台包含高性能CPU、主板、128GB DDR5内存和电源等配件的完整PC，总成本通常在<strong>4,000至5,000美元</strong>之间。</li>
+<li><strong>최상위 MacBook Pro (M4 Max, 128GB)</strong>: 시작가는 <strong>4,500달러</strong> 이상으로 예상된다.</li>
+<li><strong>RTX 5090 PC</strong>: RTX 5090 그래픽 카드만의 권장 소비자 가격(MSRP)이 <strong>1,999달러</strong>이다. 고성능 CPU, 메인보드, 128GB DDR5 메모리, 전원 공급 장치 등을 갖춘 완제품 PC의 총비용은 보통 <strong>4,000~5,000달러</strong> 수준이다.</li>
 </ul>
 </li>
 <li>
-<p><strong>性价比分析</strong>：</p>
+<p><strong>가성비 분석</strong>:</p>
 <ul>
-<li><strong>推理性价比</strong>：如果以“每美元获得的tokens/s”作为衡量标准，RTX 5090无疑具有巨大优势。它用相似的总拥有成本，提供了数十倍于M4 Max的原始吞吐量。</li>
-<li><strong>能效比</strong>：Mac在能效方面表现出色。M4 Max整机功耗远低于RTX 5090 PC（仅GPU TGP就高达575W）。对于注重电费成本和散热环境的用户，Mac更具吸引力。</li>
-<li><strong>综合价值</strong>：Mac提供的是一个高度集成、开箱即用且用户体验统一的生态系统（macOS, Pro Apps）。而PC提供了无与伦比的灵活性、可升级性和最广泛的软件兼容性。</li>
+<li><strong>추론 가성비</strong>: “1달러당 얻는 tokens/s”를 기준으로 하면 RTX 5090이 의심할 여지 없이 크게 유리하다. 비슷한 총소유 비용으로 M4 Max의 수십 배에 이르는 원시 처리량을 제공한다.</li>
+<li><strong>전력 대비 성능</strong>: Mac은 에너지 효율이 뛰어나다. M4 Max 본체 전체의 소비 전력은 RTX 5090 PC(GPU TGP만 575W)보다 훨씬 낮다. 전기 요금과 발열 환경을 중시하는 사용자에게는 Mac이 더 매력적이다.</li>
+<li><strong>종합 가치</strong>: Mac은 고도로 통합되고 바로 쓸 수 있으며 사용자 경험이 일관된 생태계(macOS, Pro Apps)를 제공한다. PC는 독보적인 유연성, 업그레이드 가능성, 가장 넓은 소프트웨어 호환성을 제공한다.</li>
 </ul>
 </li>
 </ul>
-<h3 class="h3">4.4 最终选型建议</h3>
-<p>选择Mac还是RTX 5090 PC，最终取决于您的核心需求和应用场景。</p>
-<p><strong>选择顶级Mac (搭载M4 Max) 如果：</strong></p>
+<h3 class="h3">4.4 최종 선택 제안</h3>
+<p>Mac과 RTX 5090 PC 중 무엇을 고를지는 결국 핵심 요구와 활용 상황에 달려 있다.</p>
+<p><strong>다음에 해당하면 최상위 Mac (M4 Max 탑재)을 선택:</strong></p>
 <ol>
-<li><strong>您是追求极致单用户体验的AI应用者</strong>：您需要一个能即时响应、流畅运行AI助手的个人设备，并且非常看重低延迟和系统集成度。</li>
-<li><strong>您的主要工作是内容创作，并辅以AI功能</strong>：您使用Final Cut Pro, Logic Pro等专业应用，并希望利用AI加速您的创作流程。</li>
-<li><strong>您重视能效、便携性和简洁的工作环境</strong>：您偏爱MacBook Pro的设计、macOS的体验，并且不希望处理复杂的PC组装和维护。</li>
-<li><strong>您的AI任务主要是模型推理和轻度微调</strong>：您不涉及大规模的模型从头训练。</li>
+<li><strong>최고의 단일 사용자 경험을 원하는 AI 활용자</strong>: 즉시 반응하고 AI 비서를 원활히 실행하는 개인 기기가 필요하며, 낮은 지연과 시스템 통합도를 매우 중시한다.</li>
+<li><strong>주 업무가 콘텐츠 제작이고 AI 기능을 곁들이는 경우</strong>: Final Cut Pro, Logic Pro 등 전문 앱을 사용하며 AI로 제작 과정을 가속하고 싶다.</li>
+<li><strong>에너지 효율, 휴대성, 간결한 작업 환경을 중시하는 경우</strong>: MacBook Pro의 디자인과 macOS 경험을 선호하고, 복잡한 PC 조립과 유지 관리를 원하지 않는다.</li>
+<li><strong>AI 작업이 주로 모델 추론과 가벼운 미세 조정인 경우</strong>: 대규모 모델을 처음부터 학습하지 않는다.</li>
 </ol>
-<p><strong>选择RTX 5090 PC 如果：</strong></p>
+<p><strong>다음에 해당하면 RTX 5090 PC를 선택:</strong></p>
 <ol>
-<li><strong>您是AI研究员或开发者，需要进行模型训练</strong>：您需要一个强大的平台来从头开始训练、微调和试验各种规模的神经网络。</li>
-<li><strong>您的目标是提供高并发的AI服务</strong>：您计划部署一个能同时为多个用户提供服务的AI应用或API，追求最大化吞吐量。</li>
-<li><strong>您需要极致的通用计算性能和游戏性能</strong>：除了AI，您还希望在PC上获得最顶级的游戏体验或运行其他需要CUDA加速的科学计算软件。</li>
-<li><strong>您享受DIY和硬件升级的灵活性</strong>：您希望根据未来需求自由更换和升级CPU、GPU、内存等组件。</li>
+<li><strong>모델 학습이 필요한 AI 연구원이나 개발자</strong>: 다양한 규모의 신경망을 처음부터 학습하고 미세 조정하며 실험할 강력한 플랫폼이 필요하다.</li>
+<li><strong>높은 동시성의 AI 서비스 제공이 목표인 경우</strong>: 여러 사용자에게 동시에 서비스하는 AI 애플리케이션이나 API를 배포할 계획이며 처리량 최대화를 원한다.</li>
+<li><strong>최고의 범용 연산 성능과 게임 성능이 필요한 경우</strong>: AI 외에도 PC에서 최상급 게임 경험을 원하거나 CUDA 가속이 필요한 다른 과학 계산 소프트웨어를 실행한다.</li>
+<li><strong>DIY와 하드웨어 업그레이드의 유연성을 즐기는 경우</strong>: 앞으로의 필요에 따라 CPU, GPU, 메모리 등의 부품을 자유롭게 교체하고 업그레이드하고 싶다.</li>
 </ol>
 <hr/>
-<h2 class="h2">结论与最终建议</h2>
-<p>本报告对Apple M系列芯片的硬件规格、性能表现，及其在AI模型部署中的应用进行了全面分析，并与NVIDIA RTX 5090平台进行了深入对比。核心结论如下：</p>
+<h2 class="h2">결론 및 최종 제안</h2>
+<p>이 보고서는 Apple M 시리즈 칩의 하드웨어 사양, 성능, AI 모델 배포에서의 활용을 종합 분석하고 NVIDIA RTX 5090 플랫폼과 깊이 비교했다. 핵심 결론은 다음과 같다.</p>
 <ol>
 <li>
-<p><strong>Apple M系列芯片是卓越的终端AI平台</strong>：凭借其高能效、低延迟的统一内存架构和持续增强的神经网络引擎，M系列芯片（特别是M4 Max）非常适合在个人设备上提供流畅、即时响应的AI交互体验。对于需要在本地运行中等规模LLM进行推理的用户，<strong>搭载64GB以上统一内存的M4 Pro/Max Mac是理想选择</strong>。</p>
+<p><strong>Apple M 시리즈 칩은 탁월한 단말 AI 플랫폼이다</strong>: 높은 에너지 효율, 저지연 통합 메모리 아키텍처, 계속 강화되는 신경망 엔진을 바탕으로 M 시리즈 칩(특히 M4 Max)은 개인 기기에서 매끄럽고 즉각 반응하는 AI 상호작용 경험을 제공하기에 매우 적합하다. 중간 규모 LLM을 로컬에서 추론해야 하는 사용자에게는 <strong>64GB 이상의 통합 메모리를 갖춘 M4 Pro/Max Mac이 이상적인 선택</strong>이다.</p>
 </li>
 <li>
-<p><strong>RTX 5090是无可匹敌的AI计算“猛兽”</strong>：在原始计算吞吐量和模型训练方面，RTX 5090凭借其强大的CUDA生态和硬件规格，拥有绝对优势。对于任何严肃的AI模型开发、训练和高并发推理服务，<strong>搭载RTX 5090的PC是当前桌面平台的性能之王</strong>。</p>
+<p><strong>RTX 5090은 맞설 상대가 없는 AI 연산 “괴물”이다</strong>: 원시 연산 처리량과 모델 학습에서 RTX 5090은 강력한 CUDA 생태계와 하드웨어 사양으로 절대 우위를 가진다. 본격적인 AI 모델 개발, 학습, 높은 동시성의 추론 서비스에는 <strong>RTX 5090 탑재 PC가 현재 데스크톱 플랫폼의 성능 제왕</strong>이다.</p>
 </li>
 <li>
-<p><strong>两者定位清晰，互为补充而非直接竞争</strong>：Mac是为创作者和高端消费者打造的、集成了优秀AI推理能力的“个人智能终端”<strong>。而RTX 5090 PC是为开发者和研究人员打造的、用于生产和部署AI模型的</strong>“专业计算工具”。</p>
+<p><strong>둘은 위치가 분명해 직접 경쟁하기보다 서로를 보완한다</strong>: Mac은 창작자와 고급 소비자를 위해 만든, 우수한 AI 추론 능력을 통합한 “개인용 지능 단말”<strong>이다. 반면 RTX 5090 PC는 개발자와 연구자를 위해 만든, AI 모델을 생산하고 배포하는 </strong>“전문 연산 도구”이다.</p>
 </li>
 </ol>
-<p><strong>最终建议：</strong> 您的选择应完全由您的<strong>核心应用场景</strong>决定。请明确您的首要任务是“<strong>消费和使用AI</strong>”还是“<strong>生产和创造AI</strong>”，这将引导您走向最适合您的平台。</p>
+<p><strong>최종 제안:</strong> 선택은 전적으로 <strong>핵심 활용 상황</strong>에 따라 결정해야 한다. 최우선 과제가 “<strong>AI를 소비하고 사용하는 것</strong>”인지 “<strong>AI를 생산하고 창조하는 것</strong>”인지 분명히 하면 가장 적합한 플랫폼이 보일 것이다.</p>
 <hr/>
-<h2 class="h2">附录：参考资料</h2>
-<p>本报告的分析基于以下研究和数据来源：</p>
+<h2 class="h2">부록: 참고 자료</h2>
+<p>이 보고서의 분석은 다음 연구와 데이터 출처를 바탕으로 한다.</p>
 <ul>
 <li>[1] Apple Core ML Tools Quantization Overview</li>
 <li>[2] Apple Core ML Tools Performance Guide</li>
@@ -648,9 +648,9 @@ code { font-family:"SFMono-Regular",Menlo,Consolas,monospace; background:#f1f5f9
 <li>[19] Dev.to: Comprehensive Hardware Requirements for Qwen3</li>
 <li>[22] Hugging Face: Qwen3-32B-GGUF</li>
 <li>[24]-[36] Geekbench Browser: Official Benchmark Data for Apple Silicon</li>
-<li>NVIDIA, TechPowerUp, Puget Systems, Bizon Tech, CloudRift.ai 等提供的RTX 5090相关技术规格与评测报告。</li>
+<li>NVIDIA, TechPowerUp, Puget Systems, Bizon Tech, CloudRift.ai 등이 제공한 RTX 5090 관련 기술 사양과 평가 보고서.</li>
 </ul>
-<div class="footer-note">本 PDF 由用户提供的 Markdown 文档重排生成。图表为构建阶段用 Matplotlib 生成的静态 PNG 图片，HTML 中未使用 ECharts、Chart.js、D3 或 Plotly 等运行时图表库。</div>
+<div class="footer-note">이 PDF는 사용자가 제공한 Markdown 문서를 다시 조판해 생성했다. 차트는 빌드 단계에서 Matplotlib으로 생성한 정적 PNG 이미지이며, HTML에는 ECharts, Chart.js, D3, Plotly 같은 런타임 차트 라이브러리를 사용하지 않았다.</div>
 </main>
 </body>
 </html>

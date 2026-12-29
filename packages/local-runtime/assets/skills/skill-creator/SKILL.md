@@ -6,9 +6,9 @@ description: |
   Do not use for improving or fixing an existing skill (use skill-refiner instead),
   or when the user only wants to run a skill or learn what skills exist.
 descriptions:
-  zh-Hans: "创建新的 Aura skill，用短 eval 循环把重复工作流沉淀为可复用流程。"
+  ko: "새 Aura skill을 만들고, 짧은 eval 루프로 반복 작업 흐름을 재사용 가능한 절차로 정리합니다."
 displayNames:
-  zh-Hans: "创建 Skill"
+  ko: "Skill 만들기"
 ---
 
 # Skill Creator

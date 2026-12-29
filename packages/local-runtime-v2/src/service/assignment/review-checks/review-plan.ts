@@ -65,11 +65,11 @@ export async function buildReviewPlan(input: {
   };
 }
 
-const TIER_LABEL: Record<ReviewTier, string> = { light: '轻', standard: '标准', heavy: '重' };
+const TIER_LABEL: Record<ReviewTier, string> = { light: '경량', standard: '표준', heavy: '중량' };
 
 /** How a rework is sent, stated as a fact: Bunny's assignment tools may only exist inside run_code. */
 const REWORK_CALL =
-  '返工的调用方式：assignment_send，reason 填 rework（assignment 工具只能在 run_code 里调用时，在 run_code 里调用）。';
+  '재작업 호출 방법: assignment_send, reason은 rework로 채움(assignment 도구를 run_code 안에서만 호출할 수 있을 때는 run_code 안에서 호출).';
 
 /**
  * The machine results, stated as facts: passed criteria on one line, marked as already checked so
@@ -79,12 +79,12 @@ const REWORK_CALL =
 function checkLines(checks: readonly DoneCheckResult[]): string[] {
   const lines: string[] = [];
   const passed = checks.filter((check) => check.passed).map((check) => safe(check.criterion));
-  if (passed.length) lines.push(`- [机器检查通过，运行时已核对，不必再判断] ${passed.join('；')}`);
+  if (passed.length) lines.push(`- [기계 검사 통과, 런타임이 이미 검증했으므로 다시 판단할 필요 없음] ${passed.join('; ')}`);
   for (const check of checks.filter((item) => item.unchecked))
-    lines.push(`- [未做机器检查，需要你判断] ${safe(check.criterion)}：${safe(check.detail)}`);
+    lines.push(`- [기계 검사를 하지 않음, 당신이 판단해야 함] ${safe(check.criterion)}: ${safe(check.detail)}`);
   const failed = checks.filter(failedCheck);
   for (const check of failed)
-    lines.push(`- [机器检查未通过] ${safe(check.criterion)}：${safe(check.detail)}`);
+    lines.push(`- [기계 검사 실패] ${safe(check.criterion)}: ${safe(check.detail)}`);
   if (failed.length) lines.push(REWORK_CALL);
   return lines;
 }
@@ -92,8 +92,8 @@ function checkLines(checks: readonly DoneCheckResult[]): string[] {
 /** What a review of this tier reads, stated as a fact about the delivery's size. */
 function scopeLine(plan: ReviewPlan): string {
   return plan.tier === 'heavy'
-    ? `核对范围：交付总量达到 ${HEAVY_TIER_BYTES / 1000} KB，可以先读机器检查涉及的文件，其余文件按标准抽读。`
-    : '核对范围：交付总量不大，全部交付文件都在核对范围内。';
+    ? `검증 범위: 전달된 총량이 ${HEAVY_TIER_BYTES / 1000} KB에 이르므로, 기계 검사와 관련된 파일을 먼저 읽고 나머지 파일은 기준에 따라 골라 읽어도 됨.`
+    : '검증 범위: 전달된 총량이 크지 않으며, 전달된 파일 전부가 검증 범위에 들어감.';
 }
 
 /**
@@ -105,12 +105,12 @@ function scopeLine(plan: ReviewPlan): string {
 export function renderReviewChecks(plan: ReviewPlan): string {
   const lines = [
     `<review-checks tier="${plan.tier}">`,
-    `核对档位：${TIER_LABEL[plan.tier]}（${plan.files.length} 个交付文件，${plan.totalBytes} 字节，由运行时判定）`,
+    `검증 등급: ${TIER_LABEL[plan.tier]}(전달된 파일 ${plan.files.length}개, ${plan.totalBytes}바이트, 런타임이 판정)`,
   ];
   if (plan.files.length) lines.push(scopeLine(plan));
   lines.push(...checkLines(plan.checks));
   if (plan.tier !== 'light' && plan.judgment.length) {
-    lines.push('需要你判断的标准（逐条对照文件内容，写明依据）：');
+    lines.push('당신이 판단해야 하는 기준(파일 내용과 하나씩 대조하고 근거를 밝히세요):');
     for (const text of plan.judgment) lines.push(`- ${safe(text)}`);
   }
   lines.push('</review-checks>');

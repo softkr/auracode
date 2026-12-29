@@ -133,8 +133,8 @@ function ensureUnifiedInboundText(
   if (text.trim()) return text;
   if (!refs || refs.length === 0) return text;
   const primary = refs[0]!;
-  if (primary.type === 'image') return '[图片]';
-  if (primary.type === 'audio') return '[语音]';
-  if (primary.type === 'video') return '[视频]';
-  return `[文件] ${primary.name ?? primary.key ?? ''}`.trim();
+  if (primary.type === 'image') return '[이미지]';
+  if (primary.type === 'audio') return '[음성]';
+  if (primary.type === 'video') return '[동영상]';
+  return `[파일] ${primary.name ?? primary.key ?? ''}`.trim();
 }

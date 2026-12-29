@@ -1,6 +1,6 @@
 import type { AssistantMessage } from '@earendil-works/pi-ai';
 
-/** 单次抽取以完整且唯一的提交调用交付参数。 */
+/** 단일 추출은 완전하고 유일한 제출 호출로 매개변수를 전달한다. */
 export function readMemorySubmission(result: AssistantMessage, toolName: string): unknown {
   const calls = result.content.filter((part) => part.type === 'toolCall');
   const submission = calls[0];

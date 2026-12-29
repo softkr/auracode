@@ -1,73 +1,73 @@
 # base +view-set-visible-fields
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-更新视图可见字段列表（同时控制视图中的字段顺序）。
+뷰의 표시 필드 목록을 업데이트한다(뷰의 필드 순서도 함께 제어).
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +view-set-visible-fields \
   --base-token XXXXXX \
   --table-id tblXXX \
   --view-id vewXXX \
-  --json '{"visible_fields":["标题","fldXXX"]}'
+  --json '{"visible_fields":["제목","fldXXX"]}'
 ```
 
-## JSON 结构
+## JSON 구조
 
 ```json
 {
-  "visible_fields": ["标题", "fldXXX"]
+  "visible_fields": ["제목", "fldXXX"]
 }
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--view-id <id_or_name>` | 是 | 视图 ID 或视图名 |
-| `--json <body>` | 是 | JSON 对象，且必须包含 `visible_fields` |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--view-id <id_or_name>` | 예 | 뷰 ID 또는 뷰 이름 |
+| `--json <body>` | 예 | JSON 객체. 반드시 `visible_fields`를 포함해야 한다 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 PUT /open-apis/base/v3/bases/:base_token/tables/:table_id/views/:view_id/visible_fields
 ```
 
-**接口 body 格式：**
+**API body 형식:**
 
 ```json
 {
-  "visible_fields": ["标题", "fldXXX"]
+  "visible_fields": ["제목", "fldXXX"]
 }
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回可见字段列表与顺序（`primaryField` 会被强制置顶）。
+- 표시 필드 목록과 순서를 반환한다(`primaryField`는 강제로 맨 위에 고정된다).
 
-## 结构规则
+## 구조 규칙
 
-- `visible_fields`：字符串数组，每项可传字段 id 或字段名
-- 数组顺序用于控制视图字段顺序；主字段 `primaryField` 必须存在且位于第一位，否则 API 会强制将其提升到第一位
-- `--json` 必须传对象：`{ "visible_fields": [...] }`
+- `visible_fields`: 문자열 배열. 각 항목은 필드 id 또는 필드 이름
+- 배열 순서가 뷰의 필드 순서를 정한다. 기본 필드 `primaryField`가 반드시 존재하고 첫 번째여야 하며, 그렇지 않으면 API가 강제로 첫 번째로 올린다
+- `--json`에는 반드시 객체를 전달한다: `{ "visible_fields": [...] }`
 
-## 工作流
+## 워크플로
 
-1. 用户要求“改字段顺序”或“设置可见字段”时，直接使用本命令。
-2. 建议优先使用字段 id，避免字段重名或后续改名带来的歧义。
+1. 사용자가 "필드 순서 변경"이나 "표시 필드 설정"을 요청하면 이 명령을 바로 사용한다.
+2. 필드 이름 중복이나 이후 이름 변경에 따른 모호함을 피하려면 필드 id를 우선 사용하는 것을 권장한다.
 
-## 坑点
+## 함정
 
-- ⚠️ 这是写入操作，执行前必须确认。
-- ⚠️ 接口最终结果会受后端 `primaryField` 强制显示规则影响，返回顺序可能与传入数组不同。
-- ⚠️ 如果传字段名，必须与当前表真实字段名精确匹配。
+- ⚠️ 쓰기 작업이므로 실행 전에 반드시 확인해야 한다.
+- ⚠️ API의 최종 결과는 백엔드의 `primaryField` 강제 표시 규칙에 영향을 받으므로, 반환 순서가 전달한 배열과 다를 수 있다.
+- ⚠️ 필드 이름을 전달할 때는 현재 테이블의 실제 필드 이름과 정확히 일치해야 한다.
 
-## 参考
+## 참고
 
-- [lark-base-view.md](lark-base-view.md) — view 索引页
+- [lark-base-view.md](lark-base-view.md) — view 색인 페이지

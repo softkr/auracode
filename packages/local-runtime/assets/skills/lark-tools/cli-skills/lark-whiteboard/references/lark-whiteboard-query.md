@@ -1,27 +1,27 @@
-# whiteboard +query（查询画板）
+# whiteboard +query(화이트보드 조회)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-查询画板内容，支持导出为预览图片、提取 PlantUML/Mermaid 代码，或获取飞书 OpenAPI 原生画板节点格式。
+화이트보드 내용을 조회하며, 미리보기 이미지로 내보내기, PlantUML/Mermaid 코드 추출, Lark OpenAPI 네이티브 화이트보드 노드 형식 가져오기를 지원한다.
 
-## 参数
+## 파라미터
 
-| 参数                   | 必填 | 说明                                                                     |
+| 매개변수                   | 필수 | 설명                                                                     |
 |----------------------|----|------------------------------------------------------------------------|
-| `--whiteboard-token` | 是  | 画板 token，需要拥有画板的读权限                                                    |
-| `--output_as`        | 是  | 输出格式：`image`（预览图片）、`code`（PlantUML/Mermaid 代码）、`raw`（OpenAPI 原生画板节点格式） |
-| `--output`           | 否  | 输出路径。当 `--output_as image` 时必填；当 `--output_as code/raw` 时可选，不填则直接输出到终端 |
-| `--overwrite`        | 否  | 覆盖已存在的文件，默认为 false                                                     |
+| `--whiteboard-token` | 예  | 화이트보드 token, 화이트보드 읽기 권한이 필요                                                    |
+| `--output_as`        | 예  | 출력 형식: `image`(미리보기 이미지), `code`(PlantUML/Mermaid 코드), `raw`(OpenAPI 네이티브 화이트보드 노드 형식) |
+| `--output`           | 아니요  | 출력 경로. `--output_as image`일 때 필수. `--output_as code/raw`일 때는 선택이며, 지정하지 않으면 터미널에 바로 출력 |
+| `--overwrite`        | 아니요  | 기존 파일 덮어쓰기, 기본값 false                                                     |
 
-## 输出格式
+## 출력 형식
 
-- `image`：预览图片
-- `code`：PlantUML/Mermaid 代码。仅限画板内有且仅有一个 PlantUML/Mermaid 图时，才可导出代码，否则会在返回值中告知不存在/有多个节点。
-- `raw`：飞书 OpenAPI 原生画板节点格式。这一 json 格式不适合直接编辑复杂布局或内容，建议仅限于需要修改简单的文本内容/颜色等细节时使用。需要进行更复杂的设计/修改时，建议参考 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md) 。
+- `image`: 미리보기 이미지
+- `code`: PlantUML/Mermaid 코드. 화이트보드에 PlantUML/Mermaid 그림이 정확히 하나만 있을 때만 코드를 내보낼 수 있으며, 그렇지 않으면 반환값에서 없음/노드가 여러 개임을 알려 준다.
+- `raw`: Lark OpenAPI 네이티브 화이트보드 노드 형식. 이 json 형식은 복잡한 레이아웃이나 내용을 직접 편집하기에 적합하지 않으므로, 간단한 텍스트 내용/색상 같은 세부 수정이 필요할 때만 사용을 권장한다. 더 복잡한 설계/수정이 필요하면 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md) 참조를 권장한다.
 
-## 示例
+## 예시
 
-### 示例 1：导出画板为预览图片
+### 예시 1: 화이트보드를 미리보기 이미지로 내보내기
 
 ```bash
 lark-cli whiteboard +query \
@@ -30,7 +30,7 @@ lark-cli whiteboard +query \
   --output ./preview.png
 ```
 
-### 示例 2：提取画板中的代码并直接输出
+### 예시 2: 화이트보드의 코드를 추출해 바로 출력
 
 ```bash
 lark-cli whiteboard +query \
@@ -38,7 +38,7 @@ lark-cli whiteboard +query \
   --output_as code
 ```
 
-### 示例 3：导出画板原始节点结构到文件
+### 예시 3: 화이트보드 원본 노드 구조를 파일로 내보내기
 
 ```bash
 lark-cli whiteboard +query \

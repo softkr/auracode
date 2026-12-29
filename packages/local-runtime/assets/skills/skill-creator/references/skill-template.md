@@ -1,57 +1,57 @@
-# Skill Template — Aura 自己的 SKILL.md 骨架
+# Skill Template — Aura 자체의 SKILL.md 뼈대
 
-> 这是一个用于参考的填空模板，不是一份"应当死板套用"的格式。先理解每个章节存在的理由，然后再决定本次 skill 是否需要它。
+> 이것은 참고용 빈칸 채우기 템플릿이며, "그대로 적용해야 하는" 형식이 아니다. 각 절이 존재하는 이유를 먼저 이해한 뒤, 이번 skill에 필요한지 결정한다.
 
 ## Frontmatter
 
 ```yaml
 ---
-name: <kebab-case-name>     # 必填，与目录同名
-description: |              # 必填，触发面，是 LLM 决定要不要打开 skill 的依据
-  一句话能力 + 具体触发场景 + 不该触发的相邻情况
+name: <kebab-case-name>     # 필수, 디렉터리 이름과 동일
+description: |              # 필수, 트리거 면. LLM이 skill을 열지 결정하는 근거
+  한 문장 기능 + 구체적인 트리거 상황 + 트리거하면 안 되는 인접 상황
 ---
 ```
 
-`description` 见 `description-rubric.md`。
+`description`은 `description-rubric.md`를 참고한다.
 
-## 正文章节（推荐顺序）
+## 본문 절(권장 순서)
 
-原则：`description` 负责触发；正文负责执行。不要把同一批触发条件在 body 里再写一遍。
+원칙: `description`은 트리거를 맡고, 본문은 실행을 맡는다. 같은 트리거 조건을 body에 다시 쓰지 않는다.
 
 ```markdown
 # <Skill Name>
 
 ## Inputs to collect
-- 调用 skill 之前 LLM 要先问用户/读上下文确认的信息
-- 没有这一节，模型会用错误假设硬上
+- skill을 호출하기 전에 LLM이 사용자에게 묻거나 컨텍스트를 읽어 확인해야 할 정보
+- 이 절이 없으면 모델이 잘못된 가정으로 밀어붙인다
 
 ## Procedure
-- 步骤动作（祈使句）
-- 每个步骤说"这样做的原因"，不是只给命令
-- 步骤里禁止写 ALWAYS / NEVER；写"为什么这么做"和"不这么做的后果"
+- 단계별 동작(명령문)
+- 단계마다 명령만 주지 말고 "이렇게 하는 이유"를 적는다
+- 단계에 ALWAYS / NEVER를 쓰지 않는다. "왜 이렇게 하는지"와 "그러지 않으면 생기는 결과"를 적는다
 
 ## Output contract
-- 这个 skill 应该输出什么形式
-- 文件、消息、还是结构化数据
+- 이 skill이 어떤 형태로 출력해야 하는지
+- 파일, 메시지, 또는 구조화 데이터
 
 ## Failure handling
-- 失败应该怎么办：放弃、降级、回报用户
-- 容易卡的地方提前打预防针
+- 실패하면 어떻게 할지: 포기, 하향 처리, 사용자에게 보고
+- 막히기 쉬운 부분은 미리 예방해 둔다
 
 ## Examples
-- 真实例子（input → output），不是虚构的 placeholder
-- 1-2 个就够，不要写 5 个
+- 실제 예시(input → output). 지어낸 placeholder가 아니어야 한다
+- 1-2개면 충분하다. 5개씩 쓰지 않는다
 ```
 
-可选章节：`Inputs to collect`。如果 skill 输入非常直接，可以省略。
+선택 절: `Inputs to collect`. skill 입력이 아주 단순하면 생략할 수 있다.
 
-可选章节：`## Windows (win32) platform notes`。如果 skill 包含 shell 命令、脚本调用或 `python3` 引用，加一个 Windows 适配段落，提供 PowerShell 等价命令或跨平台替代方案。纯流程 skill（无 shell 命令）可跳过。
+선택 절: `## Windows (win32) platform notes`. skill에 shell 명령, 스크립트 호출, `python3` 참조가 있으면 Windows 대응 단락을 추가해 PowerShell 동등 명령이나 크로스 플랫폼 대안을 제공한다. 순수 절차 skill(shell 명령 없음)은 건너뛰어도 된다.
 
-不推荐章节：`When to use this skill`。触发条件应放进 frontmatter `description`，避免重复占用 context。
+권장하지 않는 절: `When to use this skill`. 트리거 조건은 frontmatter `description`에 두어 context 중복 점유를 피한다.
 
-## 模板示例：填空版
+## 템플릿 예시: 빈칸을 채운 버전
 
-下面是一个虚构的 `db-migrator` skill 用本模板填出来的样子：
+다음은 가상의 `db-migrator` skill을 이 템플릿으로 작성한 모습이다.
 
 ```markdown
 ---
@@ -65,37 +65,37 @@ description: |
 # DB Migrator
 
 ## Inputs to collect
-- 目标表名（用户没说就问）
-- 变更类型与具体字段
-- 是否需要在生产环境跑（影响是否要 wrap in transaction）
+- 대상 테이블 이름(사용자가 말하지 않았으면 묻는다)
+- 변경 유형과 구체적인 필드
+- 운영 환경에서 실행해야 하는지(wrap in transaction 여부에 영향)
 
 ## Procedure
-1. 读 `migrations/` 目录确认下一个序号
-   原因：避免序号冲突
-2. 用模板生成 up/down SQL
-   原因：down migration 是回滚保险
-3. 在本地 docker postgres 上 dry run
-   原因：catch 语法错误，不污染真实数据库
+1. `migrations/` 디렉터리를 읽어 다음 순번을 확인한다
+   이유: 순번 충돌 방지
+2. 템플릿으로 up/down SQL을 생성한다
+   이유: down migration은 롤백 보험이다
+3. 로컬 docker postgres에서 dry run 한다
+   이유: 문법 오류를 잡고 실제 데이터베이스를 오염시키지 않는다
 
 ## Output contract
-- 一个文件 `migrations/NNNN_<description>.sql`
-- 包含 `-- up` 和 `-- down` 两段
+- 파일 하나 `migrations/NNNN_<description>.sql`
+- `-- up`과 `-- down` 두 구간 포함
 
 ## Failure handling
-- dry run 失败 → 报错给用户，不要尝试自动修复 SQL
-- 序号冲突 → 跳号，不要覆盖
+- dry run 실패 → 사용자에게 오류를 알리고, SQL 자동 수정을 시도하지 않는다
+- 순번 충돌 → 번호를 건너뛰고 덮어쓰지 않는다
 
 ## Examples
-Input: "给 users 表加一个 last_login_at timestamp"
-Output: 创建 `migrations/0042_add_users_last_login_at.sql`
+Input: "users 테이블에 last_login_at timestamp 컬럼 추가해 줘"
+Output: `migrations/0042_add_users_last_login_at.sql` 생성
 ```
 
-## 写作约束清单
+## 작성 제약 목록
 
-- 正文 ≤ 500 行；超出就拆 `references/<topic>.md` 然后用 `详见 references/...` 引用
-- 正文优先写执行动作、输出约束、失败处理；不要写 README 式背景介绍、功能导览、模块化 API 教程
-- 触发条件和 near misses 放 frontmatter `description`，不要在正文重复列一遍
-- 示例保留 1-2 个 canonical case；其余让模型通过脚本 `--help`、引用文件或代码自查
-- 假设读者是另一个模型，不假设它已知项目背景
-- 如果某段是写给人类看的（教学/历史背景），明确标注，避免污染模型 context
-- 章节顺序可以调，但前几节必须快速回答：要补什么输入、怎么执行、失败怎么办
+- 본문 ≤ 500줄. 넘으면 `references/<topic>.md`로 나눈 뒤 `references/... 참고`로 참조한다
+- 본문에는 실행 동작, 출력 제약, 실패 처리를 우선 적는다. README식 배경 소개, 기능 안내, 모듈형 API 튜토리얼은 쓰지 않는다
+- 트리거 조건과 near misses는 frontmatter `description`에 두고 본문에 다시 나열하지 않는다
+- 예시는 1-2개의 canonical case만 남기고, 나머지는 모델이 스크립트 `--help`, 참조 파일, 코드로 직접 확인하게 한다
+- 독자가 다른 모델이라고 가정하며, 프로젝트 배경을 이미 안다고 가정하지 않는다
+- 어떤 단락이 사람을 위한 것(교육/역사 배경)이면 분명히 표시해 모델 context를 오염시키지 않는다
+- 절 순서는 바꿔도 되지만, 앞의 몇 절은 어떤 입력을 보충하고, 어떻게 실행하고, 실패하면 어떻게 할지에 빠르게 답해야 한다

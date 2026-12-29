@@ -1,7 +1,7 @@
 # Guide: LaTeX Academic Thesis → PDF
 
 Use this route when the user asks to generate, compile, or typeset an academic
-thesis / dissertation / 毕业论文 / 学士论文 / 硕士论文 / 博士论文 using LaTeX,
+thesis / dissertation / 졸업 논문 / 학사 논문 / 석사 논문 / 박사 논문 using LaTeX,
 especially with a university-provided template or Chinese national standard
 format (GB/T 7714 bibliography, GB/T 7714 title rules, etc.).
 
@@ -16,22 +16,22 @@ formatted PDF.
 
 Match any of these; read the guide before doing anything:
 
-- "用 LaTeX 生成/排版学术论文"
-- "毕业论文 LaTeX 模板"
-- "学士论文 PDF 封面合并"
-- "LaTeX 编译 生成 PDF"
-- "参考文献 GB/T 7714 编号"
-- "页眉页脚 奇偶页 不同"
-- "目录含一二三级标题"
-- "三线表 格式"
-- "学校论文格式 A4"
-- "qpdf 合并封面 PDF"
+- "LaTeX로 학술 논문 생성/조판"
+- "졸업 논문 LaTeX 템플릿"
+- "학사 논문 PDF 표지 병합"
+- "LaTeX 컴파일해서 PDF 생성"
+- "참고문헌 GB/T 7714 번호"
+- "머리글 바닥글 홀짝 페이지 다르게"
+- "1~3단계 제목이 있는 목차"
+- "삼선표 형식"
+- "학교 논문 형식 A4"
+- "qpdf 표지 PDF 병합"
 
 ---
 
 ## What this route does
 
-1. **Scaffold** a Chinese academic thesis `main.tex` covering all required
+1. **Scaffold** a Korean academic thesis `main.tex` covering all required
    structural components (cover, abstract, TOC, body, bibliography, appendix).
 2. **Compile** with `tectonic` (preferred, auto-fetches packages) or `xelatex
    + bibtex` (fallback).
@@ -63,11 +63,11 @@ Before writing any LaTeX or running any compile, collect:
 |---|---|---|
 | University / degree level | Ask user | Determines title formatting, page geometry |
 | Page geometry | A4; top/bottom/left/right mm values | Passed to `geometry` package |
-| Font requirements | e.g. "小四宋体 20pt", "Times New Roman" | Sets `\zihao{}`, `\setCJKmainfont` |
-| Heading hierarchy | e.g. 一级小三加粗, 二级四号, 三级小四 | Sets `\ctexset{section/...}` |
+| Font requirements | e.g. "소4호 SimSun 20pt", "Times New Roman" | Sets `\zihao{}`, `\setCJKmainfont` |
+| Heading hierarchy | e.g. 1단계 소3호 굵게, 2단계 4호, 3단계 소4호 | Sets `\ctexset{section/...}` |
 | Bibliography style | GB/T 7714-2015 numeric; author-date | Sets `\bibliographystyle{gbt7714-numerical}` |
-| Page numbering breaks | Roman (摘要/目录) → Arabic (正文) | Sets `\pagenumbering{roman/arabic}` |
-| Figure/table caption style | e.g. 五号宋体, labelsep=space | Sets `\captionsetup` |
+| Page numbering breaks | Roman (초록/목차) → Arabic (본문) | Sets `\pagenumbering{roman/arabic}` |
+| Figure/table caption style | e.g. 5호 SimSun, labelsep=space | Sets `\captionsetup` |
 | Cover page | External PDF or LaTeX built-in? | Determines qpdf merge step |
 | Whether `thebibliography` or BibTeX | Ask user or check source | Changes compile chain |
 | External figure/table dirs | `graphicspath{{../charts/}{../photos/}}` | Resolves `\includegraphics` |
@@ -86,16 +86,19 @@ school name). Keep all formatting commands — only replace content.
 Key formatting blocks in the scaffold:
 
 ```latex
-% Page geometry (南理工学士论文 spec)
+% Page geometry (난징이공대 학사 논문 spec)
 \usepackage[a4paper, top=30mm, bottom=24mm, left=25mm, right=25mm,
   headheight=15pt, headsep=10mm, footskip=20mm]{geometry}
 
-% Chinese font: Songti SC + Times New Roman
+% Korean font: AppleMyungjo + Times New Roman
 \usepackage{fontspec}
 \setmainfont{Times New Roman}
-\setCJKmainfont[AutoFakeBold=2.5]{Songti SC}
+\setCJKmainfont[AutoFakeBold=1.5]{AppleMyungjo}
+\setCJKfamilyfont{song}[AutoFakeBold=1.5]{AppleMyungjo}
+\renewcommand{\songti}{\CJKfamily{song}} % the ctex default has no hangul
+\xeCJKsetup{CJKspace=true,CJKecglue={}} % Korean spacing: only the spaces typed in the source
 
-% Title formatting (南理工 spec)
+% Title formatting (난징이공대 spec)
 \ctexset{
   section = { format = \raggedright\songti\bfseries\zihao{-3},
                beforeskip = 18pt, afterskip = 18pt, break = \clearpage },
@@ -160,7 +163,7 @@ pdfinfo main.pdf | grep Pages
 
 # 6. Text extraction spot-check
 pdftotext main.pdf - | head -50
-# Verify Chinese characters render (not CID-glyphs)
+# Verify Korean characters render (not CID-glyphs)
 
 # 7. Navigation spot-check
 # Open main.pdf and click several TOC entries; they must jump to the intended
@@ -171,11 +174,11 @@ pdftotext main.pdf - | head -50
 ### Step 4 — Merge cover PDF (if external)
 
 ```bash
-# 封面 PDF（1页）在前，正文 PDF（1-z）在后
-# 正确顺序：封面 → 正文
+# 표지 PDF(1쪽)가 앞, 본문 PDF(1-z)가 뒤
+# 올바른 순서: 표지 → 본문
 qpdf --empty --pages cover.pdf 1-z body.pdf 1-z -- final.pdf
 
-# 验证合并结果
+# 병합 결과 검증
 pdfinfo final.pdf | grep Pages
 pdftotext final.pdf - | head -20
 # Also open final.pdf and spot-click TOC entries; ensure cover merge did not
@@ -206,13 +209,13 @@ pdftotext final.pdf - | head -20
 3. **Caption font size ignored** — `\captionsetup{font=...}` must come **after**
    `\usepackage{fontspec}` to avoid interference.
 4. **`AutoFakeBold` too heavy or too light** — values between 1.5–3.0 are
-   typical; 2.5 is a good default for "bold" Songti that matches Word output.
+   typical; 1.5 is a good default for AppleMyungjo.
 5. **`sort&compress` not working** — must use `natbib` with `numbers` option,
    not the default `authoryear`.
 6. **qpdf merge creates blank pages** — ensure cover PDF page count is
    accounted for; use `qpdf --empty --pages` syntax precisely.
 7. **Latin Modern / CM fonts for CJK** — always set `\setCJKmainfont`; never
-   rely on the LaTeX default font for Chinese characters.
+   rely on the LaTeX default font for Korean characters.
 8. **Multiple `hyperref` warnings** — load `hyperref` last (or nearly last) to
     avoid option conflicts with `caption`, `subcaption`, `booktabs`.
 9. **Overfull `\hbox`** — add `\emergencystretch=0.5em` in the preamble.

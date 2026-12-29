@@ -780,7 +780,7 @@ async function loadPromptLayers(parameters: {
     coordinatorMemory,
   ] = loaded;
   // The Agent's `skills` preloads Skills and does not limit them: the catalog
-  // lists every ready Skill (README "Desktop Local Agent 定义").
+  // lists every ready Skill (README "Desktop Local Agent 정의").
   const standaloneNames = new Set(skills.skills.map((skill) => normalizedSkillName(skill.name)));
   const hideCodeReviewSkill = suppressesCodeReviewSkill(input.session);
   const inactiveHostCapabilityPlugins = inactiveComputerUsePlugins(

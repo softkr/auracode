@@ -1,53 +1,53 @@
 /**
- * `ask_user` 工具开关与提问策略。默认开启，调用方可传入宿主默认值；
- * 用户通过 `config.yaml` 中的 `askUser.*` 显式覆盖。
+ * `ask_user` 도구 스위치와 질문 정책. 기본으로 켜져 있으며 호출자가 호스트 기본값을 전달할 수 있다.
+ * 사용자는 `config.yaml`의 `askUser.*`로 명시적으로 덮어쓴다.
  *
- * 三个策略设置互相独立（AskUser 二期同步/异步方案）：
- * - `defaultPolicy`：不在 Goal / Plan 中时生效，也是 Goal / Plan 选 `follow` 时的取值；
- * - `goalPolicy` / `planPolicy`：只在对应场景生效，默认分别为 `skip`、`block`。
- *   `follow`（跟随默认）不再是任何场景的默认值，但仍是合法取值。
+ * 세 정책 설정은 서로 독립이다(AskUser 2차 동기/비동기 방안):
+ * - `defaultPolicy`: Goal / Plan이 아닐 때 적용되며, Goal / Plan에서 `follow`를 고르면 쓰는 값이기도 하다.
+ * - `goalPolicy` / `planPolicy`: 해당 상황에서만 적용되며 기본값은 각각 `skip`, `block`이다.
+ *   `follow`(기본값 따름)는 더 이상 어떤 상황의 기본값도 아니지만 여전히 유효한 값이다.
  */
 export interface AskUserConfig {
-  /** 是否暴露 ask_user 工具。 */
+  /** ask_user 도구를 노출할지 여부. */
   enabled: boolean;
-  /** 默认提问策略：`auto` 按模型传的 `async`，`block` 一律同步，`skip` 一律异步。 */
+  /** 기본 질문 정책: `auto`는 모델이 전달한 `async`를 따르고, `block`은 모두 동기, `skip`은 모두 비동기. */
   defaultPolicy: AskUserPolicy;
-  /** Goal 期间的提问策略；`follow` 取 `defaultPolicy`。 */
+  /** Goal 중의 질문 정책. `follow`는 `defaultPolicy`를 쓴다. */
   goalPolicy: AskUserContextPolicy;
-  /** Plan 期间的提问策略；`follow` 取 `defaultPolicy`。 */
+  /** Plan 중의 질문 정책. `follow`는 `defaultPolicy`를 쓴다. */
   planPolicy: AskUserContextPolicy;
 }
 
-/** 生效策略。`block` = 全部阻塞，`skip` = 全部跳过，`auto` = 由模型的 `async` 决定。 */
+/** 적용 정책. `block` = 모두 차단하고 대기, `skip` = 모두 건너뜀, `auto` = 모델의 `async`로 결정. */
 export type AskUserPolicy = 'auto' | 'block' | 'skip';
 
-/** Goal / Plan 设置项的取值，比生效策略多一个 `follow`（跟随默认）。 */
+/** Goal / Plan 설정 항목의 값. 적용 정책에 `follow`(기본값 따름)가 하나 더 있다. */
 export type AskUserContextPolicy = 'follow' | AskUserPolicy;
 
 /**
- * ask_user 调用所处的场景。Goal 与 Plan 按产品约定互斥，调用方只传一个；
- * 两者都不在时为 `ordinary`。
+ * ask_user 호출이 일어난 상황. Goal과 Plan은 제품 규칙상 상호 배타적이라 호출자는 하나만 전달한다.
+ * 둘 다 아니면 `ordinary`다.
  */
 export type AskUserPolicyContext = 'ordinary' | 'goal' | 'plan';
 
-/** 一次 ask_user 调用实际执行的模式：`sync` 在工具内等回答，`async` 立即返回。 */
+/** ask_user 호출 한 번이 실제로 실행되는 모드: `sync`는 도구 안에서 답변을 기다리고, `async`는 즉시 반환한다. */
 export type AskUserResponseMode = 'sync' | 'async';
 
 export const ASK_USER_CONFIG_DEFAULTS: AskUserConfig = {
   enabled: true,
   defaultPolicy: 'auto',
-  // Goal 是无人值守的自主执行，同步提问会让整个 Goal 停下等用户回来，所以目标模式默认不等回答：
-  // 问题留在对话里，Agent 按推荐项继续，答案之后作为新消息送达。需要等待的用户可在设置页把
-  // 目标模式改为「阻塞」或「自动」；已在 config.yaml 写了 `goalPolicy` 的保持原值。
+  // Goal은 사람이 지켜보지 않는 자율 실행이라 동기 질문은 사용자가 돌아올 때까지 Goal 전체를 멈춘다. 그래서 목표 모드는 기본으로 답변을 기다리지 않는다:
+  // 질문은 대화에 남고 Agent는 추천 항목으로 계속하며, 답변은 나중에 새 메시지로 전달된다. 기다려야 하는 사용자는 설정 화면에서
+  // 목표 모드를 「차단」이나 「자동」으로 바꿀 수 있다. config.yaml에 이미 `goalPolicy`를 쓴 경우 원래 값을 유지한다.
   goalPolicy: 'skip',
-  // 计划模式下的提问是在和用户讨论、锁定方案，下一步依赖回答，所以默认等回答；
-  // 不想等的用户可在设置页把计划模式改为「跳过」或「自动」。
+  // 계획 모드의 질문은 사용자와 방안을 논의하고 확정하는 과정이라 다음 단계가 답변에 달려 있으므로 기본으로 답변을 기다린다.
+  // 기다리고 싶지 않은 사용자는 설정 화면에서 계획 모드를 「건너뛰기」나 「자동」으로 바꿀 수 있다.
   planPolicy: 'block',
 };
 
 /**
- * 非法值逐项回落到默认值，而不是整体丢弃：用户手改 config.yaml 写错一个策略时，
- * 其余设置（包括 `enabled`）仍按用户意图生效。
+ * 잘못된 값은 전체를 버리지 않고 항목별로 기본값으로 되돌린다: 사용자가 config.yaml을 직접 고치다 정책 하나를 잘못 써도
+ * 나머지 설정(`enabled` 포함)은 사용자 의도대로 적용된다.
  */
 export function parseAskUserConfig(
   raw: Record<string, unknown>,
@@ -74,14 +74,14 @@ function readPolicy<T extends string>(
 ): T {
   const value = obj[key];
   if (isValid(value)) return value;
-  // 缺省是正常情况，不打日志；只有“写了但不合法”才提示，便于用户发现手改写错。
+  // 생략은 정상 상황이라 로그를 남기지 않는다. “썼지만 유효하지 않은” 경우에만 알려 직접 편집한 실수를 찾기 쉽게 한다.
   if (value !== undefined) warnInvalidAskUserPolicy(key, fallback);
   return fallback;
 }
 
 /**
- * config 包没有 pino 实例，沿用 `asr.ts` 的做法直接写一行 pino 兼容的 JSON 到
- * stderr。不回显原值，避免把 config.yaml 里的任意内容带进日志。
+ * config 패키지에는 pino 인스턴스가 없으므로 `asr.ts` 방식대로 pino 호환 JSON 한 줄을 바로
+ * stderr에 쓴다. config.yaml의 임의 내용이 로그에 들어가지 않도록 원래 값은 출력하지 않는다.
  */
 function warnInvalidAskUserPolicy(key: string, fallback: string): void {
   const line = JSON.stringify({
@@ -105,12 +105,12 @@ export function isAskUserContextPolicy(value: unknown): value is AskUserContextP
 }
 
 /**
- * 按场景取生效策略：plan 取 `planPolicy`，goal 取 `goalPolicy`；选 `follow`
- * 或场景为 ordinary 时取 `defaultPolicy`。
+ * 상황별로 적용 정책을 고른다: plan은 `planPolicy`, goal은 `goalPolicy`를 쓰고, `follow`를 골랐거나
+ * 상황이 ordinary이면 `defaultPolicy`를 쓴다.
  *
- * 入参可能来自未经 `parseAskUserConfig` 归一化的对象（例如宿主直接透传的
- * raw 配置），所以这里对非法值再兜底一次：场景值非法按 `follow` 处理，
- * 默认值非法按 `auto` 处理，保证永远返回三种生效策略之一。
+ * 입력은 `parseAskUserConfig`로 정규화하지 않은 객체(예: 호스트가 그대로 넘긴
+ * raw 설정)일 수 있으므로 여기서 잘못된 값을 한 번 더 폴백 처리한다: 상황별 값이 잘못되면 `follow`로,
+ * 기본값이 잘못되면 `auto`로 처리해 항상 세 가지 적용 정책 중 하나를 반환한다.
  */
 export function resolveEffectiveAskUserPolicy(
   config: AskUserConfig,
@@ -125,9 +125,9 @@ export function resolveEffectiveAskUserPolicy(
 }
 
 /**
- * 把生效策略和模型传入的 `async` 映射成实际执行模式：
- * block → sync，skip → async，auto 时只有 `async === true` 才是 async。
- * 未传或非布尔一律按 sync，兼容历史上普通问卷一律等待的行为。
+ * 적용 정책과 모델이 전달한 `async`를 실제 실행 모드로 매핑한다:
+ * block → sync, skip → async, auto는 `async === true`일 때만 async.
+ * 전달하지 않았거나 불리언이 아니면 모두 sync로 처리해, 일반 설문이 항상 기다리던 기존 동작과 호환한다.
  */
 export function resolveAskUserResponseMode(
   policy: AskUserPolicy,
@@ -139,9 +139,9 @@ export function resolveAskUserResponseMode(
 }
 
 /**
- * Turn 开始（SR）和工具调用（问卷）两处都用这一个函数把 Plan / Goal 事实归成
- * 场景，避免两处优先级不一致。Goal 与 Plan 按产品约定互斥；万一同时为真，
- * 以 Plan 为准，因为 Plan 期间的 ask_user 本来就只服务于计划讨论。
+ * Turn 시작(SR)과 도구 호출(설문) 두 곳 모두 이 함수 하나로 Plan / Goal 사실을
+ * 상황으로 정리해 우선순위가 어긋나지 않게 한다. Goal과 Plan은 제품 규칙상 상호 배타적이며, 만약 동시에 참이면
+ * Plan을 따른다. Plan 중의 ask_user는 원래 계획 논의만을 위한 것이기 때문이다.
  */
 export function resolveAskUserPolicyContext(input: {
   readonly planActive: boolean;

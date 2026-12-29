@@ -67,7 +67,7 @@ export interface AssetReferenceInput {
 
 /**
  * Space reference line, for example
- * `[space:/项目A/报告.docx] node_id=73861 type=file size=1.2MB`.
+ * `[space:/프로젝트A/보고서.docx] node_id=73861 type=file size=1.2MB`.
  *
  * Space attachments are passed by reference only: there is no local copy, the
  * agent downloads what it needs with `space_download`. The line carries no

@@ -1,48 +1,48 @@
-# 排版规则
+# 타이포그래피 규칙
 
-## 字号层级表
+## 글꼴 크기 계층표
 
-| 层级 | 字号 | 用途 | 对齐 |
+| 계층 | 글꼴 크기 | 용도 | 정렬 |
 |------|------|------|------|
-| H1 | 24-28 | 图表标题（每图一个） | center |
-| H2 | 18-20 | 分区/层标签 | right（侧标签）或 center（顶部标签） |
-| H3 | 15-16 | 分组标题、卡片标题 | center 或 left |
-| Body | 14 | 正文、节点文字 | center（短标签）或 left（长文本） |
-| Caption | 13 | 辅助说明、注解 | left |
+| H1 | 24-28 | 차트 제목(그림당 하나) | center |
+| H2 | 18-20 | 영역/계층 라벨 | right(측면 라벨) 또는 center(상단 라벨) |
+| H3 | 15-16 | 그룹 제목, 카드 제목 | center 또는 left |
+| Body | 14 | 본문, 노드 글자 | center(짧은 라벨) 또는 left(긴 글) |
+| Caption | 13 | 보조 설명, 주석 | left |
 
-规则：
-- 同张图不超过 3 个字号层级
-- 同级节点 fontSize 必须完全相同
-- 相邻层级字号差 >= 4px
+규칙:
+- 한 그림에서 글꼴 크기 계층은 3개를 넘지 않는다
+- 같은 수준의 노드는 fontSize가 완전히 같아야 한다
+- 인접 계층의 글꼴 크기 차이 >= 4px
 
 ---
 
-## 对齐规则
+## 정렬 규칙
 
-Shape 节点默认 `textAlign: 'center'` + `verticalAlign: 'middle'`（与 CSS 相反）。如需左对齐须显式声明。
+Shape 노드는 기본적으로 `textAlign: 'center'` + `verticalAlign: 'middle'`이다(CSS와 반대). 왼쪽 정렬이 필요하면 명시해야 한다.
 
-| 内容类型 | 对齐方式 |
+| 콘텐츠 유형 | 정렬 방식 |
 |---------|---------|
-| 短文本（<=15 字） | center |
-| 长文本（>15 字） | left |
-| 侧标签（层名、分区名） | right |
-| 图表标题 | center |
-| 多行描述/段落 | left |
+| 짧은 글(<=15자) | center |
+| 긴 글(>15자) | left |
+| 측면 라벨(계층명, 영역명) | right |
+| 차트 제목 | center |
+| 여러 줄 설명/단락 | left |
 
 ---
 
-## 图表标题
+## 차트 제목
 
-用独立 text 节点，不要用 frame 的 `title` 属性。
+독립 text 노드를 쓰고, frame의 `title` 속성은 쓰지 않는다.
 
-- Flex 布局：放在最外层 frame 的第一个 child，`width: "fill-container"`
-- 绝对定位：width 设为图表整体宽度，`textAlign: "center"`
+- Flex 레이아웃: 가장 바깥 frame의 첫 번째 child에 두고 `width: "fill-container"`
+- 절대 위치: width를 차트 전체 너비로 설정, `textAlign: "center"`
 
 ---
 
-## 标题和描述拆成两个节点
+## 제목과 설명은 두 노드로 분리
 
-一个卡片内展示名称和描述时，用 frame 包两个 text 节点，不要塞进同一个 shape：
+카드 하나에 이름과 설명을 함께 보여 줄 때는 frame으로 text 노드 두 개를 감싸고, 한 shape에 몰아넣지 않는다:
 
 ```json
 {
@@ -51,23 +51,23 @@ Shape 节点默认 `textAlign: 'center'` + `verticalAlign: 'middle'`（与 CSS �
   "borderWidth": 2, "borderRadius": 8,
   "children": [
     { "type": "text", "width": "fill-container", "height": "fit-content",
-      "text": "用户服务", "fontSize": 16 },
+      "text": "사용자 서비스", "fontSize": 16 },
     { "type": "text", "width": "fill-container", "height": "fit-content",
-      "text": "处理注册登录和个人信息管理", "fontSize": 13 }
+      "text": "가입, 로그인, 개인정보 관리 처리", "fontSize": 13 }
   ]
 }
 ```
 
 ---
 
-## 图标+文字组合
+## 아이콘+글자 조합
 
-icon + text 纵向排列时：icon 宽高 36-48px，下方文字 fontSize 12-13，外层 frame gap 4-8。icon 比文字大 2-3 倍时视觉比例最佳。
+icon + text를 세로로 배열할 때: icon 너비·높이 36-48px, 아래 글자 fontSize 12-13, 바깥 frame gap 4-8. icon이 글자보다 2-3배 클 때 시각 비율이 가장 좋다.
 
 ---
 
-## 尺寸规则
+## 크기 규칙
 
-含文字节点 `height` 必须用 `'fit-content'`。写死高度会截断文字。
+글자가 있는 노드의 `height`는 반드시 `'fit-content'`를 쓴다. 높이를 고정하면 글자가 잘린다.
 
-所有节点必须显式声明 `width` 和 `height`。
+모든 노드는 `width`와 `height`를 명시해야 한다.

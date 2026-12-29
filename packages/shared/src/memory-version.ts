@@ -8,8 +8,8 @@ export interface MemoryVersionConfig {
 }
 
 /**
- * 配置自己选择的版本：`v2_enabled`；缺失时兼容旧字段 `v2.enabled`；再缺失时，打开过生成或使用即为 V2
- * （开关只在 V2 下有意义）。都没有时返回 undefined，由调用方决定缺省版本。版本字段及其优先级只在这里定义。
+ * 설정이 직접 선택한 버전: `v2_enabled`. 없으면 이전 필드 `v2.enabled`와 호환하고, 그것도 없으면 생성이나 사용을 켠 적이 있을 때 V2로 본다
+ * (이 스위치는 V2에서만 의미가 있음). 모두 없으면 undefined를 반환하고 기본 버전은 호출자가 정한다. 버전 필드와 그 우선순위는 여기서만 정의한다.
  */
 export function explicitMemoryVersion(memory: unknown): boolean | undefined {
   if (typeof memory !== 'object' || memory === null) return undefined;
@@ -25,8 +25,8 @@ export function explicitMemoryVersion(memory: unknown): boolean | undefined {
 }
 
 /**
- * 选择版本，也是 V2 的启用开关；`memory.enabled` 只约束 V1。没有显式选择时为旧版：经
- * `parseMemoryConfig` 解析的配置总会写出 `v2_enabled`，缺省版本在那里补齐。
+ * 버전 선택이자 V2의 활성화 스위치. `memory.enabled`는 V1만 제약한다. 명시적 선택이 없으면 이전 버전이다:
+ * `parseMemoryConfig`로 해석한 설정은 항상 `v2_enabled`를 써 넣으며, 기본 버전은 그곳에서 채운다.
  */
 export function isMemoryV2Enabled(memory: unknown): boolean {
   return explicitMemoryVersion(memory) ?? false;

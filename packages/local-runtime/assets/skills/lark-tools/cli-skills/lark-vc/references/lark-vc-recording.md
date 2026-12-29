@@ -1,141 +1,141 @@
 
 # vc +recording
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-通过 meeting_id 或 calendar_event_id 查询对应的 minute_token。这是 VC 域和 Minutes 域之间的桥梁命令。只读操作。
+meeting_id 또는 calendar_event_id로 해당 minute_token을 조회한다. VC 도메인과 Minutes 도메인을 잇는 다리 명령이다. 읽기 전용 작업.
 
-本 skill 对应 shortcut：`lark-cli vc +recording`。
+이 skill에 대응하는 shortcut: `lark-cli vc +recording`.
 
-## 命令
+## 명령
 
 ```bash
-# 通过会议 ID 查询（逗号分隔支持批量，最多 50 个）
+# 회의 ID로 조회(쉼표로 구분해 일괄 처리 가능, 최대 50개)
 lark-cli vc +recording --meeting-ids 69xxxxxxxxxxxxx28
 lark-cli vc +recording --meeting-ids 69xxxxxxxxxxxxx28,69xxxxxxxxxxxxx29
 
-# 通过日程事件 ID 查询
+# 일정 이벤트 ID로 조회
 lark-cli vc +recording --calendar-event-ids xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx_0
 
-# 输出格式
+# 출력 형식
 lark-cli vc +recording --meeting-ids 69xxxxxxxxxxxxx28 --format json
 
-# 预览 API 调用
+# API 호출 미리보기
 lark-cli vc +recording --meeting-ids 69xxxxxxxxxxxxx28 --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--meeting-ids <ids>` | 二选一 | 会议 ID，逗号分隔支持批量 |
-| `--calendar-event-ids <ids>` | 二选一 | 日程事件 ID，逗号分隔支持批量 |
-| `--format <fmt>` | 否 | 输出格式：json (默认) / pretty / table / ndjson / csv |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--meeting-ids <ids>` | 둘 중 하나 | 회의 ID, 쉼표로 구분해 일괄 처리 가능 |
+| `--calendar-event-ids <ids>` | 둘 중 하나 | 일정 이벤트 ID, 쉼표로 구분해 일괄 처리 가능 |
+| `--format <fmt>` | 아니요 | 출력 형식: json (기본값) / pretty / table / ndjson / csv |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 核心约束
+## 핵심 제약
 
-### 1. 两种参数互斥
+### 1. 두 파라미터는 상호 배타
 
-每次只能指定一种输入方式。同时传入会报错。
+한 번에 한 가지 입력 방식만 지정할 수 있다. 함께 전달하면 오류가 난다.
 
-### 2. 仅支持 user 身份
+### 2. user 신원만 지원
 
-该命令仅支持 `user` 身份，使用前需完成 `lark-cli auth login`。user token 只能查自己有权限的录制。
+이 명령은 `user` 신원만 지원하며, 사용 전에 `lark-cli auth login`을 완료해야 한다. user token으로는 권한이 있는 녹화만 조회할 수 있다.
 
-### 3. 批量上限
+### 3. 일괄 처리 상한
 
-每次最多传入 50 个 ID。
+한 번에 최대 50개의 ID를 전달할 수 있다.
 
-### 4. 录制必须已完成
+### 4. 녹화가 완료되어 있어야 함
 
-录制必须完成生成后才能查询。时长 < 5 秒的录制可能不会生成文件。
+녹화 생성이 끝난 뒤에만 조회할 수 있다. 길이가 < 5초인 녹화는 파일이 생성되지 않을 수 있다.
 
-## 输出结果
+## 출력 결과
 
-返回 `recordings` 数组，每条记录包含：
+`recordings` 배열을 반환하며 각 레코드는 다음을 포함한다:
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `meeting_id` | 会议 ID |
-| `calendar_event_id` | 日历事件 ID（仅 `--calendar-event-ids` 路径） |
-| `minute_token` | 从录制 URL 中解析的妙记 Token |
-| `recording_url` | 录制 URL |
-| `duration` | 录制时长（毫秒） |
-| `error` | 错误信息（仅查询失败时存在） |
+| `meeting_id` | 회의 ID |
+| `calendar_event_id` | 캘린더 이벤트 ID(`--calendar-event-ids` 경로에서만) |
+| `minute_token` | 녹화 URL에서 파싱한 Minutes Token |
+| `recording_url` | 녹화 URL |
+| `duration` | 녹화 길이(밀리초) |
+| `error` | 오류 정보(조회 실패 시에만 존재) |
 
-## 如何获取输入参数
+## 입력 파라미터를 얻는 방법
 
-| 输入参数 | 获取方式 |
+| 입력 파라미터 | 얻는 방법 |
 |---------|---------|
-| `meeting_id` | 使用 `lark-cli vc +search` 搜索历史会议，取结果中的 `id` 字段 |
-| `calendar_event_id` | 使用 `lark-cli calendar +agenda` 查看日程，取结果中的 `event_id` 字段 |
+| `meeting_id` | `lark-cli vc +search`로 과거 회의를 검색해 결과의 `id` 필드 사용 |
+| `calendar_event_id` | `lark-cli calendar +agenda`로 일정을 조회해 결과의 `event_id` 필드 사용 |
 
-## Agent 组合场景
+## Agent 조합 시나리오
 
-### 场景 1：知道 meeting_id，想下载录制
+### 시나리오 1: meeting_id를 알고 녹화를 다운로드하려는 경우
 
 ```bash
-# 第 1 步：通过 meeting_id 查询录制，拿到 minute_token
+# 1단계: meeting_id로 녹화를 조회해 minute_token 확보
 lark-cli vc +recording --meeting-ids xxx
 
-# 第 2 步：使用上一步返回的 minute_token 下载妙记文件
+# 2단계: 앞 단계에서 받은 minute_token으로 Minutes 파일 다운로드
 lark-cli minutes +download --minute-token <minute_token>
 ```
 
-### 场景 2：知道 meeting_id，想获取完整纪要（含 AI 产物）
+### 시나리오 2: meeting_id를 알고 전체 회의록(AI 산출물 포함)을 가져오려는 경우
 
 ```bash
-# 第 1 步：通过 meeting_id 查询录制，拿到 minute_token
+# 1단계: meeting_id로 녹화를 조회해 minute_token 확보
 lark-cli vc +recording --meeting-ids xxx
 
-# 第 2 步：使用上一步返回的 minute_token 获取完整纪要
+# 2단계: 앞 단계에서 받은 minute_token으로 전체 회의록 가져오기
 lark-cli vc +notes --minute-tokens <minute_token>
 ```
 
-### 场景 3：先搜索会议，再获取录制并下载
+### 시나리오 3: 회의를 먼저 검색한 뒤 녹화를 가져와 다운로드
 
 ```bash
-# 第 1 步：搜索历史会议，拿到 meeting_ids
-lark-cli vc +search --query "周会" --start yesterday
+# 1단계: 과거 회의를 검색해 meeting_ids 확보
+lark-cli vc +search --query "주간 회의" --start yesterday
 
-# 第 2 步：使用上一步返回的 meeting_ids 查询录制，拿到 minute_tokens
+# 2단계: 앞 단계에서 받은 meeting_ids로 녹화를 조회해 minute_tokens 확보
 lark-cli vc +recording --meeting-ids <ids>
 
-# 第 3 步：使用其中一个 minute_token 下载妙记文件
+# 3단계: 그중 하나의 minute_token으로 Minutes 파일 다운로드
 lark-cli minutes +download --minute-token <token>
 ```
 
-### 场景 4：从日历事件获取录制
+### 시나리오 4: 캘린더 이벤트에서 녹화 가져오기
 
 ```bash
-# 第 1 步：通过日历 event_id 查询录制，拿到 minute_token
+# 1단계: 캘린더 event_id로 녹화를 조회해 minute_token 확보
 lark-cli vc +recording --calendar-event-ids <event_id>
 
-# 第 2 步：使用上一步返回的 minute_token 下载妙记文件
+# 2단계: 앞 단계에서 받은 minute_token으로 Minutes 파일 다운로드
 lark-cli minutes +download --minute-token <minute_token>
 ```
 
-## 常见错误与排查
+## 자주 발생하는 오류와 해결
 
-| 错误现象 | 根本原因 | 解决方案 |
+| 오류 현상 | 근본 원인 | 해결 방법 |
 |---------|---------|---------|
-| `exactly one of ... is required` | 未传入参数或同时传了多种 | 只指定一种输入方式 |
-| `no recording available` | 该会议无录制或录制未完成 | 确认会议已结束且开启了录制 |
-| `121005 no permission` | 无权查看该会议录制 | 确认是会议参与者或有录制权限 |
-| `124002 recording generating` | 录制文件仍在生成中 | 等待录制完成后重试 |
-| `missing required scope(s)` | 权限不足 | 按提示运行 `auth login --scope` |
+| `exactly one of ... is required` | 파라미터를 전달하지 않았거나 여러 개를 동시에 전달 | 입력 방식을 하나만 지정 |
+| `no recording available` | 해당 회의에 녹화가 없거나 녹화가 끝나지 않음 | 회의가 종료되었고 녹화를 켰는지 확인 |
+| `121005 no permission` | 해당 회의 녹화를 볼 권한이 없음 | 회의 참석자이거나 녹화 권한이 있는지 확인 |
+| `124002 recording generating` | 녹화 파일을 아직 생성 중 | 녹화가 완료된 뒤 재시도 |
+| `missing required scope(s)` | 권한 부족 | 안내에 따라 `auth login --scope` 실행 |
 
-## 提示
+## 안내
 
-- 默认使用 `--format json` 输出，Agent 更擅长解析 JSON 数据。
-- 排查参数与请求结构时优先使用 `--dry-run`。
-- `minute_token` 从录制 URL 尾段解析（`https://meetings.feishu.cn/minutes/{minute_token}`）。
-- 拿到 `minute_token` 后可直接传给 `minutes +download` 或 `vc +notes --minute-tokens`。
+- 기본적으로 `--format json` 출력을 사용하세요. Agent는 JSON 데이터 파싱에 더 능숙합니다.
+- 파라미터와 요청 구조를 점검할 때는 `--dry-run`을 우선 사용하세요.
+- `minute_token`은 녹화 URL의 마지막 구간에서 파싱한다(`https://meetings.feishu.cn/minutes/{minute_token}`).
+- `minute_token`을 얻으면 `minutes +download`나 `vc +notes --minute-tokens`에 바로 전달할 수 있다.
 
-## 参考
+## 참고
 
-- [lark-vc](../SKILL.md) — 视频会议全部命令
-- [lark-vc-search](lark-vc-search.md) — 搜索历史会议（获取 meeting_id）
-- [lark-vc-notes](lark-vc-notes.md) — 获取会议纪要
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-vc](../SKILL.md) — 화상 회의 전체 명령
+- [lark-vc-search](lark-vc-search.md) — 과거 회의 검색(meeting_id 획득)
+- [lark-vc-notes](lark-vc-notes.md) — 회의록 가져오기
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

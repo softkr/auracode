@@ -1,51 +1,51 @@
 # wiki +move
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-在飞书知识库中移动已有 Wiki 节点，或将 Drive 文档迁入 Wiki。这个 shortcut 统一封装了两类流程：
+Lark 위키에서 기존 Wiki 노드를 이동하거나 Drive 문서를 Wiki로 옮긴다. 이 shortcut은 두 가지 흐름을 하나로 감싼다:
 
-- `node` 模式：移动已有 Wiki 节点，可同空间移动，也可跨空间移动
-- `docs_to_wiki` 模式：把 Drive 文档迁入目标知识空间；必要时可提交移动申请，并在异步任务场景下自动有限轮询
+- `node` 모드: 기존 Wiki 노드를 이동하며, 같은 공간 안에서도 공간 간에도 이동 가능
+- `docs_to_wiki` 모드: Drive 문서를 대상 지식 공간으로 옮긴다. 필요하면 이동 신청을 제출할 수 있고, 비동기 작업인 경우 자동으로 제한 폴링한다
 
-当 `docs_to_wiki` 返回 `task_id` 时，shortcut 会先轮询一小段时间；如果轮询窗口内仍未完成，会返回 `next_command`，让调用方继续执行 `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>`。
+`docs_to_wiki`가 `task_id`를 반환하면 shortcut은 먼저 잠시 폴링한다. 폴링 시간 안에 완료되지 않으면 `next_command`를 반환해 호출자가 `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>`를 이어서 실행하게 한다.
 
-## 与 `drive +move` 的区别
+## `drive +move`와의 차이
 
-- `wiki +move` 的目标是 **知识空间或 Wiki 父节点**，使用 `--target-space-id` / `--target-parent-token`
-- `drive +move` 的目标是 **Drive 文件夹**，使用 `--folder-token`
-- 如果源对象已经是 Wiki 节点，必须使用 `wiki +move`，而不是 `drive +move`
-- 如果源对象还是 Drive 文档，但用户要“迁入知识库”“挂到某个 Wiki 页面下”，也应使用 `wiki +move`
-- 如果用户只是想整理云空间文件夹，把文件/文件夹挪到另一个 Drive 文件夹，应使用 `drive +move`
+- `wiki +move`의 대상은 **지식 공간 또는 Wiki 부모 노드**이며 `--target-space-id` / `--target-parent-token`을 사용
+- `drive +move`의 대상은 **Drive 폴더**이며 `--folder-token`을 사용
+- 원본 객체가 이미 Wiki 노드라면 `drive +move`가 아니라 반드시 `wiki +move`를 사용
+- 원본 객체가 아직 Drive 문서여도 사용자가 "위키로 옮기기", "어떤 Wiki 페이지 아래에 붙이기"를 원하면 `wiki +move`를 사용
+- 사용자가 단지 클라우드 공간 폴더를 정리해 파일/폴더를 다른 Drive 폴더로 옮기려는 것이라면 `drive +move`를 사용
 
-## 口语目标识别
+## 구어체 대상 식별
 
-- 当用户说“移动到某个知识库”“挂到某个页面下”“迁入 Wiki”时，按 **Wiki 目标** 处理，优先使用 `wiki +move`
-- 当用户说“移动到某个文件夹”“移动到云空间根目录”时，按 **Drive 文件夹目标** 处理，优先使用 `drive +move`
-- 当用户说“移动到我的文档库”“移动到我的知识库”“放到个人知识库”时，应先按 **Wiki 个人知识库目标** 理解，而不是直接退化成 `drive +move`
-- 遇到“我的文档库”这类表述时，可以把它理解成：先用 `my_library` 去查询用户个人知识库，再拿到真实 `space_id`
-- 推荐做法是先执行 `lark-cli wiki spaces get --params '{"space_id":"my_library"}'`，取回真实知识库 `space_id`，再把这个 `space_id` 用到 `wiki +move`
-- 当前 `wiki +move` 文档的主示例仍以显式 `--target-space-id` / `--target-parent-token` 为主；如果调用方只有自然语言目标，不要因为目标暂时不明确就改走 `drive +move`
+- 사용자가 "어떤 위키로 이동해 줘", "어떤 페이지 아래에 붙여 줘", "Wiki로 옮겨 줘"라고 하면 **Wiki 대상**으로 처리해 `wiki +move`를 우선 사용
+- 사용자가 "어떤 폴더로 이동해 줘", "클라우드 공간 루트 디렉터리로 이동해 줘"라고 하면 **Drive 폴더 대상**으로 처리해 `drive +move`를 우선 사용
+- 사용자가 "내 문서 라이브러리로 이동해 줘", "내 위키로 이동해 줘", "개인 위키에 넣어 줘"라고 하면 바로 `drive +move`로 후퇴하지 말고 먼저 **Wiki 개인 위키 대상**으로 이해해야 함
+- "내 문서 라이브러리" 같은 표현은 먼저 `my_library`로 사용자의 개인 위키를 조회한 뒤 실제 `space_id`를 얻는 것으로 이해하면 됨
+- 권장 방법은 먼저 `lark-cli wiki spaces get --params '{"space_id":"my_library"}'`를 실행해 실제 위키 `space_id`를 가져온 다음, 그 `space_id`를 `wiki +move`에 사용하는 것
+- 현재 `wiki +move` 문서의 주요 예시는 명시적인 `--target-space-id` / `--target-parent-token` 위주다. 호출자에게 자연어 대상만 있다면, 대상이 아직 불명확하다는 이유로 `drive +move`로 바꾸지 않는다
 
-## 命令
+## 명령
 
 ```bash
-# 将已有 wiki 节点移动到另一个父节点下
+# 기존 wiki 노드를 다른 부모 노드 아래로 이동
 lark-cli wiki +move \
   --node-token <NODE_TOKEN> \
   --target-parent-token <TARGET_PARENT_TOKEN>
 
-# 将已有 wiki 节点移动到另一个知识空间根目录
+# 기존 wiki 노드를 다른 지식 공간 루트 디렉터리로 이동
 lark-cli wiki +move \
   --node-token <NODE_TOKEN> \
   --target-space-id <TARGET_SPACE_ID>
 
-# 将 Drive 文档迁入某个知识空间根目录
+# Drive 문서를 지식 공간 루트 디렉터리로 옮기기
 lark-cli wiki +move \
   --obj-type docx \
   --obj-token <DOC_TOKEN> \
   --target-space-id <TARGET_SPACE_ID>
 
-# 将 Drive 文档迁入某个父节点下；如果当前没有直接移动权限，则提交申请
+# Drive 문서를 부모 노드 아래로 옮기기; 지금 직접 이동할 권한이 없으면 신청 제출
 lark-cli wiki +move \
   --obj-type sheet \
   --obj-token <SHEET_TOKEN> \
@@ -53,7 +53,7 @@ lark-cli wiki +move \
   --target-parent-token <TARGET_PARENT_TOKEN> \
   --apply
 
-# 预览底层调用链
+# 내부 호출 체인 미리 보기
 lark-cli wiki +move \
   --obj-type docx \
   --obj-token <DOC_TOKEN> \
@@ -61,58 +61,58 @@ lark-cli wiki +move \
   --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--node-token` | 条件必填 | 要移动的 Wiki 节点 token。传入后命令进入 `node` 模式 |
-| `--source-space-id` | 否 | 源知识空间 ID，仅 `node` 模式可用；不传时会根据 `--node-token` 自动解析 |
-| `--target-space-id` | 条件必填 | 目标知识空间 ID。`docs_to_wiki` 模式必填；`node` 模式下如果不传，则必须传 `--target-parent-token` |
-| `--target-parent-token` | 否 | 目标父节点 token。`docs_to_wiki` 不传时表示迁入目标知识空间根目录 |
-| `--obj-type` | 条件必填 | Drive 文档类型，仅 `docs_to_wiki` 模式可用。可选值：`doc`、`sheet`、`bitable`、`mindnote`、`docx`、`file`、`slides` |
-| `--obj-token` | 条件必填 | Drive 文档 token，仅 `docs_to_wiki` 模式可用 |
-| `--apply` | 否 | 仅 `docs_to_wiki` 模式可用；当当前调用方不能直接移动文档时，提交一个 move request |
+| `--node-token` | 조건부 필수 | 이동할 Wiki 노드 token. 전달하면 명령이 `node` 모드로 동작 |
+| `--source-space-id` | 아니요 | 원본 지식 공간 ID, `node` 모드에서만 사용 가능. 전달하지 않으면 `--node-token`으로 자동 해석 |
+| `--target-space-id` | 조건부 필수 | 대상 지식 공간 ID. `docs_to_wiki` 모드에서는 필수. `node` 모드에서 전달하지 않으면 `--target-parent-token`을 반드시 전달 |
+| `--target-parent-token` | 아니요 | 대상 부모 노드 token. `docs_to_wiki`에서 전달하지 않으면 대상 지식 공간 루트 디렉터리로 옮김 |
+| `--obj-type` | 조건부 필수 | Drive 문서 유형, `docs_to_wiki` 모드에서만 사용 가능. 선택 가능한 값: `doc`, `sheet`, `bitable`, `mindnote`, `docx`, `file`, `slides` |
+| `--obj-token` | 조건부 필수 | Drive 문서 token, `docs_to_wiki` 모드에서만 사용 가능 |
+| `--apply` | 아니요 | `docs_to_wiki` 모드에서만 사용 가능. 현재 호출자가 문서를 직접 이동할 수 없을 때 move request를 제출 |
 
-## 模式选择与校验规则
+## 모드 선택과 검증 규칙
 
-- **`node` 模式**：只要传了 `--node-token`，就会按“移动已有 Wiki 节点”执行
-- **`docs_to_wiki` 模式**：未传 `--node-token` 时，按“把 Drive 文档迁入 Wiki”执行
-- `node` 模式下，`--node-token` 不能与 `--obj-type`、`--obj-token`、`--apply` 同时使用
-- `node` 模式下，`--target-parent-token` 和 `--target-space-id` 不能同时为空
-- `docs_to_wiki` 模式下，必须同时提供 `--obj-type`、`--obj-token`、`--target-space-id`
-- `docs_to_wiki` 模式下，`--source-space-id` 非法，只能用于 `node` 模式
+- **`node` 모드**: `--node-token`을 전달하면 "기존 Wiki 노드 이동"으로 실행
+- **`docs_to_wiki` 모드**: `--node-token`을 전달하지 않으면 "Drive 문서를 Wiki로 옮기기"로 실행
+- `node` 모드에서는 `--node-token`을 `--obj-type`, `--obj-token`, `--apply`와 함께 사용할 수 없음
+- `node` 모드에서는 `--target-parent-token`과 `--target-space-id`를 둘 다 비울 수 없음
+- `docs_to_wiki` 모드에서는 `--obj-type`, `--obj-token`, `--target-space-id`를 모두 제공해야 함
+- `docs_to_wiki` 모드에서 `--source-space-id`는 허용되지 않으며 `node` 모드에서만 사용 가능
 
-## 空间解析与一致性校验
+## 공간 해석과 일관성 검증
 
-### `node` 模式
+### `node` 모드
 
-- **源空间解析**：如果未传 `--source-space-id`，shortcut 会先调用 `GET /open-apis/wiki/v2/spaces/get_node` 查询 `--node-token`，再读取其 `space_id`
-- **目标父节点解析**：如果传了 `--target-parent-token`，shortcut 会先解析该父节点所属的 `space_id`
-- **一致性校验**：如果同时传了 `--target-space-id` 和 `--target-parent-token`，shortcut 会校验两者是否属于同一个知识空间；不一致时直接返回验证错误
-- **移动到空间根目录**：如果只传 `--target-space-id`，则表示移动到该知识空间根目录
+- **원본 공간 해석**: `--source-space-id`를 전달하지 않으면 shortcut이 먼저 `GET /open-apis/wiki/v2/spaces/get_node`로 `--node-token`을 조회한 뒤 `space_id`를 읽음
+- **대상 부모 노드 해석**: `--target-parent-token`을 전달하면 shortcut이 먼저 해당 부모 노드가 속한 `space_id`를 해석
+- **일관성 검증**: `--target-space-id`와 `--target-parent-token`을 함께 전달하면 shortcut이 둘이 같은 지식 공간에 속하는지 검증. 일치하지 않으면 바로 검증 오류 반환
+- **공간 루트 디렉터리로 이동**: `--target-space-id`만 전달하면 해당 지식 공간 루트 디렉터리로 이동한다는 뜻
 
-### `docs_to_wiki` 模式
+### `docs_to_wiki` 모드
 
-- `--target-space-id` 始终必填
-- `--target-parent-token` 可选；不传时表示移动到目标知识空间根目录
-- 请求体会自动映射成 `obj_type`、`obj_token`、`parent_wiki_token`、`apply`
+- `--target-space-id`는 항상 필수
+- `--target-parent-token`은 선택. 전달하지 않으면 대상 지식 공간 루트 디렉터리로 이동
+- 요청 본문은 `obj_type`, `obj_token`, `parent_wiki_token`, `apply`로 자동 매핑
 
-## 行为说明
+## 동작 설명
 
-- **`node` 模式是同步操作**：请求成功后直接返回移动后的节点信息
-- **`docs_to_wiki` 可能是同步，也可能是异步**：
-  - 如果接口直接返回 `wiki_token`，shortcut 会立刻返回 `ready=true`
-  - 如果接口返回 `applied=true`，shortcut 会返回 `ready=false`、`failed=false`、`applied=true` 和 `status_msg="move request submitted for approval"`
-  - 如果接口返回 `task_id`，shortcut 会先进入有限轮询
-- **有限轮询窗口**：固定最多轮询 `30` 次，每次间隔 `2` 秒
-- **轮询超时不是失败**：如果轮询窗口结束任务仍在处理中，会返回 `task_id`、`status`、`status_msg`、`ready=false`、`timed_out=true` 和 `next_command`
-- **继续查询**：看到 `next_command` 后，改用 `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>` 继续查
-- **任务失败直接报错**：如果轮询期间任务进入失败态，shortcut 会直接返回错误，不会再输出 `ready=false` 结果
-- **轮询请求全部失败时也直接报错**：如果任务已创建，但后续每一次状态查询都失败，shortcut 会返回带 hint 的错误，并给出继续查询命令
+- **`node` 모드는 동기 작업**: 요청이 성공하면 이동한 노드 정보를 바로 반환
+- **`docs_to_wiki`는 동기일 수도 비동기일 수도 있음**:
+  - API가 `wiki_token`을 바로 반환하면 shortcut은 즉시 `ready=true`를 반환
+  - API가 `applied=true`를 반환하면 shortcut은 `ready=false`, `failed=false`, `applied=true`, `status_msg="move request submitted for approval"`을 반환
+  - API가 `task_id`를 반환하면 shortcut은 먼저 제한 폴링에 들어감
+- **제한 폴링 시간**: 최대 `30`회, 매회 `2`초 간격으로 고정
+- **폴링 시간 초과는 실패가 아님**: 폴링 시간이 끝나도 작업이 처리 중이면 `task_id`, `status`, `status_msg`, `ready=false`, `timed_out=true`, `next_command`를 반환
+- **이어서 조회**: `next_command`를 확인하면 `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>`로 바꿔 계속 조회
+- **작업 실패는 바로 오류**: 폴링 중 작업이 실패 상태가 되면 shortcut은 바로 오류를 반환하며 `ready=false` 결과를 출력하지 않음
+- **폴링 요청이 모두 실패해도 바로 오류**: 작업은 생성됐지만 이후 상태 조회가 매번 실패하면, shortcut은 hint가 담긴 오류를 반환하고 이어서 조회할 명령을 제시
 
-## 返回结果
+## 반환 결과
 
-### `node` 模式典型返回
+### `node` 모드의 일반적인 반환
 
 ```json
 {
@@ -126,12 +126,12 @@ lark-cli wiki +move \
   "parent_node_token": "wikcparent_xxx",
   "node_type": "origin",
   "origin_node_token": "",
-  "title": "项目计划",
+  "title": "프로젝트 계획",
   "has_child": false
 }
 ```
 
-### `docs_to_wiki` 异步超时返回
+### `docs_to_wiki` 비동기 시간 초과 반환
 
 ```json
 {
@@ -150,34 +150,34 @@ lark-cli wiki +move \
 }
 ```
 
-**输出字段说明：**
+**출력 필드 설명:**
 
-- `mode`：当前执行模式，值为 `node` 或 `docs_to_wiki`
-- `ready`：任务是否已经完成并可直接继续使用结果
-- `failed`：任务是否已失败
-- `task_id`：异步任务 ID，仅异步场景返回
-- `status` / `status_msg`：异步任务的主状态码和可读状态
-- `wiki_token`：docs-to-wiki 成功后返回的 Wiki 节点 token；同时也会镜像到 `node_token`
-- `space_id`、`node_token`、`obj_token`、`obj_type`、`parent_node_token`、`title` 等：成功拿到节点信息时返回，方便下游继续调用
+- `mode`: 현재 실행 모드, 값은 `node` 또는 `docs_to_wiki`
+- `ready`: 작업이 완료되어 결과를 바로 계속 사용할 수 있는지 여부
+- `failed`: 작업이 실패했는지 여부
+- `task_id`: 비동기 작업 ID, 비동기인 경우에만 반환
+- `status` / `status_msg`: 비동기 작업의 주 상태 코드와 읽을 수 있는 상태
+- `wiki_token`: docs-to-wiki 성공 후 반환되는 Wiki 노드 token. `node_token`에도 동일하게 복제됨
+- `space_id`, `node_token`, `obj_token`, `obj_type`, `parent_node_token`, `title` 등: 노드 정보를 성공적으로 가져오면 반환되며, 후속 호출에 편리
 
-## dry-run 编排
+## dry-run 구성
 
-- `node` 模式下，dry-run 会根据是否需要解析源节点 / 目标父节点，展示 1 到 3 步的调用链
-- `docs_to_wiki` 模式下，dry-run 会展示两步：
+- `node` 모드에서 dry-run은 원본 노드 / 대상 부모 노드 해석 필요 여부에 따라 1~3단계의 호출 체인을 표시
+- `docs_to_wiki` 모드에서 dry-run은 두 단계를 표시:
   1. `POST /open-apis/wiki/v2/spaces/{target_space_id}/nodes/move_docs_to_wiki`
   2. `GET /open-apis/wiki/v2/tasks/{task_id}?task_type=move`
 
-## 权限说明
+## 권한 설명
 
-CLI 会在执行前做本地 scope 预检查；当前 shortcut 声明的权限为 `wiki:node:move`、`wiki:node:read`、`wiki:space:read`（分别覆盖 move 写操作、节点解析读操作、以及异步任务轮询读操作）。如果本地 token 已记录 scopes 且缺失任一权限，命令会直接提示重新执行 `lark-cli auth login --scope ...`。
+CLI는 실행 전에 로컬 scope 사전 검사를 한다. 현재 shortcut이 선언한 권한은 `wiki:node:move`, `wiki:node:read`, `wiki:space:read`다(각각 move 쓰기, 노드 해석 읽기, 비동기 작업 폴링 읽기를 담당). 로컬 token에 scopes가 기록되어 있고 권한이 하나라도 없으면, 명령은 `lark-cli auth login --scope ...`를 다시 실행하라고 바로 안내한다.
 
-当异步任务超时后，后续 `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>` 只需要 `wiki:space:read` 权限。
+비동기 작업이 시간 초과된 뒤의 `lark-cli drive +task_result --scenario wiki_move --task-id <TASK_ID>`에는 `wiki:space:read` 권한만 필요하다.
 
 > [!CAUTION]
-> `wiki +move` 是**写入操作**。执行前必须确认用户意图，以及目标节点 / 目标知识空间是否明确。
+> `wiki +move`는 **쓰기 작업**이다. 실행 전에 사용자 의도와 대상 노드 / 대상 지식 공간이 명확한지 반드시 확인한다.
 
-## 参考
+## 참고
 
-- [lark-wiki](../SKILL.md) -- 知识库全部命令
-- [lark-shared](../../lark-shared/SKILL.md) -- 认证和全局参数
-- [drive +task_result](../../lark-drive/references/lark-drive-task-result.md) -- docs-to-wiki 异步任务的续跑查询命令
+- [lark-wiki](../SKILL.md) -- 위키 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터
+- [drive +task_result](../../lark-drive/references/lark-drive-task-result.md) -- docs-to-wiki 비동기 작업의 이어 조회 명령

@@ -16,7 +16,7 @@
   <a href="docs/README.md">Documentation</a> ·
   <a href="CONTRIBUTING.md">Contributing</a>
 </p>
-<p align="center"><strong>English</strong> · <a href="README_ZH.md">简体中文</a></p>
+<p align="center"><strong>English</strong> · <a href="README_KO.md">한국어</a></p>
 <p align="center">
   <img src="docs/assets/source-preview.svg" alt="Source preview">
   <img src="docs/assets/bun.svg" alt="Runtime: Bun 1.5.0 or later">
@@ -311,7 +311,7 @@ Named profiles use `~/.aura-<profile>`, and `AURA_DATA_DIR` / `MAVIS_DATA_DIR` s
 - **SDKs & ACP**: [TypeScript SDK](packages/code-sdk/README.md) · [Python SDK](packages/code-sdk-python/README.md)
 - **Project & governance**: [All documentation](docs/README.md) · [Architecture](docs/architecture.md) · [Capabilities & privacy boundaries](docs/tui-capabilities.md) · [Contributor guide](CONTRIBUTING.md) · [Security policy](SECURITY.md)
 
-English is the primary documentation language. The [Simplified Chinese README](README_ZH.md) mirrors this page.
+English is the primary documentation language. The [Korean README](README_KO.md) mirrors this page.
 
 For now, code and documentation pull requests are accepted only from repository collaborators. If you are not a collaborator but have an idea or proposal, please [open an issue](https://github.com/softkr/auracode/issues/new/choose) so we can discuss it. Remove secrets, account details, and private project content from reports.
 

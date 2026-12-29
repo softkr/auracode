@@ -40,24 +40,24 @@ def first(pattern: str, text: str) -> str | None:
 def extract_pdfs_key_info(employment_pdf: str, itinerary_docx: str | None = None) -> dict:
     emp = read_pdf_text(employment_pdf)
     result = {
-        "姓名": first(r"申请人([^，,\s]+)", emp),
-        "护照号码": first(r"护照号码[:：]\s*([A-Z0-9]+)", emp),
-        "出生日期": first(r"出生日期[:：]\s*([0-9/\-]+)", emp),
-        "出生地": first(r"出生地[:：]\s*([^，,\s]+)", emp),
-        "职位": first(r"任职([^，,\s]+)", emp),
-        "公司": first(r"单位名称[:：]\s*([^\s]+)", emp),
-        "公司电话": first(r"联系电话[:：]\s*([0-9\-]+)", emp),
+        "성명": first(r"신청인\s*([^，,\s]+)", emp),
+        "여권번호": first(r"여권\s*번호[:：]\s*([A-Z0-9]+)", emp),
+        "생년월일": first(r"생년월일[:：]\s*([0-9/\-]+)", emp),
+        "출생지": first(r"출생지[:：]\s*([^，,\s]+)", emp),
+        "직위": first(r"직위[:：]?\s*([^，,\s]+)", emp),
+        "회사": first(r"회사명[:：]\s*([^\s]+)", emp),
+        "회사전화": first(r"연락처[:：]\s*([0-9\-]+)", emp),
     }
 
     if itinerary_docx:
         iti = read_docx_text(itinerary_docx)
         result.update(
             {
-                "入境日期": "2025-04-15" if "2025年4月15日" in iti or "2025-04-15" in iti else None,
-                "离境日期": "2025-04-25" if "2025年4月25日" in iti or "2025-04-25" in iti else None,
-                "停留天数": first(r"停留天数[:：]\s*(\d+天)", iti),
-                "首个入境城市": "罗马" if re.search(r"4月15日罗马|抵达罗马", iti) else None,
-                "首晚酒店": "Hotel Artemide, Via Nazionale 22, Rome"
+                "입국일": "2025-04-15" if "2025년 4월 15일" in iti or "2025-04-15" in iti else None,
+                "출국일": "2025-04-25" if "2025년 4월 25일" in iti or "2025-04-25" in iti else None,
+                "체류일수": first(r"체류\s*일수[:：]\s*(\d+일)", iti),
+                "최초입국도시": "로마" if re.search(r"4월 15일 로마|로마 도착", iti) else None,
+                "첫날호텔": "Hotel Artemide, Via Nazionale 22, Rome"
                 if "Hotel Artemide, Via Nazionale 22, Rome" in iti
                 else None,
             }

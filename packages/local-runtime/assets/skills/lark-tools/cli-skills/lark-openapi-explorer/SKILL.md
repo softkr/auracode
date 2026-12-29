@@ -1,7 +1,7 @@
 ---
 name: lark-openapi-explorer
 version: 1.0.0
-description: "飞书/Lark 原生 OpenAPI 探索：从官方文档库中挖掘未经 CLI 封装的原生 OpenAPI 接口。当用户的需求无法被现有 lark-* skill 或 lark-cli 已注册命令满足，需要查找并调用原生飞书 OpenAPI 时使用。"
+description: "Lark 네이티브 OpenAPI 탐색: 공식 문서 저장소에서 CLI로 감싸지 않은 네이티브 OpenAPI 엔드포인트를 찾아낸다. 사용자의 요구를 기존 lark-* skill이나 lark-cli에 등록된 명령으로 충족할 수 없어 네이티브 Lark OpenAPI를 찾아 호출해야 할 때 사용한다."
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -9,145 +9,145 @@ metadata:
 
 # OpenAPI Explorer
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md) 了解认证、身份切换和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽고 인증, 신원 전환, 보안 규칙을 파악하세요.
 
-当用户的需求**无法被现有 skill 或 CLI 已注册 API 覆盖**时，使用本技能从飞书官方 markdown 文档库中逐层挖掘原生 OpenAPI 接口，然后通过 `lark-cli api` 裸调完成任务。
+사용자의 요구를 **기존 skill이나 CLI에 등록된 API로 처리할 수 없을 때** 이 skill로 Lark 공식 markdown 문서 저장소에서 네이티브 OpenAPI 엔드포인트를 단계별로 찾아낸 뒤, `lark-cli api` 직접 호출로 작업을 완료하세요.
 
-## 文档库结构
+## 문서 저장소 구조
 
-飞书 OpenAPI 文档以 markdown 层级组织：
+Lark OpenAPI 문서는 markdown 계층으로 구성된다:
 
 ```
-llms.txt                          ← 顶层索引，列出所有模块文档链接
-  └─ llms-<module>.txt            ← 模块文档，包含功能概述 + 底层 API 文档链接
-       └─ <api-doc>.md            ← 单个 API 的完整说明（方法/路径/参数/响应/错误码）
+llms.txt                          ← 최상위 색인, 모든 모듈 문서 링크를 나열
+  └─ llms-<module>.txt            ← 모듈 문서, 기능 개요 + 하위 API 문서 링크 포함
+       └─ <api-doc>.md            ← 개별 API의 전체 설명(메서드/경로/파라미터/응답/오류 코드)
 ```
 
-文档入口：
+문서 진입점:
 
-| 品牌 | 入口 URL |
+| 브랜드 | 진입 URL |
 |------|----------|
-| 飞书 (Feishu) | `https://open.feishu.cn/llms.txt` |
+| Lark (Feishu) | `https://open.feishu.cn/llms.txt` |
 | Lark | `https://open.larksuite.com/llms.txt` |
 
-> 所有文档以**中文**编写。如果用户使用英文交流，需将文档内容翻译为英文后输出。
+> 모든 문서는 **중국어**로 작성되어 있습니다. 사용자가 다른 언어로 대화하면 문서 내용을 그 언어(영어, 한국어 등)로 번역해 출력해야 합니다.
 
-## 挖掘流程
+## 탐색 절차
 
-严格按以下步骤逐层检索，**不要跳步或猜测 API**：
+다음 단계를 엄격히 따라 한 층씩 검색하고, **단계를 건너뛰거나 API를 추측하지 마세요**:
 
-### Step 1：确认现有能力不足
+### Step 1: 기존 기능으로 부족한지 확인
 
 ```bash
-# 先检查是否已有对应的 skill 或已注册 API
-lark-cli <可能的service> --help
+# 대응하는 skill이나 등록된 API가 이미 있는지 먼저 확인
+lark-cli <해당할 만한 service> --help
 ```
 
-如果已有对应命令或 shortcut，直接使用，**不需要继续挖掘**。
+대응하는 명령이나 shortcut이 이미 있으면 그대로 사용하고 **더 탐색할 필요가 없습니다**.
 
-### Step 2：从顶层索引定位模块
+### Step 2: 최상위 색인에서 모듈 찾기
 
-用 WebFetch 获取顶层索引，找到与需求相关的模块文档链接：
+WebFetch로 최상위 색인을 가져와 요구와 관련된 모듈 문서 링크를 찾으세요:
 
 ```
 WebFetch https://open.feishu.cn/llms.txt
-  → 提取问题："列出所有模块文档链接，找出与 <用户需求关键词> 相关的链接"
+  → 추출 질문: "모든 모듈 문서 링크를 나열하고 <사용자 요구 키워드>와 관련된 링크를 찾아라"
 ```
 
-- 飞书品牌使用 `open.feishu.cn`
-- Lark 品牌使用 `open.larksuite.com`
-- 如不确定用户品牌，默认使用飞书
+- Feishu 브랜드는 `open.feishu.cn` 사용
+- Lark 브랜드는 `open.larksuite.com` 사용
+- 사용자의 브랜드가 불확실하면 기본값으로 Feishu 사용
 
-### Step 3：从模块文档定位具体 API
+### Step 3: 모듈 문서에서 구체적인 API 찾기
 
-用 WebFetch 获取模块文档，找到具体 API 的文档链接：
+WebFetch로 모듈 문서를 가져와 구체적인 API의 문서 링크를 찾으세요:
 
 ```
 WebFetch https://open.feishu.cn/llms-docs/zh-CN/llms-<module>.txt
-  → 提取问题："找出与 <用户需求> 相关的 API 说明和文档链接"
+  → 추출 질문: "<사용자 요구>와 관련된 API 설명과 문서 링크를 찾아라"
 ```
 
-### Step 4：获取 API 完整规范
+### Step 4: API 전체 명세 가져오기
 
-用 WebFetch 获取具体 API 文档，提取完整的调用规范：
+WebFetch로 해당 API 문서를 가져와 전체 호출 명세를 추출하세요:
 
 ```
 WebFetch https://open.feishu.cn/document/server-docs/.../<api>.md
-  → 提取问题："返回完整 API 规范：HTTP 方法、URL 路径、路径参数、查询参数、请求体字段（名称/类型/必填/说明）、响应字段、所需权限、错误码"
+  → 추출 질문: "전체 API 명세를 반환하라: HTTP 메서드, URL 경로, 경로 파라미터, 쿼리 파라미터, 요청 본문 필드(이름/타입/필수 여부/설명), 응답 필드, 필요 권한, 오류 코드"
 ```
 
-### Step 5：通过 CLI 调用 API
+### Step 5: CLI로 API 호출
 
-使用 `lark-cli api` 裸调：
+`lark-cli api`로 직접 호출하세요:
 
 ```bash
-# GET 请求
+# GET 요청
 lark-cli api GET /open-apis/<path> --params '{"key":"value"}'
 
-# POST 请求
+# POST 요청
 lark-cli api POST /open-apis/<path> --data '{"key":"value"}'
 
-# PUT 请求
+# PUT 요청
 lark-cli api PUT /open-apis/<path> --data '{"key":"value"}'
 
-# DELETE 请求
+# DELETE 요청
 lark-cli api DELETE /open-apis/<path>
 ```
 
-## 输出规范
+## 출력 규격
 
-向用户呈现挖掘结果时，按以下格式组织：
+탐색 결과를 사용자에게 보여 줄 때는 다음 형식으로 정리하세요:
 
-1. **API 名称与功能**：一句话描述
-2. **HTTP 方法与路径**：`METHOD /open-apis/...`
-3. **关键参数**：列出必填和常用可选参数
-4. **所需权限**：scope 列表
-5. **调用示例**：给出 `lark-cli api` 的完整命令
-6. **注意事项**：频率限制、特殊约束等
+1. **API 이름과 기능**: 한 문장 설명
+2. **HTTP 메서드와 경로**: `METHOD /open-apis/...`
+3. **주요 파라미터**: 필수 파라미터와 자주 쓰는 선택 파라미터 나열
+4. **필요 권한**: scope 목록
+5. **호출 예시**: `lark-cli api` 전체 명령 제시
+6. **주의 사항**: 호출 빈도 제한, 특수 제약 등
 
-如果用户使用英文交流，将以上所有内容翻译为英文。
+사용자가 영어로 대화하면 위 내용을 모두 영어로 번역하세요.
 
-## 安全规则
+## 보안 규칙
 
-- **写入/删除类 API**（POST/PUT/DELETE）调用前必须确认用户意图
-- 建议先用 `--dry-run` 预览请求（如支持）
-- 不要猜测 API 路径或参数——必须从文档中获取确认
-- 涉及敏感操作（删除群、移除成员等）时，向用户说明影响范围
+- **쓰기/삭제 API**(POST/PUT/DELETE)를 호출하기 전에 반드시 사용자 의도를 확인하세요
+- 먼저 `--dry-run`으로 요청을 미리 보는 것을 권장합니다(지원하는 경우)
+- API 경로나 파라미터를 추측하지 마세요. 반드시 문서에서 확인해야 합니다
+- 민감한 작업(그룹 삭제, 멤버 제거 등)은 영향 범위를 사용자에게 설명하세요
 
-## 使用场景示例
+## 사용 시나리오 예시
 
-### 场景 1：用户需要拉人进群（未被 CLI 封装）
+### 시나리오 1: 사용자가 그룹에 사람을 초대해야 함(CLI로 감싸지 않음)
 
 ```bash
-# Step 1: 确认 CLI 没有封装
+# Step 1: CLI에 감싼 명령이 없는지 확인
 lark-cli im --help
-# → 发现没有 chat_members 相关的 create 命令
+# → chat_members 관련 create 명령이 없음을 확인
 
-# Step 2-4: 通过文档挖掘获得 API 规范
+# Step 2-4: 문서 탐색으로 API 명세 확보
 # → POST /open-apis/im/v1/chats/:chat_id/members
 
-# Step 5: 调用
+# Step 5: 호출
 lark-cli api POST /open-apis/im/v1/chats/oc_xxx/members \
   --data '{"id_list":["ou_xxx","ou_yyy"]}' \
   --params '{"member_id_type":"open_id"}'
 ```
 
-### 场景 2：用户需要设置群公告
+### 시나리오 2: 사용자가 그룹 공지를 설정해야 함
 
 ```bash
-# Step 1: 确认 CLI 没有封装
+# Step 1: CLI에 감싼 명령이 없는지 확인
 lark-cli im --help
-# → 没有 announcement 相关命令
+# → announcement 관련 명령이 없음
 
-# Step 2-4: 挖掘文档
+# Step 2-4: 문서 탐색
 # → PATCH /open-apis/im/v1/chats/:chat_id/announcement
 
-# Step 5: 调用
+# Step 5: 호출
 lark-cli api PATCH /open-apis/im/v1/chats/oc_xxx/announcement \
-  --data '{"revision":"0","requests":["<html>公告内容</html>"]}'
+  --data '{"revision":"0","requests":["<html>공지 내용</html>"]}'
 ```
 
-## 参考
+## 참고
 
-- [lark-shared](../lark-shared/SKILL.md) — 认证和全局参数
-- [lark-skill-maker](../lark-skill-maker/SKILL.md) — 如需将挖掘到的 API 固化为新 Skill
+- [lark-shared](../lark-shared/SKILL.md) — 인증 및 전역 파라미터
+- [lark-skill-maker](../lark-skill-maker/SKILL.md) — 찾아낸 API를 새 Skill로 고정해야 할 때

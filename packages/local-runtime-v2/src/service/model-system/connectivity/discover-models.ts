@@ -19,8 +19,8 @@ export type {
   ModelDiscoveryTarget,
 } from '../contracts.js';
 
-// 候选全部缺失时对外只表达“该提供商没有模型列表接口”，状态码对用户没有判断价值；
-// 产品文案据此提示手动添加模型。
+// 후보가 모두 없으면 외부에는 “이 공급자에는 모델 목록 인터페이스가 없음”만 알린다. 상태 코드는 사용자 판단에 도움이 되지 않으며
+// 제품 문구는 이를 근거로 모델을 직접 추가하라고 안내한다.
 const MISSING_MODELS_ENDPOINT: ModelDiscoveryResult = {
   ok: false,
   errorCode: 'models_endpoint_missing',
@@ -63,8 +63,8 @@ export class ModelDiscoveryClient implements ModelDiscoveryClientLike {
     private readonly timeoutMs = 10_000,
   ) {}
 
-  // 原生端点返回 404/405 说明该网关没有这个列表接口，继续尝试 OpenAI 风格候选；
-  // 鉴权、限流和服务端错误立即返回，避免把真实故障伪装成端点缺失。
+  // 네이티브 엔드포인트가 404/405를 반환하면 이 게이트웨이에 목록 인터페이스가 없다는 뜻이므로 OpenAI 스타일 후보를 계속 시도한다.
+  // 인증, 속도 제한, 서버 오류는 즉시 반환해 실제 장애가 엔드포인트 누락으로 위장되지 않게 한다.
   async discover(target: ModelDiscoveryTarget): Promise<ModelDiscoveryResult> {
     const [primaryUrl, ...fallbackUrls] = providerModelsUrls(target.api, target.baseUrl);
     const primary = await this.discoverAt(primaryUrl, target);

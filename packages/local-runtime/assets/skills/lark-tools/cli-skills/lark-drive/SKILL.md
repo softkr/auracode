@@ -1,7 +1,7 @@
 ---
 name: lark-drive
 version: 1.0.0
-description: "飞书云空间：管理云空间中的文件和文件夹。上传和下载文件、创建文件夹、复制/移动/删除文件、查看文件元数据、管理文档评论、管理文档权限、订阅用户评论变更事件、修改文件标题（docx、sheet、bitable、file、folder、wiki）；也负责把本地 Word/Markdown/Excel/CSV 导入为飞书在线云文档（docx、sheet、bitable）。当用户需要上传或下载文件、整理云空间目录、查看文件详情、管理评论、管理文档权限、修改文件标题、订阅用户评论变更事件，或要把本地文件导入成新版文档、电子表格、多维表格/Base 时使用。"
+description: "Lark Drive: Drive의 파일과 폴더를 관리한다. 파일 업로드와 다운로드, 폴더 생성, 파일 복사/이동/삭제, 파일 메타데이터 확인, 문서 댓글 관리, 문서 권한 관리, 사용자 댓글 변경 이벤트 구독, 파일 제목 수정(docx, sheet, bitable, file, folder, wiki). 로컬 Word/Markdown/Excel/CSV를 Lark 온라인 클라우드 문서(docx, sheet, bitable)로 가져오는 것도 담당한다. 사용자가 파일 업로드나 다운로드, Drive 디렉터리 정리, 파일 상세 확인, 댓글 관리, 문서 권한 관리, 파일 제목 수정, 사용자 댓글 변경 이벤트 구독, 또는 로컬 파일을 새 버전 문서, 스프레드시트, Base로 가져와야 할 때 사용한다."
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,191 +10,191 @@ metadata:
 
 # drive (v1)
 
-**CRITICAL — 开始前 MUST 先用 Read 工具读取 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)，其中包含认证、权限处理**
+**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
 
-> **导入分流规则：** 如果用户要把本地 Excel / CSV 导入成 Base / 多维表格 / bitable，必须优先使用 `lark-cli drive +import --type bitable`。不要先切到 `lark-base`；`lark-base` 只负责导入完成后的表内操作。
+> **가져오기 분기 규칙:** 사용자가 로컬 Excel / CSV를 Base / bitable로 가져오려 하면 반드시 `lark-cli drive +import --type bitable`을 우선 사용해야 한다. 먼저 `lark-base`로 전환하지 않는다. `lark-base`는 가져오기가 끝난 뒤의 테이블 내부 작업만 담당한다.
 
-## 快速决策
+## 빠른 판단
 
-- 用户要把本地 `.xlsx` / `.csv` 导入成 Base / 多维表格 / bitable，第一步必须使用 `lark-cli drive +import --type bitable`。
-- 用户要把本地 `.md` / `.docx` / `.doc` / `.txt` / `.html` 导入成在线文档，使用 `lark-cli drive +import --type docx`。
-- 用户要把本地 `.xlsx` / `.xls` / `.csv` 导入成电子表格，使用 `lark-cli drive +import --type sheet`。
-- 用户要在云空间里新建文件夹，优先使用 `lark-cli drive +create-folder`。
-- `lark-base` 只负责导入完成后的 Base 内部操作（表、字段、记录、视图），不要在“本地文件 -> Base”这一步提前切到 `lark-base`。
+- 사용자가 로컬 `.xlsx` / `.csv`를 Base / bitable로 가져오려 하면 첫 단계에서 반드시 `lark-cli drive +import --type bitable`을 사용해야 한다.
+- 사용자가 로컬 `.md` / `.docx` / `.doc` / `.txt` / `.html`을 온라인 문서로 가져오려 하면 `lark-cli drive +import --type docx`를 사용한다.
+- 사용자가 로컬 `.xlsx` / `.xls` / `.csv`를 스프레드시트로 가져오려 하면 `lark-cli drive +import --type sheet`를 사용한다.
+- 사용자가 Drive에 새 폴더를 만들려 하면 `lark-cli drive +create-folder`를 우선 사용한다.
+- `lark-base`는 가져오기가 끝난 뒤의 Base 내부 작업(테이블, 필드, 레코드, 뷰)만 담당하므로, "로컬 파일 -> Base" 단계에서 미리 `lark-base`로 전환하지 않는다.
 
-## 修改标题
-- 使用 `drive files patch` 命令，通过new_title字段可以修改标题，支持 docx、sheet、bitable、file、wiki、folder 类型
+## 제목 수정
+- `drive files patch` 명령을 사용하며, new_title 필드로 제목을 수정할 수 있다. docx, sheet, bitable, file, wiki, folder 유형을 지원한다
 
-## 核心概念
+## 핵심 개념
 
-### 文档类型与 Token
+### 문서 유형과 Token
 
-飞书开放平台中，不同类型的文档有不同的 URL 格式和 Token 处理方式。在进行文档操作（如添加评论、下载文件等）时，必须先获取正确的 `file_token`。
+Lark 오픈 플랫폼에서는 문서 유형마다 URL 형식과 Token 처리 방식이 다릅니다. 문서 작업(댓글 추가, 파일 다운로드 등)을 할 때는 반드시 먼저 올바른 `file_token`을 가져와야 합니다.
 
-### 文档 URL 格式与 Token 处理
+### 문서 URL 형식과 Token 처리
 
-| URL 格式 | 示例                                                      | Token 类型 | 处理方式 |
+| URL 형식 | 예시                                                      | Token 유형 | 처리 방식 |
 |----------|---------------------------------------------------------|-----------|----------|
-| `/docx/` | `https://example.larksuite.com/docx/doxcnxxxxxxxxx`    | `file_token` | URL 路径中的 token 直接作为 `file_token` 使用 |
-| `/doc/` | `https://example.larksuite.com/doc/doccnxxxxxxxxx`     | `file_token` | URL 路径中的 token 直接作为 `file_token` 使用 |
-| `/wiki/` | `https://example.larksuite.com/wiki/wikcnxxxxxxxxx`    | `wiki_token` | ⚠️ **不能直接使用**，需要先查询获取真实的 `obj_token` |
-| `/sheets/` | `https://example.larksuite.com/sheets/shtcnxxxxxxxxx`  | `file_token` | URL 路径中的 token 直接作为 `file_token` 使用 |
-| `/drive/folder/` | `https://example.larksuite.com/drive/folder/fldcnxxxx` | `folder_token` | URL 路径中的 token 作为文件夹 token 使用 |
+| `/docx/` | `https://example.larksuite.com/docx/doxcnxxxxxxxxx`    | `file_token` | URL 경로의 token을 그대로 `file_token`(으)로 사용 |
+| `/doc/` | `https://example.larksuite.com/doc/doccnxxxxxxxxx`     | `file_token` | URL 경로의 token을 그대로 `file_token`(으)로 사용 |
+| `/wiki/` | `https://example.larksuite.com/wiki/wikcnxxxxxxxxx`    | `wiki_token` | ⚠️ **바로 사용할 수 없음**, 먼저 조회해 실제 `obj_token`을 가져와야 함 |
+| `/sheets/` | `https://example.larksuite.com/sheets/shtcnxxxxxxxxx`  | `file_token` | URL 경로의 token을 그대로 `file_token`(으)로 사용 |
+| `/drive/folder/` | `https://example.larksuite.com/drive/folder/fldcnxxxx` | `folder_token` | URL 경로의 token을 폴더 token으로 사용 |
 
-### Wiki 链接特殊处理（关键！）
+### Wiki 링크 특별 처리 (핵심!)
 
-知识库链接（`/wiki/TOKEN`）背后可能是云文档、电子表格、多维表格等不同类型的文档。**不能直接假设 URL 中的 token 就是 file_token**，必须先查询实际类型和真实 token。
+위키 링크(`/wiki/TOKEN`) 뒤에는 클라우드 문서, 스프레드시트, Base 등 여러 유형의 문서가 있을 수 있습니다. **URL의 token이 곧 file_token이라고 가정해서는 안 되며**, 반드시 먼저 실제 유형과 실제 token을 조회하세요.
 
-#### 处理流程
+#### 처리 절차
 
-1. **使用 `wiki.spaces.get_node` 查询节点信息**
+1. **`wiki.spaces.get_node`(으)로 노드 정보 조회**
    ```bash
    lark-cli wiki spaces get_node --params '{"token":"wiki_token"}'
    ```
 
-2. **从返回结果中提取关键信息**
-   - `node.obj_type`：文档类型（docx/doc/sheet/bitable/slides/file/mindnote）
-   - `node.obj_token`：**真实的文档 token**（用于后续操作）
-   - `node.title`：文档标题
+2. **반환 결과에서 핵심 정보 추출**
+   - `node.obj_type`: 문서 유형(docx/doc/sheet/bitable/slides/file/mindnote)
+   - `node.obj_token`: **실제 문서 token** (이후 작업에 사용)
+   - `node.title`: 문서 제목
 
-3. **根据 `obj_type` 使用对应的 API**
+3. **`obj_type`에 따라 해당 API 사용**
 
-   | obj_type | 说明 | 使用的 API |
+   | obj_type | 설명 | 사용할 API |
    |----------|------|-----------|
-   | `docx` | 新版云文档 | `drive file.comments.*`、`docx.*` |
-   | `doc` | 旧版云文档 | `drive file.comments.*` |
-   | `sheet` | 电子表格 | `sheets.*` |
-   | `bitable` | 多维表格 | `bitable.*` |
-   | `slides` | 幻灯片 | `drive.*` |
-   | `file` | 文件 | `drive.*` |
-   | `mindnote` | 思维导图 | `drive.*` |
+   | `docx` | 신버전 클라우드 문서 | `drive file.comments.*`, `docx.*` |
+   | `doc` | 구버전 클라우드 문서 | `drive file.comments.*` |
+   | `sheet` | 스프레드시트 | `sheets.*` |
+   | `bitable` | Base | `bitable.*` |
+   | `slides` | 슬라이드 | `drive.*` |
+   | `file` | 파일 | `drive.*` |
+   | `mindnote` | 마인드맵 | `drive.*` |
 
-#### 查询示例
+#### 조회 예시
 
 ```bash
-# 查询 wiki 节点
+# wiki 노드 조회
 lark-cli wiki spaces get_node --params '{"token":"wiki_token"}'
 ```
 
-返回结果示例：
+반환 결과 예시:
 ```json
 {
   "node": {
     "obj_type": "docx",
     "obj_token": "xxxx",
-    "title": "标题",
+    "title": "제목",
     "node_type": "origin",
     "space_id": "12345678910"
   }
 }
 ```
 
-### 资源关系
+### 리소스 관계
 
 ```
-Wiki Space (知识空间)
-└── Wiki Node (知识库节点)
-    ├── obj_type: docx (新版文档)
-    │   └── obj_token (真实文档 token)
-    ├── obj_type: doc (旧版文档)
-    │   └── obj_token (真实文档 token)
-    ├── obj_type: sheet (电子表格)
-    │   └── obj_token (真实文档 token)
-    ├── obj_type: bitable (多维表格)
-    │   └── obj_token (真实文档 token)
+Wiki Space (지식 공간)
+└── Wiki Node (위키 노드)
+    ├── obj_type: docx (신버전 문서)
+    │   └── obj_token (실제 문서 token)
+    ├── obj_type: doc (구버전 문서)
+    │   └── obj_token (실제 문서 token)
+    ├── obj_type: sheet (스프레드시트)
+    │   └── obj_token (실제 문서 token)
+    ├── obj_type: bitable (Base)
+    │   └── obj_token (실제 문서 token)
     └── obj_type: file/slides/mindnote
-        └── obj_token (真实文档 token)
+        └── obj_token (실제 문서 token)
 
-Drive Folder (云空间文件夹)
-└── File (文件/文档)
-    └── file_token (直接使用)
+Drive Folder (드라이브 폴더)
+└── File (파일/문서)
+    └── file_token (그대로 사용)
 ```
 
-### 常见操作 Token 需求
+### 흔한 작업의 Token 요구 사항
 
-| 操作 | 需要的 Token | 说明 |
+| 작업 | 필요한 Token | 설명 |
 |------|-------------|------|
-| 读取文档内容 | `file_token` / 通过 `docs +fetch` 自动处理 | `docs +fetch` 支持直接传入 URL |
-| 添加局部评论（划词评论） | `file_token` | 传 `--selection-with-ellipsis` 或 `--block-id` 时，`drive +add-comment` 会创建局部评论；仅支持 `docx`，以及最终解析为 `docx` 的 wiki URL |
-| 添加全文评论 | `file_token` | 不传 `--selection-with-ellipsis` / `--block-id` 时，`drive +add-comment` 默认创建全文评论；支持 `docx`、旧版 `doc` URL，以及最终解析为 `doc`/`docx` 的 wiki URL |
-| 下载文件 | `file_token` | 从文件 URL 中直接提取 |
-| 上传文件 | `folder_token` / `wiki_node_token` | 目标位置的 token |
-| 列出文档评论 | `file_token` | 同添加评论 |
+| 문서 내용 읽기 | `file_token` / `docs +fetch`가 자동 처리 | `docs +fetch`는 URL 직접 전달을 지원 |
+| 부분 댓글 추가(선택 영역 댓글) | `file_token` | `--selection-with-ellipsis` 또는 `--block-id`를 전달하면 `drive +add-comment`가 부분 댓글을 만든다. `docx`와 최종적으로 `docx`로 해석되는 wiki URL만 지원 |
+| 전체 댓글 추가 | `file_token` | `--selection-with-ellipsis` / `--block-id`를 전달하지 않으면 `drive +add-comment`가 기본으로 전체 댓글을 만든다. `docx`, 구버전 `doc` URL, 최종적으로 `doc`/`docx`로 해석되는 wiki URL을 지원 |
+| 파일 다운로드 | `file_token` | 파일 URL에서 직접 추출 |
+| 파일 업로드 | `folder_token` / `wiki_node_token` | 대상 위치의 token |
+| 문서 댓글 목록 조회 | `file_token` | 댓글 추가와 동일 |
 
-### 评论能力边界（关键！）
+### 댓글 기능의 경계(핵심!)
 
-- `drive +add-comment` 支持两种模式。
-- 全文评论：未传 `--selection-with-ellipsis` / `--block-id` 时默认启用，也可显式传 `--full-comment`；支持 `docx`、旧版 `doc` URL，以及最终解析为 `doc`/`docx` 的 wiki URL。
-- 局部评论：传 `--selection-with-ellipsis` 或 `--block-id` 时启用；仅支持 `docx`，以及最终解析为 `docx` 的 wiki URL。
-- `drive +add-comment` 的 `--content` 需要传 `reply_elements` JSON 数组字符串，例如 `--content '[{"type":"text","text":"正文"}]'`。
-- 如果 wiki 解析后不是 `doc`/`docx`，不要用 `+add-comment`。
-- 如果需要更底层地直接调用评论 V2 协议，再走原生 API：先执行 `lark-cli schema drive.file.comments.create_v2`，再执行 `lark-cli drive file.comments create_v2 ...`。全文评论省略 `anchor`，局部评论传 `anchor.block_id`。
+- `drive +add-comment`는 두 가지 모드를 지원한다.
+- 전체 댓글: `--selection-with-ellipsis` / `--block-id`를 전달하지 않으면 기본으로 사용되며, `--full-comment`를 명시적으로 전달해도 된다. `docx`, 구버전 `doc` URL, 최종적으로 `doc`/`docx`로 해석되는 wiki URL을 지원한다.
+- 부분 댓글: `--selection-with-ellipsis` 또는 `--block-id`를 전달하면 사용된다. `docx`와 최종적으로 `docx`로 해석되는 wiki URL만 지원한다.
+- `drive +add-comment`의 `--content`에는 `reply_elements` JSON 배열 문자열을 전달해야 한다. 예: `--content '[{"type":"text","text":"본문"}]'`.
+- wiki를 해석한 결과가 `doc`/`docx`가 아니면 `+add-comment`를 쓰지 않는다.
+- 더 저수준에서 댓글 V2 프로토콜을 직접 호출해야 하면 네이티브 API를 쓴다: 먼저 `lark-cli schema drive.file.comments.create_v2`를 실행한 뒤 `lark-cli drive file.comments create_v2 ...`를 실행한다. 전체 댓글은 `anchor`를 생략하고, 부분 댓글은 `anchor.block_id`를 전달한다.
 
-### 评论查询与统计口径（关键！）
+### 댓글 조회와 집계 기준(핵심!)
 
-- 查询文档评论时，使用 `drive file.comments list`。
-- `drive file.comments list` 返回的 `items` 应理解为"评论卡片"列表，每个 `item` 对应用户界面里看到的一张评论卡片，而不是平铺的互动消息列表。
-- 服务端语义上，创建第一条评论时会同时创建该卡片里的第一条 reply；因此真正承载正文的是每个 `item.reply_list.replies`，其中第一条 reply 在用户视角下就是这张卡片里的"评论本身"。
-- 当用户要统计"评论数"或"评论卡片数"时，统计 `items` 的长度即可；如果是全量统计，则对所有评论分页返回的 `items` 长度累加。
-- 当用户要统计"回复数"时，按用户视角应排除每张评论卡片里的首条评论，统计口径是所有 `item.reply_list.replies` 的长度之和减去 `items` 的长度。
-- 当用户要统计"总互动数"时，统计所有 `item.reply_list.replies` 的长度之和即可；这个口径包含每张评论卡片里的首条评论。
-- 如果某个 `item.has_more=true`，说明该评论卡片下还有更多回复未包含在当前返回中；此时需要继续调用 `drive file.comment.replys list` 拉全后，再做全量回复数 / 总互动数统计。
+- 문서 댓글을 조회할 때는 `drive file.comments list`를 사용한다.
+- `drive file.comments list`가 반환하는 `items`는 "댓글 카드" 목록으로 이해해야 한다. 각 `item`은 사용자 화면에 보이는 댓글 카드 한 장에 대응하며, 평평하게 펼친 상호작용 메시지 목록이 아니다.
+- 서버 의미상 첫 댓글을 만들면 해당 카드의 첫 reply도 함께 생성된다. 따라서 실제 본문을 담는 것은 각 `item.reply_list.replies`이며, 그중 첫 reply가 사용자 관점에서는 이 카드의 "댓글 자체"다.
+- 사용자가 "댓글 수"나 "댓글 카드 수"를 집계하려 하면 `items`의 길이를 세면 된다. 전체 집계라면 모든 댓글 페이지가 반환한 `items` 길이를 합산한다.
+- 사용자가 "답글 수"를 집계하려 하면 사용자 관점에서는 각 댓글 카드의 첫 댓글을 제외해야 하므로, 모든 `item.reply_list.replies` 길이의 합에서 `items` 길이를 뺀 값이 기준이다.
+- 사용자가 "총 상호작용 수"를 집계하려 하면 모든 `item.reply_list.replies` 길이의 합을 세면 된다. 이 기준에는 각 댓글 카드의 첫 댓글이 포함된다.
+- 어떤 `item.has_more=true`이면 해당 댓글 카드에 현재 반환에 포함되지 않은 답글이 더 있다는 뜻이다. 이때는 `drive file.comment.replys list`를 계속 호출해 전부 가져온 뒤 전체 답글 수 / 총 상호작용 수를 집계해야 한다.
 
-### 评论业务特性与引导（关键！）
+### 댓글의 업무 특성과 안내(핵심!)
 
-#### 评论排序引导
-- 一个文档通常有多个评论，评论按 `create_time`（创建时间）排序。
-- **重要**：只有当用户明确提到"最新评论"、"最后评论"、"最早评论"时，才需要根据 `create_time` 进行排序：
-  - **必须先获取所有评论（处理分页拉完所有数据）**，不能只获取一页就排序
-  - "最新评论" / "最后评论"：按 `create_time` 降序排列，取第一条
-  - "最早评论"：按 `create_time` 升序排列，取第一条
-- 如果用户只说"第一条评论"，直接使用 `drive file.comments list` 返回的第一条即可，不需要额外排序。
+#### 댓글 정렬 안내
+- 문서에는 보통 댓글이 여러 개 있으며, 댓글은 `create_time`(생성 시간) 순으로 정렬된다.
+- **중요**: 사용자가 "최신 댓글", "마지막 댓글", "가장 오래된 댓글"을 명확히 언급한 경우에만 `create_time`으로 정렬해야 한다:
+  - **반드시 먼저 모든 댓글을 가져와야 하며(페이지를 처리해 모든 데이터를 끝까지 가져옴)**, 한 페이지만 가져와 정렬해서는 안 된다
+  - "최신 댓글" / "마지막 댓글": `create_time` 내림차순으로 정렬해 첫 번째를 가져온다
+  - "가장 오래된 댓글": `create_time` 오름차순으로 정렬해 첫 번째를 가져온다
+- 사용자가 "첫 번째 댓글"이라고만 하면 `drive file.comments list`가 반환한 첫 번째를 바로 쓰면 되며, 추가 정렬은 필요 없다.
 
-#### 评论回复限制
-- **添加评论回复前先检查是否存在以下限制**
-- **全文评论不支持回复**：`is_whole=true` 的评论（全文评论）无法添加回复，遇到此类评论应提示用户"全文评论不支持回复"。
-- **已解决评论不支持回复**：`is_solved=true` 的评论无法添加回复，遇到此类评论应提示用户"该评论已被解决，无法回复"。
-- **注意**：当用户要回复某条评论但该评论因上述限制不能回复时，只提示不能回复即可，**不要自动帮用户找其他可以回复的评论**，避免不符合用户预期。
+#### 댓글 답글 제한
+- **댓글 답글을 추가하기 전에 다음 제한에 해당하는지 먼저 확인한다**
+- **전체 댓글은 답글 불가**: `is_whole=true`인 댓글(전체 댓글)에는 답글을 추가할 수 없다. 이런 댓글을 만나면 사용자에게 "전체 댓글에는 답글을 달 수 없습니다"라고 알려야 한다.
+- **해결된 댓글은 답글 불가**: `is_solved=true`인 댓글에는 답글을 추가할 수 없다. 이런 댓글을 만나면 사용자에게 "이미 해결된 댓글이라 답글을 달 수 없습니다"라고 알려야 한다.
+- **주의**: 사용자가 어떤 댓글에 답글을 달려 하는데 위 제한 때문에 달 수 없으면, 답글을 달 수 없다고만 알리면 된다. 사용자 기대와 어긋나지 않도록 **답글을 달 수 있는 다른 댓글을 자동으로 찾아 주지 않는다**.
 
-#### 批量查询与列表查询的选择
-- 使用 `drive file.comments batch_query` 是**已知评论 ID 后**的批量查询，需要传入具体的评论 ID 列表。
-- 使用 `drive file.comments list` 用于分页获取评论列表，适合统计评论总数、遍历所有评论，或获取"最新/最后 N 条评论"等场景。
+#### 일괄 조회와 목록 조회의 선택
+- `drive file.comments batch_query`는 **댓글 ID를 이미 아는 경우**의 일괄 조회이며, 구체적인 댓글 ID 목록을 전달해야 한다.
+- `drive file.comments list`는 댓글 목록을 페이지 단위로 가져오는 데 쓰며, 댓글 총수 집계, 모든 댓글 순회, "최신/마지막 N개 댓글" 가져오기 등에 적합하다.
 
-#### Reaction / 表情场景
-- 遇到评论 / 回复上的 reaction（表情、各表情数量、谁点了什么、添加/删除表情）相关问题时，**先阅读 [lark-drive-reactions.md](references/lark-drive-reactions.md) 了解如何使用**。
+#### Reaction / 이모지 상황
+- 댓글 / 답글의 reaction(이모지, 이모지별 개수, 누가 무엇을 눌렀는지, 이모지 추가/삭제) 관련 문제를 만나면 **먼저 [lark-drive-reactions.md](references/lark-drive-reactions.md)를 읽고 사용법을 파악한다**.
 
-### 典型错误与解决方案
+### 대표 오류와 해결 방법
 
-| 错误信息 | 原因 | 解决方案 |
+| 오류 메시지 | 원인 | 해결 방법 |
 |----------|------|----------|
-| `not exist` | 使用了错误的 token | 检查 token 类型，wiki 链接必须先查询获取 `obj_token` |
-| `permission denied` | 没有相关操作权限 | 引导用户检查当前身份对文档/文件是否有相应操作权限；如果需要，可以授予相应权限 |
-| `invalid file_type` | file_type 参数错误 | 根据 `obj_type` 传入正确的 file_type（docx/doc/sheet） |
+| `not exist` | 잘못된 token 사용 | token 유형을 확인한다. wiki 링크는 반드시 먼저 조회해 `obj_token`을 얻어야 한다 |
+| `permission denied` | 관련 작업 권한이 없음 | 현재 신원에 문서/파일에 대한 해당 작업 권한이 있는지 사용자가 확인하도록 안내하고, 필요하면 해당 권한을 부여할 수 있다 |
+| `invalid file_type` | file_type 파라미터 오류 | `obj_type`에 따라 올바른 file_type(docx/doc/sheet)을 전달한다 |
 
-### 授权当前应用访问文档
+### 현재 앱에 문서 접근 승인
 
-当需要将文档权限授予**当前应用（bot）自身**时，先通过 bot info 接口获取应用的 open_id，再调用权限接口授权：
+문서 권한을 **현재 앱(bot) 자신**에게 부여해야 할 때는, 먼저 bot info API로 앱의 open_id를 얻은 뒤 권한 API를 호출해 승인한다:
 
 ```bash
-# 1. 获取当前应用的 open_id
+# 1. 현재 앱의 open_id 가져오기
 lark-cli api GET /open-apis/bot/v3/info --as bot
-# 从返回值中取 bot.open_id
+# 반환값에서 bot.open_id를 가져온다
 
-# 2. 授权当前应用访问文档
+# 2. 현재 앱에 문서 접근 승인
 lark-cli drive permission.members create \
   --params '{"token":"<doc_token>","type":"<resource_type>"}' \
   --data '{"member_type":"openid","member_id":"<bot_open_id>","perm":"view","type":"user"}'
 ```
 
-> **注意**：此方式仅适用于需要授权给**当前应用**的场景。授权给其他用户时，直接使用对方的 open_id 即可，无需调用 bot info 接口。
+> **주의**: 이 방식은 **현재 앱**에 승인해야 하는 경우에만 해당한다. 다른 사용자에게 승인할 때는 상대의 open_id를 바로 쓰면 되며, bot info API를 호출할 필요가 없다.
 
-`<resource_type>` 可选值：`doc`、`docx`、`sheet`、`bitable`、`file`、`folder`、`wiki`。
+`<resource_type>` 선택 값: `doc`, `docx`, `sheet`, `bitable`, `file`, `folder`, `wiki`.
 
-## Shortcuts（推荐优先使用）
+## Shortcuts(우선 사용 권장)
 
-Shortcut 是对常用操作的高级封装（`lark-cli drive +<verb> [flags]`）。有 Shortcut 的操作优先使用。
+Shortcut은 자주 쓰는 작업을 상위 수준으로 감싼 것이다(`lark-cli drive +<verb> [flags]`). Shortcut이 있는 작업은 Shortcut을 우선 사용한다.
 
-| Shortcut | 说明 |
+| Shortcut | 설명 |
 |----------|------|
 | [`+upload`](references/lark-drive-upload.md) | Upload a local file to Drive |
 | [`+create-folder`](references/lark-drive-create-folder.md) | Create a Drive folder, optionally under a parent folder, with bot auto-grant support |
@@ -211,64 +211,64 @@ Shortcut 是对常用操作的高级封装（`lark-cli drive +<verb> [flags]`）
 ## API Resources
 
 ```bash
-lark-cli schema drive.<resource>.<method>   # 调用 API 前必须先查看参数结构
-lark-cli drive <resource> <method> [flags] # 调用 API
+lark-cli schema drive.<resource>.<method>   # API 호출 전에 반드시 파라미터 구조를 먼저 확인
+lark-cli drive <resource> <method> [flags] # API 호출
 ```
 
-> **重要**：使用原生 API 时，必须先运行 `schema` 查看 `--data` / `--params` 参数结构，不要猜测字段格式。
+> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
 
 ### files
 
-  - `copy` — 复制文件
-  - `create_folder` — 新建文件夹
-  - `list` — 获取文件夹下的清单
-  - `patch` — 修改文件标题
+  - `copy` — 파일 복사
+  - `create_folder` — 새 폴더 생성
+  - `list` — 폴더의 항목 목록 조회
+  - `patch` — 파일 제목 수정
 
 ### file.comments
 
-  - `batch_query` — 批量获取评论
-  - `create_v2` — 添加全文/局部（划词）评论
-  - `list` — 分页获取文档评论
-  - `patch` — 解决/恢复 评论
+  - `batch_query` — 댓글 일괄 조회
+  - `create_v2` — 전체/부분(선택 영역) 댓글 추가
+  - `list` — 문서 댓글 페이지 단위 조회
+  - `patch` — 댓글 해결/복원
 
 ### file.comment.replys
 
-  - `create` — 添加回复
-  - `delete` — 删除回复
-  - `list` — 获取回复
-  - `update` — 更新回复
+  - `create` — 답글 추가
+  - `delete` — 답글 삭제
+  - `list` — 답글 조회
+  - `update` — 답글 수정
 
 ### permission.members
 
   - `auth` — 
-  - `create` — 增加协作者权限
+  - `create` — 협업자 권한 추가
   - `transfer_owner` — 
 
 ### metas
 
-  - `batch_query` — 获取文档元数据
+  - `batch_query` — 문서 메타데이터 조회
 
 ### user
 
-  - `remove_subscription` — 取消订阅用户、应用维度事件
-  - `subscription` — 订阅用户、应用维度事件（本次开放评论添加事件）
-  - `subscription_status` — 查询用户、应用对指定事件的订阅状态
+  - `remove_subscription` — 사용자, 앱 차원 이벤트 구독 취소
+  - `subscription` — 사용자, 앱 차원 이벤트 구독(이번에 공개된 것은 댓글 추가 이벤트)
+  - `subscription_status` — 지정 이벤트에 대한 사용자, 앱의 구독 상태 조회
 
 ### file.statistics
 
-  - `get` — 获取文件统计信息
+  - `get` — 파일 통계 정보 조회
 
 ### file.view_records
 
-  - `list` — 获取文档的访问者记录
+  - `list` — 문서 방문자 기록 조회
 
 ### file.comment.reply.reactions
 
-  - `update_reaction` — 添加/删除 reaction
+  - `update_reaction` — reaction 추가/삭제
 
-## 权限表
+## 권한 표
 
-| 方法 | 所需 scope |
+| 메서드 | 필요한 scope |
 |------|-----------|
 | `files.copy` | `docs:document:copy` |
 | `files.create_folder` | `space:folder:create` |

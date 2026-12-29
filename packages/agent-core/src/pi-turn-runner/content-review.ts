@@ -1,18 +1,18 @@
 /**
- * 服务端内容审核（biz-gateway 模型代理）的 `content_error` 处理。
+ * 서버 측 콘텐츠 심사(biz-gateway 모델 프록시)의 `content_error` 처리.
  *
- * 网关审核不通过时，在 SSE 里发 `event: error`，data 为
+ * 게이트웨이 심사를 통과하지 못하면 SSE에 `event: error`를 보내며, data는
  * `{"type":"error","error":{"type":"content_error","message":"content unavailable","code":50201,"action":4,"guide_prompt":"...","request_id":"..."}}`；
- * 也可能在上游开始返回之前就打回（HTTP 200、第一帧就是这个 error，没有任何内容帧）。
+ * 업스트림이 응답을 시작하기 전에 반려될 수도 있다(HTTP 200, 첫 프레임이 바로 이 error이고 콘텐츠 프레임은 없음).
  *
- * 本模块负责：
- * - 从各种形态的 provider 失败里解析出 content_error（pi-ai 抛出的普通 Error、SDK 的 APIError、
- *   `400 {json}` 文本、assistant 的 errorMessage）；
- * - 在 provider 最内层把带引导词的错误文本换成网关给的中性文案（`message`），结构化信息只登记在
- *   内存里，外层的重试、指标、事件、历史都看不到引导词；
- * - 给 runner 提供决策和重发请求的改写（引导词、重发请求头）。
+ * 이 모듈의 역할:
+ * - 여러 형태의 provider 실패에서 content_error를 파싱한다(pi-ai가 던진 일반 Error, SDK의 APIError,
+ *   `400 {json}` 텍스트, assistant의 errorMessage).
+ * - provider의 가장 안쪽에서 유도 문구가 담긴 오류 텍스트를 게이트웨이가 준 중립 문구(`message`)로 바꾸고, 구조화 정보는
+ *   메모리에만 등록해 바깥쪽의 재시도, 지표, 이벤트, 기록에서 유도 문구가 보이지 않게 한다.
+ * - runner에 결정과 재전송 요청 재작성(유도 문구, 재전송 요청 헤더)을 제공한다.
  *
- * 引导词只给模型看：不会出现在 errorMessage、事件、历史或给调用方的通知里。
+ * 유도 문구는 모델에게만 보인다: errorMessage, 이벤트, 기록, 호출자에게 보내는 알림에는 나타나지 않는다.
  */
 import type { StreamFn } from '@earendil-works/pi-agent-core';
 import {
@@ -26,76 +26,76 @@ import {
   LLM_IN_FLIGHT_REQUEST_HEADERS,
 } from '../protocol/stream-reset.js';
 
-/** action=4 时同一次模型调用默认最多重发几次（沿用 outputSafetyMaxRegenerations）。 */
+/** action=4일 때 같은 모델 호출을 기본으로 최대 몇 번 재전송하는지(outputSafetyMaxRegenerations를 따른다). */
 export const DEFAULT_CONTENT_REVIEW_MAX_REGENERATIONS = 3;
-/** 重发请求头：被打回那次请求的 request_id。 */
+/** 재전송 요청 헤더: 반려된 요청의 request_id. */
 export const CONTENT_REVIEW_REGENERATE_OF_HEADER = 'X-Aura-Regenerate-Of';
-/** 重发请求头：第几次重发（1..N）。 */
+/** 재전송 요청 헤더: 몇 번째 재전송인지(1..N). */
 export const CONTENT_REVIEW_REGENERATE_ATTEMPT_HEADER = 'X-Aura-Regenerate-Attempt';
 
 const ACTION_REPLACE = 3;
 const ACTION_REGENERATE = 4;
 
-/** 从网关 content_error 解析出的结构化信息。 */
+/** 게이트웨이 content_error에서 파싱한 구조화 정보. */
 export interface ContentReviewError {
-  /** 网关给的中性文案，替换 errorMessage 用；不含引导词。 */
+  /** 게이트웨이가 준 중립 문구. errorMessage 교체용이며 유도 문구는 포함하지 않는다. */
   readonly message?: string;
-  /** 50201 内容命中。 */
+  /** 50201 콘텐츠 적중. */
   readonly code?: number;
-  /** 2 撤回整轮；3 固答；4 带引导词重新生成这一条。 */
+  /** 2 턴 전체 회수, 3 고정 답변, 4 유도 문구를 붙여 이 답변을 다시 생성. */
   readonly action?: number;
-  /** 仅 action=4。只给模型看，不得展示、不得写进历史或事件。 */
+  /** action=4에서만. 모델에게만 보이며 표시하거나 기록·이벤트에 쓰면 안 된다. */
   readonly guidePrompt?: string;
-  /** 仅 action=3：固答文本。 */
+  /** action=3에서만: 고정 답변 텍스트. */
   readonly suggestion?: string;
-  /** 本次模型请求的 request_id，重发时放进 `X-Aura-Regenerate-Of`。 */
+  /** 이번 모델 요청의 request_id. 재전송할 때 `X-Aura-Regenerate-Of`에 넣는다. */
   readonly requestId?: string;
 }
 
 /**
- * runner 对一次被打回的回复的处理：
- * - `regenerate`：撤回这一条，带引导词重发同一次模型调用；
- * - `recall`：action=2（或无法识别的 action），整轮撤回；
- * - `replace`：action=3，撤回这一条，写固答，结束本轮；
- * - `exhausted`：action=4 但重发次数已用完（或本轮没开重发、已中止），整轮撤回。
+ * 반려된 답변 하나에 대한 runner의 처리:
+ * - `regenerate`: 이 답변을 회수하고 유도 문구를 붙여 같은 모델 호출을 재전송한다.
+ * - `recall`: action=2(또는 인식할 수 없는 action), 턴 전체를 회수한다.
+ * - `replace`: action=3, 이 답변을 회수하고 고정 답변을 쓴 뒤 이번 턴을 끝낸다.
+ * - `exhausted`: action=4이지만 재전송 횟수를 다 쓴 경우(또는 이번 턴에 재전송이 꺼져 있거나 이미 중단됨), 턴 전체를 회수한다.
  */
 export type ContentReviewKind = 'regenerate' | 'recall' | 'replace' | 'exhausted';
 
-/** 每次有回复被打回时交给调用方的通知；不含引导词。 */
+/** 답변이 반려될 때마다 호출자에게 보내는 알림. 유도 문구는 포함하지 않는다. */
 export interface ContentReviewRejection {
   readonly kind: ContentReviewKind;
   /**
-   * 被打回那条 assistant 消息的 id：就是 messageIdAllocator 为这次调用分配、流式事件里用的同一个 id。
-   * 网关在上游返回前就打回时这条消息没有任何内容帧，id 不会出现在任何事件里，撤回时要容忍找不到。
-   * 分配失败时缺省。
+   * 반려된 assistant 메시지의 id: messageIdAllocator가 이 호출에 할당해 스트리밍 이벤트에 쓴 바로 그 id다.
+   * 업스트림이 응답하기 전에 게이트웨이가 반려하면 이 메시지에는 콘텐츠 프레임이 없고 id가 어떤 이벤트에도 나오지 않으므로, 회수할 때 찾지 못하는 경우를 허용해야 한다.
+   * 할당에 실패하면 생략된다.
    */
   readonly assistantMessageId?: string;
   readonly requestId?: string;
   readonly code?: number;
   readonly action?: number;
-  /** 仅 `replace`：固答文本（网关没给时缺省）。 */
+  /** `replace`에서만: 고정 답변 텍스트(게이트웨이가 주지 않으면 생략). */
   readonly suggestion?: string;
-  /** 这次模型调用在被打回前已经重发过几次；`regenerate` 时即将发出的是第 `regenerations + 1` 次。 */
+  /** 이 모델 호출이 반려되기 전까지 이미 재전송된 횟수. `regenerate`라면 곧 보낼 것은 `regenerations + 1`번째다. */
   readonly regenerations: number;
 }
 
-/** 本轮因 content_error 结束时的结构化结果，runTurn 结束后从返回值读到。 */
+/** 이번 턴이 content_error로 끝났을 때의 구조화 결과. runTurn이 끝난 뒤 반환값에서 읽는다. */
 export type ContentReviewOutcome = ContentReviewRejection & {
   readonly kind: Exclude<ContentReviewKind, 'regenerate'>;
 };
 
-/** 调用方为一轮开启的服务端审核处理。 */
+/** 호출자가 한 턴에 켜는 서버 측 심사 처리. */
 export interface ContentReviewTurnOptions {
-  /** action=4 时同一次模型调用最多重发几次；缺省 3，必须是非负整数，0 表示不重发。 */
+  /** action=4일 때 같은 모델 호출의 최대 재전송 횟수. 기본값 3, 음이 아닌 정수여야 하며 0은 재전송하지 않음을 뜻한다. */
   readonly maxRegenerations?: number;
-  /** 网关没给引导词时用的修正指令；必须非空。 */
+  /** 게이트웨이가 유도 문구를 주지 않았을 때 쓰는 수정 지시. 비어 있으면 안 된다. */
   readonly defaultGuidePrompt: string;
-  /** 每次有回复被打回时调用（重发前、结束本轮前都会调）；抛错只记日志，不改变处理。 */
+  /** 답변이 반려될 때마다 호출한다(재전송 전과 이번 턴 종료 전에 모두 호출). 오류를 던져도 로그만 남기고 처리는 바꾸지 않는다. */
   readonly onRejected?: (rejection: ContentReviewRejection) => void | Promise<void>;
   /**
-   * 宿主提供的模型回复内容审核（用于请求不经模型网关审核的宿主，如云端）。
-   * 只在主对话轮次上审核已产出的思考与正文（含正常完成、断流续跑放弃的半截输出、取消或报错留下的半截输出），
-   * 辅助压缩请求不经过这里。返回 undefined 表示放行（含审核不可用时的 fail-open）。
+   * 호스트가 제공하는 모델 답변 콘텐츠 심사(요청이 모델 게이트웨이 심사를 거치지 않는 호스트용, 예: 클라우드).
+   * 메인 대화 턴에서만 이미 생성된 사고와 본문을 심사하며(정상 완료, 스트림 단절 후 이어 실행하며 버린 부분 출력, 취소나 오류로 남은 부분 출력 포함),
+   * 보조 압축 요청은 여기를 거치지 않는다. undefined를 반환하면 통과를 뜻한다(심사를 사용할 수 없을 때의 fail-open 포함).
    */
   readonly reviewResponse?: (input: {
     readonly stage: 'thinking' | 'output';
@@ -104,39 +104,39 @@ export interface ContentReviewTurnOptions {
 }
 
 export interface ContentReviewRegeneration {
-  /** 第几次重发（1..N）。 */
+  /** 몇 번째 재전송인지(1..N). */
   readonly attempt: number;
   readonly requestId?: string;
-  /** 这次重发临时拼在最后一条 user 消息末尾的引导词。 */
+  /** 이번 재전송에서 마지막 user 메시지 끝에 임시로 붙이는 유도 문구. */
   readonly guidePrompt: string;
 }
 
-/** runner 内部的单轮状态。 */
+/** runner 내부의 단일 턴 상태. */
 export interface ContentReviewTurnState {
   readonly options?: ContentReviewTurnOptions & { readonly maxRegenerations: number };
-  /** 当前这次模型调用已经重发过几次；拿到正常回复时清零。 */
+  /** 현재 모델 호출이 이미 재전송된 횟수. 정상 답변을 받으면 0으로 초기화한다. */
   regenerations: number;
-  /** 被打回、等 runner 重发的那次调用。 */
+  /** 반려되어 runner의 재전송을 기다리는 호출. */
   pending?: ContentReviewRegeneration;
-  /** 交给下一次真实 provider 调用的重发参数。 */
+  /** 다음 실제 provider 호출에 넘길 재전송 파라미터. */
   active?: ContentReviewRegeneration;
-  /** 当前逻辑调用断流续跑时，把半截输出判出的重发参数写入同一次调用的后续物理请求。 */
+  /** 현재 논리 호출이 스트림 단절 후 이어질 때, 부분 출력에서 판정된 재전송 파라미터를 같은 호출의 후속 물리 요청에 기록한다. */
   inFlight?: (regeneration: ContentReviewRegeneration) => void;
-  /** 本轮因 content_error 结束时的结果。 */
+  /** 이번 턴이 content_error로 끝났을 때의 결과. */
   outcome?: ContentReviewOutcome;
-  /** 本轮因 content_error 结束时的失败文案，取自网关的 `message`。 */
+  /** 이번 턴이 content_error로 끝났을 때의 실패 문구. 게이트웨이의 `message`에서 가져온다. */
   message?: string;
 }
 
-/** 解析结果登记表：中性化后的消息和错误对象 → 结构化信息。 */
+/** 파싱 결과 등록 테이블: 중립화된 메시지와 오류 객체 → 구조화 정보. */
 const registered = new WeakMap<object, ContentReviewError>();
-/** 原始错误 → 中性错误，同一个原始错误只换一次。 */
+/** 원본 오류 → 중립 오류. 같은 원본 오류는 한 번만 바꾼다. */
 const neutralErrors = new WeakMap<object, Error>();
 
 /**
- * 从 provider 失败里解析 content_error；不是 content_error 时返回 undefined。
- * 接受：本模块中性化过的消息/错误、普通 Error（message 是 SSE data）、SDK APIError（`.error` 是 body）、
- * `400 {json}` 之类的文本、assistant 消息（读 errorMessage）、body 对象本身。
+ * provider 실패에서 content_error를 파싱한다. content_error가 아니면 undefined를 반환한다.
+ * 허용 입력: 이 모듈이 중립화한 메시지/오류, 일반 Error(message가 SSE data), SDK APIError(`.error`가 body),
+ * `400 {json}` 같은 텍스트, assistant 메시지(errorMessage를 읽음), body 객체 자체.
  */
 export function parseContentReviewError(source: unknown): ContentReviewError | undefined {
   if (typeof source === 'string') return parseText(source);
@@ -153,10 +153,10 @@ export function parseContentReviewError(source: unknown): ContentReviewError | u
 }
 
 /**
- * 包在 provider StreamFn 最内层：识别 content_error，把 errorMessage 原地换成中性文案并登记结构化信息；
- * onProviderError 收到的原始错误换成同样登记过的中性 Error；streamFn 抛出的 content_error
- * 转成流里的 error 事件（StreamFn 约定失败编码在流里），runner 才能按同一条路径处理。
- * 其他失败原样透传。
+ * provider StreamFn의 가장 안쪽을 감싼다: content_error를 식별해 errorMessage를 제자리에서 중립 문구로 바꾸고 구조화 정보를 등록한다.
+ * onProviderError가 받은 원본 오류도 똑같이 등록된 중립 Error로 바꾼다. streamFn이 던진 content_error는
+ * 스트림 안의 error 이벤트로 변환해(StreamFn은 실패를 스트림에 인코딩하기로 약속함) runner가 같은 경로로 처리할 수 있게 한다.
+ * 그 외 실패는 그대로 전달한다.
  */
 export function withContentReviewErrorShield(inner: StreamFn | undefined): StreamFn {
   return (async (model, context, options) => {
@@ -181,7 +181,7 @@ export function withContentReviewErrorShield(inner: StreamFn | undefined): Strea
   }) as StreamFn;
 }
 
-/** 按网关结果、重发预算决定这次被打回的回复怎么处理。 */
+/** 게이트웨이 결과와 재전송 예산에 따라 이번에 반려된 답변을 어떻게 처리할지 결정한다. */
 export function decideContentReview(
   error: ContentReviewError,
   input: {
@@ -199,7 +199,7 @@ export function decideContentReview(
   return 'recall';
 }
 
-/** 校验调用方配置并建立单轮状态；配置给错直接抛错，不做兜底。 */
+/** 호출자 설정을 검증하고 단일 턴 상태를 만든다. 설정이 잘못되면 폴백 없이 바로 오류를 던진다. */
 export function newContentReviewTurnState(
   options: ContentReviewTurnOptions | undefined,
 ): ContentReviewTurnState {
@@ -217,10 +217,10 @@ export function newContentReviewTurnState(
 }
 
 /**
- * 包在主调用 StreamFn 外层（llm-retry 之外、只对真实 provider 调用），只改写重发的那次请求：
- * 加 `X-Aura-Regenerate-Of` / `X-Aura-Regenerate-Attempt`，引导词包在 `<system-reminder>` 里作为新的
- * text 块追加到最后一条 user 消息末尾；不改系统提示词、不碰 transcript。其余调用原样透传。
- * 改写挂在宿主 onPayload 之后，llm-retry 的物理重试复用同一份 options，所以同一次重发被重试时还会再带。
+ * 메인 호출 StreamFn의 바깥을 감싸며(llm-retry 바깥, 실제 provider 호출에만), 재전송 요청만 재작성한다:
+ * `X-Aura-Regenerate-Of` / `X-Aura-Regenerate-Attempt`를 추가하고, 유도 문구를 `<system-reminder>`로 감싸 새
+ * text 블록으로 마지막 user 메시지 끝에 붙인다. 시스템 프롬프트와 transcript는 건드리지 않는다. 나머지 호출은 그대로 전달한다.
+ * 재작성은 호스트 onPayload 뒤에 걸리고 llm-retry의 물리 재시도는 같은 options를 재사용하므로, 같은 재전송이 재시도될 때도 다시 포함된다.
  */
 export function withContentReviewRequests(
   inner: StreamFn,
@@ -272,16 +272,16 @@ function regenerationHeaders(regeneration: ContentReviewRegeneration): Record<st
 }
 
 /**
- * 引导词包在 system-reminder 里：网关做输入审核时会剥掉这类块，不会把引导词当成用户的话再审一遍。
+ * 유도 문구는 system-reminder로 감싼다: 게이트웨이는 입력 심사 때 이런 블록을 제거하므로 유도 문구를 사용자의 말로 보고 다시 심사하지 않는다.
  */
 function guideReminder(guidePrompt: string): string {
   return `<system-reminder>\n${guidePrompt}\n</system-reminder>`;
 }
 
 /**
- * 把文字作为新的 text 块追加到请求体最后一条 role=user 消息（tool_result 也是 user 消息）末尾。
- * 复制数组和消息对象，不改动 provider 可能与 transcript 共用的原数组；
- * 追加在原有块之后，原来最后一块上的缓存断点不动，长上下文缓存照常命中。
+ * 텍스트를 새 text 블록으로 요청 본문의 마지막 role=user 메시지(tool_result도 user 메시지) 끝에 추가한다.
+ * 배열과 메시지 객체를 복사하며, provider가 transcript와 공유할 수 있는 원본 배열은 수정하지 않는다.
+ * 기존 블록 뒤에 추가하므로 원래 마지막 블록의 캐시 브레이크포인트는 그대로이고, 긴 컨텍스트 캐시도 평소처럼 적중한다.
  */
 function withTextAppendedToLastUserMessage(payload: unknown, text: string): unknown {
   if (!isRecord(payload) || !Array.isArray(payload.messages)) return payload;
@@ -292,7 +292,7 @@ function withTextAppendedToLastUserMessage(payload: unknown, text: string): unkn
     const block = { type: 'text', text };
     let content: unknown[];
     if (typeof message.content === 'string') {
-      // 空串 content 不能留下空 text 块，provider 会拒绝。
+      // 빈 문자열 content에 빈 text 블록을 남기면 안 된다. provider가 거부한다.
       content = message.content ? [{ type: 'text', text: message.content }, block] : [block];
     } else if (Array.isArray(message.content)) {
       content = [...message.content, block];
@@ -311,7 +311,7 @@ function shieldStream(
   stream: AssistantMessageEventStream,
 ): AssistantMessageEventStream {
   let lastPartial: AssistantMessage | undefined;
-  /** 迭代中抛出的 content_error 转成的结尾消息，result() 返回同一个对象。 */
+  /** 이터레이션 중 던져진 content_error를 변환한 마지막 메시지. result()는 같은 객체를 반환한다. */
   let converted: AssistantMessage | undefined;
   const convert = (error: ContentReviewError): AssistantMessage => {
     converted ??= contentErrorMessage(model, error, lastPartial);
@@ -361,8 +361,8 @@ function shieldStream(
 }
 
 /**
- * 原地把 content_error 的 errorMessage 换成网关给的中性文案并登记；网关没给时留空，不保留原始错误
- * （里面有引导词）。幂等，其他消息不动。
+ * content_error의 errorMessage를 제자리에서 게이트웨이가 준 중립 문구로 바꾸고 등록한다. 게이트웨이가 주지 않으면 비워 두며 원본 오류는 남기지 않는다
+ * (안에 유도 문구가 있음). 멱등이며 다른 메시지는 건드리지 않는다.
  */
 function neutralizeMessage(message: AssistantMessage): AssistantMessage {
   if (!isRecord(message) || registered.has(message) || typeof message.errorMessage !== 'string') {
@@ -430,7 +430,7 @@ function contentErrorMessage(
   return message;
 }
 
-/** 只有 start + error 两帧的流，对应网关第一帧就打回、没有内容帧。 */
+/** start + error 두 프레임만 있는 스트림. 게이트웨이가 첫 프레임에서 반려해 콘텐츠 프레임이 없는 경우에 해당한다. */
 function finishedStream(message: AssistantMessage): AssistantMessageEventStream {
   const events: AssistantMessageEvent[] = [
     { type: 'start', partial: message },

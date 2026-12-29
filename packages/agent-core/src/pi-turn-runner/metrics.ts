@@ -163,36 +163,36 @@ export interface LLMFailureObservation {
 }
 
 /**
- * 一次 provider 物理请求失败后，传给宿主注入的
- * {@link PiLLMRequestFailureHook} 的数据。
+ * provider 물리 요청이 한 번 실패한 뒤 호스트가 주입한
+ * {@link PiLLMRequestFailureHook}에 전달하는 데이터.
  *
- * agent-core 不依赖具体宿主，只负责分类失败并转交原始错误材料。宿主
- *（local-runtime）负责生成可上报的错误日志，格式化、加密和传输均在那里完成，
- * 因此 agent-core 不会引入上报链路。
+ * agent-core는 특정 호스트에 의존하지 않으며 실패를 분류하고 원본 오류 자료를 넘기는 일만 한다. 호스트
+ *(local-runtime)가 보고 가능한 오류 로그를 만들고 포맷, 암호화, 전송도 모두 그쪽에서 끝내므로
+ * agent-core에는 보고 경로가 들어오지 않는다.
  */
 export interface PiLLMRequestFailureInfo {
-  /** 发起该物理请求的 Session,供宿主把失败关联回自己的业务状态。 */
+  /** 이 물리 요청을 시작한 Session. 호스트가 실패를 자신의 비즈니스 상태와 연결하는 데 쓴다. */
   sessionId: string;
-  /** 发起该物理请求的 Turn,同上。 */
+  /** 이 물리 요청을 시작한 Turn. 용도는 위와 같다. */
   turnId: string;
   /**
-   * 物理请求直接抛出的值，例如自定义 streamFn、传输错误或超时。若失败由已结束的
-   * assistant message 携带，则为 `undefined`。
+   * 물리 요청이 직접 던진 값. 예: 커스텀 streamFn, 전송 오류, 타임아웃. 실패가 이미 종료된
+   * assistant message에 담겨 있으면 `undefined`다.
    */
   error?: unknown;
-  /** Provider 在格式化最终错误文本之前捕获到的原始异常对象。 */
+  /** Provider가 최종 오류 텍스트를 포맷하기 전에 포착한 원본 예외 객체. */
   providerError?: unknown;
   /**
-   * 已结束 assistant message（`stopReason === 'error'`）携带的最终错误文本；
-   * 当 {@link error} 为 `undefined` 时存在。
+   * 종료된 assistant message(`stopReason === 'error'`)가 담은 최종 오류 텍스트.
+   * {@link error}가 `undefined`일 때 존재한다.
    */
   errorMessage?: string;
   /**
-   * 框架对失败给出的固定基数分类。用户取消（`'abort'`）会在调用 hook 前过滤，
-   * 因此 hook 实现不会收到 abort。
+   * 프레임워크가 실패에 부여하는 고정 카디널리티 분류. 사용자 취소(`'abort'`)는 hook 호출 전에 걸러지므로
+   * hook 구현은 abort를 받지 않는다.
    */
   metricKind: LLMMetricErrorKind;
-  /** 本次物理请求实际使用的模型和调用来源。 */
+  /** 이번 물리 요청에 실제로 사용한 모델과 호출 출처. */
   request: {
     api: string;
     baseUrl: string;
@@ -200,17 +200,17 @@ export interface PiLLMRequestFailureInfo {
     model: string;
     provider: string;
   };
-  /** 观测到失败时的 Unix 毫秒时间戳。 */
+  /** 실패를 관측한 시점의 Unix 밀리초 타임스탬프. */
   occurredAtMs: number;
 }
 
 /**
- * 可选的宿主回调，每次确认 provider 物理请求失败时调用一次，也就是由
- * {@link TurnMetricsRecorder.wrapStreamFn} 调用，而不是逻辑请求包装层。每个重试 attempt
- * 的物理失败都会触发，但用户取消不会触发。
+ * 선택적 호스트 콜백. provider 물리 요청 실패가 확인될 때마다 한 번 호출된다. 즉 논리 요청 래퍼가 아니라
+ * {@link TurnMetricsRecorder.wrapStreamFn}이 호출한다. 재시도 attempt마다
+ * 물리 실패가 나면 호출되지만 사용자 취소는 호출하지 않는다.
  *
- * 该 hook 只能产生旁路副作用，从调用方视角不得抛错。agent-core 始终通过 `swallow`
- * 保护调用，保证 hook 抛错也不会改变 LLM 请求、重试或 turn 结果。
+ * 이 hook은 부수 효과만 낼 수 있으며 호출자 관점에서 오류를 던지면 안 된다. agent-core는 항상 `swallow`로
+ * 호출을 보호해, hook이 오류를 던져도 LLM 요청, 재시도, turn 결과가 바뀌지 않게 한다.
  */
 export type PiLLMRequestFailureHook = (info: PiLLMRequestFailureInfo) => void;
 export interface TurnFailureProvenance {
@@ -397,9 +397,9 @@ export class PiTurnMetrics {
   readonly registryMetrics: boolean;
   private readonly enabled: boolean;
   /**
-   * 宿主为 LLM 物理请求失败注入的接收端，用于错误日志上报。它不依赖
-   * {@link enabled} 或 `client`：错误日志上报与 metrics 是两条独立链路，
-   * 即使不存在 MetricsClient 也保持接入。
+   * 호스트가 LLM 물리 요청 실패용으로 주입하는 수신부로, 오류 로그 보고에 쓴다.
+   * {@link enabled}나 `client`에 의존하지 않는다: 오류 로그 보고와 metrics는 독립된 경로라서
+   * MetricsClient가 없어도 연결을 유지한다.
    */
   readonly onLLMRequestFailure?: PiLLMRequestFailureHook;
   readonly observeLLMRequest?: PiLLMRequestObserver;
@@ -1368,7 +1368,7 @@ export class TurnMetricsRecorder {
     model: LLMModelConfig['model'],
     messages: readonly AgentMessage[],
   ): void {
-    // 驻留量只记 bytes：不传估算器，避免每次 provider 请求都对整段历史重新估算 token。
+    // 상주량은 bytes만 기록한다: 추정기를 넘기지 않아 provider 요청마다 전체 기록의 token을 다시 추정하지 않게 한다.
     const breakdown = measureToolContext(messages, undefined, (toolName) =>
       this.metricToolName(toolName),
     );
@@ -1470,12 +1470,12 @@ export class TurnMetricsRecorder {
         ...labels,
         errorKind: observation.metricKind,
       });
-      // 宿主注入的错误日志上报 hook，首期用于 LLM provider 失败。
-      // 每次物理请求失败都会触发，包括每个重试 attempt。这里刻意放在物理请求结束点，
-      // 而不是逻辑请求包装层，避免把多次重试合并成一条日志。`'abort'` 不是真实的
-      // provider 失败，且方案要求“用户取消默认不上报”，因此排除用户取消。
-      // 通过 `swallow` 保护调用，保证 hook 抛错也不会破坏请求、重试或 turn。
-      // 网关打回内容（content_error）是业务结果，不是 provider 故障，不交给失败上报。
+      // 호스트가 주입한 오류 로그 보고 hook. 1차로 LLM provider 실패에 사용한다.
+      // 재시도 attempt를 포함해 물리 요청이 실패할 때마다 호출된다. 논리 요청 래퍼가 아니라 물리 요청 종료 지점에
+      // 일부러 두어 여러 번의 재시도가 로그 하나로 합쳐지지 않게 한다. `'abort'`는 실제
+      // provider 실패가 아니고 설계에서도 “사용자 취소는 기본적으로 보고하지 않음”을 요구하므로 사용자 취소는 제외한다.
+      // `swallow`로 호출을 보호해 hook이 오류를 던져도 요청, 재시도, turn이 깨지지 않게 한다.
+      // 게이트웨이의 콘텐츠 반려(content_error)는 비즈니스 결과이지 provider 장애가 아니므로 실패 보고에 넘기지 않는다.
       const contentReviewed =
         parseContentReviewError(final) !== undefined ||
         parseContentReviewError(thrown) !== undefined;

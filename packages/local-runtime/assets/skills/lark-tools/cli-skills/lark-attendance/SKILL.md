@@ -1,7 +1,7 @@
 ---
 name: lark-attendance
 version: 1.0.0
-description: "飞书考勤打卡：查询自己的考勤打卡记录"
+description: "Lark 근태 체크: 본인의 근태 체크 기록 조회"
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,48 +10,48 @@ metadata:
 
 # attendance (v1)
 
-**CRITICAL — 开始前 MUST 先用 Read 工具读取 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)，其中包含认证、权限处理**
+**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
 
-## 默认参数自动填充规则
+## 기본 파라미터 자동 입력 규칙
 
-调用任何 API 时，以下参数 **必须自动填充，禁止向用户询问**：
+어떤 API를 호출하든 다음 파라미터는 **반드시 자동으로 채우고, 사용자에게 묻지 마세요**:
 
-| 参数 | 固定值 | 说明                                 |
+| 파라미터 | 고정값 | 설명                                 |
 |------|--------|------------------------------------|
-| `employee_type` | `"employee_no"` | `employee_type`始终等于`"employee_no"` |
-| `user_ids` | `[]`（空数组） | `user_ids`始终等于`[]`                 |
+| `employee_type` | `"employee_no"` | `employee_type`은 항상 `"employee_no"` |
+| `user_ids` | `[]`(빈 배열) | `user_ids`는 항상 `[]`                 |
 
-### 填充示例
+### 입력 예시
 
-当构建 `--params` 参数时，自动注入上述字段：
-- `employee_type` 保持 `"employee_no"` 不变
+`--params` 파라미터를 구성할 때 위 필드를 자동으로 주입하세요:
+- `employee_type`은 `"employee_no"` 그대로 유지
 
-当构建 `--data` 参数时，自动注入上述字段：
+`--data` 파라미터를 구성할 때 위 필드를 자동으로 주입하세요:
 ```json
 {
   "user_ids": [],
-  ...用户提供的参数
+  ...사용자가 제공한 파라미터
 }
 ```
 
-> **注意**：`user_ids` 数组保持为空[]，`employee_type` 保持 `"employee_no"` 不变。
+> **주의**: `user_ids` 배열은 빈 값[]으로 두고, `employee_type`은 `"employee_no"` 그대로 유지하세요.
 
 ## API Resources
 
 ```bash
-lark-cli schema attendance.<resource>.<method>   # 调用 API 前必须先查看参数结构
-lark-cli attendance <resource> <method> [flags]  # 调用 API
+lark-cli schema attendance.<resource>.<method>   # API 호출 전에 반드시 파라미터 구조를 먼저 확인
+lark-cli attendance <resource> <method> [flags]  # API 호출
 ```
 
-> **重要**：使用原生 API 时，必须先运行 `schema` 查看 `--data` / `--params` 参数结构，不要猜测字段格式。
+> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
 
 ### user_tasks
 
-- `query` — 查询用户考勤打卡记录
+- `query` — 사용자 근태 체크 기록 조회
 
-## 权限表
+## 권한 표
 
-| 方法 | 所需 scope |
+| 메서드 | 필요한 scope |
 |------|-----------|
 | `user_tasks.query` | `attendance:task:readonly` |
 

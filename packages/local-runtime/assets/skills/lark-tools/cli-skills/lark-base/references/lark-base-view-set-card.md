@@ -1,10 +1,10 @@
 # base +view-set-card
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-更新卡片配置。
+카드 구성을 업데이트한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +view-set-card \
@@ -14,7 +14,7 @@ lark-cli base +view-set-card \
   --json {"cover_field":"fld_cover"}
 ```
 
-## JSON 结构
+## JSON 구조
 
 ```json
 {
@@ -28,54 +28,54 @@ lark-cli base +view-set-card \
 }
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--view-id <id_or_name>` | 是 | 视图 ID 或视图名 |
-| `--json <body>` | 是 | JSON 对象 |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--view-id <id_or_name>` | 예 | 뷰 ID 또는 뷰 이름 |
+| `--json <body>` | 예 | JSON 객체 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 PUT /open-apis/base/v3/bases/:base_token/tables/:table_id/views/:view_id/card
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回更新后的卡片配置。
+- 업데이트된 카드 구성을 반환한다.
 
-## 结构规则
+## 구조 규칙
 
-- `cover_field`：必填，字段 id 或字段名，长度 `1..100`；也可以显式传 `null`
-- 非 `null` 时，字段必须是封面支持字段，实际就是 `attachment` 字段
-- 传 `null` 表示清空封面配置
+- `cover_field`: 필수. 필드 id 또는 필드 이름, 길이 `1..100`. `null`을 명시적으로 전달할 수도 있다
+- `null`이 아니면 커버를 지원하는 필드여야 하며, 실제로는 `attachment` 필드이다
+- `null`을 전달하면 커버 구성을 지운다
 
 
-## JSON Schema（原文）
+## JSON Schema(원문)
 
 ```json
 {"type":"object","properties":{"cover_field":{"anyOf":[{"type":"string","minLength":1,"maxLength":100,"description":"Field id or name"},{"type":"null"}],"description":"cover field id or name. must be a attachment field"}},"required":["cover_field"],"additionalProperties":false,"$schema":"http://json-schema.org/draft-07/schema#"}
 
 ```
 
-## 工作流
+## 워크플로
 
 
-1. 建议先用 `+view-get-card` 拉现状，再修改。
+1. 먼저 `+view-get-card`(으)로 현재 상태를 가져온 뒤 수정하는 것을 권장한다.
 
-## 坑点
+## 함정
 
-- ⚠️ 这是写入操作，执行前必须确认。
-- ⚠️ 只支持 `gallery` / `kanban`。
-- ⚠️ `cover_field` 不是任何字段都能填，普通文本/数字字段会直接报错。
-- ⚠️ 清空封面必须传 `null`，不要传空字符串。
+- ⚠️ 쓰기 작업이므로 실행 전에 반드시 확인해야 한다.
+- ⚠️ `gallery` / `kanban`만 지원한다.
+- ⚠️ `cover_field`에는 아무 필드나 넣을 수 없다. 일반 텍스트/숫자 필드는 바로 오류가 난다.
+- ⚠️ 커버를 지울 때는 반드시 `null`을 전달하고 빈 문자열을 전달하지 않는다.
 
-## 参考
+## 참고
 
-- [lark-base-view.md](lark-base-view.md) — view 索引页
-- [lark-base-view-get-card.md](lark-base-view-get-card.md) — 读取卡片
+- [lark-base-view.md](lark-base-view.md) — view 색인 페이지
+- [lark-base-view-get-card.md](lark-base-view-get-card.md) — 카드 읽기

@@ -40,7 +40,7 @@ export interface MemoryCaptureServiceDeps {
 export class MemoryCaptureService implements CaptureService {
   constructor(private readonly deps: MemoryCaptureServiceDeps) {}
 
-  /** §2.3 抽取资格的上下文部分：可写会话、可解析 scope、策略放行。不满足即 ineligible。 */
+  /** §2.3 추출 자격의 컨텍스트 부분: 쓸 수 있는 세션, 해석 가능한 scope, 정책 허용. 충족하지 못하면 ineligible이다. */
   private async resolveWritableScope(
     config: MemoryV2Config,
     sessionId: string,
@@ -81,7 +81,7 @@ export class MemoryCaptureService implements CaptureService {
     return { ctx, scopeKey: resolution.scopeKey, scope };
   }
 
-  /** 模型调用期间来源修订、scope 纪元或状态行任一移动即视为陈旧（§5.12）。 */
+  /** 모델 호출 중에 출처 리비전, scope 시대, 상태 행 중 하나라도 움직이면 낡은 것으로 본다(§5.12). */
   private async isCommitContextStale(
     candidate: SessionCaptureCandidate,
     scopeKey: ScopeKey,
@@ -99,8 +99,8 @@ export class MemoryCaptureService implements CaptureService {
   }
 
   /**
-   * 模型抽取 + 信封校验(§5.5)：字节上限与小节骨架；内部结构由 prompt 承担。
-   * 遗忘规则注入 prompt，防止已删内容再生(§2.4/§5.8)。合法空结果返回 content undefined。
+   * 모델 추출 + 봉투 검증(§5.5): 바이트 상한과 소절 골격. 내부 구조는 prompt가 책임진다.
+   * 망각 규칙을 prompt에 주입해 삭제한 내용이 다시 생기는 것을 막는다(§2.4/§5.8). 정상적인 빈 결과는 content undefined를 반환한다.
    */
   private async generateDocument(
     input: Omit<Parameters<ModelGateway['capture']>[0], 'signal'>,
@@ -130,7 +130,7 @@ export class MemoryCaptureService implements CaptureService {
 
     const contract = await this.deps.model.resolveContract('capture');
 
-    // 镜像缺失由 Reconciler 补物化，不构成重抽理由（§2.3）。
+    // 미러 누락은 Reconciler가 보충 구체화하며 재추출 사유가 아니다(§2.3).
     if (
       isCurrentCapture(
         existingState,
@@ -147,7 +147,7 @@ export class MemoryCaptureService implements CaptureService {
       contract.artifactContractId,
     );
 
-    // 旧文档与遗忘规则随请求一并发送，先从合同的输入上限里扣除，剩余额度才分给历史。
+    // 이전 문서와 망각 규칙은 요청과 함께 보내므로, 계약의 입력 상한에서 먼저 빼고 남은 몫만 기록에 배분한다.
     const historyBudget = Math.max(
       0,
       contract.maxInputTokens -
@@ -177,7 +177,7 @@ export class MemoryCaptureService implements CaptureService {
     };
   }
 
-  /** 与执行共用准备逻辑；检查不创建 scope、不推进水位、不调用生成模型。 */
+  /** 실행과 준비 로직을 함께 쓴다. 검사는 scope를 만들지 않고, 수위를 전진시키지 않으며, 생성 모델을 호출하지 않는다. */
   async inspect(candidate: SessionCaptureCandidate): Promise<CaptureInspection> {
     const prepared = await this.prepare(candidate, false);
     if (prepared.status !== 'ready') return prepared;
@@ -233,7 +233,7 @@ export class MemoryCaptureService implements CaptureService {
             );
       const outputDigest = computeOutputDigest(mirror);
 
-      // 先单事务提交事实层，事务成功后物化镜像；物化失败不回滚(§6.3)。
+      // 먼저 단일 트랜잭션으로 사실 계층을 제출하고, 성공한 뒤 미러를 구체화한다. 구체화에 실패해도 롤백하지 않는다(§6.3).
       const commitResult = await this.deps.repository.commitCapture({
         scopeKey,
         sessionId: candidate.sessionId,
@@ -261,7 +261,7 @@ export class MemoryCaptureService implements CaptureService {
           await this.deps.fileStore.writeSessionMemory(scopeKey, candidate.sessionId, mirror);
         }
       } catch {
-        // 镜像与 output_digest 不符时由 Reconciler 免模型补物化(§6.4)。
+        // 미러가 output_digest와 다르면 Reconciler가 모델 없이 보충 구체화한다(§6.4).
       }
 
       return {
@@ -294,7 +294,7 @@ function mapModelFailure(
   }
 }
 
-/** 当前产物合同或兼容的旧合同都可复用；旧合同另查信封，避免接续无效文档。 */
+/** 현재 산출물 계약이나 호환되는 이전 계약 모두 재사용할 수 있다. 이전 계약은 봉투를 따로 확인해 잘못된 문서를 이어받지 않게 한다. */
 function isCurrentCapture(
   state: SessionStateRow | undefined,
   candidate: SessionCaptureCandidate,

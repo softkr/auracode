@@ -1,10 +1,10 @@
 # base +dashboard-block-get
 
-> **前置条件：** 先阅读 [lark-base-dashboard.md](lark-base-dashboard.md) 了解整体工作流。
+> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요.
 
-获取仪表盘中单个组件的详情（包含 data_config 完整配置）。常用于：1) 查看组件的完整配置；2) 编辑组件前了解当前配置。
+대시보드의 단일 컴포넌트 상세(data_config 전체 설정 포함)를 조회한다. 주로 1) 컴포넌트의 전체 설정 확인, 2) 컴포넌트 편집 전 현재 설정 파악에 쓴다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +dashboard-block-get \
@@ -13,45 +13,45 @@ lark-cli base +dashboard-block-get \
   --block-id chtxxxxxxxx
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--dashboard-id <id>` | 是 | 仪表盘 ID |
-| `--block-id <id>` | 是 | Block ID |
-| `--user-id-type <type>` | 否 | 用户 ID 类型：open_id / union_id / user_id |
-| `--format <fmt>` | 否 | 输出格式 |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base Token |
+| `--dashboard-id <id>` | 예 | 대시보드 ID |
+| `--block-id <id>` | 예 | Block ID |
+| `--user-id-type <type>` | 아니요 | 사용자 ID 유형: open_id / union_id / user_id |
+| `--format <fmt>` | 아니요 | 출력 형식 |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 返回示例
+## 반환 예시
 
 ```json
 {
   "block": {
     "block_id": "chtxxxxxxxx",
-    "name": "柱状图",
+    "name": "세로 막대 차트",
     "type": "column",
     "data_config": {
-      "table_name": "电商交易明细",
-      "series": [{"field_name": "营销费用", "rollup": "SUM"}],
-      "group_by": [{"field_name": "品类", "mode": "integrated"}]
+      "table_name": "전자상거래 거래 내역",
+      "series": [{"field_name": "마케팅 비용", "rollup": "SUM"}],
+      "group_by": [{"field_name": "품목", "mode": "integrated"}]
     },
     "layout": {"x": 0, "y": 0, "w": 6, "h": 4}
   }
 }
 ```
 
-## 返回重点
+## 반환 핵심
 
-| 字段 | 说明                            |
+| 필드 | 설명                            |
 |------|-------------------------------|
-| `block.block_id` | 组件 ID                         |
-| `block.name` | 组件名称                          |
-| `block.type` | 组件类型（如 `column`/`line`/`pie`） |
-| `block.data_config` | 数据配置（新建/编辑组件时可基于此字段修改）        |
-| `block.layout` | 布局信息（只读，x/y/w/h 坐标和尺寸）        |
+| `block.block_id` | 컴포넌트 ID                     |
+| `block.name` | 컴포넌트 이름                     |
+| `block.type` | 컴포넌트 유형(예: `column`/`line`/`pie`) |
+| `block.data_config` | 데이터 설정(컴포넌트 생성/편집 시 이 필드를 바탕으로 수정 가능) |
+| `block.layout` | 레이아웃 정보(읽기 전용, x/y/w/h 좌표와 크기) |
 
-## 参考
+## 참고
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 模块指引
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내

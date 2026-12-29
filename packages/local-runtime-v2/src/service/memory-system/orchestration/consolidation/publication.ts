@@ -1,6 +1,6 @@
 import type { MemoryFileStore, ScopeKey } from '../../contracts.js';
 
-/** 发布前的正式产物；数据库提交失败时据此回滚。 */
+/** 발행 전의 정식 산출물. 데이터베이스 제출에 실패하면 이것으로 롤백한다. */
 export interface PublishedArtifacts {
   readonly index: string | undefined;
   readonly summary: string | undefined;

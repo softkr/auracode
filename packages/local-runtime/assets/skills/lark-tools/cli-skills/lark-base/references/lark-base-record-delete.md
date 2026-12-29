@@ -1,10 +1,10 @@
 # base +record-delete
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-删除一条记录。
+레코드 하나를 삭제한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +record-delete \
@@ -14,38 +14,38 @@ lark-cli base +record-delete \
   --yes
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--record-id <id>` | 是 | 记录 ID |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--record-id <id>` | 예 | 레코드 ID |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 DELETE /open-apis/base/v3/bases/:base_token/tables/:table_id/records/:record_id
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回 `deleted: true` 和 `record_id`。
+- `deleted: true`와 `record_id`를 반환한다.
 
-## 工作流
+## 워크플로
 
-> 这是**高风险写入操作**。CLI 层要求显式传 `--yes`；如果用户已经明确要求删除且目标明确，直接执行并带上 `--yes`，不要再补一次确认。
+> 이는 **위험도가 높은 쓰기 작업**이다. CLI 계층은 `--yes`를 명시적으로 전달하도록 요구한다. 사용자가 삭제를 명확히 요구했고 대상이 분명하면 `--yes`를 붙여 바로 실행하고, 다시 확인하지 마세요.
 
-1. 建议先用 `+record-get` 确认目标记录。
-2. 只有当目标记录仍不明确时，才继续追问；如果删除意图和目标都明确，直接执行。
+1. 먼저 `+record-get`으로 대상 레코드를 확인할 것을 권장한다.
+2. 대상 레코드가 여전히 불분명할 때만 추가로 묻는다. 삭제 의도와 대상이 모두 분명하면 바로 실행한다.
 
-## 坑点
+## 함정
 
-- ⚠️ 高风险写操作，删除后不可恢复。
-- ⚠️ 忘记带 `--yes` 会被 CLI 拦截。
+- ⚠️ 위험도가 높은 쓰기 작업이며 삭제 후 복구할 수 없다.
+- ⚠️ `--yes`를 빠뜨리면 CLI가 차단한다.
 
-## 参考
+## 참고
 
-- [lark-base-record.md](lark-base-record.md) — record 索引页
+- [lark-base-record.md](lark-base-record.md) — record 색인 페이지

@@ -80,7 +80,7 @@ export class SessionLifecycleService
     );
   }
 
-  /** 在持久化时核对原标题，保留并发写入的用户名称。 */
+  /** 영속화할 때 원래 제목을 대조해, 동시에 기록된 사용자 이름을 보존한다. */
   async renameSession(
     sessionId: string,
     title: string,

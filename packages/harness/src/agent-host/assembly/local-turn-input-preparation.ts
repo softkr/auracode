@@ -820,8 +820,8 @@ function buildAttachmentReminder(
   mediaNotes: AttachmentMediaNotes = {},
 ): string {
   if (entries.length === 0) return '';
-  // 内联序号按清单里 inline="true" 的条目顺序从 1 开始，与模型收到的媒体顺序一致。一次发多条消息
-  // (immediate-send batch)时，发给模型前会按消息顺序合并成一条，所以序号不分消息、连续编号。
+  // 인라인 순번은 목록에서 inline="true"인 항목 순서대로 1부터 시작하며, 모델이 받는 미디어 순서와 같다. 여러 메시지를 한 번에 보내면
+  // (immediate-send batch) 모델에 보내기 전에 메시지 순서대로 하나로 합치므로, 순번은 메시지를 구분하지 않고 이어서 매긴다.
   const context: AttachmentReminderContext = {
     inlinedKeys,
     capabilities,
@@ -981,7 +981,7 @@ function attachmentWorkflowInstruction(
   if (kind === 'video' && capabilities?.support_video !== true) {
     return 'The current model cannot read this video inline. Do not use the read tool to infer its visual contents. Explain the limitation and ask the user to switch to a multimodal model or provide a text description.';
   }
-  // 模型支持图片但没内联：超限、超数量、格式不支持、无法解码都用同一句。
+  // 모델이 이미지를 지원하지만 인라인하지 않은 경우: 크기 초과, 개수 초과, 형식 미지원, 디코딩 불가 모두 같은 문장을 쓴다.
   if (kind === 'image') {
     return "This image is not provided inline because it exceeds this model's inline media limits or its format is not supported. To view it, use the read tool on the exact path first. If read rejects it as too large or in an unsupported format, save a compressed or converted copy inside the workspace and read that copy.";
   }

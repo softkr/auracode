@@ -10,11 +10,11 @@
         "op": "insert_paragraph_after",
         "locator": {
           "type": "heading_text",
-          "value": "方案设计"
+          "value": "방안 설계"
         },
         "content": {
           "format": "markdown",
-          "value": "新增一段说明。"
+          "value": "설명 한 단락을 추가했습니다."
         }
       }
     ]

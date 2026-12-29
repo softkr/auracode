@@ -290,7 +290,7 @@ function resetIdOf(turnId: string): string {
 
 function unrepliedPreview(message: ContextResetUnrepliedMessage): ResetUnrepliedMessage {
   const preview = previewBody(message.text, UNREPLIED_PREVIEW_CHARS).replaceAll(/\s+/gu, ' ');
-  return { messageId: message.messageId, preview: preview || '（没有文字）' };
+  return { messageId: message.messageId, preview: preview || '(텍스트 없음)' };
 }
 
 /**

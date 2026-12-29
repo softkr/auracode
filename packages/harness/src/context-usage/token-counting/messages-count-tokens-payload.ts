@@ -24,12 +24,12 @@ import {
 } from './messages-count-tokens-wire.js';
 
 /**
- * count_tokens 请求体。Messages-compatible schema 只接受 model / messages / system /
+ * count_tokens 요청 본문. Messages-compatible schema는 model / messages / system /
  * tools / thinking（+ tool_choice）；max_tokens / temperature /
- * output_config 等请求专用字段以及 tools 里的 eager_input_streaming 都
- * 不影响 input token 计数，严格校验的端点还会因此 400，所以在出口统一
- * 剔除。`stream: false` 保留——显式声明这是一次非流式调用。messages /
- * system / tools / thinking 仍与真实 Messages-compatible 请求同形。
+ * output_config 등 요청 전용 필드와 tools의 eager_input_streaming을 받는데, 모두
+ * input token 계수에 영향이 없고 검증이 엄격한 엔드포인트는 이 때문에 400을 내므로, 출구에서 일괄
+ * 제거한다. `stream: false`는 남긴다. 비스트리밍 호출임을 명시적으로 선언하는 것이다. messages /
+ * system / tools / thinking은 실제 Messages-compatible 요청과 같은 형태를 유지한다.
  */
 export interface MessagesCountTokensRequestBody {
   model: string;
@@ -41,7 +41,7 @@ export interface MessagesCountTokensRequestBody {
   tool_choice?: unknown;
 }
 
-/** 内部构造用：与真实 Messages-compatible 请求同形的完整 params。 */
+/** 내부 구성용: 실제 Messages-compatible 요청과 같은 형태의 완전한 params. */
 interface MessagesRequestParams {
   model: string;
   messages: MessagesMessageParam[];

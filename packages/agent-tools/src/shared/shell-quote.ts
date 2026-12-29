@@ -1,8 +1,8 @@
 const SAFE_ARG_RE = /^[A-Za-z0-9_./:=-]+$/;
 
 /**
- * POSIX 单引号 quoting。安全字符直接原样返回,其它字符走 `'…'` + 内部
- * `'\''` 转义。空串变 `''`。
+ * POSIX 작은따옴표 quoting. 안전한 문자는 그대로 반환하고, 그 외 문자는 `'…'` + 내부
+ * `'\''` 이스케이프를 쓴다. 빈 문자열은 `''`가 된다.
  */
 export function shellQuote(arg: string): string {
   if (arg === '') return "''";

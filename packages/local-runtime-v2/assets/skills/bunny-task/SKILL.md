@@ -3,20 +3,20 @@ name: bunny-task
 description: >-
   The coordinator's own task spaces and task model: list, read, create and update
   a space, read and write its context.md brief, and list or set the model tasks
-  run on. Use when work has to be grouped under a 事项, when its brief or goal
+  run on. Use when work has to be grouped under a 업무, when its brief or goal
   changed, or when tasks are stuck on a model that is out of capacity.
 descriptions:
-  zh-Hans: 协调者自己的事项与任务模型：列出、查看、新建和修改事项，读写事项简报 context.md，列出和设置任务模型。
+  ko: 코디네이터 자신의 업무와 작업 모델을 다룹니다. 업무 목록 조회, 보기, 생성, 수정, 업무 브리프 context.md 읽기와 쓰기, 작업 모델 목록 조회와 설정을 할 수 있습니다.
 ---
 
 # Task spaces and the task model
 
-## 事项 and 任务 are not the same thing
+## 업무 and 작업 are not the same thing
 
-- A **事项 (task space)** is a body of work that outlives any single task: it has
+- A **업무 (task space)** is a body of work that outlives any single task: it has
   a name, a goal, the projects it touches and a `context.md` brief. Work is
   grouped under one so its progress survives the tasks that moved it.
-- A **任务 (assignment)** is one dispatched session, created with
+- A **작업 (assignment)** is one dispatched session, created with
   `assignment_create` and closed with `assignment_summary`. Every task belongs
   to a space; a space holds many tasks over time.
 

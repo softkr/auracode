@@ -1,56 +1,56 @@
 # base +advperm-enable
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-启用指定 Base 的高级权限。启用后可使用自定义角色等高级权限功能。
+지정한 Base의 고급 권한을 활성화한다. 활성화하면 사용자 지정 역할 등 고급 권한 기능을 사용할 수 있다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
-# 启用高级权限
+# 고급 권한 활성화
 lark-cli base +advperm-enable \
   --base-token VwGh**************Mnod
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token，27 位字母数字字符串 |
+| `--base-token <token>` | 예 | Base Token, 27자 영숫자 문자열 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 PUT /open-apis/base/v3/bases/:base_token/advperm/enable?enable=true
 ```
 
-**Path 参数：**
+**Path 파라미터:**
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `base_token` | 是 | Base 的唯一标识，27 位字母数字字符串 |
+| `base_token` | 예 | Base의 고유 식별자, 27자 영숫자 문자열 |
 
-**Query 参数：**
+**Query 파라미터:**
 
-| 参数 | 必填 | 类型 | 说明 |
+| 파라미터 | 필수 | 유형 | 설명 |
 |------|------|------|------|
-| `enable` | 是 | bool | 固定为 `true`，表示启用高级权限 |
+| `enable` | 예 | bool | `true`로 고정. 고급 권한 활성화를 의미 |
 
-## API 出参详情
+## API 출력 파라미터 상세
 
 **Response：**
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `code` | int32 | 错误码，0 表示成功 |
-| `message` | string | 错误信息 |
-| `data` | string | 成功时为空 |
+| `code` | int32 | 오류 코드, 0은 성공 |
+| `message` | string | 오류 메시지 |
+| `data` | string | 성공 시 비어 있음 |
 
-## 返回值
+## 반환값
 
-命令成功后输出 JSON：
+명령이 성공하면 JSON을 출력한다:
 
 ```json
 {
@@ -61,20 +61,20 @@ PUT /open-apis/base/v3/bases/:base_token/advperm/enable?enable=true
 }
 ```
 
-## 工作流
+## 워크플로
 
-1. 向用户确认 `--base-token`
-2. 执行命令
-3. 确认返回 `code: 0` 表示启用成功
+1. 사용자에게 `--base-token` 확인
+2. 명령 실행
+3. `code: 0`이 반환되면 활성화 성공으로 확인
 
-## 坑点
+## 함정
 
-- ⚠️ **操作用户必须为 Base 管理员**：非管理员调用会返回权限错误
-- ⚠️ **API 路径版本**：本接口使用 `base/v3`，路径必须从原始文档提取，不要用 WebSearch 补全
-- ⚠️ **data 字段是 JSON 字符串**：响应中 `data` 是 string 类型（非 object），需要双重解析
-- ⚠️ **启用后才能管理角色**：`+role-create / +role-update / +role-delete` 等角色操作需要先启用高级权限
+- ⚠️ **작업 사용자는 반드시 Base 관리자여야 함**: 관리자가 아니면 권한 오류가 반환된다
+- ⚠️ **API 경로 버전**: 이 인터페이스는 `base/v3`를 사용한다. 경로는 반드시 원본 문서에서 추출하고 WebSearch로 채우지 마세요
+- ⚠️ **data 필드는 JSON 문자열**: 응답의 `data`는 string 유형(object 아님)이므로 이중 파싱이 필요하다
+- ⚠️ **활성화해야 역할을 관리할 수 있음**: `+role-create / +role-update / +role-delete` 등 역할 작업은 먼저 고급 권한을 활성화해야 한다
 
-## 参考
+## 참고
 
-- [lark-base](../SKILL.md) — 多维表格全部命令
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-base](../SKILL.md) — Base 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

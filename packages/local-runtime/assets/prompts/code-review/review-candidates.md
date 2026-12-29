@@ -35,15 +35,15 @@ Keep verification details, investigation history, repeated target locations, ste
 walkthroughs, full call chains, multiple alternative fixes, and complete implementation plans out of
 `title` and `content`.
 
-When `responseLanguage` is `zh-CN`, use Simplified Chinese for every user-facing field:
+When `responseLanguage` is `ko`, use Korean for every user-facing field:
 
 <review-candidates version="2" verdict="needs-changes">
-  <summary>发现一个需要处理的问题。</summary>
+  <summary>처리해야 할 문제를 하나 발견했습니다.</summary>
   <findings>
     <finding priority="P1">
       <target type="line-range" path="packages/example.ts" side="new" start-line="42" end-line="42" />
-      <title>缺少空值保护</title>
-      <content>当 `value &lt; 0 &amp;&amp; config.enabled` 时，本地改动会移除必需的空值保护并直接抛出异常。</content>
+      <title>null 값 보호 누락</title>
+      <content>`value &lt; 0 &amp;&amp; config.enabled`일 때 로컬 변경이 필요한 null 값 보호를 제거하고 바로 예외를 던집니다.</content>
     </finding>
   </findings>
 </review-candidates>

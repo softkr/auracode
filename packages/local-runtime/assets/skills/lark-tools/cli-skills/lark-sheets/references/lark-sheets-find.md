@@ -1,62 +1,62 @@
 
-# sheets +find（查找单元格）
+# sheets +find(셀 찾기)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
-> **边界说明：** `sheets +find` 不是云空间搜索，只在一个已知 spreadsheet 内查找单元格内容。如果还不知道目标 spreadsheet 是哪一个，先用 [`lark-doc`](../../lark-doc/SKILL.md) 的 `docs +search` 定位文件；`docs +search` 的结果里会直接返回 `SHEET` 类型，再回到 `sheets +info` / `sheets +find`。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
+> **범위 설명:** `sheets +find`는 클라우드 공간 검색이 아니며, 알고 있는 하나의 spreadsheet 안에서만 셀 내용을 찾습니다. 대상 spreadsheet가 어느 것인지 아직 모르면 먼저 [`lark-doc`](../../lark-doc/SKILL.md)의 `docs +search`로 파일을 찾으세요. `docs +search` 결과에는 `SHEET` 타입이 바로 반환되며, 그 뒤에 `sheets +info` / `sheets +find`로 돌아옵니다.
 
-本 skill 对应 shortcut：`lark-cli sheets +find`。
+이 skill에 대응하는 shortcut: `lark-cli sheets +find`.
 
-特性：
+특징:
 
-- `--sheet-id` 必填（建议先用 `sheets +info` 获取）
-- `--range` 可写完整范围（如 `<sheetId>!A1:D200`）
-- 若已传 `--sheet-id`，`--range` 也可直接写 `A1:D200` 或 `C2`
-- 默认**区分大小写**；加 `--ignore-case` 可不区分大小写
-- 可选 `--search-by-regex` 按正则匹配
+- `--sheet-id` 필수(먼저 `sheets +info`로 확인하는 것을 권장)
+- `--range`에는 전체 범위를 쓸 수 있음(예: `<sheetId>!A1:D200`)
+- `--sheet-id`를 전달했다면 `--range`에 `A1:D200`이나 `C2`만 써도 됨
+- 기본적으로 **대소문자를 구분**. `--ignore-case`를 붙이면 구분하지 않음
+- 선택적으로 `--search-by-regex`로 정규식 매칭
 
-## 命令
+## 명령
 
 ```bash
-# 在指定范围查找（默认区分大小写）
+# 지정한 범위에서 찾기(기본 대소문자 구분)
 lark-cli sheets +find --url "https://example.larksuite.com/sheets/shtxxxxxxxx" \
-  --sheet-id "<sheetId>" --find "张三" --range "A1:H200"
+  --sheet-id "<sheetId>" --find "김민수" --range "A1:H200"
 
-# 不区分大小写
+# 대소문자 구분 안 함
 lark-cli sheets +find --spreadsheet-token "shtxxxxxxxx" \
-  --sheet-id "<sheetId>" --find "仓库管理营收报表" --range "H1:H500" --ignore-case
+  --sheet-id "<sheetId>" --find "창고 관리 매출 보고서" --range "H1:H500" --ignore-case
 
-# 正则查找
+# 정규식 검색
 lark-cli sheets +find --spreadsheet-token "shtxxxxxxxx" \
-  --sheet-id "<sheetId>" --find "仓库管理营收报表" --range "H1:H500" --search-by-regex
+  --sheet-id "<sheetId>" --find "창고 관리 매출 보고서" --range "H1:H500" --search-by-regex
 
-# 仅预览参数（不发请求）
+# 파라미터만 미리보기(요청을 보내지 않음)
 lark-cli sheets +find --url "https://..." --sheet-id "<sheetId>" --find "xxx" --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--url <url>` | 否 | 电子表格 URL（与 `--spreadsheet-token` 二选一；支持 wiki URL） |
-| `--spreadsheet-token <token>` | 否 | 表格 token（与 `--url` 二选一） |
-| `--sheet-id <id>` | 是 | 工作表 ID（可通过 `+info` 获取） |
-| `--find <text>` | 是 | 查找内容（字符串或正则） |
-| `--range <range>` | 否 | 范围（如 `<sheetId>!A1:D200`，或 `A1:D200` / `C2` 配合 `--sheet-id`）；不填则搜索整个工作表 |
-| `--ignore-case` | 否 | 不区分大小写（默认区分） |
-| `--match-entire-cell` | 否 | 完全匹配单元格 |
-| `--search-by-regex` | 否 | 使用正则 |
-| `--include-formulas` | 否 | 搜索公式 |
-| `--dry-run` | 否 | 仅打印参数，不执行请求 |
+| `--url <url>` | 아니요 | 스프레드시트 URL(`--spreadsheet-token`과 둘 중 하나. wiki URL 지원) |
+| `--spreadsheet-token <token>` | 아니요 | 시트 token(`--url`과 둘 중 하나) |
+| `--sheet-id <id>` | 예 | 워크시트 ID(`+info`로 확인) |
+| `--find <text>` | 예 | 찾을 내용(문자열 또는 정규식) |
+| `--range <range>` | 아니요 | 범위(예: `<sheetId>!A1:D200`, 또는 `--sheet-id`와 함께 `A1:D200` / `C2`). 생략하면 워크시트 전체 검색 |
+| `--ignore-case` | 아니요 | 대소문자 구분 안 함(기본은 구분) |
+| `--match-entire-cell` | 아니요 | 셀 전체 일치 |
+| `--search-by-regex` | 아니요 | 정규식 사용 |
+| `--include-formulas` | 아니요 | 수식 검색 |
+| `--dry-run` | 아니요 | 파라미터만 출력하고 요청은 실행하지 않음 |
 
-## 输出
+## 출력
 
-JSON，包含：
+JSON, 포함 항목:
 
 - `matched_cells`
 - `matched_formula_cells`
 - `rows_count`
 
-## 参考
+## 참고
 
 - [lark-sheets-info](lark-sheets-info.md)
 - [lark-shared](../../lark-shared/SKILL.md)

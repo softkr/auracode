@@ -1,51 +1,51 @@
-# 金字塔图 (Pyramid)
+# 피라미드 다이어그램 (Pyramid)
 
-## Content 约束
+## Content 제약
 
-- 层级 3-6 个，从底到顶宽度递减
-- 每层一个短标签（如关键词或短语）
-- 长文案外置到金字塔旁边，图形内仅保留核心短文案
+- 계층 3-6개, 아래에서 위로 너비 감소
+- 층마다 짧은 라벨 하나(키워드나 짧은 구)
+- 긴 문구는 피라미드 옆으로 빼고 도형 안에는 핵심 짧은 문구만 둔다
 
-## Layout 选型
+## Layout 선택
 
-vertical frame + 每层宽度递减。gap 4px 保持紧密。
+vertical frame + 층마다 너비 감소. gap 4px로 촘촘하게 유지.
 
-## Layout 规则
+## Layout 규칙
 
-- 外层 frame 使用 `layout: "vertical"` + `alignItems: "center"`
-- 所有层必须使用脚本计算宽度，以保证**绝对完美的等斜率（直线边缘）**。切勿手写拍脑袋的宽度！
-- children 数组中第一个元素是顶层（最窄），最后一个是底层（最宽）。
-- 顶层通常用 `triangle`（`topWidth: 0`），中间和底层用 `trapezoid`。
-- gap 通常设为 4px 保持紧密的金字塔感。
+- 바깥 frame은 `layout: "vertical"` + `alignItems: "center"` 사용
+- 모든 층의 너비는 스크립트로 계산해 **완벽하게 동일한 기울기(직선 가장자리)**를 보장해야 한다. 눈대중 너비를 손으로 쓰지 말 것!
+- children 배열의 첫 번째 요소가 꼭대기 층(가장 좁음), 마지막이 바닥 층(가장 넓음).
+- 꼭대기 층은 보통 `triangle`(`topWidth: 0`), 중간과 바닥 층은 `trapezoid`를 사용.
+- gap은 보통 4px로 설정해 촘촘한 피라미드 느낌을 유지.
 
-> **严格的斜率算法（必须在脚本中实现）**：
-> 要让金字塔的侧边形成一条完美的直线，**宽度的增量必须与高度和 gap 严格挂钩**。
-> 1. 设定整体宽度扩张系数 `angleK`（建议值 1.5 到 2.5，表示高度每增加1px，总宽度增加的像素数）。
-> 2. 当前层的底宽公式：`width = topWidth + (height * angleK)`
-> 3. 下一层的顶宽公式（必须考虑 gap 带来的额外外扩）：`nextTopWidth = width + (gap * angleK)`
+> **엄격한 기울기 알고리즘(반드시 스크립트에서 구현)**:
+> 피라미드의 옆변이 완벽한 직선이 되려면 **너비 증가분이 높이 및 gap과 엄격히 연동되어야 한다**.
+> 1. 전체 너비 확장 계수 `angleK` 설정(권장값 1.5~2.5, 높이가 1px 늘 때마다 총 너비가 늘어나는 픽셀 수).
+> 2. 현재 층의 밑너비 공식: `width = topWidth + (height * angleK)`
+> 3. 다음 층의 윗너비 공식(gap으로 인한 추가 확장을 고려해야 함): `nextTopWidth = width + (gap * angleK)`
 
-## 脚本构建模板
+## 스크립트 구성 템플릿
 
-必须使用 `node` 运行脚本生成 JSON。
+반드시 `node`로 스크립트를 실행해 JSON을 생성해야 한다.
 
 ```javascript
 import fs from 'fs';
 
-// 1. 配置基础参数
+// 1. 기본 매개변수 설정
 const GAP = 4;
-const ANGLE_K = 2; // 斜率系数：高度每增加1px，宽度增加2px
+const ANGLE_K = 2; // 기울기 계수: 높이가 1px 늘 때마다 너비 2px 증가
 const LAYER_HEIGHT = 80;
 
 const data = [
-  { text: "顶层核心", fillColor: "#1F2329", textColor: "#FFFFFF" },
-  { text: "中间层 B", fillColor: "#DFF5E5", textColor: "#1F2329" },
-  { text: "中间层 A", fillColor: "#EAE2FE", textColor: "#1F2329" },
-  { text: "最底层基础", fillColor: "#F0F4FC", textColor: "#1F2329" }
+  { text: "꼭대기 핵심", fillColor: "#1F2329", textColor: "#FFFFFF" },
+  { text: "중간층 B", fillColor: "#DFF5E5", textColor: "#1F2329" },
+  { text: "중간층 A", fillColor: "#EAE2FE", textColor: "#1F2329" },
+  { text: "가장 아래 기반", fillColor: "#F0F4FC", textColor: "#1F2329" }
 ];
 
-let currentTopWidth = 0; // 顶层如果是尖角，初始为 0
+let currentTopWidth = 0; // 꼭대기가 뾰족하면 초깃값 0
 const children = data.map((layer, index) => {
-  // 2. 根据公式计算当前层的底宽
+  // 2. 공식으로 현재 층의 밑너비 계산
   const currentBottomWidth = currentTopWidth + (LAYER_HEIGHT * ANGLE_K);
   
   const node = {
@@ -62,7 +62,7 @@ const children = data.map((layer, index) => {
     textColor: layer.textColor
   };
 
-  // 3. 关键：计算下一层的顶宽。必须把 gap 的延伸也算进去！
+  // 3. 핵심: 다음 층의 윗너비 계산. gap의 확장분도 반드시 포함해야 함!
   currentTopWidth = currentBottomWidth + (GAP * ANGLE_K);
   
   return node;
@@ -85,15 +85,15 @@ const output = {
 fs.writeFileSync('diagram.json', JSON.stringify(output, null, 2));
 ```
 
-## 陷阱
+## 함정
 
-- **不要手写随意递增的宽度**：这会导致金字塔侧边变成折线，不直。必须严格使用上述 `angleK` 公式计算。
-- **忘记计算 gap 带来的扩展**：如果下一层的 `topWidth` 只是简单等于上一层的 `width`，在有 gap 的情况下，衔接处会产生锯齿折角。必须加上 `gap * angleK`。
-- **从上到下排列错误**：children 数组第一个是顶层（最窄），最后一个是底层（最宽），宽度依次递增。
-- **文字溢出顶层三角形**：顶层三角形内部可用空间极小。短文案用 `\n` 手动换行；长文案外置到金字塔旁边（外层套 horizontal frame，金字塔左侧，说明文字右侧）
-- **倒金字塔误用**：如果用户要求"倒金字塔"、"漏斗图"或"自上而下递减的结构"，**不要**使用本文件，切换到 `scenes/funnel.md`
+- **임의로 늘어나는 너비를 손으로 쓰지 말 것**: 피라미드 옆변이 꺾은선이 되어 곧지 않게 된다. 반드시 위 `angleK` 공식으로 계산한다.
+- **gap으로 인한 확장 계산 누락**: 다음 층의 `topWidth`가 위층의 `width`와 단순히 같으면, gap이 있을 때 이음새에 톱니 모양 꺾임이 생긴다. `gap * angleK`를 더해야 한다.
+- **위에서 아래 배열 오류**: children 배열의 첫 번째가 꼭대기 층(가장 좁음), 마지막이 바닥 층(가장 넓음)이며 너비가 차례로 증가한다.
+- **꼭대기 삼각형의 글자 넘침**: 꼭대기 삼각형 내부의 사용 가능 공간은 아주 작다. 짧은 문구는 `\n`으로 직접 줄 바꿈하고, 긴 문구는 피라미드 옆으로 뺀다(바깥을 horizontal frame으로 감싸 왼쪽에 피라미드, 오른쪽에 설명 글)
+- **역피라미드 오용**: 사용자가 "역피라미드", "퍼널 차트" 또는 "위에서 아래로 줄어드는 구조"를 요청하면 이 파일을 쓰지 **말고** `scenes/funnel.md`로 전환한다
 
-## 扩展
+## 확장
 
-- **辅助说明**：需要在旁边添加文字说明时，在最外层套一个 `layout: "horizontal"` 的 frame，金字塔放左侧，说明文字（vertical 排列的 text 节点）放右侧
-- **配色**：各层颜色应从色板中选取不同颜色以示区分（如蓝→紫→绿→黄递进）
+- **보조 설명**: 옆에 글 설명을 붙여야 하면 가장 바깥을 `layout: "horizontal"` frame으로 감싸 피라미드를 왼쪽에, 설명 글(vertical로 배열한 text 노드)을 오른쪽에 둔다
+- **배색**: 층마다 팔레트에서 다른 색을 골라 구분한다(예: 파랑→보라→초록→노랑 순)

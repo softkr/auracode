@@ -10,17 +10,17 @@ import { createSafetyMetrics, type SafetyMetrics } from './observability.js';
 import { boundedSafetyCheck, resolveSafetyPolicy, safetyRetryDelay } from './policy.js';
 
 /**
- * 参数审核没放行时给模型的说明。
+ * 매개변수 심사가 통과시키지 않았을 때 모델에 주는 설명.
  *
- * 不能只说「未执行」：模型会去排查为什么，常把触发拦截的那串原文（参数里的变量名、注释、字符串）
- * 复述进下一段思考，思考随后同样被拦，一次参数拦截变成整轮被撤。所以这里说明是内容策略拦截，
- * 并要求不要复述参数。文案面向模型，不要写命中词。
+ * 「실행 안 됨」이라고만 하면 안 된다: 모델이 이유를 파헤치다가 차단을 일으킨 원문(매개변수 속 변수 이름, 주석, 문자열)을
+ * 다음 사고에 되풀이하는 일이 잦고, 그러면 사고도 똑같이 차단되어 매개변수 차단 한 번이 턴 전체 철회가 된다. 그래서 여기서는 콘텐츠 정책 차단임을 밝히고
+ * 매개변수를 되풀이하지 말라고 요구한다. 문구는 모델 대상이며 차단 단어를 쓰지 않는다.
  */
 export const TOOL_CALL_NOT_EXECUTED =
   'This tool call was blocked by the content safety policy and did not run. ' +
   'Do not repeat or quote its arguments in your reply or reasoning. ' +
   'Rewrite the call another way, for example with different identifiers or wording.';
-/** 结果被拦时给模型的说明，理由同上：说明是内容策略拦截，不复述内容。 */
+/** 결과가 차단되었을 때 모델에 주는 설명. 이유는 위와 같다: 콘텐츠 정책 차단임을 밝히고 내용은 되풀이하지 않는다. */
 export const TOOL_RESULT_UNAVAILABLE =
   'This tool result was blocked by the content safety policy. ' +
   'The call ran, but its output cannot be shown. Do not try to reconstruct it; ' +

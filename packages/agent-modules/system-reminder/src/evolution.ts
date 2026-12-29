@@ -117,19 +117,19 @@ export function getEvolutionReminder(
 
       reminders.push(
         [
-          `已工作 ${turnCount} 轮，检查一下有没有值得记住的东西。`,
+          `${turnCount}턴 동안 작업했습니다. 기억해 둘 만한 것이 있는지 확인하세요.`,
           '',
-          '问自己：这次 session 有没有学到**不看 memory 下次会重蹈覆辙**的教训？',
+          '스스로 물어보세요: 이번 session에서 **memory를 보지 않으면 다음에 같은 실수를 반복할** 교훈을 얻었나요?',
           '',
-          '写入前用三问法判断归属（写到第一个匹配的层，不要默认 agent memory）：',
-          '  1. 换用户会变？ → **User memory** (例: MR 合入偏好、沟通风格、序号指代习惯)',
-          '  2. 换项目结论仍成立？ → **Agent memory** (例: CI 调试技巧、非交互 shell 用 .zshenv)',
-          '  3. 只在当前项目成立？ → **Project memory** AGENTS.md / topic file (例: MR target dev、飞书群 chat_id)',
+          '쓰기 전에 세 가지 질문으로 어디에 속하는지 판단하세요(처음 일치하는 계층에 쓰고, 기본값으로 agent memory에 쓰지 마세요):',
+          '  1. 사용자가 바뀌면 달라지는가? → **User memory** (예: MR 병합 선호, 소통 스타일, 번호로 지칭하는 습관)',
+          '  2. 프로젝트가 바뀌어도 결론이 유효한가? → **Agent memory** (예: CI 디버깅 요령, 비대화형 shell은 .zshenv 사용)',
+          '  3. 현재 프로젝트에서만 유효한가? → **Project memory** AGENTS.md / topic file (예: MR target dev, Lark 그룹 chat_id)',
           '',
-          '没有新东西？不写也完全没问题，不是每次都有新知识。',
+          '새로 배운 것이 없나요? 쓰지 않아도 전혀 문제없습니다. 매번 새로운 지식이 있는 것은 아닙니다.',
           '',
-          '不要写：代码结构、git 历史、API schema、已有文档能查到的信息。',
-          '如果你还没读过 `mavis-memory` skill，先 load 它再写——里面有完整的分层规则和排除项。',
+          '쓰지 마세요: 코드 구조, git 기록, API schema, 기존 문서에서 찾을 수 있는 정보.',
+          '`mavis-memory` skill을 아직 읽지 않았다면 먼저 load한 뒤 쓰세요. 전체 계층 규칙과 제외 항목이 들어 있습니다.',
         ].join('\n'),
       );
     } else {

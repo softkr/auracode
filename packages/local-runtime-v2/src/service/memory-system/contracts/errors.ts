@@ -3,9 +3,9 @@ export type MemoryFailureReason =
   | 'session-source-unavailable'
   | 'stale-input'
   | 'redaction-failed'
-  /** 模型服务环境故障（网络、余额与额度、限流、5xx、鉴权、超时、取消），与会话内容无关。 */
+  /** 모델 서비스 환경 장애(네트워크, 잔액과 할당량, 속도 제한, 5xx, 인증, 시간 초과, 취소). 세션 내용과 무관하다. */
   | 'model-unavailable'
-  /** 模型拒绝或无法完成本次请求，且不属于环境故障（4xx 请求错误、内容拦截、无法识别的错误）。 */
+  /** 모델이 이번 요청을 거부했거나 완료할 수 없으며 환경 장애가 아닌 경우(4xx 요청 오류, 콘텐츠 차단, 식별할 수 없는 오류). */
   | 'model-request-failed'
   | 'model-invalid-output'
   | 'agent-limit-exceeded'

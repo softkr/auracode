@@ -1,17 +1,17 @@
 # translate-preserve-layout
 
-> Distilled from reference examples m09 (Email -> Chinese-translated PDF, layout preserved). HTML parse
+> Distilled from reference examples m09 (Email -> Korean-translated PDF, layout preserved). HTML parse
 > -> **terminology freeze** -> translate -> Chromium print.
 
 ## 1. When to use
 
 - **EN keywords**: translate document, preserve layout, preserve formatting, email translation,
   report translation, image-preserving translation
-- **CN keywords**: 翻译保版、邮件翻译、报告翻译、保留排版、保留图片、译文 PDF、保持不变
+- **CN keywords**: 레이아웃 유지 번역, 이메일 번역, 보고서 번역, 서식 유지, 이미지 유지, 번역본 PDF, 그대로 유지
 - **Sample user asks**:
-  - "Translate this report inside an email to Chinese and save as a PDF; keep the content and the
+  - "Translate this report inside an email to Korean and save as a PDF; keep the content and the
     icons intact."
-  - "Translate this report to Chinese preserving all images and layout."
+  - "Translate this report to Korean preserving all images and layout."
 
 ## 2. Pipeline
 
@@ -78,7 +78,7 @@ out_imgs=$(pdfimages -list /tmp/translated/out.pdf | tail -n +3 | wc -l)
 
 ## 6. Progressive case
 
-For a full production trace of a rich Goldman Sachs research EML translated to Chinese while
+For a full production trace of a rich Goldman Sachs research EML translated to Korean while
 preserving cid chart images, links, A4 geometry, and CJK typography, load:
 
 - [`../../docs/email-translation-goldman-two-sessions-case.md`](../../docs/email-translation-goldman-two-sessions-case.md)
@@ -90,7 +90,7 @@ not duplicate those details here.
 ## 7. Pitfalls (from m09 production)
 
 - **Terminology drift** — fatal: the same term gets three different translations across iterations
-  (e.g. "Two Sessions" rendered three different ways in Chinese). **Freeze `terminology.json` after
+  (e.g. "Two Sessions" rendered three different ways in Korean). **Freeze `terminology.json` after
   the first 3 iterations; treat it as read-only afterwards.**
 - **Lost images — P0 fail**: source has 6 images, output has 5 -> the acceptance gate fails. **Count
   images via `pdfimages -list` before and after rendering; source must equal output.**
@@ -102,10 +102,10 @@ not duplicate those details here.
   explicitly with `is_translatable: true` in the schema.
 - **Table cell width px -> mm fails**: use percentages or `max-width` constraints.
 - **Caption / footnote orphans**: `page-break-inside: avoid` on `<figure>`.
-- **Over-translating proper nouns**: agents invent Chinese names for English authors (e.g. "Andrew
-  Tilton" -> a fabricated Chinese name). **Mark authors / companies / places without standard CN
+- **Over-translating proper nouns**: agents invent Korean names for English authors (e.g. "Andrew
+  Tilton" -> a fabricated Korean name). **Mark authors / companies / places without standard KR
   translations as `category: proper_noun, note: preserve English / no invented translations`.**
-- **Quote preservation**: "around 5%" / "4.5-5.0%" — the Chinese version must keep proper Chinese
+- **Quote preservation**: "around 5%" / "4.5-5.0%" — the Korean version must keep proper Korean
   quotation marks. Note `preserve` in `terminology.json` and grep the rendered PDF to verify.
 
 ## 8. Generalization

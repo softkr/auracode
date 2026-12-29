@@ -104,6 +104,6 @@ export function giveUpReason(headline: string, stopped: boolean): string {
 /** What stopped a review, in the user's words. */
 function reviewFailureCause(restart: boolean, detail: string | undefined): string {
   if (restart) return REVIEW_FAILURE_CAUSE.restart;
-  if (detail && /timed?\s*out|timeout|超时/i.test(detail)) return REVIEW_FAILURE_CAUSE.timeout;
+  if (detail && /timed?\s*out|timeout|超时|시간 초과/i.test(detail)) return REVIEW_FAILURE_CAUSE.timeout;
   return REVIEW_FAILURE_CAUSE.failed;
 }

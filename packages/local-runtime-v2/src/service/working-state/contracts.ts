@@ -2,7 +2,7 @@ import type { BunnyDb, BunnyTx } from '../../infra/db/bunny-store.js';
 import type { AppDb } from '../../infra/db/client.js';
 import type { WriteReviewGate } from '../write-review/index.js';
 
-/** Bunny's working-state ledger ("近期约定"), spec 13. */
+/** Bunny's working-state ledger ("최근 합의"), spec 13. */
 export const WORKING_STATE_TOOL_NAME = 'working_state';
 export const WORKING_STATE_KINDS = [
   'correction',
@@ -15,7 +15,7 @@ export const WORKING_STATE_STATUSES = ['active', 'superseded', 'done'] as const;
 type WorkingStateStatus = (typeof WORKING_STATE_STATUSES)[number];
 const WORKING_STATE_CLOSE_REASONS = ['done', 'answered', 'withdrawn', 'expired'] as const;
 export type WorkingStateCloseReason = (typeof WORKING_STATE_CLOSE_REASONS)[number];
-/** Who wrote an entry: the front conversation, the compactor, or the user in "近期约定". */
+/** Who wrote an entry: the front conversation, the compactor, or the user in "최근 합의". */
 export type WorkingStateAuthor = 'front' | 'compactor' | 'user';
 /** Who made a change; `system` closes expired entries. */
 export type WorkingStateActor = WorkingStateAuthor | 'system';

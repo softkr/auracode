@@ -1,68 +1,68 @@
 # base +base-create
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-创建一个新的 Base；可选指定父文件夹和时区。
+새 Base를 생성한다. 상위 폴더와 시간대를 지정할 수 있다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +base-create \
   --name "New Base"
 
 lark-cli base +base-create \
-  --name "项目管理" \
+  --name "프로젝트 관리" \
   --folder-token fld_xxx \
   --time-zone Asia/Shanghai
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--name <name>` | 是 | 新 Base 名称 |
-| `--folder-token <token>` | 否 | 目标文件夹 token |
-| `--time-zone <tz>` | 否 | 时区，如 `Asia/Shanghai` |
+| `--name <name>` | 예 | 새 Base 이름 |
+| `--folder-token <token>` | 아니요 | 대상 폴더 token |
+| `--time-zone <tz>` | 아니요 | 시간대, 예: `Asia/Shanghai` |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 POST /open-apis/base/v3/bases
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回 `base`。
-- CLI 会额外标记 `created: true`。
-- 回复结果时，必须主动返回新 Base 的可访问链接：
-  - 优先使用返回结果中的 `base.url`
-  - 同时返回新 Base 的 token；字段名以实际返回为准，常见为 `base_token` 或 `app_token`
-  - 如果本次返回没有 `url`，至少返回新 Base 的名称和 token
+- `base`를 반환한다.
+- CLI가 `created: true`를 추가로 표시한다.
+- 결과를 답변할 때 새 Base의 접근 가능한 링크를 반드시 먼저 알려야 한다:
+  - 반환 결과의 `base.url`을 우선 사용
+  - 새 Base의 token도 함께 반환. 필드 이름은 실제 반환값을 따르며 흔히 `base_token` 또는 `app_token`
+  - 이번 반환에 `url`이 없으면 최소한 새 Base의 이름과 token을 반환
 
 > [!IMPORTANT]
-> 如果 Base 是**以应用身份（bot）创建**的，shortcut 会在创建成功后自动尝试为当前 CLI 用户添加该 Base 的 `full_access`（管理员）权限，并在输出中附带 `permission_grant` 字段。
+> Base를 **앱 신원(bot)으로 생성**한 경우, shortcut은 생성에 성공한 뒤 현재 CLI 사용자에게 해당 Base의 `full_access`(관리자) 권한을 자동으로 추가하려 시도하고 출력에 `permission_grant` 필드를 덧붙인다.
 >
-> `permission_grant.status` 语义如下：
-> - `granted`：当前 CLI 用户已获得该 Base 的管理员权限
-> - `skipped`：Base 已创建成功，但没有可授权的当前 CLI 用户，或创建结果缺少可授权 token
-> - `failed`：Base 已创建成功，但自动授权失败；结果中会包含失败原因，用户可稍后重试授权，或继续使用应用身份（bot）处理该 Base
+> `permission_grant.status`의 의미는 다음과 같다:
+> - `granted`: 현재 CLI 사용자가 해당 Base의 관리자 권한을 받음
+> - `skipped`: Base 생성은 성공했지만 승인할 현재 CLI 사용자가 없거나 생성 결과에 승인 가능한 token이 없음
+> - `failed`: Base 생성은 성공했지만 자동 승인에 실패함. 결과에 실패 원인이 포함되며, 사용자는 나중에 승인을 재시도하거나 앱 신원(bot)으로 해당 Base를 계속 처리할 수 있음
 >
-> 回复创建结果时，除 `base token` 和可访问链接外，还必须明确告知用户 `permission_grant` 的结果。
+> 생성 결과를 답변할 때는 `base token`과 접근 가능한 링크 외에 `permission_grant` 결과도 반드시 사용자에게 명확히 알려야 한다.
 >
-> **仍然不要擅自执行 owner 转移。** 如果用户需要把 owner 转给自己，必须单独确认。
+> **그래도 owner 이전은 임의로 실행하지 마세요.** 사용자가 owner를 자신에게 옮겨야 하면 반드시 따로 확인해야 한다.
 
-## 工作流
+## 워크플로
 
 > [!CAUTION]
-> 这是**写入操作** — 执行前必须向用户确认。
+> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
 
-1. 先确认 Base 名称。
-2. `--folder-token`、`--time-zone` 都是可选项；用户没要求时不要为此额外追问。
-3. 创建成功后，整理并返回：Base 名称、token，以及响应中已有的可访问链接。
+1. 먼저 Base 이름을 확인한다.
+2. `--folder-token`, `--time-zone`은 모두 선택 항목이다. 사용자가 요구하지 않았으면 추가로 묻지 마세요.
+3. 생성에 성공하면 Base 이름, token, 응답에 있는 접근 가능한 링크를 정리해 반환한다.
 
-## 参考
+## 참고
 
-- [lark-base-workspace.md](lark-base-workspace.md) — base / workspace 索引页
-- [lark-base-base-copy.md](lark-base-base-copy.md) — 复制 Base
+- [lark-base-workspace.md](lark-base-workspace.md) — base / workspace 색인 페이지
+- [lark-base-base-copy.md](lark-base-base-copy.md) — Base 복사

@@ -931,26 +931,26 @@ function answerUsesNumericEvidence(
 
 function collectToolNumericTokens(value: string): string[] {
   return Array.from(
-    value.matchAll(/[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:%|万|亿)?/gu),
+    value.matchAll(/[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?\s*(?:%|万|亿|만|억)?/gu),
     (match) => match[0].replace(/\s+/gu, ''),
   );
 }
 
 function comparableToolNumericValues(value: string): string[] {
-  const unit = /[%万亿]$/u.exec(value)?.[0];
-  const numeric = Number(value.replaceAll(',', '').replace(/[%万亿]$/u, ''));
+  const unit = /[%万亿만억]$/u.exec(value)?.[0];
+  const numeric = Number(value.replaceAll(',', '').replace(/[%万亿만억]$/u, ''));
   if (!Number.isFinite(numeric)) return [];
   const values = new Set([String(numeric)]);
   if (unit === '%') values.add(String(numeric / 100));
-  if (unit === '万') values.add(String(numeric * 10_000));
-  if (unit === '亿') values.add(String(numeric * 100_000_000));
+  if (unit === '万' || unit === '만') values.add(String(numeric * 10_000));
+  if (unit === '亿' || unit === '억') values.add(String(numeric * 100_000_000));
   return [...values];
 }
 
 function isDistinctiveToolNumber(value: string): boolean {
   const digitCount = (value.match(/\d/gu) ?? []).length;
   return (
-    digitCount >= 4 || value.includes(',') || /[%万亿]$/u.test(value) || /\.\d{2,}/u.test(value)
+    digitCount >= 4 || value.includes(',') || /[%万亿만억]$/u.test(value) || /\.\d{2,}/u.test(value)
   );
 }
 
@@ -1057,10 +1057,9 @@ function appendMissingWebSourceSummary(
   );
   if (citations.length === 0) return text;
 
-  const isChinese = /\p{Script=Han}/u.test(text);
-  const separator = isChinese ? '、' : ', ';
-  const label = isChinese ? '来源：' : 'Sources: ';
-  return `${text.trimEnd()}\n\n${label}${citations.join(separator)}`;
+  const isKorean = /\p{Script=Hangul}/u.test(text);
+  const label = isKorean ? '출처: ' : 'Sources: ';
+  return `${text.trimEnd()}\n\n${label}${citations.join(', ')}`;
 }
 
 function normalizeFilePathCitationTags(
@@ -1353,7 +1352,7 @@ function removeUnbackedFileCitations(
     .map((segment, index) => {
       if (index % 2 === 1) return segment;
       const withoutStandaloneLines = segment.replace(
-        /^[ \t]*(?:[-*][ \t]+)?(?:(?:来源[：:]|Source:)[ \t]*)?<filepath\b([^>]*)>\s*([^<\n]+?)\s*<\/filepath>[ \t]*$/gimu,
+        /^[ \t]*(?:[-*][ \t]+)?(?:(?:출처[：:]|来源[：:]|Source:)[ \t]*)?<filepath\b([^>]*)>\s*([^<\n]+?)\s*<\/filepath>[ \t]*$/gimu,
         (line, attributes: string, body: string) =>
           isBacked(attributes, body) ? String(line) : '',
       );
@@ -1504,13 +1503,13 @@ function removeMatchingFileCitations(text: string, path: string): string {
   const internalLink = new RegExp(`\\[([^\\]\\n]+)\\]\\(\\s*${escapeRegExp(href)}\\s*\\)`, 'giu');
   const withoutStandaloneInternalLinks = text.replace(
     new RegExp(
-      `^[ \\t]*(?:[-*][ \\t]+)?(?:(?:来源[：:]|Source:)[ \\t]*)?${internalLink.source}[ \\t]*$`,
+      `^[ \\t]*(?:[-*][ \\t]+)?(?:(?:출처[：:]|来源[：:]|Source:)[ \\t]*)?${internalLink.source}[ \\t]*$`,
       'gimu',
     ),
     '',
   );
   const withoutStandaloneSourceLines = withoutStandaloneInternalLinks.replace(
-    /^[ \t]*(?:[-*][ \t]+)?(?:(?:来源[：:]|Source:)[ \t]*)?<filepath\b([^>]*)>\s*([^<\n]+?)\s*<\/filepath>[ \t]*$/gimu,
+    /^[ \t]*(?:[-*][ \t]+)?(?:(?:출처[：:]|来源[：:]|Source:)[ \t]*)?<filepath\b([^>]*)>\s*([^<\n]+?)\s*<\/filepath>[ \t]*$/gimu,
     (line, attributes: string, body: string) =>
       filePathsMatch(filePathFromCitationTag(attributes, body), path) ? '' : String(line),
   );
@@ -1563,7 +1562,9 @@ function fileExtension(path: string): string | undefined {
 function fileTypeMentionLabels(extension: string): string[] {
   const lower = extension.toLocaleLowerCase();
   const upper = extension.toLocaleUpperCase();
-  return [`${upper} 文件`, `${upper} 文档`, `${lower} 文件`, `${lower} 文档`];
+  return [upper, lower].flatMap((name) =>
+    ['파일', '문서', '文件', '文档'].map((kind) => `${name} ${kind}`),
+  );
 }
 
 function matchesSemanticFileMention(value: string, candidates: readonly string[]): boolean {
@@ -2177,7 +2178,7 @@ function collapseRepeatedPresentedSourceLists(
 
       if (line.includes('|')) return line;
       const trailingSourceList = isCitationOnlySummaryLine(
-        line.replace(/^.*?(?=(?:数据来源|来源|Sources?)\s*[：:])/iu, ''),
+        line.replace(/^.*?(?=(?:데이터 출처|출처|数据来源|来源|Sources?)\s*[：:])/iu, ''),
       );
       let removedCitation = false;
       const projected = line
@@ -2225,29 +2226,29 @@ function collapseRepeatedPresentedSourceLists(
 function isCitationOnlySummaryLine(line: string): boolean {
   if (line.includes('|')) return false;
   const withoutLinks = line.replace(/\[[^\]\n]+\]\(\s*[^\s)"'<>]+\s*\)/gu, '');
-  return /^\s*(?:>\s*)?(?:[-*+]\s*)?(?:已引用的?来源(?:链接)?|数据来源|来源(?:链接)?|Sources?(?: links?)?)\s*[：:][\s+、,，;；/·•()（）]*$/iu.test(
+  return /^\s*(?:>\s*)?(?:[-*+]\s*)?(?:인용한 출처|데이터 출처|출처(?: 링크)?|已引用的?来源(?:链接)?|数据来源|来源(?:链接)?|Sources?(?: links?)?)\s*[：:][\s+、,，;；/·•()（）]*$/iu.test(
     withoutLinks,
   );
 }
 
 function cleanRemovedCitationLine(line: string): string {
   const sourceSummaryAtStart =
-    /^\s*(?:>\s*)?(?:[-*+]\s*)?(?:已引用的?来源(?:链接)?|数据来源|来源(?:链接)?|Sources?(?: links?)?)\s*[：:]/iu;
+    /^\s*(?:>\s*)?(?:[-*+]\s*)?(?:인용한 출처|데이터 출처|출처(?: 링크)?|已引用的?来源(?:链接)?|数据来源|来源(?:链接)?|Sources?(?: links?)?)\s*[：:]/iu;
   const remainingMarkdownLink = /\[[^\]\n]+\]\(\s*[^)\n]+\s*\)/u;
   if (sourceSummaryAtStart.test(line) && !remainingMarkdownLink.test(line)) return '';
 
   const cleaned = line
-    .replace(/(?:来源[：:]|Source:)\s*(?=$|[+、,，;；/|·•])/giu, '')
+    .replace(/(?:출처[：:]|来源[：:]|Source:)\s*(?=$|[+、,，;；/|·•])/giu, '')
     .replace(/([+、,，;；/|·•])(?:\s*[+、,，;；/|·•])+/gu, '$1')
     .replace(/[（(]\s*[+、,，;；/|·•\s]+[）)]/gu, '')
     .replace(/\s*[+、,，;；/|·•]+\s*$/gu, '')
-    .replace(/(?:数据来源|来源(?:链接)?|Source(?: links?)?)\s*[：:]\s*$/giu, '')
+    .replace(/(?:데이터 출처|출처(?: 링크)?|数据来源|来源(?:链接)?|Source(?: links?)?)\s*[：:]\s*$/giu, '')
     .trimEnd();
   return /^\s*(?:>\s*)?(?:[-*+]\s*)?$/u.test(cleaned) ? '' : cleaned;
 }
 
 function normalizeBareToolSourceLines(text: string): string {
-  const label = /[\u3400-\u9fff]/u.test(text) ? '来源：' : 'Source: ';
+  const label = /\p{Script=Hangul}/u.test(text) ? '출처: ' : 'Source: ';
   return text
     .replace(
       /^([ \t]*)[（(]\s*(\[[^\]\n]+\]\(#mavis-source=[^)\n]+\))\s*[）)][ \t]*$/gmu,
@@ -2255,7 +2256,7 @@ function normalizeBareToolSourceLines(text: string): string {
         `${indent}${indent ? '- ' : ''}${label}${citation}`,
     )
     .replace(
-      /^-[ \t]+((?:来源[：:]|Source:)[ \t]*\[[^\]\n]+\]\(#mavis-source=[^)\n]+\))[ \t]*$/gmu,
+      /^-[ \t]+((?:출처[：:]|来源[：:]|Source:)[ \t]*\[[^\]\n]+\]\(#mavis-source=[^)\n]+\))[ \t]*$/gmu,
       '$1',
     );
 }
@@ -2301,7 +2302,7 @@ function legacySplitToolSourceLocator(
   label: string,
   href: string,
 ): { provider: string; toolName: string } | undefined {
-  const providerMatch = /^(?:来源|Source)\s*[：:]\s*([a-z0-9._-]+)$/iu.exec(label.trim());
+  const providerMatch = /^(?:출처|来源|Source)\s*[：:]\s*([a-z0-9._-]+)$/iu.exec(label.trim());
   const toolName = href.trim();
   if (!providerMatch?.[1] || !/^[a-z0-9._-]+$/iu.test(toolName)) return undefined;
   return { provider: providerMatch[1], toolName: toolName.toLowerCase() };

@@ -17,7 +17,7 @@ export function memoryBriefing(input: {
   readonly writable: readonly string[];
   readonly maxMemoryTokens: number;
 }): string {
-  return `今天 ${input.today}。新增主条目 ID 从 m-${String(input.nextEntryNumber).padStart(2, '0')} 开始，不得复用旧 ID。先完整读取所有输入，按提示词编辑文件。可写文件：${input.writable.join('、')}。主 memory 最多 ${input.maxMemoryTokens} token。完成后停止调用工具。最终回复不作为产物。`;
+  return `오늘은 ${input.today}입니다. 새 주 항목 ID는 m-${String(input.nextEntryNumber).padStart(2, '0')}부터 시작하며, 이전 ID를 재사용해서는 안 됩니다. 먼저 모든 입력을 끝까지 읽고 프롬프트에 따라 파일을 편집하세요. 쓸 수 있는 파일: ${input.writable.join(', ')}. 주 memory는 최대 ${input.maxMemoryTokens} token입니다. 완료하면 도구 호출을 멈추세요. 최종 답변은 산출물로 취급하지 않습니다.`;
 }
 
 /** One message of `conversation.md`; a processed one is there only for understanding. */
@@ -29,28 +29,28 @@ export function conversationInputMessage(message: {
   readonly processed: boolean;
   readonly text: string;
 }): string {
-  return `## ${message.sessionId}/${message.messageId} ${message.at} ${message.role}${message.processed ? ' 已处理，只供理解' : ''}\n${message.text}\n`;
+  return `## ${message.sessionId}/${message.messageId} ${message.at} ${message.role}${message.processed ? ' 처리됨, 이해하는 데만 사용' : ''}\n${message.text}\n`;
 }
 
 /** A tool event of the conversation, cut to a line. */
 export function conversationToolEvent(toolName: string, text: string): string {
-  return `[工具调用] ${toolName} ${text}`;
+  return `[도구 호출] ${toolName} ${text}`;
 }
 
 // Memory file format errors (bunny/memory/format.ts, file-store.ts).
 
 export function memoryFormatError(diskName: string, reason: string): string {
-  return `记忆文件 memory/${diskName} 格式不对：${reason}`;
+  return `기억 파일 memory/${diskName}의 형식이 올바르지 않습니다: ${reason}`;
 }
 
 export const MEMORY_STATE_BROKEN =
-  'Bunny 的记忆状态文件 .memory-state.json 损坏了，暂时记不住新内容。请打开 Bunny 设置 > 记忆，点“修复记忆”旁的“修复”，会按 memory/memory.md 重建，记忆内容不变。';
+  'Bunny의 기억 상태 파일 .memory-state.json이 손상되어 당분간 새 내용을 기억할 수 없습니다. Bunny 설정 > 기억을 열고 “기억 복구” 옆의 “복구”를 누르세요. memory/memory.md를 바탕으로 다시 만들며, 기억 내용은 바뀌지 않습니다.';
 
 const META_EXAMPLE =
-  '“  依据：用户原话 · 出处：mvs_main/msg_1 · 支持 1 次 · 状态：有效 · 首次 2026-10-20 · 更新 2026-10-20”';
-const ENTRY_EXAMPLE = '“- [m-12] 回复先给结论”';
-const FORGOTTEN_ENTRY_EXAMPLE = '“- [m-02] 会议纪要发到群里”';
-const FORGOTTEN_SOURCE_EXAMPLE = '“  出处：mvs_main/msg_1 · 删除于 2026-10-31”';
+  '“  근거：사용자 원문 · 출처：mvs_main/msg_1 · 지지 1 회 · 상태：유효 · 최초 2026-10-20 · 갱신 2026-10-20”';
+const ENTRY_EXAMPLE = '“- [m-12] 답변은 결론부터 제시”';
+const FORGOTTEN_ENTRY_EXAMPLE = '“- [m-02] 회의록은 그룹 채팅에 보내기”';
+const FORGOTTEN_SOURCE_EXAMPLE = '“  출처：mvs_main/msg_1 · 삭제 2026-10-31”';
 
 /** The start of a line, short enough to quote in a message. */
 function quote(line: string): string {
@@ -59,75 +59,75 @@ function quote(line: string): string {
 
 /** An entry, by the line it starts on. */
 function entryAt(line: number, id: string): string {
-  return `第 ${line} 行的记忆 [${id}] `;
+  return `${line}행의 기억 [${id}] `;
 }
 
 /** A line, with its start quoted. */
 function lineAt(line: number, text: string): string {
-  return `第 ${line} 行${quote(text)}`;
+  return `${line}행 ${quote(text)}`;
 }
 
-/** What is wrong with `memory.md` and how to fix it; the type list is `## 画像、## …`. */
+/** What is wrong with `memory.md` and how to fix it; the type list is `## 프로필, ## …`. */
 export const MAIN_MEMORY_ERROR = {
   noType: (line: number, id: string, types: string) =>
-    `${entryAt(line, id)}上面没有分类标题。请在它上面加一行分类标题，如“## 倾向”；分类只能是 ${types}。`,
+    `${entryAt(line, id)}위에 분류 제목이 없습니다. 그 위에 “## 성향” 같은 분류 제목 줄을 추가하세요. 분류는 ${types}만 쓸 수 있습니다.`,
   noMeta: (line: number, id: string) =>
-    `${entryAt(line, id)}缺少“依据”行。请在这条记忆下面加一行：${META_EXAMPLE}。`,
+    `${entryAt(line, id)}아래에 “근거” 줄이 없습니다. 이 기억 아래에 다음 줄을 추가하세요: ${META_EXAMPLE}.`,
   badBasis: (line: number, id: string) =>
-    `${entryAt(line, id)}的依据不对：“依据：”后面只能写 用户原话、用户确认 或 AI 推断。`,
+    `${entryAt(line, id)}근거가 올바르지 않습니다. “근거：” 뒤에는 사용자 원문, 사용자 확인, AI 추론만 쓸 수 있습니다.`,
   noStatus: (line: number, id: string) =>
-    `${entryAt(line, id)}缺少状态：请在依据行里写上“状态：有效”，状态只能是 有效、待整理 或 待确认。`,
+    `${entryAt(line, id)}상태가 없습니다. 근거 줄에 “상태：유효”를 쓰세요. 상태는 유효, 정리 대기, 확인 대기만 쓸 수 있습니다.`,
   noSource: (line: number, id: string) =>
-    `${entryAt(line, id)}缺少来源：请在依据行里写上“出处：会话 ID/消息 ID”，如“出处：mvs_main/msg_1”。`,
+    `${entryAt(line, id)}출처가 없습니다. 근거 줄에 “출처：세션 ID/메시지 ID”를 쓰세요. 예: “출처：mvs_main/msg_1”.`,
   duplicateId: (line: number, id: string) =>
-    `${entryAt(line, id)}的编号和前面的记忆重复。每条记忆的编号要唯一，请换一个没用过的编号。`,
+    `${entryAt(line, id)}번호가 앞의 기억과 중복됩니다. 기억마다 번호가 고유해야 하니, 쓰지 않은 번호로 바꾸세요.`,
   noId: (line: number, text: string) =>
-    `${lineAt(line, text)}缺少编号。每条记忆以“- [m-编号] 内容”开头，如${ENTRY_EXAMPLE}，编号用没用过的数字。`,
+    `${lineAt(line, text)}에 번호가 없습니다. 각 기억은 “- [m-번호] 내용”으로 시작합니다. 예: ${ENTRY_EXAMPLE}. 번호는 쓰지 않은 숫자로 하세요.`,
   orphan: (line: number, text: string) =>
-    `${lineAt(line, text)}不属于任何一条记忆。每条记忆以“- [m-编号] 内容”开头；请把这一行并入某条记忆，或者删掉。`,
+    `${lineAt(line, text)}은(는) 어떤 기억에도 속하지 않습니다. 각 기억은 “- [m-번호] 내용”으로 시작합니다. 이 줄을 어느 기억에 합치거나 삭제하세요.`,
   secondExample: (line: number, text: string, id: string) =>
-    `${lineAt(line, text)}：记忆 [${id}] 已经有一行“例：”，每条记忆最多一行例子。`,
+    `${lineAt(line, text)}: 기억 [${id}]에 이미 “예：” 줄이 있습니다. 기억마다 예시는 최대 한 줄입니다.`,
   secondMeta: (line: number, text: string, id: string) =>
-    `${lineAt(line, text)}：记忆 [${id}] 已经有一行“依据：”，请删掉多出来的一行。`,
+    `${lineAt(line, text)}: 기억 [${id}]에 이미 “근거：” 줄이 있습니다. 남는 한 줄을 삭제하세요.`,
   badLine: (line: number, text: string) =>
-    `${lineAt(line, text)}不是记忆的格式。一条记忆只有三种行：“- [m-编号] 内容”、可选的“例：……”和“依据：……”；请改成其中一种，或者删掉。`,
+    `${lineAt(line, text)}은(는) 기억의 형식이 아닙니다. 기억 하나에는 세 종류의 줄만 있습니다: “- [m-번호] 내용”, 선택 사항인 “예：……”, “근거：……”. 이 중 하나로 고치거나 삭제하세요.`,
   badType: (line: number, text: string, types: string) =>
-    `第 ${line} 行的分类${quote(text)}不认识。分类只能是 ${types}。`,
+    `${line}행의 분류 ${quote(text)}은(는) 알 수 없는 분류입니다. 분류는 ${types}만 쓸 수 있습니다.`,
 } as const;
 
 /** What is wrong with `forgotten.md`; `title` is the file's own heading. */
 export const FORGOTTEN_MEMORY_ERROR = {
   noSource: (line: number, id: string) =>
-    `${entryAt(line, id)}缺少“出处”行。请在它下面加一行：${FORGOTTEN_SOURCE_EXAMPLE}。`,
+    `${entryAt(line, id)}아래에 “출처” 줄이 없습니다. 그 아래에 다음 줄을 추가하세요: ${FORGOTTEN_SOURCE_EXAMPLE}.`,
   badSource: (line: number, id: string) =>
-    `${entryAt(line, id)}缺少来源：请在“出处：”后面写上会话 ID/消息 ID，如“出处：mvs_main/msg_1”。`,
+    `${entryAt(line, id)}출처가 없습니다. “출처：” 뒤에 세션 ID/메시지 ID를 쓰세요. 예: “출처：mvs_main/msg_1”.`,
   badStart: (line: number, text: string) =>
-    `${lineAt(line, text)}的开头不对。每条删除的记忆以“- [m-编号] 内容”开头，如${FORGOTTEN_ENTRY_EXAMPLE}，下一行写${FORGOTTEN_SOURCE_EXAMPLE}；请改成这个格式，或者整行删掉。`,
+    `${lineAt(line, text)}의 시작이 올바르지 않습니다. 삭제한 기억은 각각 “- [m-번호] 내용”으로 시작하고(예: ${FORGOTTEN_ENTRY_EXAMPLE}), 다음 줄에 ${FORGOTTEN_SOURCE_EXAMPLE}을(를) 씁니다. 이 형식으로 고치거나 줄 전체를 삭제하세요.`,
   orphan: (line: number, text: string, title: string) =>
-    `${lineAt(line, text)}不属于任何一条删除的记忆。这个文件只有标题“${title}”和一条条删除的记忆，每条以“- [m-编号] 内容”开头；请把这一行并入某一条，或者删掉。`,
+    `${lineAt(line, text)}은(는) 삭제한 어떤 기억에도 속하지 않습니다. 이 파일에는 제목 “${title}”과 삭제한 기억들만 있으며, 각 기억은 “- [m-번호] 내용”으로 시작합니다. 이 줄을 어느 기억에 합치거나 삭제하세요.`,
   badLine: (line: number, text: string) =>
-    `${lineAt(line, text)}不是这个文件的格式。一条删除的记忆只有两行：“- [m-编号] 内容”和下一行的“出处：……”；请改成其中一种，或者删掉。`,
+    `${lineAt(line, text)}은(는) 이 파일의 형식이 아닙니다. 삭제한 기억 하나에는 두 줄만 있습니다: “- [m-번호] 내용”과 다음 줄의 “출처：……”. 이 중 하나로 고치거나 삭제하세요.`,
   secondSource: (line: number, text: string, id: string) =>
-    `${lineAt(line, text)}：记忆 [${id}] 已经有一行“出处：”，请删掉多出来的一行。`,
+    `${lineAt(line, text)}: 기억 [${id}]에 이미 “출처：” 줄이 있습니다. 남는 한 줄을 삭제하세요.`,
 } as const;
 
 /** What is wrong with a daily record file. */
 export const DAILY_MEMORY_ERROR = {
-  badTitle: (date: string) => `第 1 行应该是“# ${date}”，即这份记录的日期。`,
+  badTitle: (date: string) => `1행은 이 기록의 날짜인 “# ${date}”이어야 합니다.`,
   badStart: (line: number, text: string) =>
-    `${lineAt(line, text)}的开头不对。每条记录以“- [d-月日-序号] 分类 · 依据 · 状态”开头，如“- [d-1021-01] 做法 · 用户原话 · 待观察”。`,
+    `${lineAt(line, text)}의 시작이 올바르지 않습니다. 각 기록은 “- [d-월일-순번] 분류 · 근거 · 상태”로 시작합니다. 예: “- [d-1021-01] 방식 · 사용자 원문 · 관찰 중”.`,
   badType: (line: number, id: string, type: string) =>
-    `第 ${line} 行的记录 [${id}] 分类${quote(type)}不对：分类只能是 画像、倾向、做法 或 去处。`,
+    `${line}행의 기록 [${id}] 분류 ${quote(type)}이(가) 올바르지 않습니다. 분류는 프로필, 성향, 방식, 위치만 쓸 수 있습니다.`,
   badBasis: (line: number, id: string, basis: string) =>
-    `第 ${line} 行的记录 [${id}] 依据${quote(basis)}不对：依据只能是 用户原话、用户确认 或 AI 推断，后面不加说明。`,
+    `${line}행의 기록 [${id}] 근거 ${quote(basis)}이(가) 올바르지 않습니다. 근거는 사용자 원문, 사용자 확인, AI 추론만 쓸 수 있으며 뒤에 설명을 붙이지 않습니다.`,
   badStatus: (line: number, id: string, status: string) =>
-    `第 ${line} 行的记录 [${id}] 状态${quote(status)}不对：日报的状态只能是 待观察、支持 m-xx、反对 m-xx、已晋升 m-xx 或 不再成立。“有效”“待整理”“待确认”是主记忆条目的状态，日报不用。`,
+    `${line}행의 기록 [${id}] 상태 ${quote(status)}이(가) 올바르지 않습니다. 일일 기록의 상태는 관찰 중, 지지 m-xx, 반대 m-xx, 승격됨 m-xx, 무효만 쓸 수 있습니다. “유효” “정리 대기” “확인 대기”는 주 기억 항목의 상태이며 일일 기록에는 쓰지 않습니다.`,
   duplicateId: (line: number, id: string) =>
-    `第 ${line} 行的记录 [${id}] 编号重复，请换一个没用过的序号。`,
+    `${line}행의 기록 [${id}] 번호가 중복됩니다. 쓰지 않은 순번으로 바꾸세요.`,
   missingFields: (line: number, id: string, fields: readonly string[]) =>
-    `第 ${line} 行的记录 [${id}] 缺少${fields.map((field) => `“${field}”`).join('、')}行。每条记录下面要有“现象：”“触发：”“期待：”“出处：”四行，每行前面空两格。`,
+    `${line}행의 기록 [${id}]에 ${fields.map((field) => `“${field}”`).join(', ')} 줄이 없습니다. 각 기록 아래에는 “현상：” “계기：” “기대：” “출처：” 네 줄이 있어야 하며, 각 줄 앞에 공백 두 칸을 둡니다.`,
   noSource: (line: number, id: string) =>
-    `第 ${line} 行的记录 [${id}] 缺少来源：请在“出处：”后面写上会话 ID/消息 ID，如“出处：mvs_main/msg_1”。`,
+    `${line}행의 기록 [${id}]에 출처가 없습니다. “출처：” 뒤에 세션 ID/메시지 ID를 쓰세요. 예: “출처：mvs_main/msg_1”.`,
 } as const;
 
 /** One entry alone does not fit the main memory, whatever is evicted; the write is refused. */
@@ -136,7 +136,7 @@ export function memoryEntryTooLarge(input: {
   readonly tokens: number;
   readonly limit: number;
 }): string {
-  return `记忆 [${input.id}] 单条就有 ${input.tokens} token，超过主记忆的上限 ${input.limit} token，这次没有写入。请把它缩短到 ${input.limit} token 以内再写。`;
+  return `기억 [${input.id}] 하나만으로 ${input.tokens} token이라 주 기억의 상한 ${input.limit} token을 넘어 이번에는 쓰지 않았습니다. ${input.limit} token 이내로 줄인 뒤 다시 쓰세요.`;
 }
 
 /**
@@ -144,7 +144,7 @@ export function memoryEntryTooLarge(input: {
  * and the run is discarded unless the model fixes it before it ends.
  */
 export function memoryWriteInvalid(path: string, reason: string): string {
-  return `已写入 ${path}，但没有通过校验：${reason}\n请在这次任务里改正。任务结束时仍不通过，这次的全部改动作废。`;
+  return `${path}에 썼지만 검사를 통과하지 못했습니다: ${reason}\n이번 작업 안에서 바로잡으세요. 작업이 끝날 때까지 통과하지 못하면 이번 변경은 모두 무효가 됩니다.`;
 }
 
 /**
@@ -152,12 +152,12 @@ export function memoryWriteInvalid(path: string, reason: string): string {
  * over at the end leaves oldest first.
  */
 export function memoryOverLimitNotice(path: string, tokens: number, limit: number): string {
-  return `已写入 ${path}。MEMORY.md 现在 ${tokens} token，超过上限 ${limit} token。请先合并同类条目；任务结束时仍超出，系统按更新日期从最旧的条目开始移出主记忆。`;
+  return `${path}에 썼습니다. MEMORY.md는 지금 ${tokens} token으로 상한 ${limit} token을 넘었습니다. 먼저 같은 종류의 항목을 합치세요. 작업이 끝날 때도 넘으면 시스템이 갱신 날짜가 가장 오래된 항목부터 주 기억에서 옮깁니다.`;
 }
 
 /** A file the memory directory does not hold, or one too large to keep. */
 export const MEMORY_FILE_ERROR = {
   notMemory:
-    '这不是 Bunny 的记忆文件。记忆目录里只有 memory.md、forgotten.md 和 daily/年/月/日.md。',
-  tooLarge: '文件超过 2 MB，请删掉一些内容再保存。',
+    '이것은 Bunny의 기억 파일이 아닙니다. 기억 디렉터리에는 memory.md, forgotten.md와 daily/년/월/일.md만 있습니다.',
+  tooLarge: '파일이 2 MB를 넘습니다. 내용을 일부 삭제한 뒤 저장하세요.',
 } as const;

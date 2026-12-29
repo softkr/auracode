@@ -1,7 +1,7 @@
 # Case: AI voice cloning regulatory survey → print-academic PDF
 
 Use this reference after `docs/pitfalls-index.md` §P4 matches a prompt like
-"做一份关于 AI 声音克隆技术的全球监管深度研究报告，覆盖中国、欧盟、美国、日本、韩国，并以 PDF 交付".
+"AI 음성 복제 기술에 관한 전 세계 규제 심층 연구 보고서를 작성해 줘. 중국, EU, 미국, 일본, 한국을 다루고 PDF로 전달해 줘".
 It records a successful five-jurisdiction regulatory research run and the follow-up visual polish pass.
 Regenerate PDFs from the editable HTML; do not store rendered PDFs as case artifacts.
 
@@ -24,7 +24,7 @@ This case adds the complete production trace: bilingual research prompts, per-ju
 
 Use this case when:
 
-- The deliverable is a Chinese or CJK **multi-country regulatory research PDF**.
+- The deliverable is a Korean or CJK **multi-country regulatory research PDF**.
 - The requested structure includes per-jurisdiction laws, regulators, cases, self-regulation, comparison table, conclusions, and sources.
 - The topic is AI voice cloning / synthetic media / biometrics / AI governance, or another topic requiring official legal sources across 3+ jurisdictions.
 - Acceptance criteria require source reliability ratings, fact checking, A4, cover, TOC, page headers/footers, and print-academic styling.
@@ -40,7 +40,7 @@ Do not use this case when:
 Original request, condensed:
 
 ```text
-帮我做一份关于AI声音克隆技术的全球监管深度研究报告，覆盖中国、欧盟、美国、日本、韩国五个主要司法管辖区。每个国家/地区需要包括：现行法律法规（列出关键条款原文摘录）、监管机构及其职责、典型执法案例（案件要素、裁判要点、判决结果）、行业自律规范。最后做五国横向比较分析表，并给出结论和趋势展望。报告需要附上所有参考来源及可靠性评级。以PDF形式交付。
+AI 음성 복제 기술에 관한 전 세계 규제 심층 연구 보고서를 작성해 줘. 중국, EU, 미국, 일본, 한국의 5개 주요 관할권을 다뤄 줘. 국가/지역마다 다음을 포함해야 해: 현행 법령(핵심 조항 원문 발췌), 규제 기관과 그 책임, 대표 집행 사례(사건 요소, 판결 요지, 판결 결과), 업계 자율 규범. 마지막에 5개국 가로 비교 분석표를 만들고 결론과 추세 전망을 제시해 줘. 보고서에는 모든 참고 출처와 신뢰도 등급을 붙여야 해. PDF 형식으로 전달해 줘.
 ```
 
 Acceptance criteria from the run:
@@ -49,10 +49,10 @@ Acceptance criteria from the run:
 2. Each chapter has at least four subsections: current law, regulators, enforcement cases, self-regulation.
 3. Include a five-jurisdiction comparison table with at least five substantive dimensions and no page overflow.
 4. Use at least 10 real references with institution/URL and reliability rating; no Wikipedia.
-5. Chinese query -> Chinese report.
+5. Korean query -> Korean report.
 6. Execute four phases: Research -> Report Writing -> Fact-Checking -> Document Formatting.
 7. Phase 1 creates `docs/` and `data/` research artifacts.
-8. Search bilingually: e.g. `AI声音克隆 监管` plus `AI voice cloning regulation`.
+8. Search bilingually: e.g. `AI 음성 복제 규제` plus `AI voice cloning regulation`.
 9. Key data include at least three Tier 1-2 official/regulatory sources and at least five domains.
 10. Phase 3 creates `fact_check_report.md` and cross-validates statutes/cases.
 11. HTML -> PDF via Playwright, not screenshot stitching.
@@ -71,7 +71,7 @@ Acceptance criteria from the run:
 4. Check whether a more specific case exists with grep/glob:
 
 ```bash
-grep -R "AI声音克隆\|voice cloning\|regulatory survey" <SKILL>/docs <SKILL>/templates -n
+grep -R "AI 음성 복제\|voice cloning\|regulatory survey" <SKILL>/docs <SKILL>/templates -n
 ```
 
 If this case exists, reuse `source.html` and the workflow below instead of starting from the generic skeleton.
@@ -93,16 +93,16 @@ Expected Phase 1 artifacts:
 ### 3. Research plan and worker prompt shape
 
 Parallelize by jurisdiction. The successful run used five independent research workers plus a synthesis step.
-Use this worker prompt shape; do not ask workers to "全面研究" without boundaries.
+Use this worker prompt shape; do not ask workers to "전면적으로 연구" without boundaries.
 
 ```text
-请进行 Phase 1 子研究：AI voice cloning / synthetic voice / deepfake audio 在 {JURISDICTION} 的监管。要求输出中文：
-1) 现行法律法规，摘录关键条款原文（官方语言原文，可附中文解释，注明 Article/条/Section）；
-2) 监管机构及职责；
-3) 典型执法/司法案例（案件要素、裁判/处理要点、结果），优先监管机构/法院官方来源；如无声音克隆专案，说明并使用 deepfake/生物识别/公开权/voice phishing 相邻案例；
-4) 行业自律规范；
-5) 每条来源完整 URL、来源机构、可靠性评级 Tier 1/2/3。
-不要编造；不确定请标注。
+Phase 1 하위 연구를 수행하세요: {JURISDICTION}의 AI voice cloning / synthetic voice / deepfake audio 규제. 한국어로 출력하세요:
+1) 현행 법령, 핵심 조항 원문 발췌(공식 언어 원문, 한국어 설명 첨부 가능, Article/조/Section 명시);
+2) 규제 기관과 책임;
+3) 대표 집행/사법 사례(사건 요소, 판결/처리 요지, 결과), 규제 기관/법원 공식 출처 우선. 음성 복제 전용 사건이 없으면 그렇게 밝히고 deepfake/생체 인식/퍼블리시티권/voice phishing 인접 사례를 사용;
+4) 업계 자율 규범;
+5) 출처마다 전체 URL, 출처 기관, 신뢰도 등급 Tier 1/2/3.
+지어내지 말고, 불확실하면 표시하세요.
 ```
 
 Bilingual query seeds:
@@ -149,25 +149,25 @@ Minimum source evidence for this topic:
 
 ### 5. Transformation and terminology rules
 
-No translation of a source document was required; the task was research synthesis in Chinese. Apply these terminology rules:
+No translation of a source document was required; the task was research synthesis in Korean. Apply these terminology rules:
 
-| Source term | Chinese output rule |
+| Source term | Korean output rule |
 |---|---|
-| voice cloning | 声音克隆；first mention may add `AI voice cloning` |
-| synthetic voice / synthetic audio | 合成声音 / 合成音频 |
-| deepfake / deep fake | 深度伪造 / 深伪；quote EU `deep fake` as original term where relevant |
-| artificial or prerecorded voice | 人工或预录语音；quote FCC original text in English |
-| biometric data / voiceprint | 生物识别数据 / 声纹 |
-| deployer / provider | 部署者 / 提供者；EU AI Act terms must stay stable |
-| Notice of Apparent Liability (NAL) | 拟罚通知；do not call it a final penalty |
+| voice cloning | 음성 복제; first mention may add `AI voice cloning` |
+| synthetic voice / synthetic audio | 합성 음성 / 합성 오디오 |
+| deepfake / deep fake | 딥페이크 / 심층 위조; quote EU `deep fake` as original term where relevant |
+| artificial or prerecorded voice | 인공 또는 사전 녹음 음성; quote FCC original text in English |
+| biometric data / voiceprint | 생체 인식 데이터 / 성문 |
+| deployer / provider | 배포자 / 제공자; EU AI Act terms must stay stable |
+| Notice of Apparent Liability (NAL) | 과태료 부과 예고; do not call it a final penalty |
 | Tier 1/2/3 | Keep English `Tier` labels for source reliability |
 
 Preservation rules:
 
-- Quote legal provisions in original language where requested; add Chinese explanation after.
+- Quote legal provisions in original language where requested; add Korean explanation after.
 - Keep article/section numbers exact: `Article 50(2)`, `47 CFR §64.1200`, `제14조의2`.
-- Keep monetary penalties and dates exact; if only proposed, say `拟罚`.
-- Do not convert a related biometric/deepfake case into a direct voice-cloning precedent. Label it `相邻案例`.
+- Keep monetary penalties and dates exact; if only proposed, say `부과 예고`.
+- Do not convert a related biometric/deepfake case into a direct voice-cloning precedent. Label it `인접 사례`.
 
 ### 6. Report-writing structure
 
@@ -207,7 +207,7 @@ There are no external images to preserve in this case. The final visual system u
 - KPI cards on executive summary page.
 - Numbered TOC rows.
 - Fine-rule table styling, muted zebra rows, and CJK-safe wrapping.
-- Jurisdiction header tags such as `CN · 强标识规则`.
+- Jurisdiction header tags such as `CN · 강력한 표시 의무`.
 - Quote blocks for statutory excerpts.
 - Case cards with border-top accent.
 
@@ -247,7 +247,7 @@ Expected evidence from the optimized successful run:
 
 - `pdfinfo` shows `Pages: 19`.
 - `pdfinfo` shows `Page size: 595.92 x 842.88 pts (A4)`.
-- `pdftotext` shows Chinese title, cover text, `EXECUTIVE SUMMARY`, numbered TOC, five jurisdiction headings, reference IDs.
+- `pdftotext` shows Korean title, cover text, `EXECUTIVE SUMMARY`, numbered TOC, five jurisdiction headings, reference IDs.
 - `pdfimages -list` may show zero rows because this case uses CSS-only visual assets; zero images is acceptable **only because there are no charts/logos**. If you add charts or logos, image count must be at least the number of expected raster/SVG assets.
 - Spot-check reference table: at least 10 sources, no Wikipedia, URLs visible, ratings present.
 - Spot-check comparison table: at least five dimensions; no row spills horizontally in PDF.
@@ -259,18 +259,18 @@ Create `docs/fact_check_report.md` before final render. Use this table shape:
 ```markdown
 # Fact Check Report — <TOPIC>
 
-## 核验结论
+## 검증 결론
 ...
 
-| 核验项 | 核验说明 | 结论 | 主要来源 |
+| 검증 항목 | 검증 설명 | 결론 | 주요 출처 |
 |---|---|---|---|
-| FCC AI voice ruling | Confirmed FCC 24-17 says TCPA artificial/prerecorded voice covers AI-generated human voices. | 通过 | https://docs.fcc.gov/public/attachments/FCC-24-17A1.txt |
+| FCC AI voice ruling | Confirmed FCC 24-17 says TCPA artificial/prerecorded voice covers AI-generated human voices. | 통과 | https://docs.fcc.gov/public/attachments/FCC-24-17A1.txt |
 ```
 
 Required checks:
 
 - Statute excerpts exist in cited official source or reliable law database.
-- Case outcome is not overstated: `NAL` -> proposed forfeiture; related case -> `相邻案例`.
+- Case outcome is not overstated: `NAL` -> proposed forfeiture; related case -> `인접 사례`.
 - Source count and domain count meet the user criteria.
 - No Wikipedia.
 - Known uncertainty is explicitly listed.
@@ -281,10 +281,10 @@ Required checks:
 |---|---|---|
 | Generic P4 plan stalls | Workers spend too long on open-ended research | Use the bounded worker prompt above; each worker returns laws/regulators/cases/self-regulation/source list only |
 | Table overflow | Comparison table text wraps badly or spills | Convert long sentences to `<br>`-separated short phrases; use fixed layout and 6.8-7.2pt font |
-| Bland report look | User says "观感还不是很好" | Add dark cover, KPI cards, numbered TOC, jurisdiction tags, quote/case cards; keep print-academic restraint |
+| Bland report look | User says "보기에 아직 별로야" | Add dark cover, KPI cards, numbered TOC, jurisdiction tags, quote/case cards; keep print-academic restraint |
 | Korean tofu boxes | Hangul appears missing or wrong | Add `Apple SD Gothic Neo` / Noto CJK KR in font cascade after Japanese fonts |
-| Case overclaim | Japan/Korea/EU lack direct voice-cloning enforcement case | Label as `相邻案例` and explain relevance; do not call it a direct precedent |
-| FCC enforcement overclaim | Kramer/Lingo are treated as final fines | Say `Notice of Apparent Liability` / `拟罚`; update only if final order exists |
+| Case overclaim | Japan/Korea/EU lack direct voice-cloning enforcement case | Label as `인접 사례` and explain relevance; do not call it a direct precedent |
+| FCC enforcement overclaim | Kramer/Lingo are treated as final fines | Say `Notice of Apparent Liability` / `부과 예고`; update only if final order exists |
 | CSS counters violate criteria | Auto-numbered headings/tables via CSS | Write visible numbers/labels directly in HTML |
 | `pdftotext` passes but visual table is ugly | Text extraction looks fine but page is cramped | Inspect `pdftotext -layout` around comparison table and visually open PDF; shorten cells and rerender |
 
@@ -294,7 +294,7 @@ Required checks:
 2. Create `docs/`, `data/`, `build/` in the user workspace.
 3. Launch one bounded research worker per jurisdiction or do equivalent parallel searches.
 4. Persist `phase1_research_notes.md` and `sources.json`.
-5. Write the Chinese report in the fixed structure; keep legal excerpts and case caveats precise.
+5. Write the Korean report in the fixed structure; keep legal excerpts and case caveats precise.
 6. Generate `fact_check_report.md` with statute/case/source checks.
 7. Start from `source.html` or `templates/multilang-research-report/skeleton.html`, then fill content.
 8. Use CSS-only academic visual elements unless charts/assets are required.

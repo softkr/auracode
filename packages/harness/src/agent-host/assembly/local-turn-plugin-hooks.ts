@@ -597,7 +597,7 @@ function pluginHookObservability(
                 runtime,
                 event: event.event,
                 outcome: event.outcome,
-                // SessionStart 才有：区分新会话（startup）与换副本 / 恢复后的再次触发（resume）。
+                // SessionStart에만 있다: 새 세션(startup)과 복제본 교체 / 복구 후의 재발생(resume)을 구분한다.
                 ...(event.source ? { source: event.source } : {}),
               };
               metrics.counter('plugin_hook_event_total', 1, labels);

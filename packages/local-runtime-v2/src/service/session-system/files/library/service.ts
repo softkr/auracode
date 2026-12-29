@@ -97,7 +97,7 @@ function nameTooLong(copy: number): ArtifactCatalogError {
 
 /**
  * Writes an imported file without replacing one already there. A taken name gets the next free
- * `<stem> (n)<ext>` the way Finder names downloads: `报告.md`, `报告 (1).md`, `报告 (2).md`.
+ * `<stem> (n)<ext>` the way Finder names downloads: `보고서.md`, `보고서 (1).md`, `보고서 (2).md`.
  * Each try is an exclusive create, so a file that appears meanwhile is skipped, not overwritten.
  * Later candidates only grow, so a name the file system refuses ends the search at once.
  */

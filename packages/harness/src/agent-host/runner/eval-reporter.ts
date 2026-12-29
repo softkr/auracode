@@ -32,7 +32,7 @@ export type { ComputerUseCaptureSession, LocalEvalReporterPort } from './contrac
 interface EvalTurnResult {
   readonly retracted: boolean;
   readonly networkStopped: boolean;
-  /** 输出被拦、只删了最后一条回复：和整轮撤回一样按没有回答记。 */
+  /** 출력이 차단되어 마지막 답변만 삭제함: 턴 전체 철회와 마찬가지로 답변 없음으로 기록한다. */
   readonly replyWithdrawn?: boolean;
   readonly outcome: { readonly status: string; readonly errorMessage?: string };
 }
@@ -126,8 +126,8 @@ export async function runWithComputerUseCapture<T extends EvalTurnResult>(
 }
 
 /**
- * The eval outcome of a Turn that returned. 整轮撤回、网络软停、只删了最后一条回复：本轮都没有
- * 可用的回答，按 aborted 记；aborted 的结果带上中断来源。Both Turn runners call this, so the
+ * The eval outcome of a Turn that returned. 턴 전체 철회, 네트워크 소프트 중지, 마지막 답변만 삭제: 이번 턴에는 모두
+ * 쓸 수 있는 답변이 없어 aborted로 기록하며, aborted 결과에는 중단 출처를 담는다. Both Turn runners call this, so the
  * rule lives here only.
  */
 export function evalTurnOutcome<T extends EvalTurnOutcome>(

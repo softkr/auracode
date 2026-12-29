@@ -213,7 +213,7 @@ async function handlePermissionAction(input: {
   return json({
     ok: true,
     requestId,
-    toast: { type: behavior === 'deny' ? 'info' : 'success', content: '已处理' },
+    toast: { type: behavior === 'deny' ? 'info' : 'success', content: '처리했습니다' },
     card: { type: 'raw', data: resolvedCard },
   });
 }
@@ -294,7 +294,7 @@ async function handleFormSubmit(input: {
       ok: false,
       requestId,
       error: 'QUESTIONNAIRE_SUBMIT_FAILED',
-      toast: { type: 'error', content: '提交失败，请稍后再试' },
+      toast: { type: 'error', content: '제출하지 못했습니다. 잠시 후 다시 시도하세요' },
     });
   }
   const agentName = pending.request.requester?.agentName ?? input.agentName;
@@ -321,7 +321,7 @@ async function handleFormSubmit(input: {
         ok: false,
         requestId,
         error: outcome.code ?? 'QUESTIONNAIRE_REPLY_RETRYABLE',
-        toast: { type: 'error', content: '提交失败，请稍后再试' },
+        toast: { type: 'error', content: '제출하지 못했습니다. 잠시 후 다시 시도하세요' },
       });
     }
     // Accepted and terminal outcomes consume the pending entry before the
@@ -342,7 +342,7 @@ async function handleFormSubmit(input: {
       ...(terminal ? { terminal: true, error: terminalCode ?? 'QUESTIONNAIRE_TERMINAL' } : {}),
       toast: {
         type: terminal ? 'info' : 'success',
-        content: terminal ? '该问卷已处理或已过期' : '已提交',
+        content: terminal ? '이미 처리되었거나 만료된 설문입니다' : '제출했습니다',
       },
       card: { type: 'raw', data: terminalCard },
     });
@@ -356,7 +356,7 @@ async function handleFormSubmit(input: {
       ok: false,
       requestId,
       error: 'QUESTIONNAIRE_SUBMIT_FAILED',
-      toast: { type: 'error', content: '提交失败，请稍后再试' },
+      toast: { type: 'error', content: '제출하지 못했습니다. 잠시 후 다시 시도하세요' },
     });
   }
 }

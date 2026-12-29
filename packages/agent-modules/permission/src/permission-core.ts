@@ -52,13 +52,13 @@ export type PermissionAction = 'read' | 'write' | 'delete' | 'execute' | 'networ
 export type ShellFamily = 'posix' | 'cmd' | 'powershell' | 'unknown';
 
 export type PathValue = {
-  /** 命令里出现的原始路径；保留用户输入形态。 */
+  /** 명령에 나온 원본 경로. 사용자가 입력한 형태를 유지한다. */
   raw: string;
-  /** 在当前 session 的 homeDir/workingDirectory 上下文中解析后的路径。 */
+  /** 현재 session의 homeDir/workingDirectory 컨텍스트에서 해석한 경로. */
   resolved?: string;
-  /** 是否仍可能受环境变量、glob 或其他动态语义影响。 */
+  /** 여전히 환경 변수, glob, 그 밖의 동적 의미의 영향을 받을 수 있는지 여부. */
   dynamic: boolean;
-  /** 原始路径的解释方式；~ 展开为 home，相对路径仍保留 relative。 */
+  /** 원본 경로의 해석 방식. ~는 home으로 펼치고, 상대 경로는 relative로 유지한다. */
   resolution?: 'absolute' | 'relative' | 'home' | 'environment' | 'glob' | 'unknown';
 };
 
@@ -119,13 +119,13 @@ export type ExecutionPlan = {
 };
 
 export type PermissionModeProfile = {
-  /** 是否可以和用户交互；headless 无审批通道时采用 fail-closed。 */
+  /** 사용자와 상호작용할 수 있는지 여부. headless에 승인 채널이 없으면 fail-closed를 적용한다. */
   interaction: 'ask' | 'neverAsk' | 'headless-fail-closed';
-  /** 是否允许交给 LLM/classifier 做补充判断；不影响 host safety 和显式 deny。 */
+  /** LLM/classifier에 추가 판단을 맡길 수 있는지 여부. host safety와 명시적 deny에는 영향을 주지 않는다. */
   classifier: 'allowed' | 'forbidden';
-  /** 权限结果是否作为执行硬门禁；off 表示权限层不阻断执行。 */
+  /** 권한 결과를 실행의 하드 게이트로 쓸지 여부. off이면 권한 계층이 실행을 막지 않는다. */
   enforcement: 'strict' | 'off';
-  /** 是否允许走 bypass evaluator；不等于跳过 host safety。 */
+  /** bypass evaluator를 쓸 수 있는지 여부. host safety를 건너뛴다는 뜻은 아니다. */
   bypass: 'allowed' | 'forbidden';
 };
 

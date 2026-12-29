@@ -62,10 +62,10 @@ export interface PiBeforeLlmCallHookInput {
   /** Host-composed auxiliary provider stream (for example auto compaction). */
   streamFn?: StreamFn;
   /**
-   * 本轮真实 provider 请求发出前应用的 onPayload transform 链（例如
-   * local-runtime 的 video patcher / openplatform thinking patcher）。
-   * hook 若要对 provider payload 做 token 计数等同形操作，必须先把它
-   * 应用到自建 body 上，否则计数对象与实际发出的请求不同形。
+   * 이번 턴의 실제 provider 요청을 보내기 전에 적용하는 onPayload transform 체인(예:
+   * local-runtime의 video patcher / openplatform thinking patcher).
+   * hook이 provider payload에 token 계산처럼 같은 형태가 필요한 작업을 하려면 먼저 이것을
+   * 직접 만든 body에 적용해야 한다. 그러지 않으면 계산 대상과 실제로 보낸 요청의 형태가 달라진다.
    */
   payloadTransform?: SimpleStreamOptions['onPayload'];
   /** Provider payload transform for hook-owned auxiliary LLM calls. */

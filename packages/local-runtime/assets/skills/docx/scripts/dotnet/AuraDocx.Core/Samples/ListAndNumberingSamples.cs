@@ -464,12 +464,12 @@ public static class ListAndNumberingSamples
         numPart.Numbering.Append(abstractNum);
         SetupNumberingInstance(numPart, numId, abstractNumId);
 
-        body.AppendChild(CreateListParagraph("总则", numId, level: 0));
-        body.AppendChild(CreateListParagraph("目的和依据", numId, level: 1));
-        body.AppendChild(CreateListParagraph("本办法适用于全体员工。", numId, level: 2));
-        body.AppendChild(CreateListParagraph("自发布之日起施行。", numId, level: 3));
-        body.AppendChild(CreateListParagraph("适用范围", numId, level: 1));
-        body.AppendChild(CreateListParagraph("职责与权限", numId, level: 0));
+        body.AppendChild(CreateListParagraph("총칙", numId, level: 0));
+        body.AppendChild(CreateListParagraph("목적과 근거", numId, level: 1));
+        body.AppendChild(CreateListParagraph("이 규정은 전 직원에게 적용한다.", numId, level: 2));
+        body.AppendChild(CreateListParagraph("공포일부터 시행한다.", numId, level: 3));
+        body.AppendChild(CreateListParagraph("적용 범위", numId, level: 1));
+        body.AppendChild(CreateListParagraph("직책과 권한", numId, level: 0));
     }
 
     // ── 7. Restart Numbering ───────────────────────────────────────────

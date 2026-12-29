@@ -190,7 +190,7 @@ export class LocalFeishuChannelClient implements LocalMultiChannelClient {
     for (const ref of input.media ?? []) {
       await sender.sendMedia(chatId, ref, 'chat_id', thread);
     }
-    const finalText = input.text.trim() || (hasMedia ? '[已发送媒体]' : '');
+    const finalText = input.text.trim() || (hasMedia ? '[미디어 전송됨]' : '');
     const pending = this.pendingThinkingStore?.get(chatId);
     if (pending) {
       this.pendingThinkingStore?.delete(chatId);

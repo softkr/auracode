@@ -82,7 +82,7 @@ export function createBunnyCompactionFeatures(input: {
 /**
  * The header's task snapshot from the materialized view; its read time is the cutoff (9.5, 12.9).
  * `shownTime` is the Bunny shadow clock (bunny-shadow shadowShownTime): a shadow host shows the
- * cutoff on the forked turn's clock, as the state block shows 现在; absent elsewhere.
+ * cutoff on the forked turn's clock, as the state block shows 현재; absent elsewhere.
  * @internal Exported only for focused tests.
  */
 export function taskStateSnapshot(input: {

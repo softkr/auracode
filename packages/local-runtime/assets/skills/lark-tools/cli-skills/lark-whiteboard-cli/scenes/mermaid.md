@@ -1,59 +1,59 @@
-# Mermaid 图表路径
+# Mermaid 차트 경로
 
-本场景与 DSL 路径互斥。
+이 장면은 DSL 경로와 상호 배타적이다.
 
-| | DSL 路径 | Mermaid 路径 |
+| | DSL 경로 | Mermaid 경로 |
 |---|---|---|
-| 中间格式 | JSON（WBDocument） | Mermaid 文本（.mmd 文件） |
-| 布局控制 | 精确控制（x/y 坐标、Flex） | 由 parser-kit 自动布局 |
-| 视觉定制 | 完全可控（颜色、字号、圆角等） | 有限（Mermaid 语法） |
-| 参考模块 | references/ + 对应 scene | 仅本文件 |
+| 중간 형식 | JSON(WBDocument) | Mermaid 텍스트(.mmd 파일) |
+| 레이아웃 제어 | 정밀 제어(x/y 좌표, Flex) | parser-kit이 자동 배치 |
+| 시각 커스터마이즈 | 완전 제어 가능(색, 글꼴 크기, 둥근 모서리 등) | 제한적(Mermaid 문법) |
+| 참조 모듈 | references/ + 해당 scene | 이 파일만 |
 
-## 适用条件
+## 적용 조건
 
-满足以下任一条件时使用：
-- 用户明确要求 "用 Mermaid" 或 "输出 Mermaid"
-- 用户直接粘贴了 Mermaid 语法文本
-- 图表类型为思维导图、时序图、类图、饼图（自动路由）
+다음 중 하나를 만족하면 사용한다:
+- 사용자가 "Mermaid로" 또는 "Mermaid로 출력해"를 명확히 요청
+- 사용자가 Mermaid 문법 텍스트를 직접 붙여 넣음
+- 차트 유형이 마인드맵, 시퀀스 다이어그램, 클래스 다이어그램, 원형 차트(자동 라우팅)
 
-## CLI 用法
+## CLI 사용법
 
 ```bash
 npx -y @larksuite/whiteboard-cli@^0.2.0 -i ./diagrams/{name}.mmd -o ./diagrams/{name}.png
 ```
 
-## 思维导图 (Mindmap)
+## 마인드맵 (Mindmap)
 
 ```mermaid
 mindmap
-  root((主题))
-    分支A
-      子项A1
-      子项A2
-    分支B
-      子项B1
-    分支C
+  root((주제))
+    분기A
+      하위 항목A1
+      하위 항목A2
+    분기B
+      하위 항목B1
+    분기C
 ```
 
-## 时序图 (Sequence Diagram)
+## 시퀀스 다이어그램 (Sequence Diagram)
 
 ```mermaid
 sequenceDiagram
-    participant A as 浏览器
-    participant B as 服务器
-    participant C as 数据库
-    A->>B: 请求数据
-    B->>C: 查询
-    C-->>B: 返回结果
-    B-->>A: 响应数据
+    participant A as 브라우저
+    participant B as 서버
+    participant C as 데이터베이스
+    A->>B: 데이터 요청
+    B->>C: 조회
+    C-->>B: 결과 반환
+    B-->>A: 데이터 응답
 ```
 
-消息类型：
-- `->>` 实线箭头（同步请求）
-- `-->>` 虚线箭头（响应/异步）
-- `-x` 带 x 箭头（失败）
+메시지 유형:
+- `->>` 실선 화살표(동기 요청)
+- `-->>` 점선 화살표(응답/비동기)
+- `-x` x가 붙은 화살표(실패)
 
-## 类图 (Class Diagram)
+## 클래스 다이어그램 (Class Diagram)
 
 ```mermaid
 classDiagram
@@ -68,69 +68,69 @@ classDiagram
     Animal <|-- Dog
 ```
 
-## 饼图 (Pie Chart)
+## 원형 차트 (Pie Chart)
 
 ```mermaid
-pie title 分布
-    "类别A" : 40
-    "类别B" : 30
-    "类别C" : 20
-    "类别D" : 10
+pie title 분포
+    "범주A" : 40
+    "범주B" : 30
+    "범주C" : 20
+    "범주D" : 10
 ```
 
-## 流程图 (Flowchart)
+## 순서도 (Flowchart)
 
 > [!WARNING]
-> **流程图不推荐使用 Mermaid 路径！**
-> 带复杂分支、复合节点、高保真卡片样式的流程图应优先走 **DSL 路径**（参见 `scenes/flowchart.md`）。只有用户明确给出 Mermaid 代码，或场景本身就是极简文字流程时，才走此路径。
+> **순서도에는 Mermaid 경로를 권장하지 않습니다!**
+> 복잡한 분기, 복합 노드, 고충실도 카드 스타일이 있는 순서도는 **DSL 경로**를 우선해야 합니다(`scenes/flowchart.md` 참조). 사용자가 Mermaid 코드를 명확히 주었거나, 장면 자체가 아주 단순한 글자 흐름일 때만 이 경로를 사용합니다.
 
-适用于：极简的文字节点判断业务流。
+적용 대상: 아주 단순한 글자 노드 판단 업무 흐름.
 
 ```mermaid
 flowchart TD
-    A([开始]) --> B{条件判断}
-    B -->|是| C[处理步骤]
-    B -->|否| D[另一步骤]
-    C --> E([结束])
+    A([시작]) --> B{조건 판단}
+    B -->|예| C[처리 단계]
+    B -->|아니요| D[다른 단계]
+    C --> E([종료])
     D --> E
 ```
 
-### 约束与规范
+### 제약과 규범
 
-- **节点文字 ≤ 8 字**（超过必须缩写，必要时加图例说明）
-- 判断节点（菱形）只写条件关键词，不写长描述
-- 步骤数 ≤ 12（超过需合并步骤或拆分为子流程）
-- 遵循标准流程图符号：开始/结束用体育场形状或圆形 `A([开始])`，判断用菱形 `B{判断}`，步骤用矩形 `C[步骤]`
+- **노드 글자 ≤ 8자**(넘으면 반드시 줄여 쓰고, 필요하면 범례로 설명)
+- 판단 노드(마름모)에는 조건 키워드만 쓰고 긴 설명은 쓰지 않음
+- 단계 수 ≤ 12(넘으면 단계를 합치거나 하위 흐름으로 분리)
+- 표준 순서도 기호 준수: 시작/종료는 스타디움형 또는 원형 `A([시작])`, 판단은 마름모 `B{판단}`, 단계는 직사각형 `C[단계]`
 
-### 语法参考
+### 문법 참조
 
-方向：`TD`（上到下）、`LR`（左到右）、`BT`（下到上）、`RL`（右到左）
+방향: `TD`(위→아래), `LR`(왼→오른쪽), `BT`(아래→위), `RL`(오른→왼쪽)
 
-节点形状：`A[矩形]`、`A(圆角)`、`A{菱形}`、`A((圆形))`、`A([体育场])`、`A[[子程序]]`
+노드 형태: `A[직사각형]`, `A(둥근 모서리)`, `A{마름모}`, `A((원형))`, `A([스타디움])`, `A[[서브루틴]]`
 
-连线：`-->`（实线）、`-.->`（虚线）、`==>`（粗线）、`-->|标签|`（带标签）
+연결선: `-->`(실선), `-.->`(점선), `==>`(굵은 선), `-->|라벨|`(라벨 포함)
 
 ## State Diagram
 
 ```mermaid
 stateDiagram-v2
     [*] --> Idle
-    Idle --> Processing : 收到请求
-    Processing --> Success : 处理成功
-    Processing --> Failed : 处理失败
+    Idle --> Processing : 요청 수신
+    Processing --> Success : 처리 성공
+    Processing --> Failed : 처리 실패
     Success --> [*]
-    Failed --> Idle : 重试
+    Failed --> Idle : 재시도
 ```
 
-## 其他支持的图表类型
+## 그 밖에 지원하는 차트 유형
 
-- **甘特图**：`gantt`
-- **ER 图**：`erDiagram`
-- **Git 分支图**：`gitGraph`
+- **간트 차트**: `gantt`
+- **ER 다이어그램**: `erDiagram`
+- **Git 브랜치 그래프**: `gitGraph`
 
-## 注意事项
+## 유의 사항
 
-- 输出纯 Mermaid 文本，不是 JSON，不要混用 DSL
-- 节点文字含特殊字符时用双引号包裹：`A["包含(括号)的文字"]`
-- `subgraph` 用于逻辑分组
-- Mermaid 的流程图样式较基础，也无法在节点内部嵌套复杂排版；复杂流程优先走 DSL（见 `scenes/flowchart.md`），极简文字流程或用户显式给 Mermaid 代码时再使用 Mermaid。
+- JSON이 아닌 순수 Mermaid 텍스트를 출력하고 DSL과 섞지 않음
+- 노드 글자에 특수 문자가 있으면 큰따옴표로 감쌈: `A["(괄호)를 포함한 글자"]`
+- `subgraph`는 논리 그룹화에 사용
+- Mermaid 순서도 스타일은 기본적인 수준이며 노드 안에 복잡한 배치를 중첩할 수도 없다. 복잡한 흐름은 DSL을 우선하고(`scenes/flowchart.md` 참조), 아주 단순한 글자 흐름이거나 사용자가 Mermaid 코드를 명시적으로 줄 때만 Mermaid를 쓴다.

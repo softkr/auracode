@@ -1,5 +1,5 @@
 % =============================================================================
-% LaTeX template for Chinese technical publications
+% LaTeX template for Korean technical publications
 % =============================================================================
 
 \documentclass[10pt,openany,oneside]{book}
@@ -21,9 +21,10 @@
 \IfFontExistsTF{TeX Gyre Pagella}{\setmainfont{TeX Gyre Pagella}}{\setmainfont{Palatino}}
 \IfFontExistsTF{TeX Gyre Heros}{\setsansfont{TeX Gyre Heros}}{\setsansfont{Helvetica}}
 \IfFontExistsTF{JetBrains Mono}{\setmonofont{JetBrains Mono}[Scale=MatchLowercase]}{\setmonofont{Menlo}[Scale=MatchLowercase]}
-\IfFontExistsTF{Source Han Serif SC}{\setCJKmainfont{Source Han Serif SC}}{\setCJKmainfont{Songti SC}}
-\IfFontExistsTF{Source Han Sans SC}{\setCJKsansfont{Source Han Sans SC}}{\setCJKsansfont{Heiti SC}}
-\IfFontExistsTF{Sarasa Mono SC}{\setCJKmonofont{Sarasa Mono SC}}{}
+\IfFontExistsTF{Noto Serif CJK KR}{\setCJKmainfont{Noto Serif CJK KR}}{\setCJKmainfont[AutoFakeBold=1.5]{AppleMyungjo}}
+\IfFontExistsTF{Noto Sans CJK KR}{\setCJKsansfont{Noto Sans CJK KR}}{\setCJKsansfont{Apple SD Gothic Neo}}
+\IfFontExistsTF{Sarasa Mono K}{\setCJKmonofont{Sarasa Mono K}}{\setCJKmonofont{Apple SD Gothic Neo}}
+\xeCJKsetup{CJKspace=true,CJKecglue={}} % Korean spacing: only the spaces typed in the source
 
 \usepackage{microtype}
 \usepackage{setspace}
@@ -60,7 +61,7 @@
 
 \usepackage{amsmath,amssymb,mathtools,bm}
 \usepackage{amsthm}
-\renewcommand{\proofname}{证明}
+\renewcommand{\proofname}{증명}
 \usepackage{graphicx}
 \graphicspath{{figures/}}
 \usepackage{tikz}
@@ -75,12 +76,12 @@
 \Urlmuskip=0mu plus 2mu
 \usepackage{algorithm}
 \usepackage[noend]{algpseudocode}
-\floatname{algorithm}{算法 / Algorithm}
-\renewcommand{\contentsname}{目\quad 录}
-\renewcommand{\bibname}{参考文献 / Bibliography}
-\renewcommand{\indexname}{索\quad 引 / Index}
-\renewcommand{\figurename}{图}
-\renewcommand{\tablename}{表}
+\floatname{algorithm}{알고리즘 / Algorithm}
+\renewcommand{\contentsname}{목\quad 차}
+\renewcommand{\bibname}{참고문헌 / Bibliography}
+\renewcommand{\indexname}{색\quad 인 / Index}
+\renewcommand{\figurename}{그림}
+\renewcommand{\tablename}{표}
 
 \usepackage{listings}
 \lstdefinestyle{bookcode}{
@@ -115,13 +116,13 @@
   morekeywords={async,await,import,export,from,const,let,var,function,return,class,interface,type,extends,implements,public,private,protected,readonly,if,else,for,while,switch,case,break,continue,try,catch,finally,throw,new,this,null,undefined,true,false}
 }
 \lstset{style=bookcode}
-\renewcommand{\lstlistingname}{代码清单 / Listing}
+\renewcommand{\lstlistingname}{코드 목록 / Listing}
 
 \usepackage[explicit]{titlesec}
 \usepackage{titletoc}
 \titleformat{\chapter}[display]
   {\normalfont\large\bfseries\color{BookBlue}}
-  {\filleft\normalsize 第\thechapter 章}
+  {\filleft\normalsize 제\thechapter 장}
   {1.2ex}
   {\titlerule[1.2pt]\vspace{1.4ex}\filright #1}
   [\vspace{1.1ex}\titlerule]
@@ -181,7 +182,7 @@
 \tcbuselibrary{breakable,skins,theorems,listings}
 \newtcolorbox{insightbox}[1][]{
   enhanced,breakable,colback=white,colframe=BookRed,
-  title={要点 / Insight},fonttitle=\bfseries,coltitle=white,
+  title={핵심 / Insight},fonttitle=\bfseries,coltitle=white,
   colbacktitle=BookRed,#1
 }
 \newtcolorbox{pullquotebox}{
@@ -196,7 +197,7 @@
 }
 \newcommand{\fancydropcap}[2]{\lettrine[lines=2,lhang=0.08,nindent=0.18em,findent=0.12em]{\textcolor{BookRed}{#1}}{#2}}
 
-\newtcbtheorem[number within=chapter]{definition}{定义 / Definition}{
+\newtcbtheorem[number within=chapter]{definition}{정의 / Definition}{
   enhanced,breakable,colback=LightBlue,colframe=BookBlue,
   coltitle=white,fonttitle=\bfseries,
   attach boxed title to top left={xshift=2mm,yshift=-2mm},
@@ -204,7 +205,7 @@
   separator sign={.}
 }{def}
 
-\newtcbtheorem[number within=chapter]{theorem}{定理 / Theorem}{
+\newtcbtheorem[number within=chapter]{theorem}{정리 / Theorem}{
   enhanced,breakable,colback=white,colframe=BookBlue,
   coltitle=white,fonttitle=\bfseries,
   attach boxed title to top left={xshift=2mm,yshift=-2mm},
@@ -212,7 +213,7 @@
   separator sign={.}
 }{thm}
 
-\newtcbtheorem[number within=chapter]{example}{例 / Example}{
+\newtcbtheorem[number within=chapter]{example}{예 / Example}{
   enhanced,breakable,colback=LightGray,colframe=BookGray,
   coltitle=white,fonttitle=\bfseries,
   attach boxed title to top left={xshift=2mm,yshift=-2mm},
@@ -222,7 +223,7 @@
 
 \newtcolorbox{warningbox}[1][]{
   enhanced,breakable,colback=BookRed!3,colframe=BookRed,
-  title={常见误区 / Common Pitfall},fonttitle=\bfseries,coltitle=white,
+  title={흔한 오해 / Common Pitfall},fonttitle=\bfseries,coltitle=white,
   colbacktitle=BookRed,#1
 }
 
@@ -230,11 +231,11 @@
 \renewcommand{\theexercise}{\thechapter.\arabic{exercise}}
 \newenvironment{exercise}[1][]{%
   \refstepcounter{exercise}\par\medskip
-  \noindent\textbf{习题 / Exercise~\theexercise\quad #1}\itshape\quad
+  \noindent\textbf{연습문제 / Exercise~\theexercise\quad #1}\itshape\quad
 }{\par\medskip}
 
 \newenvironment{chapterbibliography}{%
-  \section*{本章延伸阅读 / Further Reading}\addcontentsline{toc}{section}{本章延伸阅读 / Further Reading}
+  \section*{이 장의 더 읽을거리 / Further Reading}\addcontentsline{toc}{section}{이 장의 더 읽을거리 / Further Reading}
   \small
 }{\normalsize}
 
@@ -249,21 +250,21 @@
   linkcolor=TocBlack,
   citecolor=TocBlack,
   urlcolor=BookGray,
-  pdftitle={技术系统},
-  pdfauthor={作者姓名},
-  pdfsubject={中文技术出版读物模板}
+  pdftitle={기술 시스템},
+  pdfauthor={저자 이름},
+  pdfsubject={한국어 기술 출판물 템플릿}
 }
 \usepackage[nameinlink,noabbrev]{cleveref}
 
-\newcommand{\BookTitle}{技术系统}
-\newcommand{\BookTitleDetail}{算法、设计与工程实践}
+\newcommand{\BookTitle}{기술 시스템}
+\newcommand{\BookTitleDetail}{알고리즘, 설계, 엔지니어링 실무}
 \newcommand{\BookTitleEN}{}
 \newcommand{\BookTitleDetailEN}{}
 \newcommand{\BookSubtitle}{}
 \newcommand{\BookSubtitleEN}{}
-\newcommand{\BookAuthor}{作者姓名}
-\newcommand{\BookEdition}{第 1 版}
-\newcommand{\BookPublisher}{某某出版社}
+\newcommand{\BookAuthor}{저자 이름}
+\newcommand{\BookEdition}{제1판}
+\newcommand{\BookPublisher}{출판사 이름}
 \newcommand{\BookYear}{2026}
 
 
@@ -411,13 +412,13 @@
 \frontmatter
 \maketechbooktitle
 
-\chapter*{前言}
-\addcontentsline{toc}{chapter}{前言}
+\chapter*{머리말}
+\addcontentsline{toc}{chapter}{머리말}
 
-这里写入本书前言。建议说明本书的写作动机、适合读者、阅读路径，以及章节组织方式。前言不必解释模板本身，而应面向真实读者介绍这本书为什么值得阅读。
+여기에 이 책의 머리말을 작성한다. 집필 동기, 대상 독자, 읽는 순서, 장 구성 방식을 설명하는 것이 좋다. 머리말은 템플릿 자체를 설명할 필요 없이, 실제 독자에게 이 책이 왜 읽을 만한지 소개해야 한다.
 
 \phantomsection
-\pdfbookmark[0]{目录}{toc}
+\pdfbookmark[0]{목차}{toc}
 \tableofcontents
 \clearpage
 
@@ -431,9 +432,9 @@
 
 \backmatter
 \phantomsection
-\addcontentsline{toc}{chapter}{参考文献 / Bibliography}
+\addcontentsline{toc}{chapter}{참고문헌 / Bibliography}
 \bibliography{references}
 \phantomsection
-\addcontentsline{toc}{chapter}{索引 / Index}
+\addcontentsline{toc}{chapter}{색인 / Index}
 \printindex
 \end{document}

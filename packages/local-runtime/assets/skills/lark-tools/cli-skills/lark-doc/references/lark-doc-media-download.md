@@ -1,50 +1,50 @@
 
-# docs +media-download（下载文档素材/画板缩略图）
+# docs +media-download (문서 소재/화이트보드 썸네일 다운로드)
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-下载文档中的图片/文件素材（`file_token`），或下载画板缩略图（`whiteboard_id`）。当 `--output` 不带扩展名时，会根据响应的 `Content-Type` 自动补全扩展名。
+문서 안의 이미지/파일 소재(`file_token`)를 다운로드하거나 화이트보드 썸네일(`whiteboard_id`)을 다운로드한다. `--output`에 확장자가 없으면 응답의 `Content-Type`에 따라 확장자를 자동으로 붙인다.
 
-## 选择规则
+## 선택 규칙
 
-- 用户明确说“下载素材”时，使用 `docs +media-download`
-- 用户只是想查看、预览图片或文件素材时，优先使用 [`docs +media-preview`](lark-doc-media-preview.md)
-- 如果目标明确是画板 / whiteboard / 画板缩略图，继续使用 `docs +media-download --type whiteboard`；`+media-preview` 不支持画板
+- 사용자가 "소재 다운로드"라고 명확히 말하면 `docs +media-download` 사용
+- 사용자가 이미지나 파일 소재를 보거나 미리 보려는 것뿐이면 [`docs +media-preview`](lark-doc-media-preview.md) 우선 사용
+- 대상이 화이트보드 / whiteboard / 화이트보드 썸네일이 분명하면 계속 `docs +media-download --type whiteboard` 사용. `+media-preview`는 화이트보드 미지원
 
-## 命令
+## 명령
 
 ```bash
-# 下载图片/文件素材（默认 type=media）
+# 이미지/파일 소재 다운로드(기본 type=media)
 lark-cli docs +media-download --token "Z1Fjxxxxxxxx" --output ./asset
 
-# 指定输出文件名（带扩展名则不会自动补全）
+# 출력 파일 이름 지정(확장자를 주면 자동으로 붙이지 않음)
 lark-cli docs +media-download --token "Z1Fjxxxxxxxx" --output ./asset.png
 
-# 下载画板缩略图（whiteboard token）
+# 화이트보드 썸네일 다운로드(whiteboard token)
 lark-cli docs +media-download --type whiteboard --token "wbcnxxxxxxxx" --output ./whiteboard
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--token <token>` | 是 | 资源 token：素材为 `file_token`，画板为 `whiteboard_id` |
-| `--output <path>` | 是 | 本地保存路径；不带扩展名会自动补全 |
-| `--type <type>` | 否 | `media`（默认）或 `whiteboard` |
+| `--token <token>` | 예 | 리소스 token: 소재는 `file_token`, 화이트보드는 `whiteboard_id` |
+| `--output <path>` | 예 | 로컬 저장 경로. 확장자가 없으면 자동으로 붙임 |
+| `--type <type>` | 아니요 | `media`(기본값) 또는 `whiteboard` |
 
-## token 从哪里来
+## token은 어디서 얻나
 
-- 若你是从文档内容里提取：`lark-doc-fetch` 返回的 Markdown 里可能包含：
-  - 图片：`<image token="..." .../>`
-  - 文件：`<file token="..." name="..."/>`
-  - 画板：`<whiteboard token="..."/>`
+- 문서 내용에서 추출하는 경우: `lark-doc-fetch`가 반환한 Markdown에 다음이 포함될 수 있다.
+  - 이미지: `<image token="..." .../>`
+  - 파일: `<file token="..." name="..."/>`
+  - 화이트보드: `<whiteboard token="..."/>`
 
-## 排障
+## 문제 해결
 
-- 如果报错返回的信息包含 `HTTP 403`，且目标是图片/文件素材，可以改成调用 [`docs +media-preview`](lark-doc-media-preview.md) 看是否能先预览内容
+- 오류 반환 정보에 `HTTP 403`이 있고 대상이 이미지/파일 소재라면, [`docs +media-preview`](lark-doc-media-preview.md)를 호출해 내용을 먼저 미리 볼 수 있는지 확인해 보세요
 
-## 参考
+## 참고
 
-- [lark-doc-fetch](lark-doc-fetch.md) — 获取文档内容（用于提取 token）
-- [lark-doc-media-preview](lark-doc-media-preview.md) — 预览素材
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-doc-fetch](lark-doc-fetch.md) — 문서 내용 가져오기(token 추출용)
+- [lark-doc-media-preview](lark-doc-media-preview.md) — 소재 미리보기
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

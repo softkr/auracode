@@ -7,7 +7,7 @@ import type { MemoryFileStore, ScopeKey } from '../contracts.js';
 
 const SAFE_NAME_RE = /^[A-Za-z0-9_-]+$/;
 const SAFE_FILE_NAME_RE = /^[A-Za-z0-9_-]+\.md$/;
-/** 整理草稿目录里的三项：身份记录、冻结的本轮输入与工作目录。 */
+/** 정리 초안 디렉터리의 세 가지: 신원 기록, 고정한 이번 회차 입력, 작업 디렉터리. */
 const CHECKPOINT_META = 'meta.json';
 const CHECKPOINT_PAYLOAD = 'payload.json';
 const CHECKPOINT_WORKDIR = 'workdir';
@@ -185,7 +185,7 @@ export class MemoryFileStoreImpl implements MemoryFileStore {
     const dirs: string[] = [];
     for (const entry of entries) {
       if (!SAFE_NAME_RE.test(entry)) {
-        // 非法命名的目录同样是孤儿，按原名返回供删除；跳过隐藏项。
+        // 이름이 규칙에 맞지 않는 디렉터리도 고아이므로 원래 이름으로 반환해 삭제하게 한다. 숨김 항목은 건너뛴다.
         if (entry.startsWith('.')) continue;
         dirs.push(entry);
         continue;
@@ -194,7 +194,7 @@ export class MemoryFileStoreImpl implements MemoryFileStore {
         const stats = await lstat(join(scopesRoot, entry));
         if (stats.isDirectory()) dirs.push(entry);
       } catch {
-        // 列举期间消失的目录忽略。
+        // 나열하는 동안 사라진 디렉터리는 무시한다.
       }
     }
     return dirs.sort();
@@ -253,7 +253,7 @@ export class MemoryFileStoreImpl implements MemoryFileStore {
     assertSafeScopeKey(scopeKey);
     this.assertWorkdirPath(workDir);
     const target = this.checkpointDir(scopeKey);
-    // 先在同级的点号目录里写全，再整体改名：读取方要么看到完整草稿，要么看不到。
+    // 먼저 같은 위치의 점(.) 디렉터리에 전부 쓴 뒤 통째로 이름을 바꾼다. 읽는 쪽은 완전한 초안을 보거나 아예 보지 못한다.
     const staging = join(this.checkpointRoot(), `.${scopeKey}-${randomUUID()}`);
     await assertSafePath(this.dataDir, target);
     await assertSafePath(this.dataDir, staging);
@@ -294,7 +294,7 @@ export class MemoryFileStoreImpl implements MemoryFileStore {
     try {
       await rename(source, workDir);
     } finally {
-      // 取不出工作目录的草稿也不再保留，下次从头整理。
+      // 작업 디렉터리를 꺼낼 수 없는 초안도 남기지 않고, 다음에 처음부터 정리한다.
       await rm(target, { recursive: true, force: true });
     }
     return workDir;
@@ -320,7 +320,7 @@ export class MemoryFileStoreImpl implements MemoryFileStore {
     const scopes: ScopeKey[] = [];
     for (const entry of entries.sort()) {
       if (SAFE_NAME_RE.test(entry)) scopes.push(entry as ScopeKey);
-      // 保存中途退出留下的暂存目录与不合法的名字都不是草稿；协调循环串行执行，此时没有保存在进行。
+      // 저장 도중 종료되어 남은 임시 디렉터리와 규칙에 맞지 않는 이름은 초안이 아니다. 조정 루프는 직렬로 실행되므로 이때 진행 중인 저장은 없다.
       else await rm(join(root, entry), { recursive: true, force: true });
     }
     return scopes;
@@ -352,9 +352,9 @@ export class MemoryFileStoreImpl implements MemoryFileStore {
   }
 
   /**
-   * 设置页保存“关于你”时总会写入个性化标记，不会留下空文件；空文件只可能是旧版迁移清空的结果。
-   * 比较与写回在同一段同步代码里完成，期间同进程的资料保存无法插入：保存先写临时文件再改名，
-   * 改名落在这段之前时这里读到新内容、不再写回。同一数据目录只有一个持有所有者租约的 runtime。
+   * 설정 화면에서 “내 정보”를 저장하면 항상 개인화 마커를 쓰므로 빈 파일이 남지 않는다. 빈 파일은 이전 버전 마이그레이션이 비운 결과일 수밖에 없다.
+   * 비교와 되쓰기를 같은 동기 코드 구간에서 끝내므로, 그 사이에 같은 프로세스의 프로필 저장이 끼어들 수 없다. 저장은 임시 파일을 먼저 쓰고 이름을 바꾸며,
+   * 이름 변경이 이 구간보다 먼저면 여기서 새 내용을 읽어 되쓰지 않는다. 같은 데이터 디렉터리의 소유자 임대를 가진 runtime은 하나뿐이다.
    */
   async restoreClearedUserProfile(): Promise<boolean> {
     const snapshotPath = this.legacyUserSnapshotPath();
@@ -423,7 +423,7 @@ export class MemoryFileStoreImpl implements MemoryFileStore {
     return join(this.dataDir, 'memory', 'user.md');
   }
 
-  /** 旧版迁移留下的用户资料副本：在 memories/ 下、任何记忆作用域之外，记忆工具读不到，也不注入对话。 */
+  /** 이전 버전 마이그레이션이 남긴 사용자 프로필 사본: memories/ 아래, 어떤 기억 범위에도 속하지 않아 기억 도구가 읽지 못하고 대화에도 주입되지 않는다. */
   private legacyUserSnapshotPath(): string {
     return join(this.memoriesRoot, 'legacy', 'user.md');
   }
@@ -463,8 +463,8 @@ function assertSafeName(value: string): void {
 }
 
 /**
- * 带单个 `.md` 后缀的文件名（如 note 文件）。纯目录分量走 assertSafeName，不含点号；
- * 这里仍然拒绝路径分隔符、`..` 与前导点，因此路径安全边界不变(§6.3)。
+ * `.md` 접미사 하나를 가진 파일 이름(note 파일 등). 순수 디렉터리 구성 요소는 assertSafeName을 거치며 점을 포함하지 않는다.
+ * 여기서도 경로 구분자, `..`, 앞머리 점은 거부하므로 경로 보안 경계는 그대로다(§6.3).
  */
 function assertSafeFileName(value: string): void {
   if (!value || !SAFE_FILE_NAME_RE.test(value)) {
@@ -472,7 +472,7 @@ function assertSafeFileName(value: string): void {
   }
 }
 
-/** 工作目录内允许的文件名：`MEMORY.md`、`memory_summary.md`、`changes.md` 与会话文档名。 */
+/** 작업 디렉터리에서 허용하는 파일 이름: `MEMORY.md`, `memory_summary.md`, `changes.md`, 세션 문서 이름. */
 function assertSafeWorkdirFileName(value: string): void {
   const flat = /^[A-Za-z0-9_-]+(?:\.rules)?\.md$/u.test(value);
   const note = /^extensions\/ad_hoc\/notes\/[A-Za-z0-9_-]+\.md$/u.test(value);
@@ -562,7 +562,7 @@ function isENOENT(error: unknown): boolean {
   return (error as NodeJS.ErrnoException).code === 'ENOENT';
 }
 
-/** dataDir 是受信根；其下每一层都拒绝链接，包含 Windows junction。 */
+/** dataDir은 신뢰 루트다. 그 아래 모든 단계에서 Windows junction을 포함한 링크를 거부한다. */
 async function assertSafePath(root: string, target: string): Promise<void> {
   const parts = relative(root, target).split(sep);
   if (parts.some((part) => part === '..')) throw new Error('Unsafe memory path');

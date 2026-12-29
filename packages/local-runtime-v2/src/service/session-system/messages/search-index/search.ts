@@ -285,7 +285,7 @@ export function snippetAround(body: string, center: number, limit: number): stri
   return `${start > 0 ? '…' : ''}${text}${end < characters.length ? '…' : ''}`;
 }
 
-/** Local time, minute precision: what the user would say ("10 月 3 日下午那条"). */
+/** Local time, minute precision: what the user would say ("10월 3일 오후에 한 그거"). */
 export function formatMessageTime(ms: number): string {
   const date = new Date(ms);
   const pad = (value: number) => String(value).padStart(2, '0');

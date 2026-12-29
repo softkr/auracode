@@ -26,24 +26,24 @@ export interface OpenBunnyStoreOptions {
   readonly nowMs?: () => number;
 }
 
-/** Runtime 持有的 Bunny 库连接；关闭顺序由 runtime 负责（先 Bunny 库，后大库）。 */
+/** Runtime이 가진 Bunny DB 연결. 닫는 순서는 runtime이 책임진다(Bunny DB 먼저, 그다음 메인 DB). */
 export interface BunnyStoreClient extends BunnyStore {
-  /** 本次启动是否把损坏或结构不符的旧文件改名后重建了空库。 */
+  /** 이번 시작에서 손상되거나 구조가 맞지 않는 이전 파일의 이름을 바꾸고 빈 DB를 다시 만들었는지 여부. */
   readonly rebuiltFrom?: string;
-  /** 重建的低基数原因，只用于启动指标；与 `rebuiltFrom` 同时出现。 */
+  /** 재생성의 저카디널리티 원인. 시작 지표에만 쓰며 `rebuiltFrom`과 함께 나타난다. */
   readonly rebuildReason?: BunnyStoreRebuildReason;
   close(): void;
 }
 
-/** 第一次用到时才打开的 Bunny 库；runtime 启动时拿到的是它。 */
+/** 처음 쓸 때 비로소 여는 Bunny DB. runtime이 시작할 때 받는 것이 이것이다. */
 export interface LazyBunnyStoreClient extends BunnyStoreClient {
-  /** 库打开后（含打不开、换成内存空库）调用一次 `listener`；已经打开就立即调用。 */
+  /** DB가 열린 뒤(열지 못해 메모리 빈 DB로 바뀐 경우 포함) `listener`를 한 번 호출한다. 이미 열려 있으면 즉시 호출한다. */
   whenOpened(listener: (store: BunnyStoreClient) => void): void;
 }
 
 type BunnyStoreRebuildReason = 'integrity_check_failed' | 'schema_mismatch';
 
-/** `bunny_store_open_total` 的标签；值域固定，不含路径或错误原文。 */
+/** `bunny_store_open_total`의 레이블. 값 범위는 고정이며 경로나 오류 원문은 포함하지 않는다. */
 interface BunnyStoreOpenMetricLabels {
   readonly outcome: 'ok' | 'rebuilt' | 'unavailable';
   readonly reason: 'none' | BunnyStoreRebuildReason | 'open_error';
@@ -59,7 +59,7 @@ function bunnyStoreOpenMetricLabels(
   return { outcome: 'ok', reason: 'none' };
 }
 
-/** 每次 runtime 启动报一次 Bunny 库打开结果；指标失败不影响启动。 */
+/** runtime이 시작할 때마다 Bunny DB 열기 결과를 한 번 보고한다. 지표 실패는 시작에 영향을 주지 않는다. */
 export function recordBunnyStoreOpenMetric(
   metrics: Pick<MetricsClient, 'counter'> | undefined,
   store: Pick<BunnyStoreClient, 'unavailable' | 'rebuiltFrom' | 'rebuildReason'>,
@@ -69,9 +69,9 @@ export function recordBunnyStoreOpenMetric(
 }
 
 /**
- * `<dataDir>/bunny/data/bunny.sqlite`，第一次用到时才打开：读 `db` 的任一成员、备份或 `open()`。
- * 打开走 openBunnyStoreOrUnavailable，打不开时换成 `unavailable` 的内存空库。没打开之前库文件
- * 不会被创建，`unavailable` 等状态都是 undefined；关闭之后不再打开。
+ * `<dataDir>/bunny/data/bunny.sqlite`. 처음 쓸 때 연다: `db`의 멤버 읽기, 백업, `open()` 중 하나.
+ * 열기는 openBunnyStoreOrUnavailable을 거치며, 열지 못하면 `unavailable`인 메모리 빈 DB로 바뀐다. 열기 전에는 DB 파일이
+ * 만들어지지 않고 `unavailable` 등의 상태는 모두 undefined다. 닫은 뒤에는 다시 열지 않는다.
  */
 export function openBunnyStoreLazily(options: OpenBunnyStoreOptions): LazyBunnyStoreClient {
   const path = join(options.dataDir, BUNNY_DATABASE_RELATIVE_PATH);
@@ -134,9 +134,9 @@ function notify(listener: (store: BunnyStoreClient) => void, store: BunnyStoreCl
 }
 
 /**
- * 代替连接的代理：第一次读它的成员时打开库，之后把成员转给真连接（方法绑定到真连接）。
- * 原型也取真连接的，Drizzle 按类判断连接种类时看到的是真连接。每次读成员都先经 `connect`，
- * 库关闭后它抛错，缓存的绑定方法不会再被交出去。
+ * 연결을 대신하는 프록시: 멤버를 처음 읽을 때 DB를 열고, 이후 멤버를 실제 연결로 전달한다(메서드는 실제 연결에 바인딩).
+ * 프로토타입도 실제 연결의 것을 쓰므로 Drizzle이 클래스로 연결 종류를 판단할 때 실제 연결로 보인다. 멤버를 읽을 때마다 먼저 `connect`를 거치며,
+ * DB가 닫히면 오류를 던지므로 캐시된 바인딩 메서드가 다시 나가지 않는다.
  */
 function lazyConnection(connect: () => BunnyDb): BunnyDb {
   const bound = new Map<PropertyKey, unknown>();
@@ -156,12 +156,12 @@ function lazyConnection(connect: () => BunnyDb): BunnyDb {
 }
 
 /**
- * 打开 Bunny 库；打不开时（目录不可写、文件被占用、迁移失败等，损坏和结构不符
- * 已在 openBunnyStore 里改名重建）记 error，返回一个标了 `unavailable` 的内存空库。
- * Bunny 库的失败只关掉 Bunny，不挡住 runtime 启动；瞬时错误不改名、不重建，下次
- * 启动原样重试。
+ * Bunny DB를 연다. 열지 못하면(디렉터리 쓰기 불가, 파일 점유, 마이그레이션 실패 등. 손상과 구조 불일치는
+ * openBunnyStore에서 이미 이름을 바꾸고 다시 만들었음) error를 기록하고 `unavailable`로 표시된 메모리 빈 DB를 반환한다.
+ * Bunny DB의 실패는 Bunny만 끄고 runtime 시작은 막지 않는다. 일시적 오류에는 이름을 바꾸거나 다시 만들지 않고 다음
+ * 시작 때 그대로 재시도한다.
  *
- * @internal 运行时经 openBunnyStoreLazily 打开；导出只给测试用。
+ * @internal 런타임은 openBunnyStoreLazily로 연다. export는 테스트 전용이다.
  */
 export function openBunnyStoreOrUnavailable(options: OpenBunnyStoreOptions): BunnyStoreClient {
   try {
@@ -207,13 +207,13 @@ function openUnavailableBunnyStore(
 }
 
 /**
- * 打开 `<dataDir>/bunny/data/bunny.sqlite` 并跑完 Bunny 库迁移。
+ * `<dataDir>/bunny/data/bunny.sqlite`를 열고 Bunny DB 마이그레이션을 끝까지 실행한다.
  *
- * 不套用大库的备份、隔离和严格通道：文件损坏或表结构对不上时，把它改名为
- * `bunny.sqlite.corrupt-<ms>` 再建一个空库，并打 error 日志。迁移可以重复执行。
- * 其余打开失败照常抛出。
+ * 메인 DB의 백업, 격리, 엄격 채널은 적용하지 않는다: 파일이 손상되었거나 테이블 구조가 맞지 않으면 이름을
+ * `bunny.sqlite.corrupt-<ms>`로 바꾸고 빈 DB를 만든 뒤 error 로그를 남긴다. 마이그레이션은 반복 실행할 수 있다.
+ * 그 외 열기 실패는 평소처럼 던진다.
  *
- * @internal 运行时经 openBunnyStoreLazily 打开；导出只给需要真实 Bunny 库的测试用。
+ * @internal 런타임은 openBunnyStoreLazily로 연다. export는 실제 Bunny DB가 필요한 테스트 전용이다.
  */
 export function openBunnyStore(options: OpenBunnyStoreOptions): BunnyStoreClient {
   const nowMs = options.nowMs ?? Date.now;
@@ -281,7 +281,7 @@ function hasIntegrity(client: DatabaseClient, path: string): boolean {
   }
 }
 
-/** 返回第一处结构不符的描述；结构正确时返回 undefined。 */
+/** 첫 번째 구조 불일치 설명을 반환한다. 구조가 올바르면 undefined를 반환한다. */
 function schemaMismatch(client: DatabaseClient): string | undefined {
   for (const table of BUNNY_STORE_TABLE_METADATA) {
     const columns = new Set(
@@ -295,7 +295,7 @@ function schemaMismatch(client: DatabaseClient): string | undefined {
   return undefined;
 }
 
-/** 首次建库写入建库时间和初始化时间；已有值保持不变。 */
+/** DB를 처음 만들 때 생성 시각과 초기화 시각을 쓴다. 이미 값이 있으면 그대로 둔다. */
 function seedSettings(db: BunnyDb, now: number): void {
   db.transaction((tx) => {
     if (readBunnySetting(tx, BUNNY_STORE_CREATED_AT_KEY) === undefined)

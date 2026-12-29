@@ -41,12 +41,12 @@ export interface AgentModelSelectionSource {
   /** Agent-controlled normal thinking models use an omitted effort as an explicit off state. */
   readonly defaultMissingEffortOff?: boolean;
   /**
-   * 这一级给了模型却没给强度时，只要这个模型有可选的思考强度就直接报错并列出可选值，
-   * 不替它选默认档位，也不当成关闭思考。
+   * 이 단계가 모델은 줬지만 강도는 주지 않았을 때, 그 모델에 선택 가능한 사고 강도가 있으면 바로 오류를 내고 선택 가능한 값을 나열한다.
+   * 대신 기본 단계를 골라 주지도, 사고 끄기로 간주하지도 않는다.
    */
   readonly requireExplicitEffort?: boolean;
   /**
-   * 新建子对话的目标 Agent 显式配了与父会话相同的模型：未显式填写的参数继续继承下一级同模型来源。
+   * 새 하위 대화의 대상 Agent가 부모 세션과 같은 모델을 명시한 경우: 명시하지 않은 파라미터는 다음 단계의 같은 모델 출처를 계속 이어받는다.
    */
   readonly inheritSameModelSource?: boolean;
 }
@@ -311,8 +311,8 @@ function assertRequiredCatalogModel(
 }
 
 /**
- * 要求显式强度的一级给了模型却没给强度：模型有可选的强度就报错并列出可选值；
- * 强制关闭思考、没有声明档位的模型没有可选值，照常放行。
+ * 명시적 강도를 요구하는 단계가 모델만 주고 강도를 주지 않은 경우: 모델에 선택 가능한 강도가 있으면 오류를 내고 값을 나열한다.
+ * 사고가 강제로 꺼져 있거나 단계를 선언하지 않은 모델은 선택 가능한 값이 없으므로 평소처럼 통과시킨다.
  */
 function assertExplicitEffort(context: ReturnType<typeof resolveSelectionContext>): void {
   const { modelSource, model, modelConfig, contributors } = context;
@@ -332,7 +332,7 @@ function assertExplicitEffort(context: ReturnType<typeof resolveSelectionContext
   );
 }
 
-/** 模型可以选的思考强度，和强度解析接受的值保持一致；没有可选值时返回 undefined。 */
+/** 모델이 선택할 수 있는 사고 강도. 강도 해석이 받아들이는 값과 일치한다. 선택 가능한 값이 없으면 undefined를 반환한다. */
 function selectableEfforts(
   modelConfig: LocalModelConfig | undefined,
 ): readonly string[] | undefined {
@@ -341,8 +341,8 @@ function selectableEfforts(
 }
 
 /**
- * 按选模型时同样的规则把模型 key 规范成 `<providerId>/<modelId>`，用来判断两种写法是否
- * 指同一个模型；`allowCustomProviderPrefixFallback` 兼容不带 `custom_provider:` 前缀的旧写法。
+ * 모델을 고를 때와 같은 규칙으로 모델 key를 `<providerId>/<modelId>`로 정규화해, 두 표기가
+ * 같은 모델을 가리키는지 판단한다. `allowCustomProviderPrefixFallback`은 `custom_provider:` 접두사가 없는 이전 표기와 호환한다.
  */
 export function canonicalSelectionModelKey(
   config: LocalConversationRuntimeConfig,

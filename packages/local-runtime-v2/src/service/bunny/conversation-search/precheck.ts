@@ -61,7 +61,7 @@ const RARE_MAX_MESSAGES = 5;
 const VERY_RARE_MAX_MESSAGES = 2;
 const POINTER_TOKEN_BUDGET = 400;
 const POINTER_SNIPPET_CHARS = 120;
-const RECALL_CUES = /之前|上次|那天|说过|定的|还记得/u;
+const RECALL_CUES = /이전에|아까|지난번|저번|그날|말했|(?<!\p{L})정(?:했|한)|기억(?:나|해)/u;
 const TASK_ID = /\b(?:tsk|mvs|ses|task)[_-][A-Za-z0-9_-]{3,}\b/giu;
 const PATH = /(?:[A-Za-z]:)?(?:[\w.-]+[\\/])+[\w.-]+/gu;
 const FILE_NAME = /\b[\w-]+\.[A-Za-z][A-Za-z0-9]{0,7}\b/gu;
@@ -69,61 +69,62 @@ const VERSION = /\bv?\d+(?:\.\d+){1,3}(?:-[\w.]+)?\b/giu;
 const NUMBER = /\b\d{3,}\b/gu;
 const IDENTIFIER = /\b[A-Za-z][A-Za-z0-9]*(?:[-_][A-Za-z0-9]+)+\b|\b[a-z]+[A-Z][A-Za-z0-9]*\b/gu;
 const ASCII_WORD = /\b[A-Za-z]{4,}\b/gu;
-const HAN_WORD = /^\p{Script=Han}{2,}$/u;
+// shortcut: a Korean word keeps its particle (프로젝트를), so only the same form matches; strip particles if recall is too low.
+const CJK_WORD = /^(?:\p{Script=Han}{2,}|\p{Script=Hangul}{2,})$/u;
 const HAN_RUN = /\p{Script=Han}{2,}/gu;
 const COMMON_WORDS = new Set([
-  '之前',
-  '上次',
-  '那天',
-  '说过',
-  '定的',
-  '还记得',
-  '记得',
-  '我们',
-  '你们',
-  '他们',
-  '这个',
-  '那个',
-  '什么',
-  '怎么',
-  '怎么样',
-  '为什么',
-  '可以',
-  '一下',
-  '现在',
-  '今天',
-  '明天',
-  '昨天',
-  '还是',
-  '就是',
-  '已经',
-  '没有',
-  '因为',
-  '所以',
-  '但是',
-  '如果',
-  '然后',
-  '时候',
-  '一个',
-  '这样',
-  '那样',
-  '问题',
-  '东西',
-  '知道',
-  '觉得',
-  '需要',
-  '看看',
-  '一起',
-  '帮我',
-  '那里',
-  '这里',
+  '이전',
+  '지난번',
+  '그날',
+  '말했던',
+  '정했던',
+  '기억나',
+  '기억',
+  '우리',
+  '너희',
+  '그들',
+  '이것',
+  '그것',
+  '무엇',
+  '어떻게',
+  '어때',
+  '어째서',
+  '가능',
+  '한번',
+  '지금',
+  '오늘',
+  '내일',
+  '어제',
+  '아니면',
+  '바로',
+  '이미',
+  '없다',
+  '때문',
+  '그래서',
+  '하지만',
+  '만약',
+  '그리고',
+  '시간',
+  '하나',
+  '이렇게',
+  '그렇게',
+  '문제',
+  '물건',
+  '알다',
+  '생각',
+  '필요',
+  '봐줘',
+  '같이',
+  '도와줘',
+  '거기',
+  '여기',
 ]);
 const COMMON_ASCII = new Set(['this', 'that', 'with', 'from', 'have', 'what', 'when', 'please']);
 
 /**
  * Runtime pre-check of a user message (spec 15.7): no model call. Rare terms from the
  * text are looked up outside the front context; a message is trusted when it holds two
- * rare terms or one very rare entity (one rare term after a recall cue such as 之前).
+ * rare terms or one very rare entity (one rare term after a recall cue such as 지난번).
  * Any failure returns no pointers, so the round goes on as if nothing was found.
  */
 export function precheckConversation(
@@ -165,15 +166,15 @@ function extractTerms(text: string, tokenizer: SearchTokenizer): Term[] {
   for (const match of rest.matchAll(ASCII_WORD)) {
     if (!COMMON_ASCII.has(match[0].toLowerCase())) add(match[0], 'word');
   }
-  for (const word of chineseWords(rest, tokenizer)) add(word, 'word');
+  for (const word of cjkWords(rest, tokenizer)) add(word, 'word');
   return [...terms.values()];
 }
 
-function chineseWords(text: string, tokenizer: SearchTokenizer): string[] {
+function cjkWords(text: string, tokenizer: SearchTokenizer): string[] {
   const words = tokenizer.segmentsWords
     ? tokenizer.words(text).map((token) => token.text)
     : [...text.matchAll(HAN_RUN)].flatMap((match) => bigrams(match[0]));
-  return words.filter((word) => HAN_WORD.test(word) && !COMMON_WORDS.has(word));
+  return words.filter((word) => CJK_WORD.test(word) && !COMMON_WORDS.has(word));
 }
 
 function bigrams(run: string): string[] {
@@ -283,7 +284,7 @@ function pointersWithin(candidates: readonly Candidate[], limit: number): Preche
 function oneLine(body: string, center: number, limit: number): string {
   const snippet = snippetAround(body, center, limit).replace(/\s+/gu, ' ');
   const total = Array.from(body).length;
-  return total > limit ? `${snippet}（原文 ${total} 字）` : snippet;
+  return total > limit ? `${snippet}(원문 ${total}자)` : snippet;
 }
 
 function firstTermOffset(body: string, terms: readonly Term[]): number {

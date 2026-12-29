@@ -1,23 +1,23 @@
 # lark-slides xml_presentation.slide create
 
-## 用途
+## 용도
 
-在指定的 XML 演示文稿中创建新的幻灯片页面，通常用于给 `slides +create` 创建出的空白 PPT 逐页补充内容。
+지정한 XML 프레젠테이션에 새 슬라이드 페이지를 생성한다. 보통 `slides +create`로 만든 빈 PPT에 페이지별로 내용을 채울 때 쓴다.
 
-## 命令
+## 명령
 
 ```bash
 lark-cli slides xml_presentation.slide create --as user --params '<json_params>' --data '<json_data>'
 ```
 
-## 参数说明
+## 파라미터 설명
 
-| 参数 | 类型 | 必需 | 说明 |
+| 파라미터 | 타입 | 필수 | 설명 |
 |------|------|------|------|
-| `--params` | JSON string | 是 | 路径参数与查询参数 |
-| `--data` | JSON string | 是 | 请求体，包含新页面内容 |
+| `--params` | JSON string | 예 | 경로 파라미터와 쿼리 파라미터 |
+| `--data` | JSON string | 예 | 새 페이지 내용을 담은 요청 본문 |
 
-### params JSON 结构
+### params JSON 구조
 
 ```json
 {
@@ -27,13 +27,13 @@ lark-cli slides xml_presentation.slide create --as user --params '<json_params>'
 }
 ```
 
-| 字段 | 类型 | 必需 | 说明 |
+| 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
-| `xml_presentation_id` | string | 是 | 目标演示文稿的唯一标识符 |
-| `revision_id` | integer | 否 | 演示文稿版本号，`-1` 表示最新版本 |
-| `tid` | string | 否 | 锁的事务 ID |
+| `xml_presentation_id` | string | 예 | 대상 프레젠테이션의 고유 식별자 |
+| `revision_id` | integer | 아니요 | 프레젠테이션 버전 번호, `-1`은 최신 버전 |
+| `tid` | string | 아니요 | 잠금의 트랜잭션 ID |
 
-### data JSON 结构
+### data JSON 구조
 
 ```json
 {
@@ -45,99 +45,99 @@ lark-cli slides xml_presentation.slide create --as user --params '<json_params>'
 }
 ```
 
-| 字段 | 类型 | 必需 | 说明 |
+| 필드 | 타입 | 필수 | 설명 |
 |------|------|------|------|
-| `slide.slide_id` | string | 否 | 幻灯片页面 short ID |
-| `slide.content` | string | 否 | 新幻灯片的 XML 内容 |
-| `before_slide_id` | string | 否 | 插入到指定页面之前 |
+| `slide.slide_id` | string | 아니요 | 슬라이드 페이지 short ID |
+| `slide.content` | string | 아니요 | 새 슬라이드의 XML 내용 |
+| `before_slide_id` | string | 아니요 | 지정한 페이지 앞에 삽입 |
 
-## slide XML 结构
+## slide XML 구조
 
-`slide.content` 是一个完整的 `<slide>` 元素，遵循 SML 2.0 Schema：
+`slide.content`는 SML 2.0 Schema를 따르는 완전한 `<slide>` 요소다:
 
 ```xml
 <slide xmlns="http://www.larkoffice.com/sml/2.0">
   <data>
     <shape type="text" topLeftX="80" topLeftY="80" width="800" height="120">
       <content textType="title">
-        <p>标题</p>
+        <p>제목</p>
       </content>
     </shape>
   </data>
 </slide>
 ```
 
-详细格式请参考 [xml-format-guide.md](xml-format-guide.md) 和 [xml-schema-quick-ref.md](xml-schema-quick-ref.md)。
+상세 형식은 [xml-format-guide.md](xml-format-guide.md)와 [xml-schema-quick-ref.md](xml-schema-quick-ref.md)를 참고.
 
-## 使用示例
+## 사용 예시
 
-### 在末尾添加幻灯片
+### 끝에 슬라이드 추가
 
 ```bash
 lark-cli slides xml_presentation.slide create --as user --params '{
   "xml_presentation_id": "slides_example_presentation_id"
 }' --data '{
   "slide": {
-    "content": "<slide xmlns=\"http://www.larkoffice.com/sml/2.0\"><data><shape type=\"text\" topLeftX=\"80\" topLeftY=\"80\" width=\"800\" height=\"120\"><content textType=\"title\"><p>新页面标题</p></content></shape><shape type=\"text\" topLeftX=\"80\" topLeftY=\"200\" width=\"800\" height=\"180\"><content textType=\"body\"><p>内容文本</p></content></shape></data></slide>"
+    "content": "<slide xmlns=\"http://www.larkoffice.com/sml/2.0\"><data><shape type=\"text\" topLeftX=\"80\" topLeftY=\"80\" width=\"800\" height=\"120\"><content textType=\"title\"><p>새 페이지 제목</p></content></shape><shape type=\"text\" topLeftX=\"80\" topLeftY=\"200\" width=\"800\" height=\"180\"><content textType=\"body\"><p>내용 텍스트</p></content></shape></data></slide>"
   }
 }'
 ```
 
-### 在指定页面前插入幻灯片
+### 지정한 페이지 앞에 슬라이드 삽입
 
 ```bash
 lark-cli slides xml_presentation.slide create --as user --params '{
   "xml_presentation_id": "slides_example_presentation_id"
 }' --data '{
   "slide": {
-    "content": "<slide xmlns=\"http://www.larkoffice.com/sml/2.0\"><data><shape type=\"text\" topLeftX=\"80\" topLeftY=\"80\" width=\"800\" height=\"120\"><content textType=\"title\"><p>插入的标题页</p></content></shape></data></slide>"
+    "content": "<slide xmlns=\"http://www.larkoffice.com/sml/2.0\"><data><shape type=\"text\" topLeftX=\"80\" topLeftY=\"80\" width=\"800\" height=\"120\"><content textType=\"title\"><p>삽입한 제목 페이지</p></content></shape></data></slide>"
   },
   "before_slide_id": "slide_before_target"
 }'
 ```
 
-### 带图形元素的幻灯片
+### 도형 요소가 있는 슬라이드
 
 ```bash
 lark-cli slides xml_presentation.slide create --as user --params '{
   "xml_presentation_id": "slides_example_presentation_id"
 }' --data '{
   "slide": {
-    "content": "<slide xmlns=\"http://www.larkoffice.com/sml/2.0\"><data><shape type=\"text\" topLeftX=\"80\" topLeftY=\"80\" width=\"520\" height=\"120\"><content textType=\"title\"><p>数据展示</p></content></shape><shape type=\"rect\" topLeftX=\"700\" topLeftY=\"100\" width=\"200\" height=\"150\"><fill><fillColor color=\"rgb(100, 149, 237)\"/></fill></shape></data></slide>"
+    "content": "<slide xmlns=\"http://www.larkoffice.com/sml/2.0\"><data><shape type=\"text\" topLeftX=\"80\" topLeftY=\"80\" width=\"520\" height=\"120\"><content textType=\"title\"><p>데이터 표시</p></content></shape><shape type=\"rect\" topLeftX=\"700\" topLeftY=\"100\" width=\"200\" height=\"150\"><fill><fillColor color=\"rgb(100, 149, 237)\"/></fill></shape></data></slide>"
   }
 }'
 ```
 
-### 从文件读取 XML
+### 파일에서 XML 읽기
 
 ```bash
-# 先创建 slide.xml 文件
+# 먼저 slide.xml 파일 생성
 cat > slide.xml << 'EOF'
 <slide xmlns="http://www.larkoffice.com/sml/2.0">
   <data>
     <shape type="text" topLeftX="80" topLeftY="80" width="800" height="120">
       <content textType="title">
-        <p>从文件加载</p>
+        <p>파일에서 불러옴</p>
       </content>
     </shape>
     <shape type="text" topLeftX="80" topLeftY="200" width="800" height="180">
       <content textType="body">
-        <p>这是从文件读取的幻灯片内容</p>
+        <p>파일에서 읽어 온 슬라이드 내용입니다</p>
       </content>
     </shape>
   </data>
 </slide>
 EOF
 
-# 然后创建幻灯片
+# 그다음 슬라이드 생성
 lark-cli slides xml_presentation.slide create --as user \
   --params '{"xml_presentation_id":"slides_example_presentation_id"}' \
   --data "$(jq -n --arg content "$(cat slide.xml)" '{slide:{content:$content}}')"
 ```
 
-## 返回值
+## 반환값
 
-成功时返回创建的幻灯片信息：
+성공하면 생성한 슬라이드 정보를 반환한다:
 
 ```json
 {
@@ -146,48 +146,48 @@ lark-cli slides xml_presentation.slide create --as user \
 }
 ```
 
-### 返回字段说明
+### 반환 필드 설명
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `slide_id` | string | 新幻灯片的唯一标识 |
-| `revision_id` | integer | 演示文稿最新版本号 |
+| `slide_id` | string | 새 슬라이드의 고유 식별자 |
+| `revision_id` | integer | 프레젠테이션의 최신 버전 번호 |
 
-## slide 元素可用子元素
+## slide 요소에 쓸 수 있는 하위 요소
 
-| 元素 | 说明 |
+| 요소 | 설명 |
 |------|------|
-| `<style>` | 页面样式（背景填充） |
-| `<data>` | 图形元素容器（shape、img、table、chart 等） |
-| `<note>` | 演讲者备注 |
+| `<style>` | 페이지 스타일(배경 채우기) |
+| `<data>` | 도형 요소 컨테이너(shape, img, table, chart 등) |
+| `<note>` | 발표자 노트 |
 
 > [!IMPORTANT]
-> **本地图片必须先上传**：`xml_presentation.slide.create` 不识别 `@./local.png` 占位符（那是 `+create --slides` 的语法糖）。直接调本接口添加带图新页时，必须先用 [`slides +media-upload`](lark-slides-media-upload.md) 拿到 `file_token`，再写进 `<img src="<file_token>">`。
+> **로컬 이미지는 먼저 업로드해야 함**: `xml_presentation.slide.create`는 `@./local.png` 자리표시자를 인식하지 않는다(`+create --slides`의 편의 문법임). 이 API를 직접 호출해 이미지가 있는 새 페이지를 추가할 때는 먼저 [`slides +media-upload`](lark-slides-media-upload.md)로 `file_token`을 받아 `<img src="<file_token>">`에 써야 한다.
 >
-> 如果是从零开始建带图 PPT，**强烈建议改用 [`slides +create --slides '[...]'`](lark-slides-create.md#本地图片path-占位符)** 一步搞定（自动上传 + 替换 token）。
+> 이미지가 있는 PPT를 처음부터 만든다면 [`slides +create --slides '[...]'`](lark-slides-create.md#로컬-이미지-path-자리표시자)로 한 번에 처리하는 것을 **강력히 권장**(자동 업로드 + token 교체).
 
-## 常见错误
+## 흔한 오류
 
-| 错误码 | 含义 | 解决方案 |
+| 오류 코드 | 의미 | 해결 방법 |
 |--------|------|----------|
-| 404 | 演示文稿不存在 | 检查 `xml_presentation_id` 是否正确 |
-| 400 | XML 格式错误 | 检查 `slide.content` 是否是完整 `<slide>` 元素 |
-| 400 | 请求体结构错误 | 检查是否按 `slide.content` 和 `before_slide_id` 包装 |
-| 403 | 权限不足 | 检查是否拥有 `slides:presentation:update` 或 `slides:presentation:write_only` scope |
+| 404 | 프레젠테이션이 없음 | `xml_presentation_id`가 올바른지 확인 |
+| 400 | XML 형식 오류 | `slide.content`가 완전한 `<slide>` 요소인지 확인 |
+| 400 | 요청 본문 구조 오류 | `slide.content`와 `before_slide_id`로 감쌌는지 확인 |
+| 403 | 권한 부족 | `slides:presentation:update` 또는 `slides:presentation:write_only` scope가 있는지 확인 |
 
-## 注意事项
+## 유의 사항
 
-1. **执行前必做**: 使用 `lark-cli schema slides.xml_presentation.slide.create` 查看最新的参数结构
-2. **slide.content 格式**: 必须是完整的 `<slide>` 元素，不是整个 presentation
-3. **命名空间建议**: 协议标准写法应带 `xmlns`，例如 `<slide xmlns="http://www.larkoffice.com/sml/2.0">`；当前服务端实现可能兼容不带 `xmlns` 的输入，但不作为协议保证
-4. **fill / border 写法**: 颜色填充使用 `<fill><fillColor color="..."/></fill>`，边框常用 `<border color="..." width="2"/>`
-5. **插入位置**: 通过 `before_slide_id` 指定插入目标，而不是用 `position`
-6. **JSON 转义**: 如果直接内联 XML，需要正确转义双引号
-7. **建议**: 先使用 `xml_presentations.get` 获取现有结构，再添加新页面
+1. **실행 전 필수**: `lark-cli schema slides.xml_presentation.slide.create`로 최신 파라미터 구조 확인
+2. **slide.content 형식**: presentation 전체가 아니라 완전한 `<slide>` 요소여야 함
+3. **네임스페이스 권장**: 프로토콜 표준 작성법은 `<slide xmlns="http://www.larkoffice.com/sml/2.0">`처럼 `xmlns`를 포함해야 함. 현재 서버 구현은 `xmlns` 없는 입력도 받을 수 있지만 프로토콜이 보장하지는 않음
+4. **fill / border 작성법**: 색 채우기는 `<fill><fillColor color="..."/></fill>`, 테두리는 보통 `<border color="..." width="2"/>` 사용
+5. **삽입 위치**: `position`이 아니라 `before_slide_id`로 삽입 대상 지정
+6. **JSON 이스케이프**: XML을 직접 인라인으로 넣으면 큰따옴표를 올바르게 이스케이프해야 함
+7. **권장**: 먼저 `xml_presentations.get`으로 기존 구조를 가져온 뒤 새 페이지 추가
 
-## 批量添加建议
+## 일괄 추가 권장 사항
 
-如果需要添加多张幻灯片，建议先明确每一页的 `before_slide_id`，或直接按最终顺序逐页追加：
+슬라이드를 여러 장 추가해야 하면 페이지별 `before_slide_id`를 먼저 정하거나, 최종 순서대로 한 장씩 추가하는 것을 권장:
 
 ```bash
 #!/bin/bash
@@ -195,9 +195,9 @@ lark-cli slides xml_presentation.slide create --as user \
 PRESENTATION_ID="slides_example_presentation_id"
 
 declare -a slides=(
-  '<slide xmlns="http://www.larkoffice.com/sml/2.0"><data><shape type="text" topLeftX="80" topLeftY="80" width="800" height="120"><content textType="title"><p>页面 1</p></content></shape></data></slide>'
-  '<slide xmlns="http://www.larkoffice.com/sml/2.0"><data><shape type="text" topLeftX="80" topLeftY="80" width="800" height="120"><content textType="title"><p>页面 2</p></content></shape></data></slide>'
-  '<slide xmlns="http://www.larkoffice.com/sml/2.0"><data><shape type="text" topLeftX="80" topLeftY="80" width="800" height="120"><content textType="title"><p>页面 3</p></content></shape></data></slide>'
+  '<slide xmlns="http://www.larkoffice.com/sml/2.0"><data><shape type="text" topLeftX="80" topLeftY="80" width="800" height="120"><content textType="title"><p>페이지 1</p></content></shape></data></slide>'
+  '<slide xmlns="http://www.larkoffice.com/sml/2.0"><data><shape type="text" topLeftX="80" topLeftY="80" width="800" height="120"><content textType="title"><p>페이지 2</p></content></shape></data></slide>'
+  '<slide xmlns="http://www.larkoffice.com/sml/2.0"><data><shape type="text" topLeftX="80" topLeftY="80" width="800" height="120"><content textType="title"><p>페이지 3</p></content></shape></data></slide>'
 )
 
 for slide_xml in "${slides[@]}"; do
@@ -206,10 +206,10 @@ for slide_xml in "${slides[@]}"; do
 done
 ```
 
-## 相关命令
+## 관련 명령
 
-- [slides +create](lark-slides-create.md) - 创建空白 PPT
-- [xml_presentations get](lark-slides-xml-presentations-get.md) - 读取 PPT 内容
-- [xml_presentation.slide delete](lark-slides-xml-presentation-slide-delete.md) - 删除幻灯片页面
-- [xml-format-guide.md](xml-format-guide.md) - XML 格式详细规范
-- [xml-schema-quick-ref.md](xml-schema-quick-ref.md) - Schema 快速参考
+- [slides +create](lark-slides-create.md) - 빈 PPT 생성
+- [xml_presentations get](lark-slides-xml-presentations-get.md) - PPT 내용 읽기
+- [xml_presentation.slide delete](lark-slides-xml-presentation-slide-delete.md) - 슬라이드 페이지 삭제
+- [xml-format-guide.md](xml-format-guide.md) - XML 형식 상세 규격
+- [xml-schema-quick-ref.md](xml-schema-quick-ref.md) - Schema 빠른 참조

@@ -1,81 +1,81 @@
 
 # minutes +download
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-下载妙记的音视频媒体文件到本地，或获取有效期 1 天的下载链接。只读操作。
+Minutes의 오디오/비디오 미디어 파일을 로컬에 다운로드하거나 1일간 유효한 다운로드 링크를 가져온다. 읽기 전용 작업.
 
-本 skill 对应 shortcut：`lark-cli minutes +download`。
+이 skill에 대응하는 shortcut: `lark-cli minutes +download`.
 
-## 命令
+## 명령
 
 ```bash
-# 下载单个妙记的音视频文件
+# 단일 Minutes의 오디오/비디오 파일 다운로드
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c
 
-# 指定输出路径
+# 출력 경로 지정
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c --output ./meeting.mp4
 
-# 仅获取下载链接（有效期 1 天），不下载文件
+# 파일을 다운로드하지 않고 다운로드 링크만 가져오기(1일간 유효)
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c --url-only
 
-# 批量下载多个妙记
+# 여러 Minutes 일괄 다운로드
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c,obcnexa7814k4t41c446fzwj
 
-# 批量下载到指定目录
+# 지정한 디렉터리에 일괄 다운로드
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c,obcnexa7814k4t41c446fzwj --output ./downloads
 
-# 预览 API 调用
+# API 호출 미리보기
 lark-cli minutes +download --minute-tokens obcnq3b9jl72l83w4f149w9c --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--minute-tokens <tokens>` | 是 | 妙记 Token，逗号分隔支持批量（最多 50 个） |
-| `--output <path>` | 否 | 输出路径：单个 token 时为文件路径，批量时为目录（默认当前目录） |
-| `--overwrite` | 否 | 覆盖已存在的输出文件 |
-| `--url-only` | 否 | 仅返回下载链接，不下载文件 |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--minute-tokens <tokens>` | 예 | Minutes Token, 쉼표로 구분해 일괄 처리 가능(최대 50개) |
+| `--output <path>` | 아니요 | 출력 경로: token이 하나면 파일 경로, 일괄이면 디렉터리(기본값 현재 디렉터리) |
+| `--overwrite` | 아니요 | 기존 출력 파일 덮어쓰기 |
+| `--url-only` | 아니요 | 파일을 다운로드하지 않고 다운로드 링크만 반환 |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 核心约束
+## 핵심 제약
 
-### 1. 妙记必须已完成转写
+### 1. Minutes의 전사가 완료되어야 함
 
-音视频文件仅在妙记转写完成后可下载。如果妙记尚未准备好，API 会返回 `2091003` 错误。
+오디오/비디오 파일은 Minutes 전사가 끝난 뒤에만 다운로드할 수 있다. Minutes가 아직 준비되지 않았으면 API가 `2091003` 오류를 반환한다.
 
-### 2. 下载链接有效期 1 天
+### 2. 다운로드 링크는 1일간 유효
 
-`--url-only` 返回的链接有效期为 1 天，过期后需重新获取。
+`--url-only`가 반환하는 링크는 1일간 유효하며, 만료되면 다시 가져와야 한다.
 
-### 3. 频率限制
+### 3. 호출 빈도 제한
 
-API 限流 5 次/秒，批量下载时需注意控制频率。
+API는 초당 5회로 제한되므로 일괄 다운로드 시 빈도 조절에 주의한다.
 
-### 4. 所需权限
+### 4. 필요한 권한
 
-| 身份 | 所需权限 |
+| 신원 | 필요한 권한 |
 |------|---------|
 | user / bot | `minutes:minutes.media:export` |
 
-## 输出结果
+## 출력 결과
 
-### 下载模式（默认）
+### 다운로드 모드(기본값)
 
 ```json
 {
-  "saved_path": "访谈一则 & 澳成.mp4",
+  "saved_path": "인터뷰 1건 & 사례.mp4",
   "size_bytes": 52428800
 }
 ```
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `saved_path` | 文件保存的本地路径 |
-| `size_bytes` | 文件大小（字节） |
+| `saved_path` | 파일이 저장된 로컬 경로 |
+| `size_bytes` | 파일 크기(바이트) |
 
-### URL 模式（--url-only）
+### URL 모드(--url-only)
 
 ```json
 {
@@ -83,37 +83,37 @@ API 限流 5 次/秒，批量下载时需注意控制频率。
 }
 ```
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `download_url` | 媒体文件下载链接（有效期 1 天） |
+| `download_url` | 미디어 파일 다운로드 링크(1일간 유효) |
 
-## 如何获取 minute_token
+## minute_token을 얻는 방법
 
-| 来源 | 获取方式 |
+| 출처 | 얻는 방법 |
 |------|---------|
-| 妙记 URL | 从 URL 末尾提取，如 `https://sample.feishu.cn/minutes/obcnq3b9jl72l83w4f149w9c` → `obcnq3b9jl72l83w4f149w9c` |
-| 妙记元信息查询 | `lark-cli minutes minutes get --params '{"minute_token": "obcn..."}'` |
-| 会议纪要查询 | `lark-cli vc +notes --meeting-ids <id>` 返回结果中关联的妙记 token |
+| Minutes URL | URL 끝에서 추출, 예: `https://sample.feishu.cn/minutes/obcnq3b9jl72l83w4f149w9c` → `obcnq3b9jl72l83w4f149w9c` |
+| Minutes 메타 정보 조회 | `lark-cli minutes minutes get --params '{"minute_token": "obcn..."}'` |
+| 회의록 조회 | `lark-cli vc +notes --meeting-ids <id>` 반환 결과에 연결된 Minutes token |
 
-## 常见错误与排查
+## 자주 발생하는 오류와 해결
 
-| 错误现象 | 错误码 | 根本原因 | 解决方案 |
+| 오류 현상 | 오류 코드 | 근본 원인 | 해결 방법 |
 |---------|--------|---------|---------|
-| 参数无效 | 2091001 | minute_token 格式不正确 | 检查 token 是否完整（24 位） |
-| 资源不存在 | 2091002 | token 不存在 | 确认 minute_token 正确 |
-| 妙记尚未准备好 | 2091003 | 转写未完成 | 等待转写完成后重试 |
-| 资源已删除 | 2091004 | 妙记已被删除 | 确认妙记文件仍然存在 |
-| 权限不足 | 2091005 | 无阅读权限 | 检查是否有该妙记的访问权限 |
-| `missing required scope(s)` | — | 应用缺少权限 | 运行 `auth login --scope "minutes:minutes.media:export"` |
+| 잘못된 파라미터 | 2091001 | minute_token 형식이 올바르지 않음 | token이 온전한지 확인(24자) |
+| 리소스 없음 | 2091002 | token이 존재하지 않음 | minute_token이 정확한지 확인 |
+| Minutes가 아직 준비되지 않음 | 2091003 | 전사 미완료 | 전사가 끝난 뒤 재시도 |
+| 리소스 삭제됨 | 2091004 | Minutes가 삭제됨 | Minutes 파일이 아직 있는지 확인 |
+| 권한 부족 | 2091005 | 읽기 권한 없음 | 해당 Minutes에 접근 권한이 있는지 확인 |
+| `missing required scope(s)` | — | 앱에 권한이 없음 | `auth login --scope "minutes:minutes.media:export"` 실행 |
 
-## 提示
+## 안내
 
-- 音视频文件可能较大，下载无固定超时限制（由用户 Ctrl+C 控制取消）。
-- 未指定 `--output` 时，默认使用妙记原始标题作为文件名（如 `Office Oncall流程2.0宣讲.mp4`）。
-- 如需获取妙记的纪要内容（逐字稿、AI 总结等），请使用 [vc +notes](../../lark-vc/references/lark-vc-notes.md)。
+- 오디오/비디오 파일은 클 수 있으며, 다운로드에는 고정 시간 제한이 없다(사용자가 Ctrl+C로 취소).
+- `--output`을 지정하지 않으면 Minutes의 원래 제목을 파일명으로 사용한다(예: `Office Oncall 프로세스 2.0 설명회.mp4`).
+- Minutes의 회의록 내용(축어록, AI 요약 등)을 가져오려면 [vc +notes](../../lark-vc/references/lark-vc-notes.md)를 사용하세요.
 
-## 参考
+## 참고
 
-- [lark-minutes](../SKILL.md) — 妙记全部命令
-- [lark-vc-notes](../../lark-vc/references/lark-vc-notes.md) — 会议纪要查询
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-minutes](../SKILL.md) — Minutes 전체 명령
+- [lark-vc-notes](../../lark-vc/references/lark-vc-notes.md) — 회의록 조회
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

@@ -63,9 +63,9 @@ export interface PiTurnRunnerOptions {
   logger?: PiTurnRunnerLogger;
   toolContextSizeEstimator?: ToolContextSizeEstimator;
   /**
-   * 可选的宿主回调，每次确认 LLM provider 物理请求失败时调用，用户取消除外。
-   * 宿主用它驱动旁路错误日志上报；agent-core 只分类失败并转交原始错误。
-   * 详见 {@link PiLLMRequestFailureHook}。
+   * 선택적 호스트 콜백. LLM provider 물리 요청 실패가 확인될 때마다 호출되며 사용자 취소는 제외한다.
+   * 호스트는 이를 이용해 별도 경로로 오류 로그를 보고한다. agent-core는 실패를 분류하고 원본 오류를 넘기기만 한다.
+   * 자세한 내용은 {@link PiLLMRequestFailureHook} 참고.
    */
   onLLMRequestFailure?: PiLLMRequestFailureHook;
   /** Optional host-owned observer for each physical LLM request lifecycle. */
@@ -80,11 +80,11 @@ export interface PiTurnRunnerOptions {
    */
   registryMetrics?: boolean;
   /**
-   * 可选的 per-turn LLM context capture recorder 工厂。只有需要观测 provider
-   * 上下文的宿主（开发期 desktop Inspector）才注入；缺省时 turn 装配与注入前
-   * 完全一致，capture 代码不出现在请求路径上。
+   * 선택적 per-turn LLM context capture recorder 팩토리. provider
+   * 컨텍스트를 관측해야 하는 호스트(개발 중 desktop Inspector)만 주입한다. 생략하면 turn 조립은 주입 전과
+   * 완전히 같고 capture 코드는 요청 경로에 나타나지 않는다.
    *
-   * 与 metrics recorder 一样按 turn 创建：capture 状态不能跨 turn 复用。
+   * metrics recorder처럼 turn마다 만든다: capture 상태는 turn 간에 재사용할 수 없다.
    */
   llmCaptureFactory?: (input: {
     readonly sessionId: string;
@@ -128,7 +128,7 @@ export class PiTurnRunner {
    * - notify history hooks as pi state changes
    * - emit the terminal session.status frame
    *
-   * 返回值只在本轮因网关 content_error 结束时带 `contentReview` 结果，其余情况为空对象。
+   * 반환값은 이번 턴이 게이트웨이 content_error로 끝났을 때만 `contentReview` 결과를 담고, 그 외에는 빈 객체다.
    */
   async runTurn<TCtx extends ToolExecutionContext = ToolExecutionContext>(
     input: PiRunTurnInput<TCtx>,
@@ -167,10 +167,10 @@ export class PiTurnRunner {
     // Takes the abort forwarding off the caller's signal: it closes over the Agent and, through it, the whole Turn.
     let detachAbort: (() => void) | undefined;
     try {
-      // 步骤 1 —— 构造单次 turn 的状态。`newTurn` 解析 model config，并创建所有
-      // 不能跨 turn 复用的对象：tool 列表、组合后的 streamFn、EventBridge
-      // （负责把 AgentEvent 翻译成 RuntimeEvent）以及 per-turn 的 event-id / seq
-      // 计数器。PiTurnRunner 实例本身只持有进程级默认值。
+      // 1단계 —— 단일 turn의 상태를 구성한다. `newTurn`은 model config를 해석하고
+      // turn 간에 재사용할 수 없는 모든 객체를 만든다: tool 목록, 조합된 streamFn, EventBridge
+      // (AgentEvent를 RuntimeEvent로 번역), per-turn event-id / seq
+      // 카운터. PiTurnRunner 인스턴스 자체는 프로세스 수준 기본값만 가진다.
       llmCapture = this.llmCaptureFactory?.({
         sessionId: input.sessionId,
         turnId: input.turnId,
@@ -183,14 +183,14 @@ export class PiTurnRunner {
         ...(llmCapture ? { llmCapture } : {}),
       });
 
-      // 步骤 2 —— 宣告 turn 进入 running。写出第一帧 `session.status`
-      // RuntimeEvent，让订阅方在任何 LLM / tool 输出到达之前就能看到 turn 启动。
+      // 2단계 —— turn이 running에 들어갔음을 알린다. 첫 `session.status`
+      // RuntimeEvent 프레임을 써서, LLM / tool 출력이 도착하기 전에 구독자가 turn 시작을 볼 수 있게 한다.
       await emitRunning(turn);
       recorder.markRunning();
 
-      // 步骤 3 —— 构造 pi Agent（注入 system prompt、model、tools 和历史消息），
-      // 以及一个 history cursor，用来记录 `agent.state.messages` 已经通知到
-      // onHistoryChanged hook 的位置。
+      // 3단계 —— pi Agent를 구성하고(system prompt, model, tools, 과거 메시지 주입),
+      // `agent.state.messages`를 onHistoryChanged hook에 어디까지 알렸는지
+      // 기록하는 history cursor를 만든다.
       const agent = newAgent(turn);
       if (llmCapture) {
         type CaptureListener = Parameters<LlmCaptureAgentEventSource['subscribe']>[0];
@@ -215,17 +215,17 @@ export class PiTurnRunner {
       recorder.observeAgent(agent, input.toolConfig.tools);
       const history = newHistory(turn, agent);
 
-      // 步骤 4 —— 给 Agent 装 hook。tool hook 包裹 tool 执行的前后；LLM hook
-      // 包裹每次模型调用，并把 compaction / 消息重写经由 history cursor 回灌。
+      // 4단계 —— Agent에 hook을 설치한다. tool hook은 tool 실행 전후를 감싸고, LLM hook은
+      // 모델 호출마다 감싸며 compaction / 메시지 재작성을 history cursor를 통해 되돌려 넣는다.
       setToolHooks(agent, turn);
       setLLMHook(agent, turn, history);
 
-      // 步骤 5 —— 订阅 Agent 的事件流。pi 的并行 tool call 可能从不同的 promise
-      // 分支结束，所以 `subscribeEvents` 把每个 AgentEvent 都汇入同一个串行队列：
-      // 经 bridge 翻译事件、把产出的 RuntimeEvent flush 给 writer、在 message /
-      // tool 边界驱动 history.flushTail()、并执行 onStepEnd hook。单一队列保证
-      // RuntimeEvent 的顺序与旧的单体 runner 完全一致。后面的 `events.drain()`
-      // 等待的就是这个队列。
+      // 5단계 —— Agent의 이벤트 스트림을 구독한다. pi의 병렬 tool call은 서로 다른 promise
+      // 분기에서 끝날 수 있으므로 `subscribeEvents`가 모든 AgentEvent를 하나의 직렬 큐로 모은다:
+      // bridge로 이벤트를 번역하고, 나온 RuntimeEvent를 writer에 flush하고, message /
+      // tool 경계에서 history.flushTail()을 구동하고, onStepEnd hook을 실행한다. 단일 큐 덕분에
+      // RuntimeEvent 순서가 이전 단일체 runner와 완전히 같다. 뒤의 `events.drain()`이
+      // 기다리는 것이 바로 이 큐다.
       const events = subscribeEvents(agent, turn, history, this.now);
       ptcExecutor = createPtcToolExecutor({
         agent,
@@ -243,9 +243,9 @@ export class PiTurnRunner {
       });
       input.toolConfig.context.ptcExecutor = ptcExecutor;
 
-      // 步骤 6 —— 接好取消逻辑。如果 caller 的 signal 已经 aborted，就根本不启动
-      // Agent：直接退订、drain 掉已入队的事件，然后发出 `aborted` 终止帧。否则，
-      // 后续的 abort 会转发到 `agent.abort()`，让 `runAgent` 尽快收敛。
+      // 6단계 —— 취소 로직을 연결한다. caller의 signal이 이미 aborted이면 Agent를 아예 시작하지
+      // 않는다: 바로 구독을 해제하고, 큐에 들어온 이벤트를 drain한 뒤 `aborted` 종료 프레임을 보낸다. 그렇지 않으면
+      // 이후의 abort를 `agent.abort()`로 전달해 `runAgent`가 빨리 수렴하게 한다.
       if (input.signal) {
         if (input.signal.aborted) {
           events.unsubscribe();
@@ -263,11 +263,11 @@ export class PiTurnRunner {
         detachAbort = () => signal.removeEventListener('abort', onAbort);
       }
 
-      // 步骤 7 —— 驱动 turn。`runAgent` 用 user message prompt Agent，或从已有
-      // history 原生 continue，并等待 idle；
-      // 只有 abort / error 才返回非 undefined 的 TurnTerminationReason，正常完成
-      // 返回 undefined。无论是否抛错，都在 `finally` 里 unsubscribe，确保 listener
-      // 被解绑。
+      // 7단계 —— turn을 구동한다. `runAgent`는 user message로 Agent를 prompt하거나 기존
+      // history에서 네이티브 continue하고 idle을 기다린다.
+      // abort / error일 때만 undefined가 아닌 TurnTerminationReason을 반환하고, 정상 완료하면
+      // undefined를 반환한다. 오류 여부와 관계없이 `finally`에서 unsubscribe해 listener가
+      // 반드시 해제되게 한다.
       let reason: Awaited<ReturnType<typeof runAgent>>;
       const unbindPreemption = input.llmPreemption?.bind({
         preempt: () => (turn.preemption.active?.preempt() ? 'preempted' : 'not-streaming'),
@@ -279,12 +279,12 @@ export class PiTurnRunner {
         events.unsubscribe();
       }
 
-      // 步骤 8 —— Agent 不再产生事件后做收尾：
-      //   a) drain() —— 等待串行事件队列彻底 flush 完。
-      //   b) flushTail() —— 最后再扫一遍 history，捕捉 pi 追加了、但没有配对的
-      //      message_end / tool_execution_end 回调的消息。
-      //   c) emitTerminal() —— 写出最终的 `session.status` 帧；当 `runAgent`
-      //      没有返回 abort / error reason 时，默认按 `completed` 处理。
+      // 8단계 —— Agent가 더 이상 이벤트를 내지 않으면 마무리한다:
+      //   a) drain() —— 직렬 이벤트 큐가 완전히 flush될 때까지 기다린다.
+      //   b) flushTail() —— 마지막으로 history를 한 번 더 훑어, pi가 추가했지만 짝이 되는
+      //      message_end / tool_execution_end 콜백이 없는 메시지를 잡아낸다.
+      //   c) emitTerminal() —— 최종 `session.status` 프레임을 쓴다. `runAgent`가
+      //      abort / error reason을 반환하지 않으면 기본적으로 `completed`로 처리한다.
       await events.drain();
       await history.flushTail();
       if (input.isYieldStopped?.() === true) {

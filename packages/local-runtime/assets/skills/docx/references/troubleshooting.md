@@ -102,7 +102,7 @@ $CLI pack --input unpacked/ --output fixed.docx
 
 ## 3. "All text is in wrong font" (Font Contamination)
 
-**Symptom:** Template specifies 宋体/Times New Roman but document shows Google Sans, Arial, Calibri, or whatever font the source document used.
+**Symptom:** Template specifies SimSun/Times New Roman but document shows Google Sans, Arial, Calibri, or whatever font the source document used.
 
 **Diagnosis:** Source document's `rPr` contains inline `rFonts` declarations that override template styles. Direct formatting always wins over style-based formatting in OpenXML.
 
@@ -395,7 +395,7 @@ foreach (var run in body.Descendants<Run>())
             rPr.Append(rFonts);
         }
         // Set to a universally available CJK font
-        rFonts.EastAsia = "SimSun"; // 宋体 — safest default
+        rFonts.EastAsia = "SimSun"; // SimSun — safest default
         if (run.RunProperties == null) run.PrependChild(rPr);
     }
 }
@@ -406,7 +406,7 @@ static bool ContainsCjk(string text)
 }
 ```
 
-Common safe CJK fonts: 宋体 (SimSun), 黑体 (SimHei), 仿宋 (FangSong), 楷体 (KaiTi).
+Common safe CJK fonts: SimSun, SimHei, FangSong, KaiTi.
 
 **Prevention:** When cleaning `rPr` formatting, ALWAYS preserve `w:eastAsia` font declarations. See also `references/cjk_typography.md`.
 

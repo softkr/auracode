@@ -1,9 +1,9 @@
 /**
- * §5.6 INCREMENTAL 整理 agent 的文件工具。
+ * §5.6 INCREMENTAL 정리 agent의 파일 도구.
  *
- * 边界即安全模型：工具只接受工作目录内的相对 Markdown 文件路径（与
- * `createConsolidationWorkdir` 的命名约束一致），路径穿越、绝对路径与
- * 非 Markdown 文件一律拒绝。失败以 isError 工具结果返回，不抛出。
+ * 경계가 곧 보안 모델이다. 도구는 작업 디렉터리 안의 상대 Markdown 파일 경로만 받으며
+ * (`createConsolidationWorkdir`의 명명 제약과 일치), 경로 탐색, 절대 경로,
+ * Markdown이 아닌 파일은 모두 거부한다. 실패는 isError 도구 결과로 반환하고 던지지 않는다.
  */
 import { lstat, readdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve, sep } from 'node:path';
@@ -11,11 +11,11 @@ import { join, resolve, sep } from 'node:path';
 import { Type, type TSchema } from '@sinclair/typebox';
 import { isMemoryPath, readFileWindow } from '../orchestration/memory-files.js';
 
-/** 内部整理 agent 可用的单个工具：typebox 参数 schema + 绑定边界的执行器。 */
+/** 내부 정리 agent가 쓸 수 있는 단일 도구: typebox 매개변수 schema + 경계가 바인딩된 실행기. */
 export interface MemoryAgentToolDefinition {
   readonly name: string;
   readonly description: string;
-  /** typebox schema，由底层模型基础设施透传给 Provider。 */
+  /** typebox schema. 하위 모델 인프라가 Provider에 그대로 전달한다. */
   readonly parameters: TSchema;
   execute(args: Record<string, unknown>): Promise<{
     readonly text: string;
@@ -23,7 +23,7 @@ export interface MemoryAgentToolDefinition {
   }>;
 }
 
-/** 单文件覆写上限：防御模型失控输出；正常产物远小于此值。 */
+/** 파일 하나의 덮어쓰기 상한: 모델의 폭주 출력을 막는다. 정상 산출물은 이 값보다 훨씬 작다. */
 const MAX_WRITE_BYTES = 2 * 1024 * 1024;
 
 async function resolveSafePath(
@@ -74,7 +74,7 @@ async function listFiles(root: string, prefix = ''): Promise<string[]> {
 
 type ToolOutcome = Awaited<ReturnType<MemoryAgentToolDefinition['execute']>>;
 
-/** 只有两份产物可写；其余输入文件只读。 */
+/** 산출물 두 개만 쓸 수 있고 나머지 입력 파일은 읽기 전용이다. */
 async function resolveArtifact(
   workDir: string,
   name: unknown,
@@ -87,7 +87,7 @@ async function resolveArtifact(
   return { full, name };
 }
 
-/** 读取产物现有正文；文件尚不存在时视为空，其余读取失败返回 undefined。 */
+/** 산출물의 현재 본문을 읽는다. 파일이 아직 없으면 빈 값으로 보고, 그 밖의 읽기 실패는 undefined를 반환한다. */
 async function readExisting(full: string): Promise<string | undefined> {
   try {
     return await readFile(full, 'utf8');

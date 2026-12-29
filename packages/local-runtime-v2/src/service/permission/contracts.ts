@@ -19,7 +19,7 @@ import type { LocalSessionRecord } from '../../infra/conversation/session-record
 export interface LocalPermissionCheckResult {
   behavior: PermissionBehavior;
   reason: string;
-  /** 仅普通兜底审批允许 Hook 代用户回答；显式 ask 与安全审批不设置此标记。 */
+  /** 일반 폴백 승인에서만 Hook이 사용자를 대신해 답할 수 있다. 명시적 ask와 보안 승인에는 이 표시를 설정하지 않는다. */
   hookAutoApprovalEligible?: boolean;
   requestId?: string;
   ruleContents?: string[];
@@ -27,18 +27,18 @@ export interface LocalPermissionCheckResult {
   toolInput?: string;
   toolDescription?: string;
   rewrittenInput?: Record<string, unknown>;
-  /** 生产执行门禁消费的完整不可变输入契约。 */
+  /** 프로덕션 실행 게이트가 소비하는 완전한 불변 입력 계약. */
   executionPlan?: Readonly<ExecutionPlan>;
-  /** 用户拒绝由 reply 层归因，决策层只返回其余来源。 */
+  /** 사용자 거부의 귀속은 reply 계층이 정하며, 결정 계층은 나머지 출처만 반환한다. */
   denySource?: Exclude<ToolDenialSource, 'user'>;
-  /** 仅埋点：ask 判定时的生效模式，弹卡指标与 permission_check_total 共用这一口径。 */
+  /** 계측 전용: ask 판정 시점에 적용된 모드. 카드 표시 지표와 permission_check_total이 이 기준을 공유한다. */
   permissionMode?: PermissionMode;
-  /** 仅埋点：产生 ask 的判定层，与 permission_check_total 的 source 同值。 */
+  /** 계측 전용: ask를 만든 판정 계층. permission_check_total의 source와 같은 값이다. */
   askSource?: string;
 }
 
 export interface LocalPermissionCheckParams {
-  /** Host 解析出的执行 Shell 事实；不从 HTTP 输入复制。 */
+  /** Host가 해석한 실행 Shell 사실. HTTP 입력에서 복사하지 않는다. */
   trustedShellFamily?: 'posix' | 'cmd' | 'powershell';
   toolName: string;
   input: Record<string, unknown>;
@@ -47,23 +47,23 @@ export interface LocalPermissionCheckParams {
   permissionModeOverride?: PermissionMode;
   latestUserMessages?: AgentMessageProtocol[];
   recentMessages?: AgentMessageProtocol[];
-  /** 仅受信 owner 可提供，不从公开 HTTP 输入读取。 */
+  /** 신뢰된 owner만 제공할 수 있으며 공개 HTTP 입력에서는 읽지 않는다. */
   trustedExactWritePaths?: readonly string[];
   /**
-   * Host 下发的、当前 Session 拥有且只允许读取的目录，例如它自己可恢复的 tool-output
-   * 产物。仅受信 owner 可提供，不从公开 HTTP 输入读取。
+   * Host가 내려준, 현재 Session이 소유하고 읽기만 허용되는 디렉터리. 예: 스스로 복구할 수 있는 tool-output
+   * 산출물. 신뢰된 owner만 제공할 수 있으며 공개 HTTP 입력에서는 읽지 않는다.
    */
   sessionOwnedReadablePaths?: readonly string[];
   /**
-   * 本轮冻结的项目附加文件夹，与提示词、沙箱同一份快照；文件工具和 Bash 按工作目录对待。
-   * 仅受信 owner 可提供，不从公开 HTTP 输入读取。
+   * 이번 턴에 동결된 프로젝트 추가 폴더. 프롬프트, 샌드박스와 같은 스냅샷이며 파일 도구와 Bash는 작업 디렉터리처럼 다룬다.
+   * 신뢰된 owner만 제공할 수 있으며 공개 HTTP 입력에서는 읽지 않는다.
    */
   trustedAdditionalWorkingPaths?: readonly string[];
-  /** Hook 复检沿用的同一调用 plan 快照；不来自公开工具或 HTTP 输入。 */
+  /** Hook 재검사가 이어 쓰는 같은 호출 plan 스냅샷. 공개 도구나 HTTP 입력에서 온 것이 아니다. */
   nativeDeleteSnapshot?: boolean;
   /**
-   * Host 查出的 MCP 工具来源；规则另按 `(插件, server, tool)` 匹配。仅受信 owner 可提供，
-   * 不从公开 HTTP 输入读取。
+   * Host가 확인한 MCP 도구 출처. 규칙은 별도로 `(플러그인, server, tool)`로 매칭한다. 신뢰된 owner만 제공할 수 있으며
+   * 공개 HTTP 입력에서는 읽지 않는다.
    */
   trustedMcpRuleSubject?: McpToolRuleSubject;
 }
@@ -82,7 +82,7 @@ export interface LocalPermissionServiceDeps {
   metricsClient?: MetricsClient;
 }
 
-/** 调用方依赖权限决策契约，不依赖具体 facade 类及其私有状态。 */
+/** 호출자는 권한 결정 계약에 의존하며, 구체적인 facade 클래스나 그 비공개 상태에는 의존하지 않는다. */
 export interface LocalPermissionService {
   checkPermission(params: LocalPermissionCheckParams): Promise<LocalPermissionCheckResult>;
   checkPermissionRaw(
@@ -91,7 +91,7 @@ export interface LocalPermissionService {
     effectivePolicyOwner?: 'engine' | 'core',
     resolvedPluginContext?: LocalPluginHookEffectivePermissions,
   ): Promise<LocalPermissionCheckResult>;
-  /** Host 绑定 Session 执行 Shell 的解析器；仅 Bash 权限决策读取。 */
+  /** Host가 Session 실행 Shell에 바인딩한 리졸버. Bash 권한 결정에서만 읽는다. */
   bindShellResolver(
     resolve: (sessionId: string) => Promise<'posix' | 'powershell' | undefined>,
   ): void;

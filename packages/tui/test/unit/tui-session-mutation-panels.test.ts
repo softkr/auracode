@@ -65,26 +65,26 @@ describe('formatSessionInputSummaryLabel', () => {
     expect(label.subtitle).toMatch(/0 files/u);
   });
 
-  it('uses Chinese Session history copy and formatting for a Chinese locale', () => {
+  it('uses Korean Session history copy and formatting for a Korean locale', () => {
     const label = formatSessionInputSummaryLabel(makeSummary(), {
       nowMs: NOW_MS,
-      locale: 'zh-CN',
+      locale: 'ko-KR',
     });
 
-    expect(label.subtitle).toContain('2 个文件');
-    expect(label.subtitle).toContain('助手已回复');
-    expect(formatRelativeTimestamp(0, NOW_MS, 'zh-CN')).toBe('未知时间');
-    expect(sessionHistoryText('actions', 'zh_CN')).toBe('选择历史操作');
-    expect(sessionMutationText('sessionMutation.confirm.rewind.title', 'zh-Hans')).toBe(
-      '确认回退',
+    expect(label.subtitle).toContain('파일 2개');
+    expect(label.subtitle).toContain('어시스턴트가 답변함');
+    expect(formatRelativeTimestamp(0, NOW_MS, 'ko-KR')).toBe('알 수 없는 시각');
+    expect(sessionHistoryText('actions', 'ko_KR')).toBe('기록 작업 선택');
+    expect(sessionMutationText('sessionMutation.confirm.rewind.title', 'ko')).toBe(
+      '되돌리기 확인',
     );
     expect(
       sessionMutationTemplate(
         'sessionMutation.confirm.fileCounts',
         { ready: 2, skipped: 1 },
-        'zh-CN',
+        'ko-KR',
       ),
-    ).toBe('2 可回退 · 1 已跳过');
+    ).toBe('되돌리기 가능 2개 · 건너뜀 1개');
   });
 });
 

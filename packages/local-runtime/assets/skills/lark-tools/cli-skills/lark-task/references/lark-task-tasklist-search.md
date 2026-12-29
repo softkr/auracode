@@ -10,7 +10,7 @@ Search tasklists by keyword and optional filters.
 
 ```bash
 # Search by keyword
-lark-cli task +tasklist-search --query "测试"
+lark-cli task +tasklist-search --query "테스트"
 
 # Search tasklists created by specific users
 lark-cli task +tasklist-search --creator "ou_xxx,ou_yyy"

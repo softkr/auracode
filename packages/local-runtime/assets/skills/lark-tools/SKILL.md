@@ -19,7 +19,7 @@ description: >-
   feishu doc", or "look up who Zhang San is", this skill applies. Also use it when encountering 401
   / LARK_USER_AUTH_REQUIRED errors — this skill handles the auth flow.
 descriptions:
-  zh-Hans: '通过官方 lark-cli 使用飞书/Lark 全能力，包括日程、任务、消息、通讯录、文档和多维表格；读取/打开任何 feishu.cn / larksuite.com 链接（即使只粘贴裸链接）请按类型路由、不要用 webfetch（飞书反爬会返回广告页）：文档/docx/wiki 用 docs +fetch，表格用 sheets +read，Base 用 base +record-list。'
+  ko: '공식 lark-cli로 Lark의 모든 기능(일정, 작업, 메시지, 연락처, 문서, Base)을 사용한다. feishu.cn / larksuite.com 링크를 읽거나 열 때는(링크만 붙여 넣은 경우 포함) 유형에 따라 라우팅하고 webfetch를 쓰지 않는다(Lark의 크롤링 차단으로 광고 페이지가 반환된다): 문서/docx/wiki는 docs +fetch, 스프레드시트는 sheets +read, Base는 base +record-list.'
 ---
 
 # Feishu / Lark Tools
@@ -223,7 +223,7 @@ lark-cli calendar +agenda --as user --format json
 lark-cli calendar +create --as user --summary "Team Sync" --start 2026-04-01T14:00 --end 2026-04-01T15:00
 
 # IM — search chats, list messages, send / reply
-lark-cli im +chat-search          --as user --query "周报" --format json
+lark-cli im +chat-search          --as user --query "주간 보고" --format json
 lark-cli im +chat-messages-list   --as user --chat-id oc_xxx --format json
 lark-cli im +messages-send        --as bot  --chat-id oc_xxx --markdown "Hello"
 lark-cli im +messages-reply       --as bot  --message-id om_xxx --markdown "Reply"
@@ -231,7 +231,7 @@ lark-cli im +messages-reply       --as bot  --message-id om_xxx --markdown "Repl
 # Task / Base / Contact — same pattern
 lark-cli task    +get-my-tasks    --as user --format json
 lark-cli base    +record-list     --app-token bascnXXX --table-id tblXXX --format json
-lark-cli contact +search-user     --as user --query "张三" --format json
+lark-cli contact +search-user     --as user --query "김민수" --format json
 ```
 
 Most subcommands print JSON when you pass `--format json`; pipe to `jq` to extract fields. A few

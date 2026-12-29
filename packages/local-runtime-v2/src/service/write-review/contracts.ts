@@ -109,12 +109,12 @@ export class WriteReviewBlockedError extends Error {
  */
 function blockedMessage(label: string, hit: WriteReviewHit): string {
   const where = !hit.located
-    ? `位置：未能精确定位，问题在第 ${hit.index + 1} 个字符起的 ${hit.length} 个字符内`
-    : `位置：第 ${hit.index + 1} 个字符起，长度 ${hit.length}`;
+    ? `위치: 정확히 특정하지 못했습니다. ${hit.index + 1}번째 문자부터 ${hit.length}자 안에 문제가 있습니다`
+    : `위치: ${hit.index + 1}번째 문자부터, 길이 ${hit.length}`;
   return [
-    `${label} 未写入：写入前内容审核未通过。`,
+    `${label}을(를) 기록하지 않았습니다. 쓰기 전 콘텐츠 심사를 통과하지 못했습니다.`,
     where,
-    '这条记录没有写入，也没有部分写入。请改写这一处的表述（换用中性、概括的说法）后重试，',
-    '不要原样重复被拒的内容。',
+    '이 기록은 전혀 쓰이지 않았고 일부만 쓰이지도 않았습니다. 해당 부분의 표현을 중립적이고 개괄적인 말로 바꾼 뒤 다시 시도하세요.',
+    '거부된 내용을 그대로 반복하지 마세요.',
   ].join('\n');
 }

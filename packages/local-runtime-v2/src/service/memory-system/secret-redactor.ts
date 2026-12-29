@@ -4,7 +4,7 @@ const SECRET_PATTERNS = [
   /\b((?:api[_-]?key|access[_-]?token|password)\s*[:=]\s*)[^\s,;]+/giu,
 ] as const;
 
-/** 命中任一规则后写入的占位标记；截断逻辑按它对齐，避免切出半个标记。 */
+/** 규칙 중 하나라도 걸리면 쓰는 자리 표시 마커. 잘라내기 로직이 이에 맞춰 반쪽 마커가 생기지 않게 한다. */
 export const REDACTION_MARK = '[REDACTED]';
 
 export interface RedactionResult {

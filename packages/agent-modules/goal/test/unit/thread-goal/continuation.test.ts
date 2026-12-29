@@ -121,7 +121,7 @@ describe('thread-goal renderKickoffPrompt', () => {
     expect(prompt).toContain('describes a step of the task');
     expect(prompt).toContain('is part of the work, not a cap on the goal');
     // One sentence when set; silence otherwise (spec 6.7).
-    expect(prompt).toContain('已按目标设置：时长上限 2 小时');
+    expect(prompt).toContain('목표에 따라 설정함: 시간 상한 2시간');
     expect(prompt).toContain(
       'If the objective states no such cap, do not call update_goal for limits and do not mention limits',
     );

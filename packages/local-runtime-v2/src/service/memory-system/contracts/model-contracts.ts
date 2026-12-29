@@ -1,109 +1,109 @@
 /**
- * 模型层合同（§2.4、§5.4）：规范化 History 快照与三类模型任务的输入输出。
+ * 모델 계층 계약(§2.4, §5.4): 정규화한 History 스냅샷과 세 종류 모델 작업의 입출력.
  *
- * 与 `storage-contracts.ts` 同构：从 `contracts.ts` 拆出的单一主题合同文件，
- * 消费方仍统一从 `contracts.js` 导入，本文件不单独成为公共入口。
+ * `storage-contracts.ts`와 같은 구조다: `contracts.ts`에서 분리한 단일 주제 계약 파일이며,
+ * 소비자는 계속 `contracts.js`에서 일괄 import하고 이 파일은 별도의 공개 진입점이 아니다.
  */
 import type { MemoryReasoningEffort } from '@mavis/config';
 import type { LLMMetricErrorKind } from '@mavis/shared/llm-error-classifier';
 import type { MemoryFailureReason } from './errors.js';
 
 // ---------------------------------------------------------------------------
-// 2.4 History 与抽取确定性
+// 2.4 History와 추출 결정성
 // ---------------------------------------------------------------------------
-/** SessionMemorySource 返回的规范化 History 快照，是抽取的唯一输入。 */
+/** SessionMemorySource가 반환하는 정규화한 History 스냅샷. 추출의 유일한 입력이다. */
 export interface MemoryHistorySnapshotV1 {
-  /** SessionSystem 分配的稳定会话标识，用于读取 History 与命名镜像文件。 */
+  /** SessionSystem이 할당한 안정적인 세션 식별자. History를 읽고 미러 파일 이름을 짓는 데 쓴다. */
   readonly sessionId: string;
-  /** 会话创建时刻，用于与 scope 的 reset_at_ms 比较，判断是否属于当前记忆纪元。 */
+  /** 세션 생성 시각. scope의 reset_at_ms와 비교해 현재 기억 시대에 속하는지 판단한다. */
   readonly sessionCreatedAtMs: number;
-  /** SessionSystem 的会话修订号；用于条件提交，防止旧结果覆盖新内容。 */
+  /** SessionSystem의 세션 리비전 번호. 조건부 제출에 써서 이전 결과가 새 내용을 덮어쓰지 않게 한다. */
   readonly sourceRevision: string;
-  /** 会话内容最后变化的时刻，仅用于排序与可观测，不参与条件提交判断。 */
+  /** 세션 내용이 마지막으로 바뀐 시각. 정렬과 관측에만 쓰며 조건부 제출 판단에는 참여하지 않는다. */
   readonly sourceUpdatedAtMs: number;
-  /** 已按 §2.4 规范化、脱敏并裁剪到 token 预算内的事件，按时间升序。 */
+  /** §2.4에 따라 정규화, 민감정보 제거 후 token 예산 안으로 잘라낸 이벤트. 시간 오름차순이다. */
   readonly events: readonly MemoryHistoryEventV1[];
 }
 
 export interface MemoryHistoryEventV1 {
-  /** 稳定事件 ID，用于排序、去重与故障定位。 */
+  /** 안정적인 이벤트 ID. 정렬, 중복 제거, 장애 위치 파악에 쓴다. */
   readonly eventId: string;
-  /** 逻辑事件序号，用于 §2.4 第 2 步排序。 */
+  /** 논리 이벤트 순번. §2.4 2단계 정렬에 쓴다. */
   readonly sequence: number;
   readonly role: 'user' | 'assistant' | 'tool';
   readonly kind: 'text' | 'tool-result';
-  /** 已脱敏的 UTF-8 文本，换行统一为 LF。 */
+  /** 민감정보를 제거한 UTF-8 텍스트. 줄바꿈은 LF로 통일한다. */
   readonly content: string;
 }
 
 // ---------------------------------------------------------------------------
-// 5.4 模型调用合同
+// 5.4 모델 호출 계약
 // ---------------------------------------------------------------------------
-/** 模型调用的统一结果包装。 */
+/** 모델 호출의 통일 결과 래퍼. */
 export type MemoryModelResult<T> =
   | { readonly status: 'ok'; readonly output: T }
-  /** 上游限流；retryAtMs 存在时 Reconciler 在该时刻前不再发起模型任务。 */
+  /** 상류 속도 제한. retryAtMs가 있으면 Reconciler는 그 시각 전까지 모델 작업을 다시 시작하지 않는다. */
   | { readonly status: 'rate-limited'; readonly retryAtMs?: number }
-  /** 合同在调用期间发生变化，本次结果作废，不落盘。 */
+  /** 호출 중에 계약이 바뀌어 이번 결과는 무효이며 디스크에 쓰지 않는다. */
   | { readonly status: 'stale-contract' }
   | {
       readonly status: 'failed';
       readonly reason: MemoryFailureReason;
       /**
-       * 底层模型错误的类别。目前只有整理在 `model-unavailable` 时给出，整理据此判断草稿能否留到
-       * 下次续跑（额度、余额、过载、网络、超时可以，鉴权、取消不行）。
+       * 하위 모델 오류의 종류. 현재는 정리가 `model-unavailable`일 때만 제공하며, 정리는 이를 보고 초안을
+       * 다음 이어 실행까지 남길 수 있는지 판단한다(할당량, 잔액, 과부하, 네트워크, 시간 초과는 가능, 인증과 취소는 불가).
        */
       readonly errorKind?: LLMMetricErrorKind;
     };
 
-/** 当前生效的模型调用快照与持久化产物合同。 */
+/** 현재 적용 중인 모델 호출 스냅샷과 영속 산출물 계약. */
 export interface ResolvedModelContract {
-  /** 包含 prompt 哈希，只用于校验进行中的模型调用。 */
+  /** prompt 해시를 포함하며 진행 중인 모델 호출의 검증에만 쓴다. */
   readonly contractId: string;
-  /** 不含 prompt 哈希；参与历史文档 digest 与整理基线的兼容判断。 */
+  /** prompt 해시를 포함하지 않는다. 과거 문서 digest와 정리 기준선의 호환 판단에 참여한다. */
   readonly artifactContractId: string;
-  /** 配置指定的模型（§2.3）；未配置时为运行时默认模型的解析结果。 */
+  /** 설정에서 지정한 모델(§2.3). 설정하지 않았으면 런타임 기본 모델의 해석 결과다. */
   readonly modelName: string;
-  /** 配置指定的推理强度（§2.3），不影响已有产物的兼容性。 */
+  /** 설정에서 지정한 추론 강도(§2.3). 기존 산출물의 호환성에는 영향이 없다. */
   readonly reasoningEffort: MemoryReasoningEffort;
-  /** Prompt 内容哈希，保证相同输入产生相同模型输入字节（§2.4）。 */
+  /** Prompt 내용 해시. 같은 입력이 같은 모델 입력 바이트를 만들도록 보장한다(§2.4). */
   readonly promptSha256: string;
   readonly outputSchemaVersion: 3;
-  /** 模型登记的完整上下文窗口，未扣除输出预算或本地输入限额。 */
+  /** 모델에 등록된 전체 컨텍스트 창. 출력 예산이나 로컬 입력 한도를 빼지 않은 값이다. */
   readonly contextWindow: number;
   readonly maxInputTokens: number;
   readonly maxOutputTokens: number;
 }
 
-/** 抽取模型的输入；source_digest 由会话身份、来源修订与产物合同计算。 */
+/** 추출 모델의 입력. source_digest는 세션 신원, 출처 리비전, 산출물 계약으로 계산한다. */
 export interface CaptureModelInputV1 {
   readonly contractId: string;
   readonly snapshot: MemoryHistorySnapshotV1;
-  /** 该会话当前的遗忘规则全文；无规则时为 undefined。不参与 source_digest（§2.4）。 */
+  /** 해당 세션의 현재 망각 규칙 전문. 규칙이 없으면 undefined. source_digest에는 참여하지 않는다(§2.4). */
   readonly forgetRules: string | undefined;
   /**
-   * 该会话上一版记忆文档正文；首次抽取或上次为空结果时为 undefined。
-   * 长会话重抽只能看到预算内的最新历史，旧文档让早期结论不随裁剪丢失（§5.5）。
+   * 해당 세션의 이전 버전 기억 문서 본문. 첫 추출이거나 지난번이 빈 결과면 undefined.
+   * 긴 세션을 다시 추출할 때는 예산 안의 최신 기록만 보이므로, 이전 문서가 있어야 초기 결론이 잘라내기와 함께 사라지지 않는다(§5.5).
    */
   readonly previousDocument: string | undefined;
-  /** 单份文档的输出字节上限，来自 config.maxSessionDocBytes。 */
+  /** 문서 하나의 출력 바이트 상한. config.maxSessionDocBytes에서 가져온다. */
   readonly maxDocBytes: number;
   readonly signal: AbortSignal;
 }
 
-/** 网关交给保存层的文档：抽取三字段经确定性组装，迁移直接返回正文。 */
+/** 게이트웨이가 저장 계층에 넘기는 문서: 추출의 세 필드는 결정적으로 조립하고, 마이그레이션은 본문을 그대로 반환한다. */
 export interface CaptureModelOutputV1 {
-  /** §6.2 会话记忆文档正文（不含 frontmatter，由服务拼装）。空串表示无值得保存的内容。 */
+  /** §6.2 세션 기억 문서 본문(frontmatter는 제외하며 서비스가 조립한다). 빈 문자열은 저장할 만한 내용이 없음을 뜻한다. */
   readonly document: string;
 }
 
-/** INIT / INCREMENTAL 整理的输入。gateway 据此在工作目录内驱动内部整理 agent（§5.6）。 */
+/** INIT / INCREMENTAL 정리의 입력. gateway가 이에 따라 작업 디렉터리 안에서 내부 정리 agent를 구동한다(§5.6). */
 export interface ConsolidationEditInputV1 {
   readonly mode: 'INIT' | 'INCREMENTAL';
   readonly contractId: string;
-  /** file-store 分配的工作目录绝对路径；agent 的读写边界。 */
+  /** file-store가 할당한 작업 디렉터리 절대 경로. agent의 읽기/쓰기 경계다. */
   readonly workDir: string;
-  /** 相对上次成功基线的变更事实，程序按 §5.6 第 1 步合成；概要进 agent 首条简报，逐行 diff 在工作目录 changes.md。 */
+  /** 지난 성공 기준선 대비 변경 사실. 프로그램이 §5.6 1단계에 따라 합성한다. 개요는 agent의 첫 브리핑에 넣고, 줄 단위 diff는 작업 디렉터리의 changes.md에 둔다. */
   readonly changes: {
     readonly addedSessionIds: readonly string[];
     readonly updatedSessionIds: readonly string[];
@@ -111,39 +111,39 @@ export interface ConsolidationEditInputV1 {
     readonly addedNotePaths: readonly string[];
     readonly updatedNotePaths: readonly string[];
     readonly removedNotePaths: readonly string[];
-    /** 产物文件存在基线 diff（权威修改）时为 true，对应判断规则 8。 */
+    /** 산출물 파일에 기준선 diff(권위 있는 수정)가 있으면 true. 판단 규칙 8에 해당한다. */
     readonly artifactsModified: boolean;
-    /** 本轮之外的来源中遗忘规则有变化的会话；规则文件在工作目录，命中的内容需移除。 */
+    /** 이번 회차 밖의 출처 중 망각 규칙이 바뀐 세션. 규칙 파일은 작업 디렉터리에 있으며 걸리는 내용은 제거해야 한다. */
     readonly forgetRuleSourceIds: readonly string[];
   };
   readonly maxIndexBytes: number;
   /** Publication limit; the gateway uses 80% for prompting and the service validates this limit. */
   readonly maxSummaryTokens: number;
-  /** 本次运行的物理模型请求上限（压缩与重试都计入），来自 config.maxConsolidationAgentTurns。 */
+  /** 이번 실행의 물리 모델 요청 상한(압축과 재시도 모두 포함). config.maxConsolidationAgentTurns에서 가져온다. */
   readonly maxRequests: number;
-  /** 续跑上次因模型服务故障中断的整理：工作目录里的两份草稿已经包含上次完成的修改。 */
+  /** 지난번 모델 서비스 장애로 중단된 정리를 이어 실행한다: 작업 디렉터리의 두 초안에는 지난번에 끝낸 수정이 이미 들어 있다. */
   readonly resumed?: boolean;
   readonly signal: AbortSignal;
 }
 
-/** 文件整理的完成标记。结果以工作目录内容为准，本类型不携带正文。 */
+/** 파일 정리의 완료 표시. 결과는 작업 디렉터리 내용이 기준이며 이 타입은 본문을 담지 않는다. */
 export interface ConsolidationEditOutputV1 {
   readonly completed: true;
 }
 
-/** 迁移模型的输入。单个旧文件抽成一份会话记忆文档，服务按文件循环调用。 */
+/** 마이그레이션 모델의 입력. 이전 파일 하나를 세션 기억 문서 하나로 추출하며, 서비스가 파일별로 반복 호출한다. */
 export interface LegacyMigrationModelInputV1 {
   readonly contractId: string;
   readonly source: {
-    /** 旧记忆来源文件的相对路径，进入合成 Session ID `legacy:<sourceFile>`。 */
+    /** 이전 기억 원본 파일의 상대 경로. 합성 Session ID `legacy:<sourceFile>`에 들어간다. */
     readonly sourceFile: string;
     readonly content: string;
-    /** 来自用户手写 user.md 时为 true，模型据此归入"用户偏好"小节并保留原文引用（§8.2）。 */
+    /** 사용자가 직접 쓴 user.md에서 온 경우 true. 모델은 이를 보고 "사용자 선호" 소절에 넣고 원문 인용을 남긴다(§8.2). */
     readonly userAuthored: boolean;
   };
-  /** 迁移文档的来源 agent 标注。 */
+  /** 마이그레이션 문서의 출처 agent 표기. */
   readonly agentName: string;
-  /** 单份文档的输出字节上限，来自 config.maxSessionDocBytes。 */
+  /** 문서 하나의 출력 바이트 상한. config.maxSessionDocBytes에서 가져온다. */
   readonly maxDocBytes: number;
   readonly signal: AbortSignal;
 }

@@ -97,51 +97,51 @@ export type {
   ResolvedModelContract,
 } from './contracts/model-contracts.js';
 /**
- * Memory V2 共享契约。
+ * Memory V2 공유 계약.
  *
- * 唯一事实源是 `.harness/docs/specs/memory-v2-design.md` 的 §2.2-§2.5、§5.2-§5.14、
- * §5.16、§5.17 与 §10；本文件是这些章节的逐条转写，不引入文档之外的语义。
- * 全部实现模块都只依赖本文件，任何契约调整必须先改设计文档再回写这里。
+ * 유일한 사실 원천은 `.harness/docs/specs/memory-v2-design.md`의 §2.2-§2.5, §5.2-§5.14,
+ * §5.16, §5.17, §10이다. 이 파일은 해당 장들을 조항별로 옮긴 것이며 문서 밖의 의미를 도입하지 않는다.
+ * 모든 구현 모듈은 이 파일에만 의존한다. 계약을 조정하려면 설계 문서를 먼저 고친 뒤 여기에 반영해야 한다.
  *
- * 不包含 §5.15 MemoryApplication：它依赖 thrift-gen 生成的 Desktop 请求/响应类型，
- * IDL 不在本仓库，需另走 desktop-service-idl-first 跨仓流程。
+ * §5.15 MemoryApplication은 포함하지 않는다. thrift-gen이 생성한 Desktop 요청/응답 타입에 의존하는데,
+ * IDL이 이 저장소에 없어 desktop-service-idl-first 저장소 간 절차를 따로 거쳐야 한다.
  */
 
 // ---------------------------------------------------------------------------
-// 2.2 作用域
+// 2.2 범위
 // ---------------------------------------------------------------------------
 /**
- * 全局作用域的固定标识（§2.2）。本地桌面即单用户，记忆归用户而非某个 Agent 或 Project；
- * Agent、Project 名称与工作目录降级为记忆产物中的内容标注。
- * 保留 ScopeKey 类型与目录层级是为将来再分区留出位置。
+ * 전역 범위의 고정 식별자(§2.2). 로컬 데스크톱은 단일 사용자이며, 기억은 특정 Agent나 Project가 아니라 사용자에게 속한다.
+ * Agent, Project 이름과 작업 디렉터리는 기억 산출물 안의 내용 표기로 격하한다.
+ * ScopeKey 타입과 디렉터리 계층을 남기는 것은 나중에 다시 분할할 자리를 마련해 두기 위해서다.
  */
 export const GLOBAL_SCOPE_KEY = 'global' as ScopeKey;
 
 // ---------------------------------------------------------------------------
-// 2.3 配置与触发门槛
+// 2.3 설정과 트리거 문턱
 // ---------------------------------------------------------------------------
-/** Memory V2 的运行期开关与容量上限。默认值与依据见设计 §2.3。 */
+/** Memory V2의 실행 시 스위치와 용량 상한. 기본값과 근거는 설계 §2.3 참고. */
 export interface MemoryV2Config extends AppMemoryV2Config {
-  /** 总开关开启且选择 V2；功能权限由生产配置入口合成。 */
+  /** 총 스위치가 켜져 있고 V2를 선택함. 기능 권한은 프로덕션 설정 진입점에서 합성한다. */
   readonly active: boolean;
 }
 
 // ---------------------------------------------------------------------------
-// 2.4 History 与抽取确定性
+// 2.4 History와 추출 결정성
 // ---------------------------------------------------------------------------
-// 规范化 History 快照与模型任务输入输出见 `model-contracts.ts`，从本文件统一 re-export。
+// 정규화한 History 스냅샷과 모델 작업 입출력은 `model-contracts.ts`를 참고하며, 이 파일에서 일괄 re-export한다.
 
 // ---------------------------------------------------------------------------
 // 5.2 AccessPolicy
 // ---------------------------------------------------------------------------
-/** 作用域解析结果。全局单作用域下恒可解析；失败只来自请求会话本身不可读。 */
+/** 범위 해석 결과. 전역 단일 범위에서는 항상 해석할 수 있고, 실패는 요청 세션 자체를 읽을 수 없는 경우뿐이다. */
 export type MemoryScopeResolution =
   | {
-      /** 表示请求会话存在且上下文可读，scopeKey 恒为 GLOBAL_SCOPE_KEY。 */
+      /** 요청 세션이 존재하고 컨텍스트를 읽을 수 있음을 뜻하며, scopeKey는 항상 GLOBAL_SCOPE_KEY다. */
       readonly status: 'resolved';
-      /** 全局作用域常量；持久行读取时由 Repository 校验后恢复同一品牌。 */
+      /** 전역 범위 상수. 영속 행을 읽을 때는 Repository가 검증한 뒤 같은 브랜드를 복원한다. */
       readonly scopeKey: ScopeKey;
-      /** 写入记忆产物 frontmatter 与来源标注的元数据（§2.2、§6.2）；任一缺失按未标注处理。 */
+      /** 기억 산출물의 frontmatter와 출처 표기에 쓰는 메타데이터(§2.2, §6.2). 하나라도 없으면 미표기로 처리한다. */
       readonly annotations: {
         readonly agentName?: string;
         readonly projectName?: string;
@@ -149,23 +149,23 @@ export type MemoryScopeResolution =
       };
     }
   | {
-      /** 请求会话不存在或上下文不可读；调用方按无记忆继续，管理接口返回同码。 */
+      /** 요청 세션이 없거나 컨텍스트를 읽을 수 없음. 호출자는 기억 없이 계속하고, 관리 인터페이스는 같은 코드를 반환한다. */
       readonly status: 'scope-unresolved';
     };
 
-/** 三类能力分别判定的结果。任一为 false 时 reasons 至少包含一条对应原因。 */
+/** 세 가지 능력을 각각 판정한 결과. 하나라도 false면 reasons에 해당 원인이 하나 이상 들어 있다. */
 export interface MemoryAccessDecision {
-  /** 是否允许对该会话执行 capture 与后续 consolidation。 */
+  /** 해당 세션에 capture와 이후 consolidation을 실행해도 되는지 여부. */
   readonly canGenerate: boolean;
-  /** 是否允许注入摘要并开放三个 Memory 工具。 */
+  /** 요약을 주입하고 세 가지 Memory 도구를 열어도 되는지 여부. */
   readonly canRecall: boolean;
-  /** 是否允许 Desktop 管理操作（读列表、遗忘、Reset、迁移）。 */
+  /** Desktop 관리 작업(목록 읽기, 망각, Reset, 마이그레이션)을 허용하는지 여부. */
   readonly canManage: boolean;
-  /** 全部未通过的判定项，按检查顺序排列，供 Desktop 展示与指标标签。 */
+  /** 통과하지 못한 모든 판정 항목. 검사 순서대로 나열하며 Desktop 표시와 지표 라벨에 쓴다. */
   readonly reasons: readonly MemoryAccessReason[];
 }
 
-/** 稳定的拒绝原因。新增项只追加，不复用旧值。 */
+/** 안정적인 거부 원인. 새 항목은 추가만 하고 이전 값을 재사용하지 않는다. */
 export type MemoryAccessReason =
   | 'generation-disabled'
   | 'recall-disabled'
@@ -176,33 +176,33 @@ export type MemoryAccessReason =
   | 'session-not-root';
 
 /**
- * 作用域解析与权限判定。纯函数，无 I/O、无可变状态，同步返回，以 const 单例导出。
- * 全部输入由调用方备好；本 port 不读 DB、不读文件、不调用 SessionSystem。
+ * 범위 해석과 권한 판정. 순수 함수로 I/O와 가변 상태가 없으며, 동기 반환하고 const 싱글턴으로 내보낸다.
+ * 모든 입력은 호출자가 준비한다. 이 port는 DB와 파일을 읽지 않고 SessionSystem을 호출하지 않는다.
  */
 export interface AccessPolicy {
-  /** 由会话上下文构造解析结果；上下文可读即返回全局 scopeKey 与标注元数据。 */
+  /** 세션 컨텍스트로 해석 결과를 만든다. 컨텍스트를 읽을 수 있으면 전역 scopeKey와 표기 메타데이터를 반환한다. */
   resolve(input: {
-    /** 会话上下文是否成功读取；false 即 scope-unresolved。 */
+    /** 세션 컨텍스트를 읽었는지 여부. false면 곧 scope-unresolved다. */
     readonly contextAvailable: boolean;
-    /** 运行时已解析 Agent 身份；缺失只影响标注，不影响解析。 */
+    /** 런타임이 해석한 Agent 신원. 없어도 표기에만 영향을 주고 해석에는 영향이 없다. */
     readonly agentName: string | undefined;
-    /** SessionSystem 返回的 Project 名称；缺失按未标注处理。 */
+    /** SessionSystem이 반환한 Project 이름. 없으면 미표기로 처리한다. */
     readonly projectName: string | undefined;
-    /** 会话工作目录；缺失按未标注处理。 */
+    /** 세션 작업 디렉터리. 없으면 미표기로 처리한다. */
     readonly workspaceDir: string | undefined;
   }): MemoryScopeResolution;
 
-  /** 判定三类能力。调用方已完成 resolve；未解析时直接按 scope-unresolved 处理，不调用本方法。 */
+  /** 세 가지 능력을 판정한다. 호출자는 resolve를 마친 상태여야 한다. 해석되지 않았으면 이 메서드를 호출하지 않고 곧바로 scope-unresolved로 처리한다. */
   evaluate(input: {
-    /** §2.3 的全局开关与上限快照。 */
+    /** §2.3의 전역 스위치와 상한 스냅샷. */
     readonly config: MemoryV2Config;
-    /** 目标会话的排除状态；未排除时为 undefined。 */
+    /** 대상 세션의 제외 상태. 제외되지 않았으면 undefined. */
     readonly exclusionReason: string | undefined;
-    /** 用户顶层对话身份；兼容 branch 与历史 root，独立于历史抽取门槛。 */
+    /** 사용자 최상위 대화 신원. branch와 과거 root를 호환하며 과거 추출 문턱과 무관하다. */
     readonly rootConversation: boolean;
-    /** 会话创建时刻，与 resetAtMs 比较判断是否属于当前记忆纪元。 */
+    /** 세션 생성 시각. resetAtMs와 비교해 현재 기억 시대에 속하는지 판단한다. */
     readonly sessionCreatedAtMs: number;
-    /** 全局 scope 当前的 reset_at_ms。 */
+    /** 전역 scope의 현재 reset_at_ms. */
     readonly resetAtMs: number;
   }): MemoryAccessDecision;
 }
@@ -211,49 +211,49 @@ export interface AccessPolicy {
 // 5.3 SessionMemorySource
 // ---------------------------------------------------------------------------
 /**
- * SessionSystem 会话数据的只读包装，承担快速筛选、规范化与脱敏。
- * 不持久化、不写回 SessionSystem。
+ * SessionSystem 세션 데이터의 읽기 전용 래퍼. 빠른 선별, 정규화, 민감정보 제거를 담당한다.
+ * 영속화하지 않고 SessionSystem에 되쓰지 않는다.
  */
 export interface SessionMemorySource {
-  /** 读取会话的身份、标注与策略上下文，供 AccessPolicy 解析与判定。不读消息内容。 */
+  /** 세션의 신원, 표기, 정책 컨텍스트를 읽어 AccessPolicy의 해석과 판정에 제공한다. 메시지 내용은 읽지 않는다. */
   readContext(sessionId: string): Promise<SessionMemoryContextResult>;
 
   /**
-   * 读取按 §2.4 规范化、脱敏并裁剪到 token 预算内的 History 快照。
-   * `ineligible` 表示未通过真实用户输入、完整 Turn 或 100 token 快速筛选。
-   * `invalid` 表示会话存在但内容无法规范化（非法 Unicode、事件序号冲突），
-   * 调用方按 §10 的输入脱敏失败路径处理，不重试同一 revision。
+   * §2.4에 따라 정규화, 민감정보 제거 후 token 예산 안으로 잘라낸 History 스냅샷을 읽는다.
+   * `ineligible`은 실제 사용자 입력, 완전한 Turn, 100 token 빠른 선별을 통과하지 못했음을 뜻한다.
+   * `invalid`는 세션은 있지만 내용을 정규화할 수 없음(잘못된 Unicode, 이벤트 순번 충돌)을 뜻하며,
+   * 호출자는 §10의 입력 민감정보 제거 실패 경로로 처리하고 같은 revision을 재시도하지 않는다.
    */
   readHistory(input: {
     readonly sessionId: string;
-    /** 本次抽取的 token 预算，来自 config.maxCaptureInputTokens。 */
+    /** 이번 추출의 token 예산. config.maxCaptureInputTokens에서 가져온다. */
     readonly maxInputTokens: number;
   }): Promise<
     | { readonly status: 'found'; readonly snapshot: MemoryHistorySnapshotV1 }
     | { readonly status: 'not-found' | 'invalid' | 'ineligible' }
   >;
 
-  /** 只取当前修订号，用于提交前的条件校验，避免为比对 revision 读取全量 History。 */
+  /** 현재 리비전 번호만 가져온다. 제출 전 조건 검증에 쓰며, revision 비교를 위해 전체 History를 읽지 않는다. */
   currentRevision(sessionId: string): Promise<string | 'not-found'>;
 
-  /** 供 Turn 唤醒的协调轮次查询旧会话，先过滤元数据，再读取 History（§5.3）。 */
+  /** Turn 깨우기의 조정 회차가 과거 세션을 조회한다. 메타데이터를 먼저 거른 뒤 History를 읽는다(§5.3). */
   listCaptureCandidates(input: {
-    /** 只返回创建时间严格小于该值的会话；来自触发 Turn 的可信开始时刻。 */
+    /** 생성 시각이 이 값보다 확실히 작은 세션만 반환한다. 트리거 Turn의 신뢰할 수 있는 시작 시각에서 온다. */
     readonly createdBeforeMs: number;
-    /** 触发会话集合，在元数据过滤阶段排除。 */
+    /** 트리거 세션 집합. 메타데이터 필터 단계에서 제외한다. */
     readonly excludeSessionIds: readonly string[];
-    /** 空闲判定阈值，来自 config.eligibleSessionIdleMs。 */
+    /** 유휴 판정 임계값. config.eligibleSessionIdleMs에서 가져온다. */
     readonly idleForMs: number;
-    /** 候选年龄窗（天），来自 config.eligibleSessionMaxAgeDays；updatedAtMs 超窗的会话不返回。 */
+    /** 후보 나이 창(일). config.eligibleSessionMaxAgeDays에서 가져오며, updatedAtMs가 창을 벗어난 세션은 반환하지 않는다. */
     readonly maxAgeDays: number;
-    /** 单次返回上限，防止一轮协调无界扩张。 */
+    /** 한 번에 반환하는 상한. 조정 한 회차가 끝없이 늘어나는 것을 막는다. */
     readonly limit: number;
-    /** 上一批返回的 nextCursor；首批省略。 */
+    /** 이전 묶음이 반환한 nextCursor. 첫 묶음에서는 생략한다. */
     readonly cursor?: string;
   }): Promise<{
-    /** 按 `updatedAtMs` 升序、`sessionId` 升序返回，排序稳定且与调用时刻无关。 */
+    /** `updatedAtMs` 오름차순, `sessionId` 오름차순으로 반환한다. 정렬은 안정적이며 호출 시각과 무관하다. */
     readonly candidates: readonly SessionCaptureCandidate[];
-    /** 还有更多候选时返回；为 undefined 表示本轮候选已取尽。 */
+    /** 후보가 더 있을 때 반환한다. undefined면 이번 회차의 후보를 모두 가져왔다는 뜻이다. */
     readonly nextCursor?: string;
   }>;
 }
@@ -262,29 +262,29 @@ export interface SessionMemorySource {
 // 5.4 ModelGateway
 // ---------------------------------------------------------------------------
 /**
- * 全部模型执行的统一出口，含单发调用与内部整理 agent。返回值或产物一律由调用方做
- * 信封校验、脱敏和上限校验后才允许落盘；模型没有提交权限。
- * 单发调用不接触 DB 与文件；consolidateInPlace 只能读写调用方给定的工作目录。
+ * 단발 호출과 내부 정리 agent를 포함한 모든 모델 실행의 단일 출구. 반환값이나 산출물은 모두 호출자가
+ * 봉투 검증, 민감정보 제거, 상한 검증을 거친 뒤에만 디스크에 쓸 수 있다. 모델에는 제출 권한이 없다.
+ * 단발 호출은 DB와 파일에 접근하지 않는다. consolidateInPlace는 호출자가 지정한 작업 디렉터리만 읽고 쓸 수 있다.
  */
 export interface ModelGateway {
-  /** 解析当前生效的模型合同；contractId 参与 digest 计算，变化即触发重抽或重建。 */
+  /** 현재 적용 중인 모델 계약을 해석한다. contractId는 digest 계산에 참여하며, 바뀌면 재추출이나 재구축이 일어난다. */
   resolveContract(kind: 'capture' | 'consolidation' | 'migration'): Promise<ResolvedModelContract>;
 
-  /** 单 Session 抽取，返回会话记忆文档候选。 */
+  /** 단일 Session 추출. 세션 기억 문서 후보를 반환한다. */
   capture(input: CaptureModelInputV1): Promise<MemoryModelResult<CaptureModelOutputV1>>;
 
   /**
-   * 整理选集（INIT / INCREMENTAL）：在工作目录内驱动内部整理 agent 编辑产物副本（§5.6）。
-   * gateway 负责 agent 会话的创建、受限工具集（仅工作目录内读写，无记忆工具、无网络）与回收；
-   * agent 结束不代表结果被接受，调用方读回工作目录做信封校验后才决定替换。
-   * gateway 执行轮次与 1 小时墙钟上限，累计 token 仅记录用量；
-   * 超限按 `agent-limit-exceeded` 失败，由调用方丢弃工作目录。工具结果按 64 KiB 分页。
+   * 선택 집합 정리(INIT / INCREMENTAL): 작업 디렉터리 안에서 내부 정리 agent가 산출물 사본을 편집하게 한다(§5.6).
+   * gateway는 agent 세션의 생성, 제한된 도구 모음(작업 디렉터리 안 읽기/쓰기만, 기억 도구와 네트워크 없음), 회수를 담당한다.
+   * agent가 끝났다고 결과가 수용된 것은 아니며, 호출자가 작업 디렉터리를 다시 읽어 봉투 검증을 한 뒤에야 교체를 결정한다.
+   * gateway는 턴 수와 1시간 벽시계 상한을 적용하며 누적 token은 사용량 기록에만 쓴다.
+   * 한도를 넘으면 `agent-limit-exceeded`로 실패하고 호출자가 작업 디렉터리를 버린다. 도구 결과는 64 KiB 단위로 나눈다.
    */
   consolidateInPlace(
     input: ConsolidationEditInputV1,
   ): Promise<MemoryModelResult<ConsolidationEditOutputV1>>;
 
-  /** 旧记忆一次性迁移，把单个旧文件抽成与 capture 相同的文档信封。 */
+  /** 이전 기억의 일회성 마이그레이션. 이전 파일 하나를 capture와 같은 문서 봉투로 추출한다. */
   migrateLegacy(
     input: LegacyMigrationModelInputV1,
   ): Promise<MemoryModelResult<CaptureModelOutputV1>>;
@@ -294,45 +294,45 @@ export interface ModelGateway {
 // 5.5 CaptureService
 // ---------------------------------------------------------------------------
 /**
- * 单 Session 抽取的结果。只有 `updated` 会推进文档与状态行；`stale-input` 发生在
- * 提交前会话又更新时，事实层保持原值，由新一轮按当前 History 重抽。
+ * 단일 Session 추출의 결과. `updated`만 문서와 상태 행을 전진시킨다. `stale-input`은
+ * 제출 전에 세션이 다시 갱신된 경우이며, 사실 계층은 원래 값을 유지하고 새 회차가 현재 History로 다시 추출한다.
  */
 export type CaptureResult =
-  /** 文档与状态行已同事务提交。`outputDigest` 供调用方判断选集是否变化。 */
+  /** 문서와 상태 행이 같은 트랜잭션으로 제출되었다. `outputDigest`는 호출자가 선택 집합의 변화를 판단하는 데 쓴다. */
   | {
-      /** 表示本次抽取的文档与状态水位已经在同一 AppDb 事务提交，镜像已物化或待补物化。 */
+      /** 이번 추출의 문서와 상태 수위가 같은 AppDb 트랜잭션으로 제출되었으며, 미러는 구체화되었거나 구체화를 기다리는 중임을 뜻한다. */
       readonly status: 'updated';
-      /** 本次成功覆盖的 Session。 */
+      /** 이번에 성공적으로 처리한 Session. */
       readonly sessionId: string;
-      /** 按 §6.2 物化的镜像内容指纹，参与整理输入指纹计算。 */
+      /** §6.2에 따라 구체화한 미러 내용 지문. 정리 입력 지문 계산에 참여한다. */
       readonly outputDigest: string;
-      /** 本次是否产出非空文档；false 表示合法空结果，该 Session 不进入选集。 */
+      /** 이번에 비어 있지 않은 문서를 만들었는지 여부. false는 정상적인 빈 결과이며 해당 Session은 선택 집합에 들어가지 않는다. */
       readonly hasContent: boolean;
     }
   /**
-   * 三种都不是错误，调用方一律不重试：
-   * `unchanged`  — source digest 与合同版本都没变，无需重抽；
-   * `ineligible` — 未通过 §2.3 资格（活跃中、早于 reset_at_ms、被排除、非根任务等）；
-   * `stale-input`— 提交时 sourceRevision 已变，说明会话又更新了，由新一轮处理。
+   * 세 가지 모두 오류가 아니며 호출자는 어느 것도 재시도하지 않는다.
+   * `unchanged`  — source digest와 계약 버전이 모두 변하지 않아 다시 추출할 필요가 없다.
+   * `ineligible` — §2.3 자격을 통과하지 못했다(활성 상태, reset_at_ms 이전, 제외됨, 루트 작업이 아님 등).
+   * `stale-input`— 제출 시점에 sourceRevision이 이미 바뀌었다. 세션이 다시 갱신되었으므로 새 회차가 처리한다.
    */
   | {
-      /** 具体含义见本联合类型上方说明；stale-input 不推进状态行与文档。 */
+      /** 구체적인 의미는 이 유니언 타입 위의 설명 참고. stale-input은 상태 행과 문서를 전진시키지 않는다. */
       readonly status: 'unchanged' | 'ineligible' | 'stale-input';
     }
   /**
-   * 可恢复故障。Reconciler 在失败记账表为该 (session, sourceRevision) 记一次尝试并写入
-   * 持久退避时刻（§2.3、§6.1）；同一 revision 耗尽 maxCaptureAttemptsPerRevision 后
-   * 转入 retry-exhausted 终态，新 revision 自动重置记账。`model-unavailable` 是环境故障，
-   * 不记账，只停止本批模型任务并做进程内会话退避（§10）。不覆盖已有结果。
+   * 복구 가능한 장애. Reconciler가 실패 장부 테이블에 해당 (session, sourceRevision)의 시도를 한 번 기록하고
+   * 영속 백오프 시각을 쓴다(§2.3, §6.1). 같은 revision이 maxCaptureAttemptsPerRevision을 모두 소진하면
+   * retry-exhausted 종료 상태가 되며, 새 revision은 장부를 자동으로 초기화한다. `model-unavailable`은 환경 장애이므로
+   * 장부에 남기지 않고, 이번 묶음의 모델 작업만 멈춘 뒤 프로세스 내 세션 백오프를 한다(§10). 기존 결과는 덮어쓰지 않는다.
    */
   | {
-      /** 表示本次工作延后，Reconciler 根据 reason 记账并按持久退避重试。 */
+      /** 이번 작업을 미루었음을 뜻하며, Reconciler가 reason에 따라 장부에 남기고 영속 백오프에 따라 재시도한다. */
       readonly status: 'deferred';
-      /** 本次延后的稳定失败码，用于退避分类与指标标签。 */
+      /** 이번 연기의 안정적인 실패 코드. 백오프 분류와 지표 라벨에 쓴다. */
       readonly reason: MemoryFailureReason;
     };
 
-/** 准备阶段的检查结果；历史输入估算采用固定 o200k_base，未包含提示词与模型输出。 */
+/** 준비 단계의 검사 결과. 과거 입력 추정은 고정된 o200k_base를 쓰며 프롬프트와 모델 출력은 포함하지 않는다. */
 export type CaptureInspection =
   | Exclude<CaptureResult, { readonly status: 'updated' }>
   | {
@@ -367,178 +367,178 @@ export interface MemoryInspection {
   };
 }
 
-/** 单 Session 抽取的入口。一次调用只处理一个 Session，不触发整理。 */
+/** 단일 Session 추출의 진입점. 한 번 호출에 Session 하나만 처리하며 정리를 일으키지 않는다. */
 export interface CaptureService {
-  /** sourceRevision、source digest 与抽取合同均未变化时返回 `unchanged`，不会重复消耗模型额度。 */
+  /** sourceRevision, source digest, 추출 계약이 모두 변하지 않으면 `unchanged`를 반환하며 모델 할당량을 다시 소비하지 않는다. */
   capture(candidate: SessionCaptureCandidate): Promise<CaptureResult>;
 }
 
 // ---------------------------------------------------------------------------
 // 5.6 ConsolidationService
 // ---------------------------------------------------------------------------
-/** 单 scope 整理的结果。只有 `published` 与 `empty` 会推进完成标记。 */
+/** 단일 scope 정리의 결과. `published`와 `empty`만 완료 표시를 전진시킨다. */
 export type ConsolidationResult =
-  /** 模型窗口不足时直接跳过，不发布或推进基线，也不进入失败退避。 */
+  /** 모델 창이 부족하면 바로 건너뛴다. 발행하거나 기준선을 전진시키지 않고 실패 백오프에도 들어가지 않는다. */
   | {
       readonly status: 'skipped';
       readonly reason: 'model-context-too-small';
-      /** 本轮解析到的模型登记窗口，供诊断事件定位。 */
+      /** 이번 회차에 해석한 모델의 등록 창. 진단 이벤트에서 위치를 찾는 데 쓴다. */
       readonly contextWindow: number;
     }
-  /** 全部文件已重建、完成标记与基线快照已同事务推进。 */
+  /** 모든 파일을 재구축했고, 완료 표시와 기준선 스냅샷을 같은 트랜잭션으로 전진시켰다. */
   | {
-      /** 表示索引、摘要、退出选集文件清理、完成标记与基线快照已经全部提交。 */
+      /** 색인, 요약, 선택 집합에서 빠진 파일 정리, 완료 표시, 기준선 스냅샷이 모두 제출되었음을 뜻한다. */
       readonly status: 'published';
-      /** 本轮完整选集的规范输入指纹，已经写入 consolidated_digest。 */
+      /** 이번 회차 전체 선택 집합의 정규 입력 지문. consolidated_digest에 이미 기록되었다. */
       readonly inputDigest: string;
-      /** 本轮实际纳入的完整 Session 数量，不含被上限截掉或无内容的 Session。 */
+      /** 이번 회차에 실제로 포함한 전체 Session 수. 상한에 잘렸거나 내용이 없는 Session은 제외한다. */
       readonly sessionCount: number;
     }
   /**
-   * `unchanged`  — inputDigest 未变且文件通过最低校验，本轮无事可做；
-   * `cooldown`   — 距上次成功发布不足 publicationCooldownMs，本轮跳过且不读选集；
-   *                治理收敛与首次发布（consolidated_digest IS NULL）绕过本状态；
-   * `empty`      — 选集为空，已删除派生文件并写入空选集 digest；
-   * `stale-input`— 结束时重读发现 epoch 或选集已变，完成标记不推进，由新一轮处理。
+   * `unchanged`  — inputDigest가 그대로이고 파일이 최소 검증을 통과해 이번 회차에는 할 일이 없다.
+   * `cooldown`   — 지난 성공 발행 후 publicationCooldownMs가 지나지 않아 이번 회차는 건너뛰고 선택 집합도 읽지 않는다.
+   *                거버넌스 수렴과 최초 발행(consolidated_digest IS NULL)은 이 상태를 우회한다.
+   * `empty`      — 선택 집합이 비어 파생 파일을 삭제하고 빈 선택 집합 digest를 기록했다.
+   * `stale-input`— 끝날 때 다시 읽어 보니 epoch나 선택 집합이 바뀌어 완료 표시를 전진시키지 않으며 새 회차가 처리한다.
    */
   | {
-      /** 具体含义见本联合类型上方说明；cooldown 与 stale-input 均不推进完成标记。 */
+      /** 구체적인 의미는 이 유니언 타입 위의 설명 참고. cooldown과 stale-input은 모두 완료 표시를 전진시키지 않는다. */
       readonly status: 'unchanged' | 'cooldown' | 'empty' | 'stale-input';
     }
-  /** 可恢复故障，该 scope 退避后重试；已替换的单个文件保留，完成标记不推进。 */
+  /** 복구 가능한 장애. 해당 scope는 백오프 후 재시도한다. 이미 교체한 개별 파일은 남기고 완료 표시는 전진시키지 않는다. */
   | {
-      /** 表示本次整理延后，当前完成标记保持原值。 */
+      /** 이번 정리를 미루었으며 현재 완료 표시는 원래 값을 유지한다는 뜻이다. */
       readonly status: 'deferred';
-      /** 本次延后的稳定失败码，用于 scope 级退避与指标标签。 */
+      /** 이번 연기의 안정적인 실패 코드. scope 단위 백오프와 지표 라벨에 쓴다. */
       readonly reason: MemoryFailureReason;
     };
 
-/** 单 scope 的索引与摘要重建入口。INIT 从当前完整选集生成；INCREMENTAL 在上一版产物上编辑（§5.6）。 */
+/** 단일 scope의 색인과 요약 재구축 진입점. INIT은 현재 전체 선택 집합에서 생성하고, INCREMENTAL은 이전 버전 산출물을 편집한다(§5.6). */
 export interface ConsolidationService {
   /**
-   * 重建指定 scope 的当前索引与摘要。同一 scope 串行执行；并发调用由 §11 的写入互斥区
-   * 串行化，不会产生交叉写。`reason` 为 'governance' 时绕过成功冷却（治理收敛、forget/Reset 后）。
+   * 지정한 scope의 현재 색인과 요약을 재구축한다. 같은 scope는 직렬로 실행한다. 동시 호출은 §11의 쓰기 상호 배제 구역이
+   * 직렬화하므로 교차 쓰기가 생기지 않는다. `reason`이 'governance'면 성공 냉각을 우회한다(거버넌스 수렴, forget/Reset 이후).
    */
   rebuild(
     scopeKey: ScopeKey,
     options?: { readonly reason?: 'routine' | 'governance' },
   ): Promise<ConsolidationResult>;
   /**
-   * 删除已经不能续跑的草稿（Reset、遗忘等治理变更、续跑次数或保留期到上限）。不调用模型，
-   * 每轮协调在额度检查之前执行，草稿里已被遗忘的内容不会因为额度不足而一直留在磁盘上。
+   * 더는 이어 실행할 수 없는 초안을 삭제한다(Reset, 망각 등 거버넌스 변경, 이어 실행 횟수나 보존 기간 상한 도달). 모델을 호출하지 않으며,
+   * 조정 회차마다 할당량 검사 전에 실행하므로, 초안 속의 이미 잊은 내용이 할당량 부족 때문에 디스크에 계속 남지 않는다.
    */
   dropStaleCheckpoints(): Promise<void>;
-  /** 关闭记忆写入后删除全部草稿：之后不会再整理，草稿里的会话记忆副本不留在磁盘上。 */
+  /** 기억 쓰기를 끈 뒤 모든 초안을 삭제한다. 이후에는 정리하지 않으므로 초안 속 세션 기억 사본을 디스크에 남기지 않는다. */
   discardCheckpoints(): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
 // 5.7 RecallService
 // ---------------------------------------------------------------------------
-/** 摘要注入结果。三种非 ready 结果都不阻断 Turn，调用方按无记忆继续。 */
+/** 요약 주입 결과. ready가 아닌 세 가지 결과 모두 Turn을 막지 않으며 호출자는 기억 없이 계속한다. */
 export type MemorySummaryResult =
   | {
-      /** 表示 markdown 已通过读取门禁，可以注入当前新 Turn。 */
+      /** markdown이 읽기 관문을 통과해 현재의 새 Turn에 주입할 수 있음을 뜻한다. */
       readonly status: 'ready';
-      /** 当前 memory_summary.md 的完整正文；生成阶段负责长度限制，读取侧不裁剪。 */
+      /** 현재 memory_summary.md의 전체 본문. 길이 제한은 생성 단계가 책임지며 읽는 쪽은 자르지 않는다. */
       readonly markdown: string;
     }
   | {
       /**
-       * `empty` 表示当前无完成视图，`disabled` 表示 recallEnabled 关闭，
-       * `scope-unresolved` 表示请求会话不可读；三者都按无记忆继续 Turn。
+       * `empty`는 현재 완료된 뷰가 없음을, `disabled`는 recallEnabled가 꺼졌음을,
+       * `scope-unresolved`는 요청 세션을 읽을 수 없음을 뜻한다. 세 경우 모두 기억 없이 Turn을 계속한다.
        */
       readonly status: 'empty' | 'disabled' | 'scope-unresolved';
     }
   | {
-      /** 表示读取遇到基础设施或内容校验故障，本 Turn 按无记忆继续。 */
+      /** 읽기 중 인프라나 내용 검증 장애를 만났음을 뜻하며, 이번 Turn은 기억 없이 계속한다. */
       readonly status: 'unavailable';
-      /** 供日志、指标和 Desktop 映射使用的稳定失败码，不注入 Agent 上下文。 */
+      /** 로그, 지표, Desktop 매핑에 쓰는 안정적인 실패 코드. Agent 컨텍스트에는 주입하지 않는다. */
       readonly reason: MemoryFailureReason;
     };
 
-/** Desktop 状态页所需的作用域快照。 */
+/** Desktop 상태 화면에 필요한 범위 스냅샷. */
 export type MemoryScopeStatusResult =
   | {
       readonly status: 'ok';
-      /** 三类能力的当前判定，直接取自 §5.2 MemoryAccessDecision。 */
+      /** 세 가지 능력의 현재 판정. §5.2 MemoryAccessDecision에서 그대로 가져온다. */
       readonly access: MemoryAccessDecision;
-      /** 当前选集算出的 inputDigest 与 consolidated_digest 不一致时为 true。 */
+      /** 현재 선택 집합으로 계산한 inputDigest가 consolidated_digest와 다르면 true. */
       readonly rebuildPending: boolean;
       readonly resetEpoch: number;
-      /** 上次整理完成时刻；从未完成过整理时为 undefined。 */
+      /** 마지막 정리 완료 시각. 정리를 마친 적이 없으면 undefined. */
       readonly lastConsolidatedAtMs?: number;
     }
   | { readonly status: 'scope-unresolved' }
   | { readonly status: 'unavailable'; readonly reason: MemoryFailureReason };
 
-/** 单个会话记忆文档的读取结果。 */
+/** 세션 기억 문서 하나의 읽기 결과. */
 export type MemoryReadResult =
   | {
-      /** 表示该 Session 仍在当前选集资格内且文档非空。 */
+      /** 해당 Session이 여전히 현재 선택 집합 자격 안에 있고 문서가 비어 있지 않음을 뜻한다. */
       readonly status: 'ok';
-      /** sessions/<sessionId>.md 的当前完整正文（§6.2 物化格式）。 */
+      /** sessions/<sessionId>.md의 현재 전체 본문(§6.2 구체화 형식). */
       readonly markdown: string;
-      /** 遗忘规则镜像内容（§6.2 规则格式）；无规则时省略。§5.15 GetMemoryV2SessionDoc 一并返回。 */
+      /** 망각 규칙 미러 내용(§6.2 규칙 형식). 규칙이 없으면 생략한다. §5.15 GetMemoryV2SessionDoc이 함께 반환한다. */
       readonly rulesMarkdown?: string;
-      /** 对应的 output_digest，供调用方判断是否与索引同批次。 */
+      /** 대응하는 output_digest. 호출자가 색인과 같은 묶음인지 판단하는 데 쓴다. */
       readonly outputDigest: string;
     }
   | {
-      /** `not-found` 覆盖状态行缺失、已排除和文档为空三种情况，调用方不区分。 */
+      /** `not-found`는 상태 행 없음, 제외됨, 빈 문서의 세 경우를 포괄하며 호출자는 구분하지 않는다. */
       readonly status: 'not-found' | 'disabled' | 'scope-unresolved';
     }
   | { readonly status: 'unavailable'; readonly reason: MemoryFailureReason };
 
-/** 分页列举当前作用域的会话记忆文档，供 Desktop 管理界面使用。 */
+/** 현재 범위의 세션 기억 문서를 페이지 단위로 나열해 Desktop 관리 화면에 제공한다. */
 export type MemoryListResult =
   | {
-      /** 表示本页已返回；sessions 可能为空数组。 */
+      /** 이 페이지가 반환되었음을 뜻한다. sessions는 빈 배열일 수 있다. */
       readonly status: 'ok';
-      /** 本页会话记忆元数据，按选集顺序排列。 */
+      /** 이 페이지의 세션 기억 메타데이터. 선택 집합 순서로 나열한다. */
       readonly sessions: readonly MemoryListedSession[];
-      /** 下一页游标；为 undefined 表示已到末页。 */
+      /** 다음 페이지 커서. undefined면 마지막 페이지에 도달한 것이다. */
       readonly nextCursor?: string;
     }
   | { readonly status: 'empty' | 'scope-unresolved' }
   | { readonly status: 'unavailable'; readonly reason: MemoryFailureReason };
 
-/** Desktop 列表中的单个会话记忆文档摘要。 */
+/** Desktop 목록에 표시하는 세션 기억 문서 하나의 요약. */
 export interface MemoryListedSession {
-  /** 来源 Session，遗忘与详情读取以此为入参。 */
+  /** 출처 Session. 망각과 상세 읽기가 이를 입력으로 받는다. */
   readonly sourceSessionId: string;
-  /** 文档一级标题（会话主题），供列表展示；无标题时为空串。 */
+  /** 문서의 1단계 제목(세션 주제). 목록 표시에 쓰며 제목이 없으면 빈 문자열이다. */
   readonly title: string;
   readonly byteSize: number;
   readonly hasForgetRules: boolean;
-  /** 抽取时刻，供用户排序。 */
+  /** 추출 시각. 사용자가 정렬할 때 쓴다. */
   readonly capturedAtMs: number;
-  /** 最近被引用时刻；从未被引用时为 undefined。 */
+  /** 마지막으로 인용된 시각. 인용된 적이 없으면 undefined. */
   readonly lastUsedAtMs?: number;
 }
 
-/** 使用记账结果。无载荷结果仍保持 Service 层统一的 `{ status }` 形状。 */
+/** 사용 장부 기록 결과. 페이로드가 없는 결과도 Service 계층의 통일된 `{ status }` 형태를 유지한다. */
 export type MemoryUsageResult =
   | { readonly status: 'updated' | 'scope-unresolved' }
   | { readonly status: 'unavailable'; readonly reason: MemoryFailureReason };
 
 /**
- * 召回侧的全部读取入口。所有方法都先过 AccessPolicy 与 `consolidated_digest` 读取门禁，
- * 每次读取当前状态（视图文件或文档物化），不绑定 Turn 开始时的版本（§5.7）。
+ * 회상 쪽의 모든 읽기 진입점. 모든 메서드는 먼저 AccessPolicy와 `consolidated_digest` 읽기 관문을 거치며,
+ * 매번 현재 상태(뷰 파일 또는 문서 구체화)를 읽는다. Turn 시작 시점의 버전에 고정하지 않는다(§5.7).
  */
 export interface RecallService {
-  /** 每个 Turn 调用一次，返回待注入的摘要正文；非 ready 结果表示本 Turn 不展示摘要。 */
+  /** Turn마다 한 번 호출해 주입할 요약 본문을 반환한다. ready가 아닌 결과는 이번 Turn에 요약을 보여 주지 않는다는 뜻이다. */
   loadSummaryForNewTurn(requestSessionId: string): Promise<MemorySummaryResult>;
 
   /**
-   * 单次返回 Desktop 状态页所需的全部字段，承载 §9 的 `GetMemoryV2Status`。
-   * 只要求 canManage；会话不可读时返回 status 为 scope-unresolved 的结果而非抛出。
+   * Desktop 상태 화면에 필요한 모든 필드를 한 번에 반환하며, §9의 `GetMemoryV2Status`를 담당한다.
+   * canManage만 요구한다. 세션을 읽을 수 없으면 던지지 않고 status가 scope-unresolved인 결과를 반환한다.
    */
   getScopeStatus(requestSessionId: string): Promise<MemoryScopeStatusResult>;
 
-  /** 工具注册的访问判定，独立于摘要或作用域行是否存在。 */
+  /** 도구 등록의 접근 판정. 요약이나 범위 행의 존재 여부와 무관하다. */
   canRecall(requestSessionId: string): Promise<boolean>;
-  /** 显式用户修改请求独立于全局召回开关，继续遵守会话资格。 */
+  /** 사용자의 명시적 수정 요청은 전역 회상 스위치와 무관하며 세션 자격은 계속 따른다. */
   canSubmitNote(requestSessionId: string): Promise<boolean>;
   search(
     input: MemoryFileSearchInput & { readonly requestSessionId: string },
@@ -547,37 +547,37 @@ export interface RecallService {
     input: MemoryFileReadInput & { readonly requestSessionId: string },
   ): Promise<MemoryFileResult<MemoryFileReadOutput>>;
 
-  /** 读取单个会话记忆文档的当前物化内容（§6.2 格式，与镜像字节一致）。 */
+  /** 세션 기억 문서 하나의 현재 구체화 내용을 읽는다(§6.2 형식, 미러와 바이트 단위로 일치). */
   readSessionMemory(input: {
-    /** 发起请求的会话；服务据此解析目标作用域，调用方不构造 scope。 */
+    /** 요청을 보낸 세션. 서비스가 이것으로 대상 범위를 해석하며 호출자는 scope를 만들지 않는다. */
     readonly requestSessionId: string;
-    /** 目标 Session 标识；服务校验字符集与 scope 归属。 */
+    /** 대상 Session 식별자. 서비스가 문자 집합과 scope 소속을 검증한다. */
     readonly sessionId: string;
   }): Promise<MemoryReadResult>;
 
   /**
-   * 分页列举当前作用域的会话记忆文档，承载 §9 的 `ListMemoryV2Sessions`。
-   * 只要求 canManage，不受 recallEnabled 影响：召回关闭时用户仍能查看与管理已有记忆。
+   * 현재 범위의 세션 기억 문서를 페이지 단위로 나열하며, §9의 `ListMemoryV2Sessions`를 담당한다.
+   * canManage만 요구하고 recallEnabled의 영향을 받지 않는다. 회상을 꺼도 사용자는 기존 기억을 보고 관리할 수 있다.
    */
   listSessionMemories(input: {
-    /** 发起请求的会话；服务据此解析作用域并校验管理权限。 */
+    /** 요청을 보낸 세션. 서비스가 이것으로 범위를 해석하고 관리 권한을 검증한다. */
     readonly requestSessionId: string;
-    /** 上一页返回的 nextCursor；首页省略。游标只在当前 consolidated_digest 内有效。 */
+    /** 이전 페이지가 반환한 nextCursor. 첫 페이지에서는 생략한다. 커서는 현재 consolidated_digest 안에서만 유효하다. */
     readonly cursor?: string;
-    /** 默认 50，范围 1..200。 */
+    /** 기본 50, 범위 1..200. */
     readonly limit?: number;
   }): Promise<MemoryListResult>;
 
   /**
-   * 记录引用标记自报的来源 Session（§5.7 引用协议），用于推进留存时间。
-   * 存在且同 scope 的行以 `max(existing, usedAtMs)` 推进；不存在或跨 scope 的项忽略并计数上报。
+   * 인용 마커가 스스로 알린 출처 Session을 기록해(§5.7 인용 프로토콜) 보존 시간을 전진시킨다.
+   * 존재하고 scope가 같은 행은 `max(existing, usedAtMs)`로 전진시킨다. 없거나 scope를 넘는 항목은 무시하고 개수를 보고한다.
    */
   recordUsage(input: {
-    /** 发起请求的会话；服务据此解析作用域。 */
+    /** 요청을 보낸 세션. 서비스가 이것으로 범위를 해석한다. */
     readonly requestSessionId: string;
-    /** 回答末尾引用标记自报的来源 Session。 */
+    /** 답변 끝의 인용 마커가 스스로 알린 출처 Session. */
     readonly sourceSessionIds: readonly string[];
-    /** 以 `max(existing, usedAtMs)` 单调推进，乱序到达不会回退留存时间。 */
+    /** `max(existing, usedAtMs)`로 단조 전진하므로, 순서가 뒤바뀌어 도착해도 보존 시간이 뒤로 가지 않는다. */
     readonly usedAtMs: number;
   }): Promise<MemoryUsageResult>;
 }
@@ -585,18 +585,18 @@ export interface RecallService {
 // ---------------------------------------------------------------------------
 // 5.8 GovernanceService
 // ---------------------------------------------------------------------------
-/** 治理操作的统一结果。成功只表示领域状态已提交，派生文件由本次调用或后台收敛。 */
+/** 거버넌스 작업의 통일 결과. 성공은 도메인 상태가 제출되었다는 뜻일 뿐이며, 파생 파일은 이번 호출이나 백그라운드가 수렴시킨다. */
 export type GovernanceResult =
   | {
-      /** 表示领域状态已提交，该 scope 已进入待重建。 */
+      /** 도메인 상태가 제출되었고 해당 scope가 재구축 대기에 들어갔음을 뜻한다. */
       readonly status: 'accepted-for-rebuild';
-      /** 受影响的作用域，供 Desktop 展示"正在更新记忆文件"。 */
+      /** 영향받는 범위. Desktop이 "기억 파일 업데이트 중"을 표시하는 데 쓴다. */
       readonly scopeKey: ScopeKey;
     }
   | {
       /**
-       * `content-not-found` 表示目标文本在事实层与视图文件中均未命中；
-       * `unchanged` 表示操作合法但当前状态已满足，未产生新的待重建。
+       * `content-not-found`는 대상 텍스트가 사실 계층과 뷰 파일 어디에도 없음을 뜻한다.
+       * `unchanged`는 작업은 적법하지만 현재 상태가 이미 충족되어 새 재구축 대기가 생기지 않았음을 뜻한다.
        */
       readonly status: 'content-not-found' | 'unchanged' | 'scope-unresolved';
     }
@@ -604,102 +604,102 @@ export type GovernanceResult =
 
 export type AdHocNoteResult = MemoryFileResult<MemoryNoteOutput>;
 
-/** Reset 的结果额外携带新纪元号，供 Desktop 确认与指标记录。 */
+/** Reset 결과에는 새 시대 번호가 추가로 담기며 Desktop 확인과 지표 기록에 쓴다. */
 export type ResetResult =
   | {
-      /** 表示 epoch 已推进、状态行（含文档与遗忘规则）与基线已清空、读取已立即返回空。 */
+      /** epoch가 전진했고, 상태 행(문서와 망각 규칙 포함)과 기준선이 비워졌으며, 읽기는 즉시 빈 값을 반환함을 뜻한다. */
       readonly status: 'reset';
       readonly scopeKey: ScopeKey;
-      /** 推进后的纪元号；只有创建于本纪元的 Session 能进入新的抽取结果。 */
+      /** 전진한 시대 번호. 이 시대에 생성된 Session만 새 추출 결과에 들어갈 수 있다. */
       readonly resetEpoch: number;
-      /** 文件删除是否在本次调用内完成；false 表示交由 Reconciler 重试，读取仍为空。 */
+      /** 파일 삭제가 이번 호출 안에서 끝났는지 여부. false면 Reconciler에 재시도를 맡기며 읽기는 여전히 빈 값이다. */
       readonly filesDeleted: boolean;
     }
   | { readonly status: 'scope-unresolved' }
   | { readonly status: 'unavailable'; readonly reason: MemoryFailureReason };
 
-/** 一批留存清理的领域结果。 */
+/** 보존 정리 한 묶음의 도메인 결과. */
 export type RetentionResult =
   | {
       readonly status: 'completed';
-      /** 本批实际删除的 (scopeKey, sessionId) 对，供指标与日志。 */
+      /** 이번 묶음에서 실제로 삭제한 (scopeKey, sessionId) 쌍. 지표와 로그에 쓴다. */
       readonly prunedSessions: readonly {
         readonly scopeKey: ScopeKey;
         readonly sessionId: string;
       }[];
-      /** 受影响、需要重建的作用域。 */
+      /** 영향을 받아 재구축해야 하는 범위. */
       readonly affectedScopeKeys: readonly ScopeKey[];
     }
   | { readonly status: 'unavailable'; readonly reason: MemoryFailureReason };
 
 /**
- * 用户与系统对记忆的治理操作。全部同步返回，不等待模型重整理；
- * 直编与状态提交在本次调用内完成，模型级重组织由后台收敛（§5.8）。
+ * 기억에 대한 사용자와 시스템의 거버넌스 작업. 모두 동기 반환하며 모델의 재정리를 기다리지 않는다.
+ * 직접 편집과 상태 제출은 이번 호출 안에서 끝내고, 모델 수준의 재구성은 백그라운드가 수렴시킨다(§5.8).
  */
 export interface GovernanceService {
   /**
-   * §5.18 Ad-hoc Note 通道：把用户显式的记住/遗忘意图当轮落成 note-* 合成会话文档，
-   * 零模型成本；记住与遗忘在存储层不区分，语义由整理 agent 执行。
+   * §5.18 Ad-hoc Note 채널: 사용자의 명시적인 기억/망각 의도를 그 턴에 note-* 합성 세션 문서로 남긴다.
+   * 모델 비용은 없다. 기억과 망각은 저장 계층에서 구분하지 않으며 의미는 정리 agent가 실행한다.
    */
   addAdHocNote(input: {
     readonly requestSessionId: string;
     readonly toolCallId: string;
-    /** 发起本次调用的 Turn；据此判定摘要写入是否发生在真实用户输入的根会话 Turn 里。 */
+    /** 이번 호출을 시작한 Turn. 요약 쓰기가 실제 사용자 입력의 루트 세션 Turn에서 일어났는지 이것으로 판정한다. */
     readonly turnId: string;
     readonly note: string;
   }): Promise<AdHocNoteResult>;
 
-  /** 遗忘一段具体内容：直编三层立即移除目标文本，并给来源会话追加遗忘规则。 */
+  /** 특정 내용을 잊는다: 세 계층을 직접 편집해 대상 텍스트를 즉시 제거하고, 출처 세션에 망각 규칙을 추가한다. */
   forgetContent(input: {
-    /** 发起请求的会话；服务据此解析作用域并校验治理权限。 */
+    /** 요청을 보낸 세션. 서비스가 이것으로 범위를 해석하고 거버넌스 권한을 검증한다. */
     readonly requestSessionId: string;
-    /** 目标内容的来源 Session；内容无来源（仅存在于视图）时省略，此时只做视图直编。 */
+    /** 대상 내용의 출처 Session. 내용에 출처가 없으면(뷰에만 존재) 생략하며, 이때는 뷰만 직접 편집한다. */
     readonly sourceSessionId?: string;
-    /** 要遗忘的确切文本，来自用户在视图或会话文档中的选取；按行级逐字匹配移除。 */
+    /** 잊을 정확한 텍스트. 사용자가 뷰나 세션 문서에서 선택한 것이며 줄 단위 글자 그대로 일치로 제거한다. */
     readonly targetText: string;
   }): Promise<GovernanceResult>;
 
-  /** 遗忘整个会话的记忆：清空文档、程序级排除后续重抽，并直编移除索引中该来源的条目。 */
+  /** 세션 전체의 기억을 잊는다: 문서를 비우고, 이후 재추출을 프로그램 수준에서 제외하며, 색인에서 해당 출처 항목을 직접 편집해 제거한다. */
   forgetSession(input: {
-    /** 发起请求的会话；服务据此解析作用域并校验治理权限。 */
+    /** 요청을 보낸 세션. 서비스가 이것으로 범위를 해석하고 거버넌스 권한을 검증한다. */
     readonly requestSessionId: string;
-    /** 要整体遗忘的来源 Session。 */
+    /** 통째로 잊을 출처 Session. */
     readonly sourceSessionId: string;
   }): Promise<GovernanceResult>;
 
-  /** 清空整个作用域并建立新纪元。`confirmed` 必须为字面量 true，防止误调用。 */
+  /** 범위 전체를 비우고 새 시대를 만든다. 오호출을 막기 위해 `confirmed`는 반드시 리터럴 true여야 한다. */
   resetScope(input: {
-    /** 发起请求的会话；服务据此解析作用域并校验 Reset 权限。 */
+    /** 요청을 보낸 세션. 서비스가 이것으로 범위를 해석하고 Reset 권한을 검증한다. */
     readonly requestSessionId: string;
-    /** 调用方完成用户确认后才传入字面量 true；其它值不构成合法请求。 */
+    /** 호출자는 사용자 확인을 마친 뒤에만 리터럴 true를 전달한다. 다른 값은 적법한 요청이 아니다. */
     readonly confirmed: true;
   }): Promise<ResetResult>;
 
-  /** 按外部上下文策略排除某个 Session：保留状态行、清空文档并删除镜像，防止同 revision 反复重试。 */
+  /** 외부 컨텍스트 정책에 따라 특정 Session을 제외한다: 상태 행은 남기고 문서를 비우고 미러를 삭제해, 같은 revision을 반복 재시도하지 않게 한다. */
   excludeSession(input: {
-    /** 被排除的 Session 自身；服务据此解析其所属作用域。 */
+    /** 제외할 Session 자신. 서비스가 이것으로 소속 범위를 해석한다. */
     readonly requestSessionId: string;
-    /** 稳定排除原因，写入 exclusion_reason 并用于后续策略重新评估。 */
+    /** 안정적인 제외 원인. exclusion_reason에 기록해 이후 정책 재평가에 쓴다. */
     readonly reason: string;
   }): Promise<GovernanceResult>;
 
-  /** SessionSystem 删除会话后的回调。移除状态行（含文档与遗忘规则）与镜像。 */
+  /** SessionSystem이 세션을 삭제한 뒤의 콜백. 상태 행(문서와 망각 규칙 포함)과 미러를 제거한다. */
   onSessionDeleted(input: {
-    /** 已删除 Session 的所属会话上下文；SessionSystem 必须在删除前解析并传入。 */
+    /** 삭제된 Session이 속했던 세션 컨텍스트. SessionSystem은 삭제 전에 해석해 전달해야 한다. */
     readonly requestSessionId: string;
   }): Promise<GovernanceResult>;
 
   /**
-   * 执行一批留存清理，由 Reconciler 每轮调用（§5.10）。
-   * 按 `last_used_at_ms ?? captured_at_ms` 判断超窗，删除状态行（含文档与规则）与对应镜像。
-   * 归属治理节点而非 Reconciler，因为它与 forget / Reset 共享同一套"删除后待重建"的语义。
+   * 보존 정리 한 묶음을 실행하며 Reconciler가 회차마다 호출한다(§5.10).
+   * `last_used_at_ms ?? captured_at_ms`로 창 초과를 판단해 상태 행(문서와 규칙 포함)과 해당 미러를 삭제한다.
+   * forget / Reset과 「삭제 후 재구축 대기」라는 의미를 공유하므로 Reconciler가 아니라 거버넌스 노드에 속한다.
    */
   applyRetention(input: {
-    /** 判定基准时刻。 */
+    /** 판정 기준 시각. */
     readonly nowMs: number;
-    /** 留存窗口，来自 config.retentionDays。 */
+    /** 보존 창. config.retentionDays에서 가져온다. */
     readonly retentionDays: number;
-    /** 单批上限，防止一轮协调长时间占用写入互斥区。 */
+    /** 묶음당 상한. 조정 한 회차가 쓰기 상호 배제 구역을 오래 점유하지 않게 한다. */
     readonly limit: number;
   }): Promise<RetentionResult>;
 }
@@ -707,108 +707,108 @@ export interface GovernanceService {
 // ---------------------------------------------------------------------------
 // 5.9 LegacyMigrationService
 // ---------------------------------------------------------------------------
-/** 一个待迁移的旧记忆文件。迁移把它当作合成会话交给 Reconciler 调度（§8.3）。 */
+/** 마이그레이션 대기 중인 이전 기억 파일 하나. 마이그레이션은 이를 합성 세션으로 취급해 Reconciler에 스케줄을 맡긴다(§8.3). */
 export interface LegacyMigrationCandidate {
-  /** 合成会话 ID：`legacy-` + 来源 agent 与相对路径的哈希，文件名安全且重跑稳定。 */
+  /** 합성 세션 ID: `legacy-` + 출처 agent와 상대 경로의 해시. 파일 이름으로 안전하고 다시 실행해도 같다. */
   readonly sessionId: string;
-  /** 文件内容摘要；失败记账按它计次，内容变化后重新获得重试次数。 */
+  /** 파일 내용 다이제스트. 실패 장부는 이것 단위로 횟수를 세며, 내용이 바뀌면 재시도 횟수를 다시 얻는다. */
   readonly sourceRevision: string;
-  /** 迁移文档标注的来源 agent。 */
+  /** 마이그레이션 문서에 표기하는 출처 agent. */
   readonly agentName: string;
-  /** 相对 dataDir 的来源路径，只用于日志与文档归因。 */
+  /** dataDir 기준 상대 출처 경로. 로그와 문서 출처 표시에만 쓴다. */
   readonly sourceFile: string;
   readonly content: string;
   /**
-   * 来自用户手写资料时为 true。用户资料 `memory/user.md` 已不再迁移，迁移项恒为 false；
-   * 字段属于迁移模型输入，保留不动以免改变迁移合同。
+   * 사용자가 직접 쓴 프로필에서 온 경우 true. 사용자 프로필 `memory/user.md`는 더는 마이그레이션하지 않으므로 마이그레이션 항목은 항상 false다.
+   * 이 필드는 마이그레이션 모델 입력에 속하므로, 마이그레이션 계약이 바뀌지 않도록 그대로 둔다.
    */
   readonly userAuthored: boolean;
 }
 
-/** 单个旧文件的迁移结果。 */
+/** 이전 파일 하나의 마이그레이션 결과. */
 export type LegacyMigrationResult =
-  /** 已提交为会话记忆；`empty` 表示模型判定没有可迁移内容，同样视为完成。 */
+  /** 세션 기억으로 제출됨. `empty`는 모델이 옮길 내용이 없다고 판정한 것이며 역시 완료로 본다. */
   | { readonly status: 'migrated' | 'empty' }
-  /** 未完成；原因码区分环境故障与文件本身的问题，由 Reconciler 决定是否计次。 */
+  /** 완료되지 않음. 원인 코드는 환경 장애와 파일 자체의 문제를 구분하며, 횟수 산입 여부는 Reconciler가 정한다. */
   | { readonly status: 'deferred'; readonly reason: MemoryFailureReason }
-  /** 调用期间合同变化或作用域被 Reset，本次结果作废，下一轮重来。 */
+  /** 호출 중에 계약이 바뀌었거나 범위가 Reset되어 이번 결과는 무효이며 다음 회차에 다시 한다. */
   | { readonly status: 'stale-input' };
 
 /**
- * 旧记忆静默迁移（§8）。用户在启用引导选择迁移后，主 Agent 的旧文件与用户资料逐个迁入全局作用域；
- * 每个文件只迁一次，进度持久化在引导记录里，Reset 不会让旧记忆重新迁入。
+ * 이전 기억의 조용한 마이그레이션(§8). 사용자가 활성화 안내에서 마이그레이션을 선택하면 메인 Agent의 이전 파일과 사용자 프로필을 하나씩 전역 범위로 옮긴다.
+ * 파일마다 한 번만 옮기며 진행 상황은 안내 기록에 영속화한다. Reset해도 이전 기억이 다시 옮겨지지 않는다.
  */
 export interface LegacyMigrationService {
-  /** 迁移已请求时返回尚未完成的旧文件；未请求或已全部完成时返回空。 */
+  /** 마이그레이션이 요청된 경우 아직 끝나지 않은 이전 파일을 반환한다. 요청되지 않았거나 모두 끝났으면 빈 값을 반환한다. */
   listPending(): Promise<readonly LegacyMigrationCandidate[]>;
-  /** 迁移单个旧文件并直接提交为会话记忆，下一轮整理自动纳入。 */
+  /** 이전 파일 하나를 마이그레이션해 바로 세션 기억으로 제출한다. 다음 정리 회차에 자동으로 포함된다. */
   migrate(candidate: LegacyMigrationCandidate): Promise<LegacyMigrationResult>;
-  /** 文件满重试次数后登记为放弃，算作处理完毕，使迁移能够收尾。 */
+  /** 파일이 재시도 횟수를 다 채우면 포기로 등록해 처리 완료로 간주하고, 마이그레이션이 마무리될 수 있게 한다. */
   abandon(candidate: LegacyMigrationCandidate): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
 // 5.10 Reconciler
 // ---------------------------------------------------------------------------
-/** 唤醒信号（§5.10）。根任务输入 Turn 允许抽取旧会话；治理操作只申请已有视图维护。 */
+/** 깨우기 신호(§5.10). 루트 작업 입력 Turn은 과거 세션 추출을 허용하고, 거버넌스 작업은 기존 뷰 유지보수만 신청한다. */
 export type MemoryWakeSignal =
   | {
       readonly kind: 'task-start';
-      /** 触发唤醒的会话；进入候选排除集合，也用于日志与指标定位。 */
+      /** 깨우기를 일으킨 세션. 후보 제외 집합에 들어가며 로그와 지표에서 위치를 찾는 데에도 쓴다. */
       readonly triggerSessionId: string;
-      /** 触发唤醒的 Turn，用于同一 Turn 内的重复事件去重。 */
+      /** 깨우기를 일으킨 Turn. 같은 Turn 안의 중복 이벤트를 걸러내는 데 쓴다. */
       readonly turnId: string;
-      /** 触发 Turn 的可信开始时刻，作为候选创建时间边界。 */
+      /** 트리거 Turn의 신뢰할 수 있는 시작 시각. 후보 생성 시간의 경계가 된다. */
       readonly createdBeforeMs: number;
     }
   | { readonly kind: 'maintenance' }
-  /** 启用引导选择迁移后立即申请一轮旧记忆迁移；不扫描普通抽取候选。 */
+  /** 활성화 안내에서 마이그레이션을 선택하면 즉시 이전 기억 마이그레이션 한 회차를 신청한다. 일반 추출 후보는 스캔하지 않는다. */
   | { readonly kind: 'legacy-migration' }
-  /** 无界面运行入口显式申请一轮采集；沿用任务唤醒的候选规则与领取上限。 */
+  /** 화면 없는 실행 진입점이 수집 한 회차를 명시적으로 신청한다. 작업 깨우기의 후보 규칙과 수령 상한을 그대로 따른다. */
   | { readonly kind: 'manual-capture'; readonly createdBeforeMs: number };
 
 /**
- * 从持久状态推导待办并串行执行。每个 Runtime 只有一个进程内 drain。
- * 不保存业务队列：重启丢失内存状态后，下一轮从 DB 与固定路径重新推导全部工作。
- * ready() 只开放准入，不扫描、不建定时器；唤醒只来自 kick（§5.10）。
+ * 영속 상태에서 할 일을 도출해 직렬로 실행한다. Runtime마다 프로세스 내 drain은 하나뿐이다.
+ * 업무 대기열은 저장하지 않는다. 재시작으로 메모리 상태를 잃어도 다음 회차에 DB와 고정 경로에서 모든 작업을 다시 도출한다.
+ * ready()는 접수만 열 뿐 스캔하거나 타이머를 만들지 않는다. 깨우기는 kick에서만 온다(§5.10).
  */
 export interface Reconciler {
-  /** 装配完成后调用一次，开放准入；失败由 composition 决定是否暴露服务。 */
+  /** 조립이 끝난 뒤 한 번 호출해 접수를 연다. 실패하면 composition이 서비스 노출 여부를 결정한다. */
   ready(): Promise<void>;
 
-  /** 记录一次唤醒。重复唤醒合并（边界取最早 Turn 开始时刻、合并排除集合），不排队、不阻塞调用方。 */
+  /** 깨우기 한 번을 기록한다. 중복 깨우기는 병합하며(경계는 가장 이른 Turn 시작 시각, 제외 집합은 합침) 대기열에 쌓거나 호출자를 막지 않는다. */
   kick(signal: MemoryWakeSignal): void;
 
-  /** 停止接纳新唤醒，用于关闭序列的第一步；已接纳的工作仍会被 drain 完成。 */
+  /** 새 깨우기 접수를 중단한다. 종료 순서의 첫 단계이며 이미 접수한 작업은 drain이 끝까지 처리한다. */
   stopAdmission(): void;
 
-  /** 执行至无待办或收到中止信号。关闭时由 composition 调用并等待返回。 */
+  /** 할 일이 없거나 중단 신호를 받을 때까지 실행한다. 종료할 때 composition이 호출하고 반환을 기다린다. */
   drain(signal: AbortSignal): Promise<void>;
 }
 
 /**
- * 唤醒信号的产生方。消费根任务普通输入 Turn 的启动事实，核对根任务身份并构造候选边界。由 Turn 侧注册；不判定抽取资格，也不直接调用 capture。
+ * 깨우기 신호의 생산자. 루트 작업의 일반 입력 Turn 시작 사실을 소비해 루트 작업 신원을 검증하고 후보 경계를 만든다. Turn 쪽에서 등록하며, 추출 자격을 판정하지 않고 capture를 직접 호출하지도 않는다.
  *
- * 每个普通输入 Turn 唤醒一次并按 turnId 去重；完成、失败、中止、恢复执行、崩溃重放、
- * 子任务启动和 steer（合并进行中 Turn）均不发出抽取唤醒（§2.3、§5.10）。
+ * 일반 입력 Turn마다 한 번 깨우며 turnId로 중복을 제거한다. 완료, 실패, 중단, 실행 복구, 비정상 종료 재생,
+ * 하위 작업 시작, steer(진행 중인 Turn에 합류)는 모두 추출 깨우기를 보내지 않는다(§2.3, §5.10).
  */
 export interface MemoryTurnObserver {
-  /** best-effort 观察者：内部失败只记指标，不影响 Turn 执行。 */
+  /** best-effort 관찰자: 내부 실패는 지표에만 남기며 Turn 실행에 영향을 주지 않는다. */
   observeTurnStart(input: {
     readonly sessionId: string;
     readonly turnId: string;
-    /** Turn 所有者提供的普通输入 Turn 事实；恢复执行、子任务与崩溃重放不发出。 */
+    /** Turn 소유자가 제공하는 일반 입력 Turn 사실. 실행 복구, 하위 작업, 비정상 종료 재생은 보내지 않는다. */
     readonly isOrdinaryInputTurn: boolean;
-    /** 本轮输入由用户本人撰写；其他 Agent 的 session send、cron 与后台任务照常唤醒整理，但不写摘要。 */
+    /** 이번 턴의 입력을 사용자 본인이 작성함. 다른 Agent의 session send, cron, 백그라운드 작업도 평소대로 정리를 깨우지만 요약은 쓰지 않는다. */
     readonly isUserAuthoredInput: boolean;
-    /** 可信的 Turn 开始时刻，进入唤醒信号的 createdBeforeMs。 */
+    /** 신뢰할 수 있는 Turn 시작 시각. 깨우기 신호의 createdBeforeMs로 들어간다. */
     readonly startedAtMs: number;
   }): Promise<void>;
 
   /**
-   * 该 (sessionId, turnId) 是否是已核对过根会话身份、且由用户本人撰写的输入 Turn。
-   * 摘要写入只认这个事实：子 agent、其他 Agent 的 session send、cron、恢复执行与纯工具链
-   * 触发的 Turn 拿不到 true，保存的 note 也就不会进入面向用户的摘要。没有记录时按 false 处理。
+   * 해당 (sessionId, turnId)가 루트 세션 신원 검증을 마쳤고 사용자 본인이 작성한 입력 Turn인지 여부.
+   * 요약 쓰기는 이 사실만 인정한다. 하위 agent, 다른 Agent의 session send, cron, 실행 복구, 순수 도구 체인이
+   * 일으킨 Turn은 true를 받지 못하므로, 저장한 note도 사용자에게 보이는 요약에 들어가지 않는다. 기록이 없으면 false로 처리한다.
    */
   isRootInputTurn(sessionId: string, turnId: string): boolean;
 }
@@ -817,27 +817,27 @@ export interface MemoryTurnObserver {
 // 5.11 ScopeMutationCoordinator
 // ---------------------------------------------------------------------------
 /**
- * 按 scopeKey 的写入互斥区。无业务语义：不知道什么是 capture、什么是 consolidation，
- * 也不触发任何工作，只保证同一 scopeKey 的临界区串行、不同 scopeKey 并行。
- * 独立于 Reconciler 存在，使写入服务与 Reconciler 的依赖方向保持单向（§4.2）。
+ * scopeKey별 쓰기 상호 배제 구역. 업무 의미는 없다. 무엇이 capture이고 consolidation인지 알지 못하고
+ * 어떤 작업도 일으키지 않으며, 같은 scopeKey의 임계 구역은 직렬, 다른 scopeKey는 병렬임만 보장한다.
+ * Reconciler와 독립적으로 존재해, 쓰기 서비스와 Reconciler의 의존 방향을 단방향으로 유지한다(§4.2).
  */
 export interface ScopeMutationCoordinator {
   /**
-   * 在目标 scope 的互斥区内执行一次文件与状态提交（§11）。capture、governance、
-   * consolidation、retention 的同 scope 文件变更与配对 DB 提交都必须经由本方法进入；
-   * 模型调用与只读准备在锁外执行。
-   * operation 抛出时原样向上抛，互斥区正常释放。
+   * 대상 scope의 상호 배제 구역에서 파일과 상태 제출을 한 번 실행한다(§11). capture, governance,
+   * consolidation, retention의 같은 scope 파일 변경과 짝이 되는 DB 제출은 반드시 이 메서드를 거쳐야 한다.
+   * 모델 호출과 읽기 전용 준비는 잠금 밖에서 실행한다.
+   * operation이 예외를 던지면 그대로 위로 던지며 상호 배제 구역은 정상적으로 해제한다.
    */
   withScopeMutation<T>(
     scopeKey: ScopeKey,
     operation: () => Promise<T>,
     options?: {
-      /** 完成后请求 Reconciler 立即唤醒一轮，用于治理操作后跳过 cooldown 触发重建。 */
+      /** 완료 후 Reconciler에 즉시 한 회차 깨우기를 요청한다. 거버넌스 작업 뒤에 cooldown을 건너뛰고 재구축을 일으키는 데 쓴다. */
       readonly requestWakeOnComplete?: boolean;
     },
   ): Promise<T>;
 
-  /** 由 composition 在装配 Reconciler 后注入唤醒回调，避免构造期循环依赖。 */
+  /** composition이 Reconciler를 조립한 뒤 깨우기 콜백을 주입해, 생성 시점의 순환 의존을 피한다. */
   bindWakeSink(wake: () => void): void;
 }
 
@@ -845,69 +845,69 @@ export interface ScopeMutationCoordinator {
 // 5.12 MemoryStateRepository
 // ---------------------------------------------------------------------------
 /**
- * §6.1 各表的唯一读写边界，含记忆文档、遗忘规则、失败记账与基线快照。
- * 不做选集或资格判断，只忠实执行调用方给定的条件；全部复合写入使用单个 AppDb 事务。
- * 本 port 只碰 AppDb，不读写任何文件。
+ * §6.1 각 테이블의 유일한 읽기/쓰기 경계. 기억 문서, 망각 규칙, 실패 장부, 기준선 스냅샷을 포함한다.
+ * 선택 집합이나 자격을 판단하지 않고 호출자가 준 조건을 충실히 실행한다. 모든 복합 쓰기는 단일 AppDb 트랜잭션을 사용한다.
+ * 이 port는 AppDb만 다루며 어떤 파일도 읽거나 쓰지 않는다.
  */
 export interface MemoryStateRepository {
-  /** 当前纪元全部有效 note，独立于普通选集。 */
+  /** 현재 시대의 모든 유효 note. 일반 선택 집합과 별개다. */
   listAdHocNotes(scopeKey: ScopeKey): Promise<readonly SessionStateRow[]>;
-  /** 同键同原文可重试，冲突禁止覆盖。 */
+  /** 같은 키에 같은 원문이면 재시도할 수 있고, 충돌하면 덮어쓰지 않는다. */
   createAdHocNote(
     input: CaptureCommitInput,
   ): Promise<'committed' | 'unchanged' | 'conflicting-call' | 'stale-epoch'>;
-  /** 按稳定 scopeKey 取回或创建作用域行。首次访问以单事务插入，reset_epoch 从 0 开始。 */
+  /** 안정적인 scopeKey로 범위 행을 가져오거나 만든다. 첫 접근 때 단일 트랜잭션으로 삽입하며 reset_epoch는 0에서 시작한다. */
   ensureScope(scopeKey: ScopeKey): Promise<MemoryScopeRow>;
-  /** 在治理临界区内推进版本；纯文件直编同样持久化待办。 */
+  /** 거버넌스 임계 구역 안에서 버전을 올린다. 순수 파일 직접 편집도 똑같이 할 일을 영속화한다. */
   markGovernanceChange(scopeKey: ScopeKey): Promise<void>;
-  /** 按稳定 scopeKey 读取作用域行；不存在时返回 undefined，不隐式创建。 */
+  /** 안정적인 scopeKey로 범위 행을 읽는다. 없으면 undefined를 반환하며 암묵적으로 만들지 않는다. */
   getScope(scopeKey: ScopeKey): Promise<MemoryScopeRow | undefined>;
-  /** 该 scope 下是否存在任一会话状态行（含 note、迁移文档与已排除行）。 */
+  /** 해당 scope에 세션 상태 행(note, 마이그레이션 문서, 제외된 행 포함)이 하나라도 있는지 여부. */
   hasSessionStates(scopeKey: ScopeKey): Promise<boolean>;
-  /** 读取一个 scope 下单个 Session 的当前抽取水位与文档；不存在时返回 undefined。 */
+  /** scope 안 Session 하나의 현재 추출 수위와 문서를 읽는다. 없으면 undefined를 반환한다. */
   getSessionState(scopeKey: ScopeKey, sessionId: string): Promise<SessionStateRow | undefined>;
 
-  /** 条件提交抽取结果：文档正文与状态行同事务写入；成功时删除该 Session 的失败记账行。 */
+  /** 추출 결과를 조건부로 제출한다: 문서 본문과 상태 행을 같은 트랜잭션으로 쓰고, 성공하면 해당 Session의 실패 장부 행을 삭제한다. */
   commitCapture(input: CaptureCommitInput): Promise<MemoryCommitResult>;
-  /** 失败记账：同 `source_revision` 尝试 +1 并写入最早重试时刻；revision 变化时重置为 1。 */
+  /** 실패 장부 기록: 같은 `source_revision`이면 시도 +1과 가장 이른 재시도 시각을 쓰고, revision이 바뀌면 1로 초기화한다. */
   recordCaptureFailure(input: RecordCaptureFailureInput): Promise<void>;
-  /** 读取该 scope 全部失败记账行，供 Reconciler 做退避期与耗尽过滤（§2.3）。 */
+  /** 해당 scope의 모든 실패 장부 행을 읽어, Reconciler가 백오프 기간과 소진 여부를 거르는 데 쓴다(§2.3). */
   listCaptureAttempts(scopeKey: ScopeKey): Promise<readonly CaptureAttemptRow[]>;
 
-  /** 按 §5.6 的排序与上限返回当前选集，只读状态行（含文档正文），不读文件。 */
+  /** §5.6의 정렬과 상한에 따라 현재 선택 집합을 반환한다. 상태 행(문서 본문 포함)만 읽고 파일은 읽지 않는다. */
   selectCurrentSessions(input: SelectionInput): Promise<readonly SessionStateRow[]>;
-  /** 条件推进完成标记，并在同一事务整体替换该 scope 的基线快照行。 */
+  /** 완료 표시를 조건부로 전진시키고, 같은 트랜잭션에서 해당 scope의 기준선 스냅샷 행을 통째로 교체한다. */
   commitConsolidation(input: ConsolidationCommitInput): Promise<MemoryCommitResult>;
-  /** 读取该 scope 的基线快照行；空数组表示尚无基线，调用方按 INIT 处理（§5.6）。 */
+  /** 해당 scope의 기준선 스냅샷 행을 읽는다. 빈 배열이면 아직 기준선이 없으므로 호출자는 INIT으로 처리한다(§5.6). */
   listBaselineFiles(scopeKey: ScopeKey): Promise<readonly BaselineFile[]>;
   /**
-   * 只更新基线中的摘要这一行（§5.18）。保存 note 后由 GovernanceService 调用，让整理把
-   * 程序写入的请求行当成已有内容，同时保留用户手改相对基线的身份；基线中没有该行或内容
-   * 已被并发改写时返回 stale-input。
+   * 기준선에서 요약의 이 한 줄만 갱신한다(§5.18). note를 저장한 뒤 GovernanceService가 호출해, 정리 작업이
+   * 프로그램이 쓴 요청 줄을 기존 내용으로 취급하면서도 사용자가 직접 고친 부분의 기준선 대비 신원은 유지하게 한다. 기준선에 해당 줄이 없거나 내용이
+   * 이미 동시 쓰기로 바뀌었으면 stale-input을 반환한다.
    */
   updateBaselineSummary(input: UpdateBaselineSummaryInput): Promise<MemoryCommitResult>;
 
-  /** 治理直编：条件更新文档正文、output digest 与追加遗忘规则，三者同一事务（§5.8）。 */
+  /** 거버넌스 직접 편집: 문서 본문 조건부 갱신, output digest, 망각 규칙 추가를 같은 트랜잭션으로 처리한다(§5.8). */
   applyContentEdit(input: ApplyContentEditInput): Promise<MemoryCommitResult>;
 
-  /** 单事务推进 epoch、清空该 scope 全部状态行（含文档与遗忘规则）与基线快照行、置空 consolidated_digest。 */
+  /** 단일 트랜잭션으로 epoch를 전진시키고, 해당 scope의 모든 상태 행(문서와 망각 규칙 포함)과 기준선 스냅샷 행을 비우며, consolidated_digest를 비운다. */
   resetScope(input: ResetScopeInput): Promise<ResetScopeRow>;
-  /** 条件写入 Session 排除状态并清空文档；revision 已变化时返回 stale-input，交给新一轮重新判断。 */
+  /** Session 제외 상태를 조건부로 쓰고 문서를 비운다. revision이 이미 바뀌었으면 stale-input을 반환해 새 회차가 다시 판단하게 한다. */
   excludeSession(input: ExcludeSessionInput): Promise<MemoryCommitResult>;
-  /** 会话被删除时移除状态行（含文档与规则）。`unchanged` 表示本就没有该行。 */
+  /** 세션이 삭제되면 상태 행(문서와 규칙 포함)을 제거한다. `unchanged`는 원래 그 행이 없었다는 뜻이다. */
   deleteSessionState(input: DeleteSessionInput): Promise<'updated' | 'unchanged'>;
-  /** 推进存在且同 scope 的来源 Session 的 last_used_at_ms；未命中的项忽略并返回计数。 */
+  /** 존재하고 scope가 같은 출처 Session의 last_used_at_ms를 전진시킨다. 맞지 않는 항목은 무시하고 개수를 반환한다. */
   recordUsage(input: RecordUsageInput): Promise<RecordUsageRow>;
-  /** 全局只读列举超窗候选；GovernanceService 按 scope 分组后进入各自互斥区。 */
+  /** 창을 벗어난 후보를 전역 읽기 전용으로 나열한다. GovernanceService가 scope별로 묶은 뒤 각자의 상호 배제 구역에 들어간다. */
   listExpiredSessionCandidates(
     input: ListExpiredSessionCandidatesInput,
   ): Promise<readonly ExpiredSessionCandidate[]>;
-  /** 在单个 scope 内重查截止时间并删除仍超窗的请求行。 */
+  /** 단일 scope 안에서 마감 시각을 다시 확인하고, 여전히 창을 벗어난 요청 행을 삭제한다. */
   pruneExpired(input: PruneExpiredInput): Promise<PruneExpiredRow>;
 
   /**
-   * 供 Reconciler 一次取回状态侧的待办：digest 不匹配的 scope、Reset 未完成清理的 scope。
-   * 只查 AppDb 各表，不判断任何文件是否存在——文件侧缺失由 Reconciler 用 §5.13 的目录列举补齐。
+   * Reconciler가 상태 쪽 할 일을 한 번에 가져오는 데 쓴다: digest가 맞지 않는 scope, Reset 정리를 끝내지 못한 scope.
+   * AppDb의 테이블만 조회하며 파일 존재 여부는 판단하지 않는다. 파일 쪽 누락은 Reconciler가 §5.13의 디렉터리 나열로 보충한다.
    */
   listReconciliationWork(nowMs: number): Promise<ReconciliationWork>;
 }
@@ -916,72 +916,72 @@ export interface MemoryStateRepository {
 // 5.13 MemoryFileStore
 // ---------------------------------------------------------------------------
 /**
- * §2.6 作用域目录内的文件读写边界。目录内全部文件都是派生镜像（§2.1），可从 DB 重建；
- * 写入语义统一为 temp + rename（§6.3），返回即表示该单个文件已完整替换；
- * 不代表本轮整理完成，也不保证与其它文件来自同一批次。
- * 读取方法在文件不存在时一律返回 undefined，由调用方决定是重物化、重建还是当作空。
- * 本 port 不感知 DB 状态，也不决定文件内容。
+ * §2.6 범위 디렉터리 안 파일의 읽기/쓰기 경계. 디렉터리의 모든 파일은 파생 미러이며(§2.1) DB에서 재구축할 수 있다.
+ * 쓰기 의미는 temp + rename으로 통일한다(§6.3). 반환은 해당 파일 하나가 완전히 교체되었다는 뜻일 뿐,
+ * 이번 정리 회차의 완료를 뜻하지 않으며 다른 파일과 같은 묶음에서 나왔다고 보장하지도 않는다.
+ * 읽기 메서드는 파일이 없으면 모두 undefined를 반환하며, 다시 구체화할지, 재구축할지, 빈 값으로 볼지는 호출자가 정한다.
+ * 이 port는 DB 상태를 알지 못하며 파일 내용을 결정하지도 않는다.
  */
 export interface MemoryFileStore extends ConsolidationWorkdirStore {
   writeAdHocNoteMirror(scopeKey: ScopeKey, filename: string, markdown: string): Promise<void>;
   readAdHocNoteMirror(scopeKey: ScopeKey, filename: string): Promise<string | undefined>;
   listAdHocNoteFiles(scopeKey: ScopeKey): Promise<readonly string[]>;
   deleteAdHocNoteMirror(scopeKey: ScopeKey, filename: string): Promise<void>;
-  /** 物化一个 Session 的镜像文件；内容为调用方按 §6.2 从 content 拼装的结果。 */
+  /** Session 하나의 미러 파일을 구체화한다. 내용은 호출자가 §6.2에 따라 content로 조립한 결과다. */
   writeSessionMemory(scopeKey: ScopeKey, sessionId: string, markdown: string): Promise<void>;
-  /** 读取一个 Session 的当前镜像文件；文件不存在时返回 undefined，不读取其它 scope。 */
+  /** Session 하나의 현재 미러 파일을 읽는다. 파일이 없으면 undefined를 반환하며 다른 scope는 읽지 않는다. */
   readSessionMemory(scopeKey: ScopeKey, sessionId: string): Promise<string | undefined>;
-  /** 删除一个 Session 的镜像文件；只处理文件，不删除状态行。 */
+  /** Session 하나의 미러 파일을 삭제한다. 파일만 처리하며 상태 행은 삭제하지 않는다. */
   deleteSessionMemory(scopeKey: ScopeKey, sessionId: string): Promise<void>;
 
-  /** 物化一个 Session 的遗忘规则镜像 `sessions/<sessionId>.rules.md`；内容来自 forget_rules 列。 */
+  /** Session 하나의 망각 규칙 미러 `sessions/<sessionId>.rules.md`를 구체화한다. 내용은 forget_rules 열에서 온다. */
   writeSessionRules(scopeKey: ScopeKey, sessionId: string, markdown: string): Promise<void>;
-  /** 读取一个 Session 的遗忘规则镜像；文件不存在时返回 undefined。 */
+  /** Session 하나의 망각 규칙 미러를 읽는다. 파일이 없으면 undefined를 반환한다. */
   readSessionRules(scopeKey: ScopeKey, sessionId: string): Promise<string | undefined>;
-  /** 删除一个 Session 的遗忘规则镜像；规则本体在 DB，删除镜像不影响规则生效。 */
+  /** Session 하나의 망각 규칙 미러를 삭제한다. 규칙 본체는 DB에 있으므로 미러를 지워도 규칙은 계속 적용된다. */
   deleteSessionRules(scopeKey: ScopeKey, sessionId: string): Promise<void>;
 
-  /** 完整替换目标 scope 的 `MEMORY.md`；只提交该单文件，不推进 consolidated_digest。 */
+  /** 대상 scope의 `MEMORY.md`를 통째로 교체한다. 이 파일 하나만 제출하며 consolidated_digest는 전진시키지 않는다. */
   writeMemoryIndex(scopeKey: ScopeKey, markdown: string): Promise<void>;
-  /** 读取目标 scope 的 `MEMORY.md`；文件不存在时返回 undefined。 */
+  /** 대상 scope의 `MEMORY.md`를 읽는다. 파일이 없으면 undefined를 반환한다. */
   readMemoryIndex(scopeKey: ScopeKey): Promise<string | undefined>;
-  /** 完整替换目标 scope 的 `memory_summary.md`；只提交该单文件，不推进 consolidated_digest。 */
+  /** 대상 scope의 `memory_summary.md`를 통째로 교체한다. 이 파일 하나만 제출하며 consolidated_digest는 전진시키지 않는다. */
   writeMemorySummary(scopeKey: ScopeKey, markdown: string): Promise<void>;
-  /** 读取目标 scope 的 `memory_summary.md`；文件不存在时返回 undefined。 */
+  /** 대상 scope의 `memory_summary.md`를 읽는다. 파일이 없으면 undefined를 반환한다. */
   readMemorySummary(scopeKey: ScopeKey): Promise<string | undefined>;
 
-  /** 返回目录中实际存在的 sessionId（不含规则镜像），用于识别退出选集后应删除的残留文件。 */
+  /** 디렉터리에 실제로 있는 sessionId(규칙 미러 제외)를 반환한다. 선택 집합에서 빠진 뒤 지워야 할 잔여 파일을 찾는 데 쓴다. */
   listSessionMemoryFiles(scopeKey: ScopeKey): Promise<readonly string[]>;
-  /** Reset 与空选集时清空该 scope 目录；失败由 Reconciler 重试，不阻塞事务。 */
+  /** Reset이나 빈 선택 집합일 때 해당 scope 디렉터리를 비운다. 실패하면 Reconciler가 재시도하며 트랜잭션을 막지 않는다. */
   deleteScopeFiles(scopeKey: ScopeKey): Promise<void>;
-  /** 清理上一轮中断留下的临时文件，每轮协调开始时调用。 */
+  /** 이전 회차가 중단되며 남긴 임시 파일을 정리한다. 조정 회차를 시작할 때마다 호출한다. */
   cleanupTemps(scopeKey: ScopeKey): Promise<void>;
-  /** 列举 `scopes/` 层级下的全部目录名，供 Reconciler 删除非 global 的孤儿目录（§6.4）。 */
+  /** `scopes/` 아래 모든 디렉터리 이름을 나열해, Reconciler가 global이 아닌 고아 디렉터리를 삭제하게 한다(§6.4). */
   listScopeDirs(): Promise<readonly string[]>;
-  /** 整体删除一个 scope 目录（孤儿回收用）；目录不存在时静默成功。 */
+  /** scope 디렉터리 하나를 통째로 삭제한다(고아 회수용). 디렉터리가 없으면 조용히 성공한다. */
   deleteScopeDir(dirName: string): Promise<void>;
 
-  /** 读取 Agent 旧版记忆目录（§8.1）。只读，不修改旧文件；不含用户资料。 */
+  /** Agent의 이전 버전 기억 디렉터리를 읽는다(§8.1). 읽기 전용으로 이전 파일을 고치지 않으며, 사용자 프로필은 포함하지 않는다. */
   readLegacyAgentSources(agentName: string): Promise<
     readonly {
-      /** 相对 dataDir 的路径，参与合成 Session ID 的哈希。 */
+      /** dataDir 기준 상대 경로. 합성 Session ID의 해시에 참여한다. */
       readonly sourceFile: string;
       readonly content: string;
     }[]
   >;
   /**
-   * 旧版迁移把“关于你”（`memory/user.md`）写成空文件，原文留在副本 `<dataDir>/memories/legacy/user.md`。
-   * 资料仍是空文件、副本有内容时用副本写回，返回 true；其余情况不动，返回 false。
+   * 이전 버전 마이그레이션은 “내 정보”(`memory/user.md`)를 빈 파일로 썼고 원문은 사본 `<dataDir>/memories/legacy/user.md`에 남아 있다.
+   * 프로필이 여전히 빈 파일이고 사본에 내용이 있으면 사본으로 되쓰고 true를 반환한다. 그 밖의 경우에는 건드리지 않고 false를 반환한다.
    */
   restoreClearedUserProfile(): Promise<boolean>;
-  /** Reset 时删除用户资料的迁移副本。 */
+  /** Reset할 때 사용자 프로필의 마이그레이션 사본을 삭제한다. */
   deleteLegacyUserSnapshot(): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
 // 5.14 AgentAdapter
 // ---------------------------------------------------------------------------
-/** 三个工具共享可信调用上下文，模型参数仅包含各自业务字段。 */
+/** 세 도구는 신뢰할 수 있는 호출 컨텍스트를 공유하며, 모델 매개변수에는 각자의 업무 필드만 담는다. */
 export interface MemoryAgentTool {
   readonly name: MemoryToolInput['tool'];
   readonly description: string;
@@ -990,17 +990,17 @@ export interface MemoryAgentTool {
     context: {
       readonly requestSessionId: string;
       readonly toolCallId: string;
-      /** 运行时装配的 per-turn 上下文提供的 Turn 身份。 */
+      /** 런타임이 조립한 per-turn 컨텍스트가 제공하는 Turn 신원. */
       readonly turnId: string;
     },
   ): Promise<MemoryToolOutput>;
 }
 
 /**
- * Prompt 注入与工具装配。不决定 scope，也不做权限判定——两者都由 RecallService 内部
- * 经 AccessPolicy 完成；本适配器只消费结果。
+ * Prompt 주입과 도구 조립. scope를 결정하거나 권한을 판정하지 않는다. 둘 다 RecallService 내부에서
+ * AccessPolicy를 거쳐 처리하며, 이 어댑터는 결과만 소비한다.
  */
-/** 摘要的模型可见形态；结构与 Turn 系统的 MemorySummaryContext 一致（§2.5）。 */
+/** 모델에 보이는 요약 형태. 구조는 Turn 시스템의 MemorySummaryContext와 같다(§2.5). */
 export type MemorySummaryContext =
   | { readonly status: 'ready'; readonly content: string }
   | { readonly status: 'none' }
@@ -1008,78 +1008,78 @@ export type MemorySummaryContext =
 
 export interface MemoryAgentContribution {
   /**
-   * Turn 打开时调用一次。只决定系统提示里的稳定规则与工具，不读取摘要；
-   * 无权限时返回空 developerBlocks 与空 tools，按无记忆继续 Turn。
+   * Turn이 열릴 때 한 번 호출한다. 시스템 프롬프트의 안정적인 규칙과 도구만 정하며 요약은 읽지 않는다.
+   * 권한이 없으면 빈 developerBlocks와 빈 tools를 반환하고 기억 없이 Turn을 계속한다.
    */
   prepare(sessionId: string): Promise<{
-    /** 系统提示里的记忆规则；内容不随摘要变化，保持提示词前缀稳定。 */
+    /** 시스템 프롬프트의 기억 규칙. 내용이 요약에 따라 변하지 않아 프롬프트 접두사를 안정적으로 유지한다. */
     readonly developerBlocks: readonly string[];
-    /** 本 Turn 可用的工具；召回关闭时为空数组。 */
+    /** 이번 Turn에서 쓸 수 있는 도구. 회상이 꺼지면 빈 배열이다. */
     readonly tools: readonly MemoryAgentTool[];
   }>;
 
   /**
-   * 当前摘要的模型可见形态：完整的 `<system-reminder>` 块，正文已转义。
-   * Turn 系统每个 Turn 调用一次（§2.5）：同一上下文窗口内已有摘要消息时原样冻结，
-   * 没有时放入 `ready` 的正文；`none`（尚未生成或存储读取失败）不放入也不撤下；
-   * `disabled`（无召回权限，含 Reset 前创建的会话）时从模型请求中撤下已有摘要。
+   * 현재 요약의 모델에 보이는 형태: 완전한 `<system-reminder>` 블록이며 본문은 이스케이프했다.
+   * Turn 시스템이 Turn마다 한 번 호출한다(§2.5). 같은 컨텍스트 창에 이미 요약 메시지가 있으면 그대로 고정하고,
+   * 없으면 `ready`의 본문을 넣는다. `none`(아직 생성되지 않았거나 저장소 읽기 실패)은 넣지도 빼지도 않는다.
+   * `disabled`(회상 권한 없음, Reset 전에 만든 세션 포함)면 모델 요청에서 기존 요약을 뺀다.
    */
   loadSummaryContext(sessionId: string): Promise<MemorySummaryContext>;
 
   /**
-   * Turn 结束时调用一次，把回答末尾引用标记自报的来源 Session 提交给 RecallService.recordUsage；
-   * 整轮无标记则不调用（§5.7 引用协议）。适配层负责解析标记并从用户可见文本中剥离。
-   * best-effort：失败只记指标，不影响 Turn 结果。
+   * Turn이 끝날 때 한 번 호출해, 답변 끝의 인용 마커가 스스로 알린 출처 Session을 RecallService.recordUsage에 제출한다.
+   * 턴 전체에 마커가 없으면 호출하지 않는다(§5.7 인용 프로토콜). 어댑터 계층이 마커를 해석하고 사용자에게 보이는 텍스트에서 제거한다.
+   * best-effort: 실패는 지표에만 남기며 Turn 결과에 영향을 주지 않는다.
    */
   recordTurnUsage(input: {
     readonly sessionId: string;
-    /** 回答末尾引用标记自报的来源 Session。 */
+    /** 답변 끝의 인용 마커가 스스로 알린 출처 Session. */
     readonly sourceSessionIds: readonly string[];
     readonly completedAtMs: number;
   }): Promise<void>;
 }
 
 // ---------------------------------------------------------------------------
-// 5.16 共享类型
+// 5.16 공유 타입
 // ---------------------------------------------------------------------------
-/** Repository 层的提交结果，无附加载荷（§5.1）。 */
+/** Repository 계층의 제출 결과. 추가 페이로드는 없다(§5.1). */
 export type MemoryCommitResult = 'committed' | 'unchanged' | 'stale-input';
 
-/** 会话身份、标注与策略上下文，供 AccessPolicy 解析与判定。 */
+/** 세션 신원, 표기, 정책 컨텍스트. AccessPolicy의 해석과 판정에 쓴다. */
 export type SessionMemoryContextResult =
   | {
       readonly status: 'found';
       readonly sessionId: string;
-      /** 运行时已解析的规范 Agent 身份；缺失只影响标注。 */
+      /** 런타임이 해석한 정규 Agent 신원. 없어도 표기에만 영향을 준다. */
       readonly canonicalAgentName: string | undefined;
-      /** SessionSystem 的 Project 名称；未选择 Project 时为 undefined，按未标注处理。 */
+      /** SessionSystem의 Project 이름. Project를 선택하지 않았으면 undefined이며 미표기로 처리한다. */
       readonly projectName: string | undefined;
-      /** 会话工作目录；缺失按未标注处理。 */
+      /** 세션 작업 디렉터리. 없으면 미표기로 처리한다. */
       readonly workspaceDir: string | undefined;
       readonly createdAtMs: number;
       readonly updatedAtMs: number;
-      /** 用户顶层对话身份；兼容 branch 与历史 root，独立于历史抽取门槛。 */
+      /** 사용자 최상위 대화 신원. branch와 과거 root를 호환하며 과거 추출 문턱과 무관하다. */
       readonly rootConversation: boolean;
       readonly memoryPolicy?: { readonly writeEnabled: boolean; readonly recallEnabled: boolean };
     }
   | { readonly status: 'not-found' };
 
-/** Reconciler 推导 capture 候选时使用的最小会话信息。 */
+/** Reconciler가 capture 후보를 도출할 때 쓰는 최소한의 세션 정보. */
 export interface SessionCaptureCandidate {
   readonly sessionId: string;
   readonly createdAtMs: number;
-  /** 会话内容最后变化时刻，用于空闲判定与排序。 */
+  /** 세션 내용이 마지막으로 바뀐 시각. 유휴 판정과 정렬에 쓴다. */
   readonly updatedAtMs: number;
-  /** 会话内容修订号，供 CaptureService 在读取完整 History 前做未变化判定。 */
+  /** 세션 내용 리비전 번호. CaptureService가 전체 History를 읽기 전에 변화 없음을 판정하는 데 쓴다. */
   readonly sourceRevision: string;
 }
 
 // ---------------------------------------------------------------------------
-// §8 启用引导
+// §8 활성화 안내
 // ---------------------------------------------------------------------------
-/** 旧记忆处置：进行引导 / 全部放弃；未检测到旧记忆时记 none-detected。 */
+/** 이전 기억 처리: 안내 진행 / 모두 버리기. 이전 기억이 없으면 none-detected로 기록한다. */
 export type MemoryOnboardingLegacyChoice = 'migrate' | 'abandon' | 'none-detected';
-/** 存量会话处置：正常提取 / 全部不再提取（Reset 纪元语义）。 */
+/** 기존 세션 처리: 정상 추출 / 모두 더는 추출하지 않음(Reset 시대 의미). */
 export type MemoryOnboardingBackfillChoice = 'extract' | 'reset';
 
 export interface MemoryOnboardingRecord {
@@ -1087,21 +1087,21 @@ export interface MemoryOnboardingRecord {
   readonly legacyChoice: MemoryOnboardingLegacyChoice;
   readonly backfillChoice: MemoryOnboardingBackfillChoice;
   /**
-   * 已完成迁移的旧文件合成会话 ID；与作用域状态分开保存，Reset 后旧记忆不再迁入。
-   * 静默迁移版本选择迁移时写入空数组；旧版预览流程只在接受成功后写 `migrate`、没有该字段，
-   * 表示迁移已经完成。
+   * 마이그레이션을 마친 이전 파일의 합성 세션 ID. 범위 상태와 따로 저장하며, Reset 후에도 이전 기억이 다시 옮겨지지 않는다.
+   * 조용한 마이그레이션 버전은 마이그레이션을 선택할 때 빈 배열을 쓴다. 이전 버전 미리보기 흐름은 수락에 성공한 뒤에만 `migrate`를 쓰고 이 필드가 없었으며,
+   * 마이그레이션이 이미 완료되었음을 뜻한다.
    */
   readonly migratedLegacySessionIds?: readonly string[];
-  /** 满重试次数后放弃的旧文件合成会话 ID；与已迁移的一样算作处理完毕，不阻塞收尾。 */
+  /** 재시도 횟수를 다 채워 포기한 이전 파일의 합성 세션 ID. 마이그레이션한 것과 똑같이 처리 완료로 보며 마무리를 막지 않는다. */
   readonly abandonedLegacySessionIds?: readonly string[];
-  /** 全部文件处理完毕后已停用主 Agent 旧版召回；缺失时由下一轮补做收尾。 */
+  /** 모든 파일을 처리한 뒤 메인 Agent의 이전 버전 회상을 중지했다. 없으면 다음 회차가 마무리를 보충한다. */
   readonly legacyRecallDisabled?: true;
-  /** 选择迁移时全局作用域的 Reset 纪元；之后发生 Reset 即停止剩余迁移。 */
+  /** 마이그레이션을 선택한 시점의 전역 범위 Reset 시대. 이후 Reset이 일어나면 남은 마이그레이션을 중단한다. */
   readonly legacyMigrationResetEpoch?: number;
 }
 
 export interface MemoryOnboardingState {
-  /** 缺失或损坏都视为没有完成记录。 */
+  /** 없거나 손상된 경우 모두 완료 기록이 없는 것으로 본다. */
   readonly record: MemoryOnboardingRecord | undefined;
   readonly needsOnboarding: boolean;
 }
@@ -1110,66 +1110,66 @@ export type MemoryOnboardingCompleteResult =
   | { readonly status: 'completed'; readonly record: MemoryOnboardingRecord }
   | { readonly status: 'invalid-query' };
 
-/** 启用引导完成记录与展示判定（§8 头部）。 */
+/** 활성화 안내 완료 기록과 표시 판정(§8 머리글). */
 export interface MemoryOnboarding {
   inspect(): Promise<MemoryOnboardingState>;
-  /** 幂等：已有完成记录时原样返回，不覆盖迁移进度。 */
+  /** 멱등: 완료 기록이 이미 있으면 그대로 반환하며 마이그레이션 진행 상황을 덮어쓰지 않는다. */
   complete(input: {
     readonly legacyChoice: string;
     readonly backfillChoice: string;
   }): Promise<MemoryOnboardingCompleteResult>;
-  /** 登记一个旧文件迁移完成；没有完成记录或不是静默迁移记录时忽略。 */
+  /** 이전 파일 하나의 마이그레이션 완료를 등록한다. 완료 기록이 없거나 조용한 마이그레이션 기록이 아니면 무시한다. */
   markLegacySessionMigrated(sessionId: string): void;
-  /** 登记一个旧文件满重试次数后放弃。 */
+  /** 이전 파일 하나가 재시도 횟수를 다 채워 포기했음을 등록한다. */
   markLegacySessionAbandoned(sessionId: string): void;
-  /** 登记迁移收尾已完成：主 Agent 旧版召回已停用。 */
+  /** 마이그레이션 마무리 완료를 등록한다: 메인 Agent의 이전 버전 회상이 중지되었다. */
   markLegacyRecallDisabled(): void;
 }
 
 // ---------------------------------------------------------------------------
-// 5.17 装配入口
+// 5.17 조립 진입점
 // ---------------------------------------------------------------------------
-/** initializeMemorySystem 的注入边界。全部 required port 由 composition root 提供，不做 noop 或 fallback 实现。 */
+/** initializeMemorySystem의 주입 경계. 모든 required port는 composition root가 제공하며 noop이나 fallback 구현을 두지 않는다. */
 export interface InitializeMemorySystemOptions {
   readonly disableLegacyRecall: (agentName: string) => Promise<void>;
   readonly db: AppDb;
   readonly dataDir: string;
-  /** 由 SessionSystem 侧装配后注入，Memory Runtime 不直接依赖 SessionSystem 实现。 */
+  /** SessionSystem 쪽에서 조립한 뒤 주입한다. Memory Runtime은 SessionSystem 구현에 직접 의존하지 않는다. */
   readonly source: SessionMemorySource;
-  /** 每次读取当前配置快照，不缓存，使配置变更在下一轮协调生效。 */
+  /** 매번 현재 설정 스냅샷을 읽고 캐시하지 않아, 설정 변경이 다음 조정 회차에 적용된다. */
   readonly config: () => MemoryV2Config;
   readonly model: ModelGateway;
   readonly diagnostics?: MemoryDiagnosticRecorder;
   readonly execution?: MemoryExecutionRecorder;
   readonly nowMs?: () => number;
-  /** 后台失败上报，best-effort；本地详细日志独立记录失败。 */
+  /** 백그라운드 실패 보고는 best-effort다. 로컬 상세 로그가 실패를 별도로 기록한다. */
   readonly reportFailure?: (error: unknown) => void;
 }
 
-/** 对已整理摘要的文件编辑参加记忆发布互斥，保留手改基线。 */
+/** 정리된 요약의 파일 편집을 기억 발행 상호 배제에 참여시켜 직접 편집 기준선을 유지한다. */
 export interface MemorySummaryEditor {
   withFileEdit<T>(path: string, edit: () => Promise<T>): Promise<T>;
 }
 
-/** 装配结果。对外只经 index.ts re-export，服务外部不直接 import 内部实现。 */
+/** 조립 결과. 외부에는 index.ts를 통해서만 re-export하며, 서비스 바깥에서 내부 구현을 직접 import하지 않는다. */
 export interface InitializedMemorySystem {
   readonly summaryEditor: MemorySummaryEditor;
   readonly executions: MemoryExecutionQuery;
-  /** 无模型生成的诊断检查；复用生产候选、抽取准备与整理选集规则。 */
+  /** 모델 생성 없는 진단 검사. 프로덕션의 후보, 추출 준비, 정리 선택 집합 규칙을 재사용한다. */
   inspect(createdBeforeMs: number): Promise<MemoryInspection>;
   readonly recall: RecallService;
   readonly governance: GovernanceService;
   readonly legacyMigration: LegacyMigrationService;
-  /** 启用引导完成记录（§8 头部），供 Desktop 门控。 */
+  /** 활성화 안내 완료 기록(§8 머리글). Desktop 게이팅에 쓴다. */
   readonly onboarding: MemoryOnboarding;
   readonly reconciler: Reconciler;
-  /** 供测试与诊断观察互斥区状态；生产调用方不直接使用。 */
+  /** 테스트와 진단에서 상호 배제 구역 상태를 관찰하는 용도. 프로덕션 호출자는 직접 쓰지 않는다. */
   readonly scopeMutation: ScopeMutationCoordinator;
-  /** 供 Agent 侧装配 Prompt 注入与工具。 */
+  /** Agent 쪽에서 Prompt 주입과 도구를 조립하는 데 쓴다. */
   readonly agent: MemoryAgentContribution;
   readonly turnObserver: MemoryTurnObserver;
-  /** 完成准入开放前的准备；失败时 runtime 先停 background infra 再 drain services。 */
+  /** 접수를 열기 전 준비를 마친다. 실패하면 runtime이 background infra를 먼저 멈춘 뒤 services를 drain한다. */
   ready(): Promise<void>;
-  /** 关闭序列：stopAdmission -> drain -> 释放资源。 */
+  /** 종료 순서: stopAdmission -> drain -> 리소스 해제. */
   close(): Promise<void>;
 }

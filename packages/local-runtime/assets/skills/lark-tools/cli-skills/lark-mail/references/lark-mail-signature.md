@@ -1,34 +1,34 @@
 # mail +signature
 
-> **前置条件：** 先阅读 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽어 인증, 전역 파라미터, 안전 규칙을 파악하세요.
 
-查看邮箱签名列表或详情。返回签名的类型、默认使用情况、内容预览等信息。TENANT（企业）签名的模板变量会被自动替换为实际值。
+메일함 서명 목록이나 상세 정보를 조회한다. 서명 유형, 기본 사용 여부, 내용 미리보기 등을 반환한다. TENANT(기업) 서명의 템플릿 변수는 실제 값으로 자동 치환된다.
 
-本 skill 对应 shortcut：`lark-cli mail +signature`。
+이 skill에 대응하는 shortcut: `lark-cli mail +signature`.
 
-## 命令
+## 명령
 
 ```bash
-# 列出所有签名
+# 모든 서명 나열
 lark-cli mail +signature
 
-# 查看某个签名的详情（渲染后的内容预览、模板变量值、图片信息）
+# 특정 서명의 상세 정보 보기(렌더링된 내용 미리보기, 템플릿 변수 값, 이미지 정보)
 lark-cli mail +signature --detail <signature_id>
 
-# 指定邮箱
+# 메일함 지정
 lark-cli mail +signature --from shared@example.com
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--from <email>` | 否 | 邮箱地址（默认 `me`） |
-| `--detail <id>` | 否 | 签名 ID，查看详情。省略则列出所有签名 |
+| `--from <email>` | 아니요 | 메일 주소(기본값 `me`) |
+| `--detail <id>` | 아니요 | 서명 ID, 상세 조회. 생략하면 모든 서명을 나열 |
 
-## 返回值
+## 반환값
 
-**列表模式：**
+**목록 모드:**
 
 ```json
 {
@@ -36,63 +36,63 @@ lark-cli mail +signature --from shared@example.com
   "data": {
     "signatures": [
       {
-        "id": "<签名ID>",
-        "name": "个人签名",
+        "id": "<서명ID>",
+        "name": "개인 서명",
         "type": "USER",
-        "content_preview": "这是我的签名内容 [image] 超链接哈哈"
+        "content_preview": "이것은 내 서명 내용입니다 [image] 하이퍼링크 하하"
       },
       {
-        "id": "<签名ID>",
-        "name": "企业签名",
+        "id": "<서명ID>",
+        "name": "기업 서명",
         "type": "TENANT",
         "is_send_default": true,
         "is_reply_default": true,
-        "content_preview": "企业签名 姓名：陈煌 部门：研发团队"
+        "content_preview": "기업 서명 이름: 김민수 부서: 개발팀"
       }
     ]
   }
 }
 ```
 
-**详情模式（`--detail`）：**
+**상세 모드(`--detail`):**
 
 ```json
 {
   "ok": true,
   "data": {
-    "id": "<签名ID>",
-    "name": "企业签名",
+    "id": "<서명ID>",
+    "name": "기업 서명",
     "type": "TENANT",
     "is_send_default": true,
     "is_reply_default": true,
     "images": [
       {"cid": "76CEB29E-...", "file_key": "121011...", "image_name": "image.png"}
     ],
-    "template_vars": {"B-NAME": "陈煌", "B-DEPARTMENT": "研发团队"},
-    "content_preview": "企业签名 姓名：陈煌 部门：研发团队"
+    "template_vars": {"B-NAME": "김민수", "B-DEPARTMENT": "개발팀"},
+    "content_preview": "기업 서명 이름: 김민수 부서: 개발팀"
   }
 }
 ```
 
-## 字段说明
+## 필드 설명
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `type` | `USER`（用户签名，可编辑）或 `TENANT`（企业签名，管理员模板控制） |
-| `is_send_default` | 是否为新邮件的默认签名 |
-| `is_reply_default` | 是否为回复/转发的默认签名 |
-| `images` | 签名内联图片元数据（仅详情模式） |
-| `template_vars` | TENANT 签名的模板变量已替换值（仅详情模式） |
-| `content_preview` | 签名内容的纯文本预览（`<img>` 显示为 `[image]`，最长 200 字符） |
+| `type` | `USER`(사용자 서명, 편집 가능) 또는 `TENANT`(기업 서명, 관리자 템플릿으로 제어) |
+| `is_send_default` | 새 메일의 기본 서명인지 여부 |
+| `is_reply_default` | 답장/전달의 기본 서명인지 여부 |
+| `images` | 서명 인라인 이미지 메타데이터(상세 모드에서만) |
+| `template_vars` | TENANT 서명에서 치환된 템플릿 변수 값(상세 모드에서만) |
+| `content_preview` | 서명 내용의 일반 텍스트 미리보기(`<img>`는 `[image]`로 표시, 최대 200자) |
 
-## 与 compose shortcut 配合
+## compose shortcut과 함께 사용
 
-获取签名 ID 后，可在发送/回复/转发时附加签名：
+서명 ID를 확인한 뒤 발송/답장/전달할 때 서명을 첨부할 수 있다:
 
 ```bash
-# 查看签名列表获取 ID
+# 서명 목록을 조회해 ID 확인
 lark-cli mail +signature
 
-# 在发送邮件时附加签名
-lark-cli mail +send --to alice@example.com --subject '你好' --body '<p>内容</p>' --signature-id <签名ID>
+# 메일 발송 시 서명 첨부
+lark-cli mail +send --to alice@example.com --subject '안녕하세요' --body '<p>내용</p>' --signature-id <서명ID>
 ```

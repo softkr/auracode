@@ -1,15 +1,15 @@
 /**
- * `SessionSystemPort` 的生产实现（§5.3）。
+ * `SessionSystemPort`의 프로덕션 구현(§5.3).
  *
- * 将 `SessionMemorySourceAdapter` 接到 SessionSystem 仓储与 canonical history。
+ * `SessionMemorySourceAdapter`를 SessionSystem 저장소와 canonical history에 연결한다.
  *
- * 本文件负责 §2.3.1 的候选资格与 §2.4 的历史投影，不写持久状态。
+ * 이 파일은 §2.3.1의 후보 자격과 §2.4의 기록 투영을 담당하며 영속 상태를 쓰지 않는다.
  *
- * 已知成本（对应 §14 的 L-13）：SessionSystem 没有暴露「只读 revision」的轻量接口，
- * `SessionCanonicalHistorySnapshot.revision` 只能靠 `history.read()` 加载完整 History
- * 后得到。因此 `listCaptureCandidates` 先用会话元数据（顶层对话、conversation、可见、
- * 已结束或空闲达标）过滤，只对通过过滤的会话读 History 取 revision，避免每轮把全部
- * 顶层对话的 History 都读一遍。
+ * 알려진 비용(§14의 L-13): SessionSystem은 「revision만 읽는」 가벼운 인터페이스를 노출하지 않아,
+ * `SessionCanonicalHistorySnapshot.revision`은 `history.read()`로 전체 History를 불러와야만
+ * 얻을 수 있다. 그래서 `listCaptureCandidates`는 먼저 세션 메타데이터(최상위 대화, conversation, 표시됨,
+ * 종료됐거나 유휴 기준 충족)로 거른 뒤, 통과한 세션만 History를 읽어 revision을 얻는다. 매 회차마다 모든
+ * 최상위 대화의 History를 읽지 않기 위해서다.
  */
 import type {
   MemoryHistorySnapshotV1,
@@ -87,7 +87,7 @@ export function createProductionSessionSystemPort(
       return {
         status: 'found',
         sessionId,
-        // 身份缺失只影响标注，作用域恒为全局(§2.2)。
+        // 신원 누락은 표기에만 영향을 주며 범위는 항상 전역이다(§2.2).
         canonicalAgentName: agentName.length > 0 ? agentName : undefined,
         projectName: projectDisplayName(project),
         workspaceDir: session.workspaceDir || undefined,
@@ -128,18 +128,18 @@ export function createProductionSessionSystemPort(
       const eligible = page.sessions.filter(
         (session) =>
           isCaptureSource(session) &&
-          // 候选必须早于触发 Turn 的开始时刻，且不是触发会话自身(§2.3)。
+          // 후보는 트리거 Turn의 시작 시각보다 이전이어야 하고, 트리거 세션 자신이 아니어야 한다(§2.3).
           session.createdAtMs < input.createdBeforeMs &&
           !excluded.has(session.sessionId) &&
-          // 年龄窗：updatedAtMs 超窗的会话退出候选资格(§2.3)。
+          // 나이 창: updatedAtMs가 창을 벗어난 세션은 후보 자격을 잃는다(§2.3).
           now - session.updatedAtMs <= maxAgeMs &&
-          // idle/error 等状态只表示两轮之间，用户随时可能继续；一律按距最后更新的时长判定(§5.10)。
+          // idle/error 같은 상태는 턴과 턴 사이를 뜻할 뿐이고 사용자는 언제든 이어갈 수 있다. 일괄적으로 마지막 갱신 이후 경과 시간으로 판정한다(§5.10).
           now - session.updatedAtMs >= input.idleForMs,
       );
 
       const candidates: SessionCaptureCandidate[] = [];
       for (const session of eligible) {
-        // 只对通过元数据过滤的会话付出一次 History 读取,换取 sourceRevision。
+        // 메타데이터 필터를 통과한 세션에만 History 읽기를 한 번 지불해 sourceRevision을 얻는다.
         let source: CanonicalHistoryLike;
         try {
           source = await deps.history.read(session.sessionId);
@@ -164,8 +164,8 @@ export function createProductionSessionSystemPort(
 }
 
 /**
- * 会话自身的记忆策略；开发版 System Prompt 覆盖关闭记忆时把召回视为关闭（写入不变）。
- * 读覆盖失败时沿用会话原值，不影响 Turn。
+ * 세션 자체의 기억 정책. 개발판의 System Prompt 재정의가 기억을 끄면 회상을 꺼진 것으로 본다(쓰기는 그대로).
+ * 재정의 읽기에 실패하면 세션의 원래 값을 그대로 쓰며 Turn에 영향을 주지 않는다.
  */
 async function effectiveMemoryPolicy(
   session: SessionRecordLike,
@@ -187,14 +187,14 @@ async function effectiveMemoryPolicy(
 }
 
 /**
- * §2.3.1 用户对话身份，供唤醒、召回与笔记使用。
+ * §2.3.1 사용자 대화 신원. 깨우기, 회상, 노트에 사용한다.
  *
- * 未提升的 SideChat 以 hidden 存储，它仍是用户直接对话的会话；排除它会让 SideChat 缺少记忆工具，
- * 而它从主会话复制来的历史里留有这些工具的调用。
+ * 승격되지 않은 SideChat은 hidden으로 저장되지만 여전히 사용자가 직접 대화하는 세션이다. 제외하면 SideChat에 기억 도구가 없어지는데,
+ * 메인 세션에서 복사해 온 기록에는 그 도구들의 호출이 남아 있다.
  */
 function isUserConversation(session: SessionRecordLike): boolean {
   return (
-    // root 仅兼容历史会话；新建用户规划使用 branch。
+    // root는 과거 세션 호환용일 뿐이다. 새로 만드는 사용자 계획은 branch를 사용한다.
     (session.sessionType === 'branch' || session.sessionType === 'root') &&
     !session.parentSessionId &&
     session.sessionKind === 'conversation' &&
@@ -205,14 +205,14 @@ function isUserConversation(session: SessionRecordLike): boolean {
 }
 
 /**
- * §2.3.1 抽取候选：未提升的 SideChat 由主会话的冻结副本与临时讨论组成，不作为记忆来源；
- * 提升为可见后按普通顶层对话处理。
+ * §2.3.1 추출 후보: 승격되지 않은 SideChat은 메인 세션의 고정 사본과 임시 논의로 이루어지므로 기억 출처로 삼지 않는다.
+ * 표시 상태로 승격되면 일반 최상위 대화로 처리한다.
  */
 function isCaptureSource(session: SessionRecordLike): boolean {
   return isUserConversation(session) && session.visibility !== 'hidden';
 }
 
-/** 项目标注名：workspace 项目取目录 basename；default 项目不标注（§2.2）。 */
+/** 프로젝트 표기 이름: workspace 프로젝트는 디렉터리 basename을 쓰고, default 프로젝트는 표기하지 않는다(§2.2). */
 function projectDisplayName(
   project: { readonly projectKind: string; readonly workspaceDir: string | null } | undefined,
 ): string | undefined {

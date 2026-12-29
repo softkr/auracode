@@ -14,7 +14,7 @@ import {
 
 /**
  * The MiniMax Messages gateway's video rules, from the open platform's
- * published limits (the "视频/图片输入校验规则" document) and checked against
+ * published limits (the "동영상/이미지 입력 검증 규칙" document) and checked against
  * the gateway while investigating reported incident and reported incident.
  * Each violation rejects the whole request with `invalid params ... (2013)`:
  *

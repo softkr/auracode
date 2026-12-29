@@ -345,7 +345,7 @@ To troubleshoot or change the configuration:
   `error` does not by itself identify an authentication failure.
 
 For transport options, environment defaults and configuration precedence, see
-the [detailed project MCP reference (Chinese)](../packages/local-runtime-v2/docs/project-mcp.md).
+the [detailed project MCP reference (Korean)](../packages/local-runtime-v2/docs/project-mcp.md).
 
 ## 6. Add more services
 

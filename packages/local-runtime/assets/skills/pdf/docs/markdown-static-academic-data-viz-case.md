@@ -2,7 +2,7 @@
 
 ## When this case applies
 
-Use this case when a user gives a Markdown report that is mostly Chinese prose + tables and asks for a more visual PDF, especially when the acceptance criteria require:
+Use this case when a user gives a Markdown report that is mostly Korean prose + tables and asks for a more visual PDF, especially when the acceptance criteria require:
 
 - preserve the original Markdown section order and heading hierarchy;
 - render all Markdown as rich text, with no Markdown source markers left in the PDF;
@@ -14,11 +14,11 @@ This is a stricter sibling of `templates/data-viz-report/`: the normal `data-viz
 
 ## Original user intent and acceptance criteria
 
-Source: `Apple_M系列芯片AI部署全面分析报告.md`.
+Source: `Apple_M시리즈_칩_AI_배포_종합_분석_보고서.md`.
 
 Initial ask:
 
-> 这个md以文本和表格为主，我需要你生成一份数据可视化表现更好的图文详情的pdf报告给我，更方便我查看
+> 이 md는 텍스트와 표 위주인데, 더 보기 편하도록 데이터 시각화가 잘 된 도해 중심 pdf 보고서를 만들어 줘
 
 Strict acceptance criteria added after first attempt:
 
@@ -26,7 +26,7 @@ Strict acceptance criteria added after first attempt:
 2. Include at least two data charts corresponding to original table 1.1 and table 1.2; do not alter source data.
 3. Preserve core content and key conclusions; do not omit important chapters.
 4. Keep source document structure order and hierarchy.
-5. Chinese query → Chinese output.
+5. Korean query → Korean output.
 6. No overflow, mojibake, text/image overlap.
 7. Use HTML → PDF, not screenshot stitching.
 8. Charts must be embedded as static images; do not use runtime ECharts/Chart.js/D3/Plotly.
@@ -75,11 +75,11 @@ Read the Markdown source and identify:
 
 For this case:
 
-- `表1.1：Apple M系列芯片关键硬件规格对比` → static chart `图1.1`.
-- `表1.2：Apple M系列芯片GeekBench 6性能得分` → static chart `图1.2`.
-- Original placeholder `图1.1：Apple M-Max系列芯片性能代际对比` → optional static chart `图1.3` using original table 1.2 values indexed to M1 Max = 100.
+- `표1.1: Apple M 시리즈 칩 핵심 하드웨어 사양 비교` → static chart `그림1.1`.
+- `표1.2: Apple M 시리즈 칩 GeekBench 6 성능 점수` → static chart `그림1.2`.
+- Original placeholder `그림1.1: Apple M-Max 시리즈 칩 세대별 성능 비교` → optional static chart `그림1.3` using original table 1.2 values indexed to M1 Max = 100.
 
-Do not infer or “clean up” data silently. Keep values such as `未披露` and `300/400 GB/s` visibly faithful to the source. If a value cannot be plotted, annotate it rather than inventing a number.
+Do not infer or “clean up” data silently. Keep values such as `미공개` and `300/400 GB/s` visibly faithful to the source. If a value cannot be plotted, annotate it rather than inventing a number.
 
 ### 3. Parsing and transformation strategy
 
@@ -111,17 +111,17 @@ for node in soup.find_all(string=True):
 
 ### 4. Terminology and language rules
 
-No translation was needed in this run. For Chinese technical Markdown, preserve source terminology unless the user asks for localization changes.
+No translation was needed in this run. For Korean technical Markdown, preserve source terminology unless the user asks for localization changes.
 
 Keep these terms stable:
 
 | Source term | Output rule |
 |---|---|
-| Apple M系列 | keep as `Apple M系列` |
+| Apple M 시리즈 | keep as `Apple M 시리즈` |
 | Qwen 32B / Qwen3-32B | keep model name unchanged |
 | INT4 / INT8 / BF16 / Q8_0 / Q4_K_M | keep exact technical tokens |
-| 统一内存架构（UMA） | keep Chinese + acronym |
-| 神经网络引擎（NE） / ANE | do not merge unless source does |
+| 통합 메모리 아키텍처(UMA) | keep Korean + acronym |
+| 뉴럴 엔진(NE) / ANE | do not merge unless source does |
 | RTX 5090 / TensorRT-LLM / CUDA | keep exact names |
 | tokens/s / Time To First Token (TTFT) | keep source bilingual form when present |
 
@@ -139,7 +139,7 @@ Recommended chart shape:
   - GPU cores (max);
   - unified memory bandwidth;
   - unified memory capacity.
-- For `未披露`, show an annotation instead of a fake zero.
+- For `미공개`, show an annotation instead of a fake zero.
 - For `300/400 GB/s`, draw a range marker or label as `300/400`.
 
 #### Chart for table 1.2
@@ -153,7 +153,7 @@ Recommended chart shape:
 
 #### Optional placeholder chart
 
-For the original placeholder “M-Max系列芯片性能代际对比”, generate a static line chart from table 1.2 values:
+For the original placeholder “M-Max 시리즈 칩 세대별 성능 비교”, generate a static line chart from table 1.2 values:
 
 - filter `M1 Max`, `M2 Max`, `M3 Max`, `M4 Max`;
 - compute index = value / M1 Max value * 100;
@@ -167,7 +167,7 @@ Use a restrained print-academic shell around the rendered Markdown:
 - White background, dark text, one restrained accent color.
 - Full original tables remain as HTML tables, not screenshots.
 - Static chart PNGs are embedded with relative paths under `assets/`.
-- Figure captions are literal HTML `<figcaption>` text, e.g. `图1.1：...`, not CSS counters.
+- Figure captions are literal HTML `<figcaption>` text, e.g. `그림1.1：...`, not CSS counters.
 - Avoid decorative prefaces that explain the generation method unless the user asks; those were later removed.
 
 Minimal CSS pattern:
@@ -224,14 +224,14 @@ Expected evidence from the successful run:
   - successful run had 3 image entries for figures 1.1, 1.2, 1.3.
 - `pdftotext -layout`:
   - starts directly with the report title if no generation note is wanted;
-  - contains `表1.1`, `图1.1`, `表1.2`, `图1.2`;
-  - contains original major sections: `引言`, `第一部分`, `第二部分`, `第三部分`, `结论与最终建议`, `附录：参考资料`;
+  - contains `표1.1`, `그림1.1`, `표1.2`, `그림1.2`;
+  - contains original major sections: `서론`, `제1부`, `제2부`, `제3부`, `결론 및 최종 제언`, `부록: 참고 자료`;
   - no raw `**` emphasis markers.
 
 For quick checks:
 
 ```bash
-pdftotext -layout <OUTPUT_PATH> - | grep -E '表1\.1|图1\.1|表1\.2|图1\.2|结论与最终建议|附录'
+pdftotext -layout <OUTPUT_PATH> - | grep -E '표1\.1|그림1\.1|표1\.2|그림1\.2|결론 및 최종 제언|부록'
 pdftotext -layout <OUTPUT_PATH> - | grep '\*\*' && echo 'FAIL: raw markdown markers remain'
 ```
 
@@ -244,7 +244,7 @@ pdftotext -layout <OUTPUT_PATH> - | grep '\*\*' && echo 'FAIL: raw markdown mark
 | Raw Markdown markers remain | `pdftotext` shows `**` or code fences | Use markdown-it; remove orphan markers only after render; inspect text output. |
 | Table too wide | columns wrap awkwardly or overflow | Use `table-layout: fixed`, small table font, `word-break: break-word`; keep A4 portrait unless user accepts landscape. |
 | Chart data “normalized” without disclosure | acceptance says data was changed | Keep source tables intact; if deriving an index chart, label it explicitly as derived. |
-| `未披露` plotted as 0 | chart implies a false value | Annotate as `未披露`; do not include it in numeric axis calculations. |
+| `미공개` plotted as 0 | chart implies a false value | Annotate as `미공개`; do not include it in numeric axis calculations. |
 | Decorative generation note unwanted | first page begins with process metadata | Remove `.report-meta` / `.toc-note` before final render. |
 | Verification only uses `pdftotext` | chart-less PDF passes text check | Always run `pdfimages -list`; images are the evidence for static chart embedding. |
 

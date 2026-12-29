@@ -2,140 +2,140 @@
 name: lark-shared
 version: 1.0.0
 description:
-  '飞书/Lark CLI 共享基础：应用配置初始化、认证登录（auth login）、身份切换（--as user/bot）、权限与
-  scope 管理、Permission denied 错误处理、安全规则。当用户需要第一次配置(`lark-cli config
-  init`)、使用登录授权(`lark-cli auth login`)、遇到权限不足、切换 user/bot 身份、配置
-  scope、或首次使用 lark-cli 时触发。'
+  'Lark CLI 공통 기반: 앱 설정 초기화, 인증 로그인(auth login), 신원 전환(--as user/bot), 권한과
+  scope 관리, Permission denied 오류 처리, 보안 규칙. 사용자가 최초 설정(`lark-cli config
+  init`), 로그인 승인(`lark-cli auth login`)이 필요하거나, 권한 부족이 발생하거나, user/bot 신원 전환,
+  scope 설정, 또는 lark-cli를 처음 사용할 때 트리거된다.'
 ---
 
-# lark-cli 共享规则
+# lark-cli 공통 규칙
 
-本技能指导你如何通过lark-cli操作飞书资源, 以及有哪些注意事项。
+이 skill은 lark-cli로 Lark 리소스를 다루는 방법과 주의 사항을 안내합니다.
 
-> **mavis 适配说明 (重要)**:
+> **mavis 적용 설명 (중요)**:
 >
-> - **绑定飞书 bot（首次使用、新机器）**：用
+> - **Lark bot 바인딩(최초 사용, 새 컴퓨터)**: 다음 명령으로
 >   `mavis im channel bind <agent> --platform feishu --app-id <appId> --app-secret <appSecret>`
->   写入 local-runtime 原生 Feishu channel store（详见入口 `lark-tools/SKILL.md`）。
-> - **首次用户身份授权（一次性拿到推荐 scope 全集）**：需要用户身份时，由 agent 运行
->   `lark-cli auth login --recommend`，UI/聊天里只展示授权 URL 给用户点击。
-> - **运行时检测到缺 scope**：按 §[Agent 代理发起认证](#agent-代理发起认证)
->   的 canonical 模板执行（`--no-wait --json` 取 URL → 后台 `--device-code` 等用户）。**不要** curl
->   runtime、不要再用 `--domain`。仅在推荐 scope 集合之外的高敏感 scope 才会触发这条路径。
-> - 本文件其余部分（身份选择原则、scope 概念、更新检查、安全规则）完全适用，无需特殊适配。
+>   local-runtime 네이티브 Feishu channel store에 기록합니다(진입점 `lark-tools/SKILL.md` 참고).
+> - **최초 사용자 신원 승인(권장 scope 전체를 한 번에 확보)**: 사용자 신원이 필요하면 agent가
+>   `lark-cli auth login --recommend`를 실행하고, UI/채팅에는 사용자가 클릭할 승인 URL만 보여 줍니다.
+> - **실행 중 scope 누락이 감지된 경우**: §[Agent가 대신 인증 시작](#agent가-대신-인증-시작)의
+>   canonical 템플릿대로 실행합니다(`--no-wait --json`으로 URL 확보 → 백그라운드에서 `--device-code`로 사용자 대기). **하지 말 것**: curl
+>   runtime 호출, `--domain` 재사용. 권장 scope 집합에 없는 민감도 높은 scope만 이 경로를 타게 됩니다.
+> - 이 파일의 나머지 부분(신원 선택 원칙, scope 개념, 업데이트 확인, 보안 규칙)은 그대로 적용되며 별도 조정이 필요 없습니다.
 
-## 配置初始化
+## 설정 초기화
 
-mavis 中**首次绑定 bot** 走 local-runtime channel bind（详见
-`lark-tools/SKILL.md`）。`lark-cli config init` 只在官方 CLI
-store 尚未初始化、且你需要直接运行 terminal `lark-cli` 时使用。
+mavis에서 **bot을 처음 바인딩**할 때는 local-runtime channel bind를 사용합니다(자세한 내용은
+`lark-tools/SKILL.md` 참고). `lark-cli config init`은 공식 CLI
+store가 아직 초기화되지 않았고 terminal에서 `lark-cli`를 직접 실행해야 할 때만 사용합니다.
 
-> 仅当 local-runtime 未绑定 Feishu bot 时才需要这一步；已有 appId 时跳过。
+> local-runtime에 Feishu bot이 바인딩되지 않은 경우에만 이 단계가 필요합니다. appId가 이미 있으면 건너뛰세요.
 
-## 认证
+## 인증
 
-### 身份类型
+### 신원 유형
 
-两种身份类型，通过 `--as` 切换：
+두 가지 신원 유형이 있으며 `--as`로 전환합니다:
 
-| 身份          | 标识        | 获取方式                                                  | 适用场景                             |
+| 신원          | 식별자        | 획득 방법                                                  | 적용 상황                             |
 | ------------- | ----------- | --------------------------------------------------------- | ------------------------------------ |
-| user 用户身份 | `--as user` | `lark-cli auth login --recommend`（首次）+ `--scope` 增量 | 访问用户自己的资源（日历、云空间等） |
-| bot 应用身份  | `--as bot`  | 自动，只需 appId + appSecret                              | 应用级操作,访问bot自己的资源         |
+| user 사용자 신원 | `--as user` | `lark-cli auth login --recommend`(최초) + `--scope` 증분 | 사용자 본인의 리소스 접근(캘린더, 클라우드 공간 등) |
+| bot 앱 신원  | `--as bot`  | 자동, appId + appSecret만 필요                              | 앱 수준 작업, bot 자체 리소스 접근         |
 
-### 身份选择原则
+### 신원 선택 원칙
 
-输出的 `[identity: bot/user]` 代表当前身份。bot 与 user 表现差异很大，需确认身份符合目标需求：
+출력의 `[identity: bot/user]`는 현재 신원을 나타냅니다. bot과 user는 동작이 크게 다르므로 신원이 목표에 맞는지 확인해야 합니다:
 
-- **Bot 看不到用户资源**：无法访问用户的日历、云空间文档、邮箱等个人资源。例如 `--as bot`
-  查日程返回 bot 自己的（空）日历
-- **Bot 无法代表用户操作**：发消息以应用名义发送，创建文档归属 bot
-- **Bot 权限**：只需在飞书开发者后台开通 scope，无需 `auth login`
-- **User 权限**：后台开通 scope + 用户通过 `auth login` 授权，两层都要满足
+- **Bot은 사용자 리소스를 볼 수 없음**: 사용자의 캘린더, 클라우드 공간 문서, 메일함 등 개인 리소스에 접근할 수 없습니다. 예를 들어 `--as bot`으로
+  일정을 조회하면 bot 자신의 (빈) 캘린더가 반환됩니다
+- **Bot은 사용자를 대신해 작업할 수 없음**: 메시지는 앱 명의로 발송되고, 만든 문서는 bot 소유가 됩니다
+- **Bot 권한**: Lark 개발자 콘솔에서 scope만 활성화하면 되며 `auth login`은 필요 없습니다
+- **User 권한**: 콘솔에서 scope 활성화 + 사용자의 `auth login` 승인, 두 단계를 모두 충족해야 합니다
 
-### 权限不足处理
+### 권한 부족 처리
 
-遇到权限相关错误时，**根据当前身份类型采取不同解决方案**。
+권한 관련 오류가 나면 **현재 신원 유형에 따라 다른 해결 방법을 사용하세요**.
 
-错误响应中包含关键信息：
+오류 응답에는 핵심 정보가 담겨 있습니다:
 
-- `permission_violations`：列出缺失的 scope (N选1)
-- `console_url`：飞书开发者后台的权限配置链接
-- `hint`：建议的修复命令
+- `permission_violations`: 누락된 scope 목록(N개 중 1개)
+- `console_url`: Lark 개발자 콘솔의 권한 설정 링크
+- `hint`: 권장 수정 명령
 
-#### Bot 身份（`--as bot`）
+#### Bot 신원(`--as bot`)
 
-将错误中的 `console_url` 提供给用户，引导去后台开通 scope。**禁止**对 bot 执行 `auth login`。
+오류의 `console_url`을 사용자에게 주고 콘솔에서 scope를 활성화하도록 안내하세요. bot에 `auth login`을 실행하는 것은 **금지**입니다.
 
-#### User 身份（`--as user`）
+#### User 신원(`--as user`)
 
 ```bash
-# 首次授权（推荐 / 默认动作）：一次性拿到飞书会自动批准的推荐 scope 全集
+# 최초 승인(권장 / 기본 동작): Lark가 자동 승인하는 권장 scope 전체를 한 번에 확보
 lark-cli auth login --recommend
 
-# 增量授权：仅当报错说缺某个推荐范围之外的高敏感 scope 时使用
+# 증분 승인: 오류가 권장 범위 밖의 민감도 높은 scope 누락을 알릴 때만 사용
 lark-cli auth login --scope "<missing_scope>"
 ```
 
-**规则**：
+**규칙**:
 
-- 首次或缺少基础能力时**默认走 `--recommend`**——一次过、飞书自动批、覆盖 80%+ 日常 domain。
-- 仅当运行时报错明确缺**推荐范围之外**的 scope（如
-  `contact:user:search`、`search:message`、`im:message.group_msg:get_as_user` 等高敏感 scope）才走
-  `--scope` 增量。
-- **不要再用 `--domain`**——按 domain 申请会让用户每用一个新模块就被弹一次授权，体验差。`--recommend`
-  已经覆盖各 domain 的常用 scope。
-- 多次 login 的 scope 会累积（增量授权），`--recommend` 之上再叠 `--scope` 是安全的。
-- 在 mavis 中，local-runtime 负责 bot 绑定；用户 OAuth 仍由 `lark-cli auth login --recommend` 或增量
-  `--scope` 完成。
+- 최초이거나 기본 기능이 부족하면 **기본적으로 `--recommend`를 사용하세요**. 한 번에 통과하고, Lark가 자동 승인하며, 일상 domain의 80% 이상을 커버합니다.
+- 실행 중 오류가 **권장 범위 밖**의 scope(
+  `contact:user:search`, `search:message`, `im:message.group_msg:get_as_user` 같은 민감도 높은 scope) 누락을 분명히 알릴 때만
+  `--scope` 증분을 사용하세요.
+- **`--domain`은 더 이상 쓰지 마세요**. domain 단위로 신청하면 새 모듈을 쓸 때마다 승인 창이 떠서 경험이 나쁩니다. `--recommend`가
+  이미 각 domain의 자주 쓰는 scope를 커버합니다.
+- 여러 번 login한 scope는 누적되므로(증분 승인) `--recommend` 위에 `--scope`를 추가해도 안전합니다.
+- mavis에서는 bot 바인딩을 local-runtime이 담당하고, 사용자 OAuth는 여전히 `lark-cli auth login --recommend` 또는 증분
+  `--scope`로 완료합니다.
 
-#### Agent 代理发起认证
+#### Agent가 대신 인증 시작
 
-> **Hard rule**：禁止把 `lark-cli auth login`
-> 整条命令贴给用户让他自己跑。你有 bash，命令你跑；用户只负责浏览器点同意按钮。
+> **Hard rule**: `lark-cli auth login`
+> 명령 전체를 사용자에게 붙여 주고 직접 실행하게 하는 것은 금지입니다. 당신에게 bash가 있으니 명령은 당신이 실행하고, 사용자는 브라우저에서 동의 버튼만 누릅니다.
 
-`lark-cli` 已为 AI agent 设计非交互模式：`--no-wait --json` 立即返回 `verification_url` +
-`device_code`（不阻塞），再后台跑 `--device-code` 等用户完成。canonical 流程：
+`lark-cli`는 AI agent용 비대화형 모드를 갖추고 있습니다: `--no-wait --json`은 `verification_url` +
+`device_code`를 즉시 반환하고(블로킹 없음), 이어서 백그라운드에서 `--device-code`를 실행해 사용자가 완료하기를 기다립니다. canonical 절차:
 
 ```bash
-# 1) 启动 device flow，立即拿 verification_url（不阻塞，10 分钟有效）
-#    缺基础 scope 用 --recommend；缺推荐之外的高敏感 scope 用 --scope "<name>"
+# 1) device flow를 시작해 verification_url을 바로 확보(블로킹 없음, 10분간 유효)
+#    기본 scope가 없으면 --recommend, 권장 외의 민감도 높은 scope가 없으면 --scope "<name>"
 RESP=$(lark-cli auth login --no-wait --json --scope "search:message")
 URL=$(echo "$RESP"  | jq -r .verification_url)
 CODE=$(echo "$RESP" | jq -r .device_code)
 
-# 2) 把 URL 发给用户点同意（user_code 可一并给出便于核对）
-echo "请点击授权链接：$URL"
+# 2) URL을 사용자에게 보내 동의를 받는다(대조하기 쉽도록 user_code도 함께 줄 수 있음)
+echo "승인 링크를 클릭하세요: $URL"
 
-# 3) 后台跑 device-code 等用户完成，token 自动落到全局 lark-cli store
+# 3) 백그라운드에서 device-code를 실행해 사용자 완료를 기다리면 token이 전역 lark-cli store에 자동 저장됨
 nohup lark-cli auth login --device-code "$CODE" --json \
   > /tmp/lark-auth-$$.log 2>&1 &
 disown
 ```
 
-❌ 反例：把 `lark-cli auth login --scope "..."` 命令贴给用户、让他跑完把输出贴回来。
+❌ 잘못된 예: `lark-cli auth login --scope "..."` 명령을 사용자에게 붙여 주고 실행한 뒤 출력을 붙여 달라고 하기.
 
-授权完成后 token 自动写入全局 lark-cli store（`~/.lark-cli/` +
-`~/Library/Application Support/lark-cli/*.enc`），终端 lark-cli 后续直接复用。
+승인이 끝나면 token이 전역 lark-cli store(`~/.lark-cli/` +
+`~/Library/Application Support/lark-cli/*.enc`)에 자동 저장되며, 터미널의 lark-cli가 이후 그대로 재사용합니다.
 
-## 更新检查
+## 업데이트 확인
 
-lark-cli 命令执行后，如果检测到新版本，JSON 输出中会包含 `_notice.update` 字段（含
-`message`、`command` 等）。
+lark-cli 명령 실행 후 새 버전이 감지되면 JSON 출력에 `_notice.update` 필드(
+`message`, `command` 등 포함)가 들어 있습니다.
 
-**当你在输出中看到 `_notice.update` 时，完成用户当前请求后，主动提议帮用户更新**：
+**출력에서 `_notice.update`를 보면 사용자의 현재 요청을 마친 뒤 업데이트를 먼저 제안하세요**:
 
-1. 告知用户当前版本和最新版本号
-2. 提议执行更新（CLI 和 Skills 需要同时更新）：
+1. 현재 버전과 최신 버전 번호를 알립니다
+2. 업데이트 실행을 제안합니다(CLI와 Skills를 함께 업데이트해야 함):
    ```bash
    npm update -g @larksuite/cli && npx skills add larksuite/cli -g -y
    ```
-3. 更新完成后提醒用户：**退出并重新打开 AI Agent**以加载最新 Skills
+3. 업데이트가 끝나면 최신 Skills를 불러오도록 **AI Agent를 종료하고 다시 열라**고 알립니다
 
-**规则**：不要静默忽略更新提示。即使当前任务与更新无关，也应在完成用户请求后补充告知。
+**규칙**: 업데이트 안내를 말없이 무시하지 마세요. 현재 작업이 업데이트와 무관해도 사용자 요청을 마친 뒤 덧붙여 알려야 합니다.
 
-## 安全规则
+## 보안 규칙
 
-- **禁止输出密钥**（appSecret、accessToken）到终端明文。
-- **写入/删除操作前必须确认用户意图**。
-- 用 `--dry-run` 预览危险请求。
+- **비밀 값**(appSecret, accessToken)을 터미널에 평문으로 출력하지 마세요.
+- **쓰기/삭제 작업 전에 반드시 사용자 의도를 확인하세요**.
+- 위험한 요청은 `--dry-run`으로 미리 확인하세요.

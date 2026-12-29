@@ -41,12 +41,12 @@ export interface ReadableArtifactIdentity {
 export function toolOutputArtifactNames(
   input: ToolOutputArtifactOwner & {
     readonly text: string;
-    /** 同一调用的多个产物之一（例如 `result-01`）。 */
+    /** 같은 호출의 여러 산출물 중 하나(예: `result-01`). */
     readonly part?: string | undefined;
   },
 ): ToolOutputArtifactNames {
   const contentSha256 = sha256Text(input.text);
-  // 分片文件名同时带上工具名和位置，能看出它属于哪次调用的哪一项：
+  // 분할 파일 이름에 도구 이름과 위치를 함께 넣어, 어느 호출의 어느 항목인지 알 수 있게 한다:
   // `web_search-<call>-result-01-<sha256>.txt`。
   const baseName = input.part
     ? `${fileNameSegment(input.toolName)}-${toolOutputCallDigest(input)}-${fileNameSegment(input.part)}-${contentSha256}`

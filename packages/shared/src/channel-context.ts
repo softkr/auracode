@@ -54,7 +54,7 @@ export interface ChannelContext {
   /** Sender display name (optional, for logging). */
   readonly senderName?: string;
   /**
-   * Client/user language tag (e.g. 'en' / 'zh-Hans') as reported by the
+   * Client/user language tag (e.g. 'en' / 'ko') as reported by the
    * platform on inbound. Used to localize outbound IM copy; filled best-effort
    * per platform. Absent → outbound code falls back to the channel default.
    */
@@ -134,7 +134,7 @@ export interface ChannelContextParams {
   chatType: ChatType;
   senderId: string;
   senderName?: string;
-  /** Client/user language tag (e.g. 'en' / 'zh-Hans'); optional, best-effort. */
+  /** Client/user language tag (e.g. 'en' / 'ko'); optional, best-effort. */
   locale?: string;
   messageId: string;
   threadId?: string;

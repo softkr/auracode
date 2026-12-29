@@ -31,8 +31,8 @@ export function buildCountTokensRequestBody(input: {
 }
 
 /**
- * 请求体里是否带 base64 图片/视频块（用户消息或 tool_result 内嵌）。
- * 保留给 adapter/request-shape 检查；remote counter 不会因此触发上传。
+ * 요청 본문에 base64 이미지/비디오 블록(사용자 메시지나 tool_result 내장)이 있는지 여부.
+ * adapter/request-shape 검사용으로 남긴다. remote counter는 이 때문에 업로드를 일으키지 않는다.
  */
 export function countTokensBodyHasImages(body: CountTokensRequestBody): boolean {
   return (body.messages ?? []).some((message) => messageHasBase64Media(message));

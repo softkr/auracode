@@ -91,14 +91,14 @@ export type LocalRuntimeTurnRunnerInput<
   readonly toolContext?: TContext;
   readonly replyOrigin?: ReadBunnyReplyOrigin;
   /**
-   * 本轮用户可见输入的原话（只有 `requiresInputReview` 的 turn 才有）。本地送审模式拿它做输入审核；
-   * 网关模式下网关自己从请求体取用户的话，runner 据它判断要不要等第一条正常回复才算接受原话。
+   * 이번 턴에서 사용자에게 보이는 입력의 원문(`requiresInputReview`인 turn에만 있음). 로컬 심사 모드는 이것으로 입력을 심사한다.
+   * 게이트웨이 모드에서는 게이트웨이가 요청 본문에서 사용자의 말을 직접 가져가며, runner는 이에 따라 첫 정상 답변을 기다려야 원문을 수락한 것으로 볼지 판단한다.
    */
   readonly reviewUserInput?: string;
   readonly promptMetadata?: Readonly<Record<string, unknown>>;
   /**
    * Reviewed turns require the product content-review gateway; BYOK turns do not.
-   * 网关模式下只有明确为 false 才不开网关打回处理（BYOK 直连 provider）。
+   * 게이트웨이 모드에서는 명확히 false일 때만 게이트웨이 반려 처리를 켜지 않는다(BYOK 직접 연결 provider).
    */
   readonly contentReviewRequired?: boolean;
   /** TUI-only direct streaming for turns that do not require content review. */
@@ -115,15 +115,15 @@ export type LocalRuntimeTurnRunnerInput<
   readonly onOutputRecall?: (input: {
     readonly attempt: number;
     readonly messageIds: readonly string[];
-    /** true：只撤回 `messageIds` 里的消息（网关打回单条回复）；缺省时撤回本轮全部 assistant 输出。 */
+    /** true: `messageIds`의 메시지만 철회(게이트웨이가 답변 하나를 반려). 생략하면 이번 턴의 assistant 출력을 모두 철회. */
     readonly messagesOnly?: boolean;
   }) => void | Promise<void>;
-  /** 网关模式下 runner 只在本轮用户原话被接受时调用一次（会话标题据此生成）。 */
+  /** 게이트웨이 모드에서 runner는 이번 턴의 사용자 원문이 수락되었을 때 한 번만 호출한다(세션 제목을 이것으로 생성). */
   readonly onInputReviewResolved?: (rejected: boolean) => void;
   /**
-   * 本轮的触发输入全部由用户在本机给出（打的字或问卷回答），整轮撤回能把它放回去；由执行器按请求算好。
-   * 网关模式下输出被打回、撤掉这一条后本轮什么都不剩时，只有它为 true 才整轮撤回；没给按不是处理。
-   * 本地送审模式不读。
+   * 이번 턴의 트리거 입력이 모두 사용자가 이 기기에서 준 것(직접 입력 또는 설문 답변)이라 턴 전체 철회로 되돌려 놓을 수 있다. 실행기가 요청 기준으로 계산한다.
+   * 게이트웨이 모드에서 출력이 반려되어 이 한 건을 거두면 이번 턴에 아무것도 남지 않을 때, 이 값이 true여야만 턴 전체를 철회한다. 주지 않으면 false로 처리한다.
+   * 로컬 심사 모드는 읽지 않는다.
    */
   readonly userTypedTurn?: boolean;
   readonly persistApprovedPartialOnNetworkStop?: boolean;
@@ -140,7 +140,7 @@ export type LocalRuntimeTurnRunnerInput<
   readonly contextUsageRequiresProviderAnchor?: boolean;
   /**
    * Frozen during preparation with the same Prompt snapshot as the System Prompt.
-   * 网关模式下，网关要求重新生成但没给引导词时用它作为这次重发的修正指令。
+   * 게이트웨이 모드에서 게이트웨이가 재생성을 요구하면서 안내 문구를 주지 않았을 때, 이번 재전송의 수정 지시로 쓴다.
    */
   readonly outputRevisionInstruction?: string;
 };
@@ -223,18 +223,18 @@ export type LocalRuntimeTurnReconcileSignal =
       readonly kind: 'output-recall';
       readonly source?: 'input-review' | 'output-review';
       readonly variant: 'content' | 'network' | 'auth';
-      /** 仅随 `variant: 'network'` 出现：导致失败的那次送审等了 15 秒以上。 */
+      /** `variant: 'network'`에만 나타남: 실패를 일으킨 그 심사가 15초 넘게 걸렸다. */
       readonly slowNetworkRead?: true;
     }
   | {
       readonly kind: 'network-reconcile';
       readonly approvedContent?: string;
-      /** 让输出停下的那次送审等了 15 秒以上。 */
+      /** 출력을 멈추게 한 그 심사가 15초 넘게 걸렸다. */
       readonly slowNetworkRead?: true;
     }
   | { readonly kind: 'safety-reconcile'; readonly approvedContent: string }
   | { readonly kind: 'abort-reconcile'; readonly approvedContent?: string }
-  /** 输出被拦：只删被拦的那一条回复（它通常没写进历史），本轮之前的步骤和用户输入都保留。 */
+  /** 출력 차단: 차단된 답변 한 건만 삭제하고(대개 기록에 쓰이지 않음), 이번 턴의 이전 단계와 사용자 입력은 모두 남긴다. */
   | { readonly kind: 'reply-reconcile' };
 
 export interface LocalRuntimeTurnRunnerResult {

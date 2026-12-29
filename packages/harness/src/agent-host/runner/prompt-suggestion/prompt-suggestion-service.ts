@@ -134,7 +134,7 @@ export interface PromptSuggestionCapture {
   readonly prepared: PiLlmCallPreparedHookInput;
   readonly finalAssistant: AssistantMessage;
   readonly payloadFactory: PayloadFactory;
-  /** 只有明确为 false 才跳过安审（BYOK 模型生成的建议不送审核）；不传照常审核。 */
+  /** 명확히 false일 때만 안전 심사를 건너뛴다(BYOK 모델이 만든 제안은 심사에 보내지 않음). 전달하지 않으면 평소대로 심사한다. */
   readonly contentReviewRequired?: boolean;
 }
 
@@ -742,17 +742,17 @@ function normalizeSuggestion(text: string): string {
 
 /** Reject only standalone conversational fillers, not useful requests containing them. */
 function isNonActionSuggestion(text: string): boolean {
-  return /^(?:不用了|不需要了|先这样|就这样|暂时不用|谢谢你?|多谢|好的?|明白了?|知道了|收到|再见|辛苦了|继续|thanks|thankyou|nothanks|ok(?:ay)?|gotit|bye|goodbye|continue)+$/u.test(
+  return /^(?:不用了|不需要了|先这样|就这样|暂时不用|谢谢你?|多谢|好的?|明白了?|知道了|收到|再见|辛苦了|继续|아니요?|괜찮(?:아|아요|습니다)|됐(?:어|어요|습니다)|감사(?:해요|합니다)|고마워요?|고맙습니다|네|넵|응|좋(?:아|아요|습니다)|알겠(?:어|어요|습니다)|확인(?:했어요?|했습니다)?|수고(?:했어요?|하셨습니다)|계속(?:해|해줘|해주세요)?|thanks|thankyou|nothanks|ok(?:ay)?|gotit|bye|goodbye|continue)+$/u.test(
     normalizeSuggestion(text),
   );
 }
 
 const ABSTAIN_WORDS =
-  /^(?:empty|none|nothing|null|n\/?a|无|暂无|没有|空|无建议|没有建议|无需操作|不需要|无下一步)$/iu;
+  /^(?:empty|none|nothing|null|n\/?a|无|暂无|没有|空|无建议|没有建议|无需操作|不需要|无下一步|없음|없습니다|비어 ?있음|제안 없음|다음 단계 없음|필요 없음)$/iu;
 
 /**
  * Models asked to "return nothing" sometimes write a placeholder instead, such
- * as "(empty)" or "无". A whole reply wrapped in brackets, or one of these
+ * as "(empty)" or "없음". A whole reply wrapped in brackets, or one of these
  * words alone, is an abstention rather than a suggestion.
  */
 function isAbstention(text: string): boolean {

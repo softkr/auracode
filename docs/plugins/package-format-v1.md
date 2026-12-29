@@ -1,11 +1,11 @@
 # Aura Code Plugin Package Format V1
 
-本文定义 Aura Code Plugin V1 的包结构、manifest 引用、archive 安全边界和 digest
-算法。以本文和仓库内 checked-in vectors 为准。
+이 문서는 Aura Code Plugin V1의 패키지 구조, manifest 참조, archive 안전 경계, digest
+알고리즘을 정의한다. 이 문서와 저장소에 checked-in된 vectors를 기준으로 한다.
 
-## 1. 包边界
+## 1. 패키지 경계
 
-一个 Plugin 是一个独立的 package root：
+Plugin 하나는 독립된 package root다.
 
 ```text
 <plugin-name>/
@@ -15,61 +15,61 @@
   skills/<skill-name>/SKILL.md
   hooks/hooks.json
   bindings/<binding-name>.binding.json
-  <其他被能力文件引用的普通文件>
+  <기능 파일이 참조하는 기타 일반 파일>
 ```
 
-- package 根目录直接包含 `.aura-plugin/plugin.json`，不得再套一层 Plugin 目录；
-- `content_digest` 覆盖该 package root 的完整文件树；
-- manifest 的所有路径均相对 package root，使用 `/`，不得相对 manifest 自身解析；
-- 未被 manifest 引用的普通文件仍属于包，也必须进入 digest 和安全上限统计；
-- Plugin name 必须与 package 目录名和 manifest `name` 完全一致。
+- package 루트 디렉터리에 `.aura-plugin/plugin.json`이 직접 있어야 하며, Plugin 디렉터리를 한 겹 더 씌우면 안 된다.
+- `content_digest`는 해당 package root의 전체 파일 트리를 포괄한다.
+- manifest의 모든 경로는 package root 기준 상대 경로이며 `/`를 사용한다. manifest 자체를 기준으로 해석하면 안 된다.
+- manifest가 참조하지 않는 일반 파일도 패키지에 속하며, digest와 안전 상한 집계에 포함해야 한다.
+- Plugin name은 package 디렉터리 이름 및 manifest `name`과 완전히 같아야 한다.
 
-Aura Code 也能读取根目录 `plugin.json`、`.claude-plugin/plugin.json` 和
-`.codex-plugin/plugin.json` 格式的包；它们不受本文的 manifest 与路径规则约束。
+Aura Code는 루트의 `plugin.json`, `.claude-plugin/plugin.json`,
+`.codex-plugin/plugin.json` 형식의 패키지도 읽을 수 있다. 이들은 이 문서의 manifest 및 경로 규칙을 적용받지 않는다.
 
-## 2. Manifest 与能力文件
+## 2. Manifest와 기능 파일
 
-manifest 使用
-[`plugin-v1.schema.json`](../../schemas/plugins/plugin-v1.schema.json)。V1 包含 MCP、Skill、
-同步 command Hook，以及可选 Host Binding：
+manifest는 다음을 사용한다.
+[`plugin-v1.schema.json`](../../schemas/plugins/plugin-v1.schema.json). V1은 MCP, Skill,
+동기 command Hook, 선택적 Host Binding을 포함한다.
 
-- `mcpServers`：引用一个或多个 `*.mcp.json`，每个文件遵循
-  [`mcp-v1.schema.json`](../../schemas/plugins/mcp-v1.schema.json)，文件内使用
+- `mcpServers`: 하나 이상의 `*.mcp.json`을 참조한다. 각 파일은
+  [`mcp-v1.schema.json`](../../schemas/plugins/mcp-v1.schema.json)을 따르며, 파일 안에서는
   `{ "schemaVersion": 1, "mcpServers": { "<name>": <config> } }`；
-- `skills`：引用 `skills/<skill-name>/SKILL.md`。正文必须是 UTF-8、无 BOM，并以 YAML
-  frontmatter 开始；frontmatter 至少包含与目录一致的 `name` 和非空 `description`；
-- 可选 `hooks`：引用一个或多个 package-relative JSON 文件。文件顶层使用
-  `{"hooks":{"<Event>":[{"matcher":"...","hooks":[...]}]}}`。第三版只统计并执行
-  `type=command` 且未声明 `async=true` 的 handler；单包最多 64 个可执行 handler，
-  单 handler `timeout` 为 1～10 秒。`args`、`shell`、`if`、`asyncRewake` 等兼容扩展字段会使
-  当前 handler 被跳过且不计入 `hookCount`，也不再校验其 command 路径、timeout 或 Windows
-  override。对于接纳执行的同步 command handler，显式的 `timeout`、`commandWindows` 必须
-  为合法值。其他未知 handler 字段被忽略，不改变执行行为或计数；创建时不要依赖这些字段。
-  异步 command 与其他 handler 类型不会使同包的
-  MCP、Skill 或合法 Hook 失效。`matcher` 推荐使用精确名称或 `|` 分隔的精确
-  alternatives（也接受逗号分隔）；matcher 总长度不超过 256。`UserPromptSubmit` 和 `Stop`
-  在非空字符串与长度检查后忽略 matcher 内容，建议省略；其他事件不接受正则 matcher。
-  工具 matcher 大小写敏感，必须使用 Aura Code 原生名称（`bash`、`read`、`write`、`edit`、
-  `task`），不能使用兼容层别名（`Bash`、`Read`、`Write`、`Edit`、`Agent`）。`*` 表示显式
-  匹配全部。
+- `skills`: `skills/<skill-name>/SKILL.md`를 참조한다. 본문은 BOM 없는 UTF-8이어야 하고 YAML
+  frontmatter로 시작해야 한다. frontmatter에는 최소한 디렉터리와 일치하는 `name`과 비어 있지 않은 `description`이 있어야 한다.
+- 선택적 `hooks`: 하나 이상의 package-relative JSON 파일을 참조한다. 파일 최상위에는
+  `{"hooks":{"<Event>":[{"matcher":"...","hooks":[...]}]}}`를 사용한다. 세 번째 판은
+  `type=command`이고 `async=true`를 선언하지 않은 handler만 세고 실행한다. 패키지당 실행 가능한 handler는 최대 64개,
+  handler당 `timeout`은 1～10초다. `args`, `shell`, `if`, `asyncRewake` 같은 호환 확장 필드가 있으면
+  해당 handler는 건너뛰고 `hookCount`에 포함하지 않으며, 그 command 경로, timeout, Windows
+  override도 더 이상 검증하지 않는다. 실행을 수용한 동기 command handler의 경우 명시한 `timeout`, `commandWindows`는
+  유효한 값이어야 한다. 그 밖의 알 수 없는 handler 필드는 무시되며 실행 동작이나 개수를 바꾸지 않는다. 작성할 때 이 필드에 의존하지 않는다.
+  비동기 command와 다른 handler 유형 때문에 같은 패키지의
+  MCP, Skill, 유효한 Hook이 무효화되지는 않는다. `matcher`는 정확한 이름이나 `|`로 구분한 정확한
+  alternatives를 권장한다(쉼표 구분도 허용). matcher 총길이는 256을 넘지 않는다. `UserPromptSubmit`과 `Stop`은
+  비어 있지 않은 문자열인지와 길이를 검사한 뒤 matcher 내용을 무시하므로 생략을 권장한다. 다른 이벤트는 정규식 matcher를 받지 않는다.
+  도구 matcher는 대소문자를 구분하며, Aura Code 네이티브 이름(`bash`, `read`, `write`, `edit`,
+  `task`)을 사용해야 하고, 호환 계층의 별칭(`Bash`, `Read`, `Write`, `Edit`, `Agent`)은 사용할 수 없다. `*`는 명시적인
+  전체 일치를 뜻한다.
 
-可选 `hostBindings` 引用 `bindings/<name>.binding.json`；省略或 `[]` 表示不声明 Host 能力。
-声明后仍严格检查路径、重复引用、Binding 结构和必需 Skill 的包内引用；未知字段仍拒绝。
-该扩展不改变 manifest 的 `schemaVersion: 1`。
-详见 [Host Binding 扩展](host-bindings.md)。
+선택적 `hostBindings`는 `bindings/<name>.binding.json`을 참조한다. 생략하거나 `[]`이면 Host 기능을 선언하지 않은 것이다.
+선언한 경우에도 경로, 중복 참조, Binding 구조, 필수 Skill의 패키지 내 참조를 엄격히 검사하며, 알 수 없는 필드는 여전히 거부한다.
+이 확장은 manifest의 `schemaVersion: 1`을 바꾸지 않는다.
+자세한 내용은 [Host Binding 확장](host-bindings.md)을 참고한다.
 
-Hook command 的 cwd 是当前 turn workspace，不是 Plugin package。Runtime 会提供
-`PLUGIN_ROOT`（以及兼容格式对应的 root 变量）；包内脚本必须使用显式解释器并从该根引用，
-例如 `bash "$PLUGIN_ROOT/scripts/cleanup.sh"`。archive 不保留 executable bit，
-不要直接执行 `.sh`，也不要引用宿主机上的脚本路径。
-Windows override 使用规范字段 `commandWindows`，由 Windows 默认 shell 执行。Runtime 在启动
-shell 前展开 `${PLUGIN_ROOT}`，两端均可使用；Windows 也接受 `%PLUGIN_ROOT%`，但不接受
-裸 `$PLUGIN_ROOT`。Node 脚本可使用
-`node "%PLUGIN_ROOT%\scripts\hook.mjs"`；包内 PowerShell 脚本应使用
-`powershell -File %PLUGIN_ROOT%\scripts\cleanup.ps1`（或 `pwsh`）。
-运行环境不一定安装了 `node` 等外部解释器。
+Hook command의 cwd는 Plugin package가 아니라 현재 turn workspace다. Runtime은
+`PLUGIN_ROOT`(및 호환 형식에 해당하는 root 변수)를 제공한다. 패키지 안의 스크립트는 인터프리터를 명시하고 이 루트를 기준으로 참조해야 한다.
+예: `bash "$PLUGIN_ROOT/scripts/cleanup.sh"`. archive는 executable bit를 보존하지 않으므로
+`.sh`를 직접 실행하지 말고, 호스트 머신의 스크립트 경로도 참조하지 않는다.
+Windows override는 정식 필드 `commandWindows`를 사용하며 Windows 기본 shell이 실행한다. Runtime은
+shell을 시작하기 전에 `${PLUGIN_ROOT}`를 확장하므로 양쪽에서 모두 쓸 수 있다. Windows는 `%PLUGIN_ROOT%`도 받지만,
+중괄호 없는 `$PLUGIN_ROOT`는 받지 않는다. Node 스크립트는
+`node "%PLUGIN_ROOT%\scripts\hook.mjs"`를 사용할 수 있고, 패키지 안의 PowerShell 스크립트는
+`powershell -File %PLUGIN_ROOT%\scripts\cleanup.ps1`(또는 `pwsh`)을 사용해야 한다.
+실행 환경에 `node` 같은 외부 인터프리터가 반드시 설치되어 있는 것은 아니다.
 
-`plugin.json` 的 `category` 必须是以下展示字符串之一：
+`plugin.json`의 `category`는 다음 표시 문자열 중 하나여야 한다.
 
 ```text
 Office
@@ -84,91 +84,91 @@ Education
 Other
 ```
 
-`version` 必须是完整 SemVer，不能带尾随换行。所有 schema 中的标识与路径正则均要求完整
-匹配；JSON Schema 的正则使用显式字符串结束断言，避免 `$` 接受末尾换行。
+`version`은 완전한 SemVer여야 하며 끝에 줄바꿈이 올 수 없다. 모든 schema의 식별자 및 경로 정규식은 전체
+일치를 요구한다. JSON Schema 정규식은 명시적인 문자열 끝 단언을 사용해, `$`가 끝의 줄바꿈을 받아들이는 것을 막는다.
 
-`exampleQueries` 是字符串数组，允许空数组、最多 3 项、每项最多 4,096 个字符；
-每个实际元素 trim 后必须
-非空。可选的 `displayName` 和必填的 `author` 在 trim 后都必须非空，且分别不得超过 1,024
-UTF-8 bytes。`icon` 必填，表示默认/浅色 Logo；可选 `darkIcon` 表示深色 Logo，缺少时回退
-`icon`。两者都只允许 PNG、JPEG 或 WebP。
+`exampleQueries`는 문자열 배열이며 빈 배열을 허용하고, 최대 3개, 항목당 최대 4,096자다.
+각 실제 요소는 trim 후
+비어 있지 않아야 한다. 선택 필드 `displayName`과 필수 필드 `author`는 모두 trim 후 비어 있지 않아야 하며, 각각 1,024
+UTF-8 bytes를 넘을 수 없다. `icon`은 필수이며 기본/밝은 테마 Logo를 나타낸다. 선택 필드 `darkIcon`은 어두운 테마 Logo를 나타내며, 없으면
+`icon`으로 폴백한다. 둘 다 PNG, JPEG, WebP만 허용한다.
 
-MCP V1 只允许：
+MCP V1은 다음만 허용한다.
 
-- `type: "stdio"`：必须提供 `command`；`command` 必须是 PATH 中的解释器/可执行名，不得
-  包含 `/` 或 `\\`。参数不得使用 POSIX、Windows drive 或 UNC 绝对路径；包内脚本通过参数
-  中的显式相对路径引用，由运行时解析到 package root；
-- `type: "streamable-http"`：必须提供 `url`；
-- `type: "sse"`：必须提供 `url`。
+- `type: "stdio"`: `command`가 필수다. `command`는 PATH에 있는 인터프리터/실행 파일 이름이어야 하며
+  `/`나 `\\`를 포함할 수 없다. 인자에는 POSIX, Windows drive, UNC 절대 경로를 쓸 수 없다. 패키지 안의 스크립트는 인자에
+  명시적 상대 경로로 참조하며, 런타임이 package root 기준으로 해석한다.
+- `type: "streamable-http"`: `url`이 필수다.
+- `type: "sse"`: `url`이 필수다.
 
-V1 不接受 `type: "http"` alias、`auth`、OAuth 或 refresh 字段。其他格式的兼容 reader
-接受的额外输入不属于本 schema。
+V1은 `type: "http"` alias, `auth`, OAuth, refresh 필드를 받지 않는다. 다른 형식의 호환 reader가
+받아들이는 추가 입력은 이 schema에 속하지 않는다.
 
-所有 JSON 文件均为 UTF-8、无 BOM 的 JSON object。JSON 空白与 key 顺序不会被运行时重新
-canonicalize；它们是普通文件字节，改变后会改变 `content_digest`。
+모든 JSON 파일은 BOM 없는 UTF-8의 JSON object다. JSON 공백과 key 순서는 런타임이 다시
+canonicalize하지 않는다. 이것들은 일반 파일 바이트이므로 바뀌면 `content_digest`가 달라진다.
 
-V1 每个 `name+version` 只有一个 universal package，不存在 OS/arch variant、安装脚本或
-post-install step。包不能依赖 symlink、源 checkout executable bit 或平台专属 native binary；
-需要脚本时应由已声明的跨平台解释器显式启动。
+V1은 `name+version`마다 universal package가 하나뿐이며, OS/arch variant, 설치 스크립트,
+post-install step이 없다. 패키지는 symlink, 소스 checkout의 executable bit, 플랫폼 전용 native binary에 의존할 수 없다.
+스크립트가 필요하면 선언된 크로스 플랫폼 인터프리터로 명시적으로 실행해야 한다.
 
 ## 3. Universal path contract
 
-V1 为了在 Windows、macOS 和 Linux 上得到同一文件树，只接受 portable ASCII path：
+V1은 Windows, macOS, Linux에서 동일한 파일 트리를 얻기 위해 portable ASCII path만 받는다.
 
-- archive entry 和 manifest reference 必须是相对 POSIX path；
-- segment 只允许 `[A-Za-z0-9._-]+`，`.` 和 `..` segment 禁止；
-- 禁止绝对路径、盘符、UNC、反斜杠、空 segment、NUL 和控制字符；regular file entry
-  与 manifest reference 禁止尾随 `/`。ZIP directory entry 如存在，必须以且仅以一个 `/`
-  结尾，reader 去掉该结尾后按同一规则验证；
-- 每个 segment 最多 128 bytes，完整 path 最多 512 bytes，最多 16 个 segment；
+- archive entry와 manifest reference는 상대 POSIX path여야 한다.
+- segment는 `[A-Za-z0-9._-]+`만 허용하며, `.`과 `..` segment는 금지한다.
+- 절대 경로, 드라이브 문자, UNC, 백슬래시, 빈 segment, NUL, 제어 문자를 금지한다. regular file entry와
+  manifest reference는 끝의 `/`를 금지한다. ZIP directory entry가 있다면 정확히 하나의 `/`로
+  끝나야 하며, reader는 이를 제거한 뒤 같은 규칙으로 검증한다.
+- segment당 최대 128 bytes, 전체 path는 최대 512 bytes, segment는 최대 16개다.
 - Windows reserved basename（`CON`、`PRN`、`AUX`、`NUL`、`COM1`…`COM9`、
-  `LPT1`…`LPT9`，包括带扩展名形式）禁止；
-- exact duplicate、ASCII case-insensitive collision，以及 file/parent 类型冲突均拒绝；
-- symlink、hardlink、device、FIFO、socket 和其他非普通文件 entry 均拒绝。
+  `LPT1`…`LPT9`, 확장자가 붙은 형태 포함) 금지.
+- exact duplicate, ASCII case-insensitive collision, file/parent 유형 충돌을 모두 거부한다.
+- symlink, hardlink, device, FIFO, socket 및 기타 일반 파일이 아닌 entry를 모두 거부한다.
 
-文件内容可以是任意 bytes；要求文本格式的文件再由对应 schema/validator 校验 UTF-8。因此
-中文等 Unicode 内容合法，但 V1 文件名只使用 portable ASCII。未来如需 Unicode path，必须
-新增 digest/path contract 版本，不能修改 V1。
+파일 내용은 임의의 bytes일 수 있다. 텍스트 형식을 요구하는 파일은 해당 schema/validator가 UTF-8을 검증한다. 따라서
+중국어 등 Unicode 내용은 유효하지만, V1 파일 이름은 portable ASCII만 사용한다. 향후 Unicode path가 필요하면
+digest/path contract 버전을 새로 추가해야 하며 V1을 수정할 수 없다.
 
-## 4. 固定安全上限
+## 4. 고정 안전 상한
 
-运行时必须在写入目标目录前执行同一组 fail-closed 检查：
+런타임은 대상 디렉터리에 쓰기 전에 동일한 fail-closed 검사를 실행해야 한다.
 
-| 项目 | V1 上限 |
+| 항목 | V1 상한 |
 | --- | ---: |
-| archive 原始字节 | 64 MiB |
-| archive entries（含目录） | 2,048 |
+| archive 원본 바이트 | 64 MiB |
+| archive entries(디렉터리 포함) | 2,048 |
 | regular files | 1,024 |
-| 单文件解包后字节 | 16 MiB |
-| 全部 regular files 解包后总字节 | 64 MiB |
+| 단일 파일의 압축 해제 바이트 | 16 MiB |
+| 모든 regular files의 압축 해제 총바이트 | 64 MiB |
 | path bytes | 512 |
 | segment bytes | 128 |
 | path segments | 16 |
 
-V1 archive 是无 wrapper directory 的 ZIP，且只允许 `STORE`（method 0）：
+V1 archive는 wrapper directory가 없는 ZIP이며 `STORE`(method 0)만 허용한다.
 
-- 不允许 encryption、data descriptor、ZIP64、multi-disk、archive/entry comment 或 extra field；
-- directory entry 必须是零字节 `STORE` entry，且不进入 digest；确定性 archive
-  不输出 directory entry；
-- `STORE` 使 declared compressed size 必须等于 uncompressed size，从格式上消除压缩炸弹；
-- reader 仍须同时验证 archive 大小、entry 数、单文件和累计实际写入字节，不能只信 central directory；
-- 校验与解包写入临时目录；全部成功并通过 `content_digest` 后才可原子发布。
+- encryption, data descriptor, ZIP64, multi-disk, archive/entry comment, extra field를 허용하지 않는다.
+- directory entry는 0바이트 `STORE` entry여야 하며 digest에 포함하지 않는다. 결정적 archive는
+  directory entry를 출력하지 않는다.
+- `STORE`는 declared compressed size가 uncompressed size와 같도록 요구하므로, 형식 차원에서 압축 폭탄을 제거한다.
+- 그래도 reader는 archive 크기, entry 수, 단일 파일 및 누적 실제 기록 바이트를 모두 검증해야 하며, central directory만 믿어서는 안 된다.
+- 검증과 압축 해제는 임시 디렉터리에 쓴다. 모두 성공하고 `content_digest`를 통과한 뒤에만 원자적으로 게시한다.
 
 ## 5. `content_digest`
 
-V1 输出格式：
+V1 출력 형식:
 
 ```text
 sha256-tree-v1:<64 lowercase hex>
 ```
 
-输入是经过第 3、4 节校验后的所有 regular files。directory、mode、mtime、uid/gid 和 archive
-entry 顺序不参与 digest；空目录因此不影响结果。文件内容按原始 bytes 参与。
+입력은 3, 4절의 검증을 통과한 모든 regular files다. directory, mode, mtime, uid/gid, archive
+entry 순서는 digest에 반영하지 않는다. 따라서 빈 디렉터리는 결과에 영향이 없다. 파일 내용은 원본 bytes 그대로 반영한다.
 
-算法：
+알고리즘:
 
-1. 将 relative path 编码为 ASCII bytes，按 path bytes 升序排列。
-2. 初始化 SHA-256，并按顺序写入：
+1. relative path를 ASCII bytes로 인코딩하고 path bytes 오름차순으로 정렬한다.
+2. SHA-256을 초기화하고 다음 순서로 기록한다.
 
 ```text
 ASCII "AURA-PLUGIN-CONTENT-DIGEST" + 0x00
@@ -182,43 +182,43 @@ for each file:
   content_bytes
 ```
 
-3. 将 SHA-256 小写 hex 加上 `sha256-tree-v1:` 前缀。
+3. SHA-256 소문자 hex에 `sha256-tree-v1:` 접두사를 붙인다.
 
-长度字段使 path/content 边界无歧义。实现必须以 streaming 方式更新 hash，并在读文件过程中
-再次执行累计字节上限。
+길이 필드 덕분에 path/content 경계에 모호함이 없다. 구현은 streaming 방식으로 hash를 갱신하고, 파일을 읽는 동안
+누적 바이트 상한을 다시 적용해야 한다.
 
-## 6. Deterministic archive 与 `archive_sha256`
+## 6. Deterministic archive와 `archive_sha256`
 
-确定性 ZIP 按以下 V1 规则构建：
+결정적 ZIP은 다음 V1 규칙으로 생성한다.
 
-- regular files 按 relative path bytes 升序；
-- 只写 file entry，compression method 固定为 `STORE`；
-- `version made by` 固定为 Unix 2.0（OS=3、version=20），`version needed to extract`
-  固定为 1.0（10）；
-- DOS timestamp 固定为 `1980-01-01 00:00:00`；
-- internal attributes 固定为 0；external attributes 固定为 Unix regular file `0100644`
-  左移 16 位，不依赖源 checkout mode；
-- path 均为 ASCII，因此 general-purpose bit flag 固定为 0；extra field、entry comment 和
-  archive comment 均为空；
-- archive root 直接是 package root。
+- regular files는 relative path bytes 오름차순이다.
+- file entry만 쓰며 compression method는 `STORE`로 고정한다.
+- `version made by`는 Unix 2.0(OS=3, version=20)으로, `version needed to extract`는
+  1.0(10)으로 고정한다.
+- DOS timestamp는 `1980-01-01 00:00:00`으로 고정한다.
+- internal attributes는 0으로, external attributes는 Unix regular file `0100644`를
+  16비트 왼쪽 시프트한 값으로 고정하며, 소스 checkout mode에 의존하지 않는다.
+- path는 모두 ASCII이므로 general-purpose bit flag는 0으로 고정한다. extra field, entry comment,
+  archive comment는 모두 비운다.
+- archive root가 곧 package root다.
 
-`archive_sha256` 是最终 ZIP 完整原始字节的 SHA-256 小写 64 位 hex，不带前缀。运行时只需先
-验证实际下载 bytes，无需重新构造 ZIP。`archive_sha256` 通过后仍必须执行 entry 安全校验与
-`content_digest`，两者不能互相替代。
+`archive_sha256`은 최종 ZIP 전체 원본 바이트의 SHA-256 소문자 64자리 hex이며 접두사가 없다. 런타임은 먼저
+실제로 내려받은 bytes만 검증하면 되고 ZIP을 다시 만들 필요가 없다. `archive_sha256`을 통과한 뒤에도 entry 안전 검증과
+`content_digest`를 실행해야 하며, 둘은 서로를 대체할 수 없다.
 
 ## 7. Reference vectors
 
-[`content-digest-v1.source.json`](../../test-vectors/plugins/content-digest-v1.source.json) 使用与真实文件树
-等价的虚拟 entry 描述合法和拒绝场景；生成结果固定在
+[`content-digest-v1.source.json`](../../test-vectors/plugins/content-digest-v1.source.json)은 실제 파일 트리와
+동등한 가상 entry로 허용 및 거부 시나리오를 기술하며, 생성 결과는 다음에 고정되어 있다.
 [`content-digest-v1.expected.json`](../../test-vectors/plugins/content-digest-v1.expected.json)。
 
-vector 中的 `valid` 只表示 path/archive/digest contract 接受该虚拟文件树，不表示它已经通过
-Plugin manifest、Skill frontmatter、MCP schema 等语义校验。例如 empty tree 具有
-定义明确的 tree digest，但不是可用的 Plugin。
+vector의 `valid`는 path/archive/digest contract가 해당 가상 파일 트리를 받아들인다는 뜻일 뿐,
+Plugin manifest, Skill frontmatter, MCP schema 등의 의미 검증을 통과했다는 뜻은 아니다. 예를 들어 empty tree는
+명확히 정의된 tree digest를 갖지만 사용할 수 있는 Plugin은 아니다.
 
-合法 vectors 覆盖空树、排序、空目录、mode/mtime 忽略、空文件和 UTF-8 内容；拒绝 vectors
-覆盖 traversal、反斜杠、Unicode path、大小写/重复冲突、Windows reserved name、symlink、
-特殊文件、STORE 之外的压缩方式以及单文件/累计大小边界。
+유효 vectors는 빈 트리, 정렬, 빈 디렉터리, mode/mtime 무시, 빈 파일, UTF-8 내용을 다룬다. 거부 vectors는
+traversal, 백슬래시, Unicode path, 대소문자/중복 충돌, Windows reserved name, symlink,
+특수 파일, STORE 이외의 압축 방식, 단일 파일/누적 크기 경계를 다룬다.
 
-任何语言的实现均应直接读取 checked-in expected vectors 做测试。只有在有意新增 contract
-版本或补充不改变语义的场景时，才更新 expected vectors 并 review diff。
+어떤 언어의 구현이든 checked-in expected vectors를 직접 읽어 테스트해야 한다. 의도적으로 contract
+버전을 추가하거나 의미를 바꾸지 않는 시나리오를 보충할 때에만 expected vectors를 갱신하고 diff를 review한다.

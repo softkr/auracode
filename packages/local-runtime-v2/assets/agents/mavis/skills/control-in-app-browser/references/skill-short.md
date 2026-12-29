@@ -10,7 +10,7 @@ the path). Read that file when a task needs a part named below; do not read it u
 Follow the active-provider navigation policy stated by the Browser tool. With native headless
 Chrome, use fully qualified absolute HTTP(S) URLs; `navigate` replaces the page of the tab you
 control, so keep searching and following intermediate pages there, and use `open_tab` only to
-preserve a page or when the user asks for another tab (`继续打开`、`再打开`、`另开` and `新开` count).
+preserve a page or when the user asks for another tab (`계속 열어 줘`, `하나 더 열어 줘`, `따로 열어 줘` and `새로 열어 줘` count).
 Do not call `inspect` solely to choose between `navigate` and `open_tab`.
 
 On both providers, page-changing actions (navigate, click, type, run_script and similar, including

@@ -1,7 +1,7 @@
 /**
- * LocalGlobTool —— `glob` 工具的 desktop 实现（对应 cloud/cloud-glob.ts）：
- * host 中立的 CoreGlobTool（`../core-tools/glob-tool.ts`）绑定物理 fs 与内置
- * ripgrep 的薄包装。argv 组装等纯函数从原路径继续导出。
+ * LocalGlobTool —— `glob` 도구의 desktop 구현(cloud/cloud-glob.ts에 대응):
+ * host 중립 CoreGlobTool(`../core-tools/glob-tool.ts`)에 물리 fs와 내장
+ * ripgrep을 바인딩한 얇은 래퍼. argv 조립 등 순수 함수는 원래 경로에서 계속 내보낸다.
  */
 
 import { bindTool } from '@mavis/agent-core/tools';

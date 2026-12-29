@@ -1,159 +1,159 @@
-# 布局系统
+# 레이아웃 시스템
 
-## 布局决策
+## 레이아웃 결정
 
-> 不要靠关键词猜布局。先分析信息结构，再决定布局策略。
-> 本文件负责说明通用布局原则与骨架模板；字段语义看 `references/schema.md`，完整场景范式看各 `scenes/*.md`。
+> 키워드로 레이아웃을 추측하지 마세요. 먼저 정보 구조를 분석한 뒤 레이아웃 전략을 정하세요.
+> 이 파일은 공통 레이아웃 원칙과 골격 템플릿을 설명합니다. 필드 의미는 `references/schema.md`, 전체 장면 패턴은 각 `scenes/*.md`를 보세요.
 
-总原则：**先定主布局，再定子布局。**
+총원칙: **주 레이아웃을 먼저 정하고 하위 레이아웃을 정한다.**
 
-**快速判断**：
-- **Flex**：按层分、按区排
-- **Dagre**：关系网密、流程链主导
-- **绝对定位**：空间位置承载信息（地理方位、拓扑坐标、物理面板等），用脚本计算坐标
-- **默认选择**：拿不准时优先用 **Flex**
+**빠른 판단**:
+- **Flex**: 계층별로 나누고 영역별로 배열
+- **Dagre**: 관계망이 촘촘하고 흐름 체인이 주도
+- **절대 위치**: 공간 위치가 정보를 담음(지리적 방위, 토폴로지 좌표, 물리 패널 등), 스크립트로 좌표 계산
+- **기본 선택**: 확신이 없으면 **Flex** 우선
 
 
-**Dagre 版式统一原则**：
-1. Dagre 解决的是**拓扑关系**，不是自动把画布铺满。
-2. Dagre 作为子容器嵌套时，默认是不透明节点（Opaque Node），先根据内部拓扑计算自身包围盒，再作为原子节点参与父层布局。若需连线穿透边界，须声明 `layout: "dagre"` + `layoutOptions: { isCluster: true }`。
-3. 混合布局时，Flex 更适合负责分区与层次，Dagre 更适合负责局部复杂关系；但如果 Dagre 本身就是主布局，也完全可以直接承担整张图的主体拓扑。
-4. 选用 Dagre 前先看三件事：**最长链路方向、分支是否对称、是否有长回边/重试回路**。哪一项失衡，哪一项就会把包围盒撑歪。
-5. 长回边、失败重试、跨层返回等关系，优先收敛到局部；必要时拆成局部流程区或旁路说明，不要让一条边把整个 Dagre 宽度拉爆。
-6. 若 Dagre 产物在父容器中出现明显单侧留白、宽高失衡或内容只占很小一部分，必须调整 `rankdir`、重构拓扑，或在父层补充对称信息区，不能原样交付。
+**Dagre 판형 통일 원칙**:
+1. Dagre는 **토폴로지 관계**를 해결하는 것이지, 캔버스를 자동으로 채워 주는 것이 아니다.
+2. Dagre를 하위 컨테이너로 중첩하면 기본적으로 불투명 노드(Opaque Node)가 되며, 먼저 내부 토폴로지로 자신의 경계 상자를 계산한 뒤 원자 노드로서 부모 레이아웃에 참여한다. 연결선이 경계를 관통해야 하면 `layout: "dagre"` + `layoutOptions: { isCluster: true }`를 선언해야 한다.
+3. 혼합 레이아웃에서 Flex는 영역 분할과 계층에, Dagre는 국소적인 복잡한 관계에 더 적합하다. 다만 Dagre가 주 레이아웃이라면 그림 전체의 주 토폴로지를 그대로 맡겨도 된다.
+4. Dagre를 고르기 전에 세 가지를 먼저 본다: **가장 긴 체인의 방향, 분기의 대칭 여부, 긴 회귀 간선/재시도 루프의 유무**. 어느 하나라도 균형이 깨지면 그것이 경계 상자를 비뚤게 부풀린다.
+5. 긴 회귀 간선, 실패 재시도, 계층 간 복귀 같은 관계는 우선 국소 범위로 모으고, 필요하면 국소 흐름 영역이나 우회 설명으로 분리해, 간선 하나가 Dagre 전체 너비를 터뜨리지 않게 한다.
+6. Dagre 결과물이 부모 컨테이너에서 눈에 띄게 한쪽에 여백이 생기거나, 가로세로가 불균형하거나, 내용이 아주 작은 부분만 차지하면, 그대로 전달하지 말고 반드시 `rankdir`을 조정하거나 토폴로지를 재구성하거나 부모 계층에 대칭 정보 영역을 보충해야 한다.
 
-**读代码画架构图**：扫目录结构（按层分 → Flex；按功能模块分 → 看依赖方向）→ grep import（单向→Flex；网状→ Dagre 或 Flex + Dagre）→ 拿不准 → 默认 Flex。
+**코드를 읽고 아키텍처 다이어그램 그리기**: 디렉터리 구조 스캔(계층별 분할 → Flex; 기능 모듈별 분할 → 의존 방향 확인) → import를 grep(단방향→Flex; 그물형→ Dagre 또는 Flex + Dagre) → 확신이 없으면 → 기본 Flex.
 
-> **flex 容器内的 `x/y` 会被完全忽略！**
+> **flex 컨테이너 안의 `x/y`는 완전히 무시됩니다!**
 
-❌ 致命错误：
+❌ 치명적 오류:
 ```json
 { "type": "frame", "layout": "vertical", "children": [
-  { "type": "rect", "x": 100, "y": 0, "text": "成都" },
-  { "type": "rect", "x": 540, "y": 0, "text": "康定" }
+  { "type": "rect", "x": 100, "y": 0, "text": "서울" },
+  { "type": "rect", "x": 540, "y": 0, "text": "부산" }
 ]}
 ```
-✅ 正确：用 `layout: "none"` 或放在顶层 nodes 用 x/y。
+✅ 올바름: `layout: "none"`을 쓰거나 최상위 nodes에 두고 x/y 사용.
 
-> **`layout: "none"`（绝对定位）的容器必须有明确的固定宽高！**
+> **`layout: "none"`(절대 위치) 컨테이너는 반드시 명확한 고정 너비와 높이가 있어야 합니다!**
 
-❌ 致命错误：
+❌ 치명적 오류:
 ```json
 { "type": "frame", "layout": "none", "width": "fit-content", "height": "fit-content", "children": [
-  { "type": "rect", "x": 0, "y": 0, "text": "区域A" },
-  { "type": "rect", "x": 500, "y": 0, "text": "区域B" }
+  { "type": "rect", "x": 0, "y": 0, "text": "영역A" },
+  { "type": "rect", "x": 500, "y": 0, "text": "영역B" }
 ]}
 ```
-✅ 正确：必须给绝对定位容器明确的固定宽高：
+✅ 올바름: 절대 위치 컨테이너에는 반드시 명확한 고정 너비와 높이를 준다:
 ```json
 { "type": "frame", "layout": "none", "width": 1064, "height": 680, "children": [
-  { "type": "rect", "x": 0, "y": 0, "text": "区域A" },
-  { "type": "rect", "x": 554, "y": 0, "text": "区域B" }
+  { "type": "rect", "x": 0, "y": 0, "text": "영역A" },
+  { "type": "rect", "x": 554, "y": 0, "text": "영역B" }
 ]}
 ```
 
-**构建方式**：
+**구성 방식**:
 
-| 布局类型               | 做法                                                                          |
+| 레이아웃 유형               | 방법                                                                          |
 | ---------------------- | ----------------------------------------------------------------------------- |
-| 纯 Flex / Dagre        | 直接写 JSON                                                                   |
-| 混合布局 (Flex包Dagre) | 直接写 JSON（外层先做分区，局部复杂关系交给 Dagre；若被嵌套，默认为不透明节点） |
-| 极度依赖几何坐标的图   | 写脚本生成 JSON（node xxx.js）                                                |
-| 需要精确避让的特殊线   | 脚本 + `--layout` 两阶段                                                      |
+| 순수 Flex / Dagre        | JSON 직접 작성                                                                   |
+| 혼합 레이아웃 (Flex가 Dagre를 감쌈) | JSON 직접 작성(바깥에서 영역을 먼저 나누고 국소 복잡 관계는 Dagre에 맡김; 중첩되면 기본적으로 불투명 노드) |
+| 기하 좌표에 크게 의존하는 그림   | 스크립트로 JSON 생성(node xxx.js)                                                |
+| 정밀한 회피가 필요한 특수 선   | 스크립트 + `--layout` 2단계                                                      |
 
 ---
 
-## 网格方法论
+## 그리드 방법론
 
-核心理念：**先画网格，再填内容**。
+핵심 개념: **먼저 그리드를 그리고, 그다음 내용을 채운다**.
 
-先回答三个问题：
-1. **信息分几行几列？** 每组一行或一列
-2. **每格多大？** 等宽还是有主次？
-3. **行列间距多大？** 分区间 24-32px，同区内 12-16px
+먼저 세 가지 질문에 답한다:
+1. **정보를 몇 행 몇 열로 나누는가?** 그룹마다 한 행 또는 한 열
+2. **칸 크기는?** 균등 폭인가, 주종이 있는가?
+3. **행과 열의 간격은?** 영역 사이 24-32px, 같은 영역 안 12-16px
 
 ---
 
-## 布局模式选择
+## 레이아웃 패턴 선택
 
-| 模式 | 适用场景                     | DSL 映射                                                 |
+| 패턴 | 적용 장면                     | DSL 매핑                                                 |
 | ---- | ---------------------------- | -------------------------------------------------------- |
-| grid | 架构图、对比表、卡片墙、看板 | vertical frame 嵌套 horizontal frame                     |
-| flow | 复杂流程图、微服务交互       | `layout: "dagre"`，由引擎自动计算网状连线排版            |
-| tree | 组织架构、模块依赖           | `layout: "dagre"` 配 `rankdir: "TB"` 或根节点居中的 Flex |
-| free | 地理位置布局、物理面板还原   | `layout: "none"` + x/y                                   |
+| grid | 아키텍처 다이어그램, 비교표, 카드 월, 칸반 | vertical frame에 horizontal frame 중첩                     |
+| flow | 복잡한 순서도, 마이크로서비스 상호작용       | `layout: "dagre"`, 엔진이 그물형 연결선 배치를 자동 계산            |
+| tree | 조직 구조, 모듈 의존성           | `layout: "dagre"`에 `rankdir: "TB"` 또는 루트 노드를 가운데 둔 Flex |
+| free | 지리 위치 레이아웃, 물리 패널 재현   | `layout: "none"` + x/y                                   |
 
-大多数图表用 grid 或 flow 模式。只有节点坐标本身有强语义（如地图）时才用 free。
+대부분의 차트는 grid 또는 flow 패턴을 쓴다. 노드 좌표 자체에 강한 의미가 있을 때(예: 지도)만 free를 쓴다.
 
-> 以上都是布局策略名称，DSL 的 `layout` 属性值只支持 `'horizontal'`、`'vertical'`、`'none'`、`'dagre'` 四种。
+> 위는 모두 레이아웃 전략의 이름이며, DSL의 `layout` 속성 값은 `'horizontal'`, `'vertical'`, `'none'`, `'dagre'` 네 가지만 지원한다.
 
 ---
 
-## DSL 与 CSS Flexbox 属性映射
+## DSL과 CSS Flexbox 속성 매핑
 
-| DSL 属性                         | 对应的 CSS 心智模型                                | 限制                                                                       |
+| DSL 속성                         | 대응하는 CSS 사고 모델                                | 제한                                                                       |
 | -------------------------------- | -------------------------------------------------- | -------------------------------------------------------------------------- |
-| `layout: 'horizontal'`           | `flex-direction: row`                              | 不写 layout = 绝对定位                                                     |
-| `layout: 'vertical'`             | `flex-direction: column`                           | 同上                                                                       |
-| `layout: 'none'`                 | `position: absolute`（子节点用 x/y）               | 子节点不能用 `fill-container`；容器必须有固定宽高                          |
-| `layout: 'dagre'`                | 类似 Mermaid / DOT 的有向图布局                    | 宽高只支持 `fit-content`；先按拓扑算包围盒再参与父层布局；嵌套时默认为不透明节点 |
-| `width/height: 'fill-container'` | `flex: 1`（主轴）/ `align-self: stretch`（交叉轴） | 祖先必须有确定尺寸                                                         |
+| `layout: 'horizontal'`           | `flex-direction: row`                              | layout을 쓰지 않으면 = 절대 위치                                                     |
+| `layout: 'vertical'`             | `flex-direction: column`                           | 위와 같음                                                                       |
+| `layout: 'none'`                 | `position: absolute`(하위 노드는 x/y 사용)               | 하위 노드는 `fill-container`를 쓸 수 없음; 컨테이너는 고정 너비와 높이 필수                          |
+| `layout: 'dagre'`                | Mermaid / DOT와 비슷한 방향 그래프 레이아웃                    | 너비와 높이는 `fit-content`만 지원; 토폴로지로 경계 상자를 먼저 계산한 뒤 부모 레이아웃에 참여; 중첩 시 기본적으로 불투명 노드 |
+| `width/height: 'fill-container'` | `flex: 1`(주축) / `align-self: stretch`(교차축) | 상위 요소에 확정된 크기가 있어야 함                                                         |
 | `width/height: 'fit-content'`    | `width/height: auto`                               | —                                                                          |
-| `alignItems`                     | 同 CSS `align-items`                               | 仅 `'start'`/`'center'`/`'end'`/`'stretch'`（无 flex- 前缀）               |
-| `justifyContent`                 | 同 CSS `justify-content`                           | 仅 `'start'`/`'center'`/`'end'`/`'space-between'`/`'space-around'`         |
-| `gap`                            | 同 CSS `gap`                                       | 必须显式写（不写节点会粘连）                                               |
-| `padding`                        | 同 CSS `padding`                                   | 必须显式写。支持 `number` / `[v,h]` / `[t,r,b,l]`                          |
+| `alignItems`                     | CSS `align-items`와 동일                               | `'start'`/`'center'`/`'end'`/`'stretch'`만 가능(flex- 접두사 없음)               |
+| `justifyContent`                 | CSS `justify-content`와 동일                           | `'start'`/`'center'`/`'end'`/`'space-between'`/`'space-around'`만 가능         |
+| `gap`                            | CSS `gap`과 동일                                       | 반드시 명시(쓰지 않으면 노드가 붙음)                                               |
+| `padding`                        | CSS `padding`과 동일                                   | 반드시 명시. `number` / `[v,h]` / `[t,r,b,l]` 지원                          |
 
-`alignItems` 默认值为 `'start'`（CSS Flexbox 默认 `stretch`）。需要等高卡片时必须显式写 `alignItems: 'stretch'`。
-DSL 的语法是严格白名单，不能写原生 CSS 属性（不支持 `alignSelf`、`flexWrap`、`margin` 等）。
+`alignItems`의 기본값은 `'start'`다(CSS Flexbox 기본값은 `stretch`). 같은 높이의 카드가 필요하면 반드시 `alignItems: 'stretch'`를 명시한다.
+DSL 문법은 엄격한 화이트리스트이므로 네이티브 CSS 속성을 쓸 수 없다(`alignSelf`, `flexWrap`, `margin` 등 미지원).
 
 ---
 
-## DSL 注意事项
+## DSL 주의 사항
 
-1. **frame 必须写 layout 属性**，不写时子节点全堆在左上角。
+1. **frame에는 반드시 layout 속성을 쓴다**. 쓰지 않으면 하위 노드가 모두 왼쪽 위에 쌓인다.
 
-2. **fill-container 死锁陷阱**：使用 `fill-container` 时，祖先链中必须有固定宽度（或高度），否则和 `fit-content` 形成死锁，尺寸退化为 0。
-   错误示例：
+2. **fill-container 교착 함정**: `fill-container`를 쓸 때는 상위 체인에 고정 너비(또는 높이)가 있어야 한다. 없으면 `fit-content`와 교착되어 크기가 0으로 퇴화한다.
+   잘못된 예:
    ```json
    { "type": "frame", "layout": "horizontal", "width": "fit-content", "children": [
      { "type": "rect", "width": "fill-container" }
    ]}
    ```
-   正确示例：
+   올바른 예:
    ```json
    { "type": "frame", "layout": "horizontal", "width": 1200, "children": [
      { "type": "rect", "width": "fill-container" }
    ]}
    ```
-3. **不要给 Dagre 套固定宽高的外框**：Dagre 产物尺寸由拓扑决定，无法提前预知。父容器应使用 `fit-content` 自适应，或直接让 Dagre 作为顶层容器，不要用固定像素框住它。
-4. **`layout: 'none'` 的容器必须有固定宽高**，不要写成 `fit-content`，否则子节点绝对定位容易错乱。
-5. **含文字节点高度用 fit-content**，引擎不支持 overflow，写死高度会截断文字。
-6. **Shape 节点有内边距**：rect/ellipse/diamond/triangle 各边 12px；cylinder 垂直 +42px。
-7. **不支持 flex-wrap**，需要换行时用嵌套 frame 模拟。
-8. **图层顺序**：数组中越靠后的节点层级越高。需要叠加标注时放在数组最后。
+3. **Dagre에 고정 너비·높이의 바깥 틀을 씌우지 않는다**: Dagre 결과물의 크기는 토폴로지가 결정하므로 미리 알 수 없다. 부모 컨테이너는 `fit-content`로 자동 맞춤하거나 Dagre를 최상위 컨테이너로 두고, 고정 픽셀로 가두지 않는다.
+4. **`layout: 'none'` 컨테이너는 고정 너비와 높이가 필수**이며 `fit-content`로 쓰지 않는다. 그렇지 않으면 하위 노드의 절대 위치가 흐트러지기 쉽다.
+5. **글자가 있는 노드의 높이는 fit-content**: 엔진은 overflow를 지원하지 않아 높이를 고정하면 글자가 잘린다.
+6. **Shape 노드에는 안쪽 여백이 있다**: rect/ellipse/diamond/triangle은 각 변 12px; cylinder는 세로 +42px.
+7. **flex-wrap 미지원**: 줄 바꿈이 필요하면 중첩 frame으로 흉내 낸다.
+8. **레이어 순서**: 배열에서 뒤에 있는 노드일수록 레이어가 높다. 겹쳐서 주석을 달려면 배열 마지막에 둔다.
 
 ---
 
-## 布局选择指南
+## 레이아웃 선택 가이드
 
-| 你要表达的关系             | 怎么排                   | DSL 写法                                                                     |
+| 표현하려는 관계             | 배열 방법                   | DSL 작성법                                                                     |
 | -------------------------- | ------------------------ | ---------------------------------------------------------------------------- |
-| 先后顺序、层级从上到下     | 纵向堆叠                 | `layout: 'vertical'`                                                         |
-| 并列、同等重要、可对比     | 横向等分                 | `layout: 'horizontal'` + `alignItems: 'stretch'` + `width: 'fill-container'` |
-| 区域有名称，名称在侧边     | 侧标签 + 内容并排        | 横向 frame: [text(标签), frame(内容)]                                        |
-| 多个大分区，各自独立       | 分区纵向排列             | 纵向 frame 包多个彩色 frame                                                  |
-| 一行放不下，需要换行       | 嵌套横向 frame 模拟换行  | 纵向 frame 包多个横向 frame                                                  |
-| 复杂的网状关系、拓扑图     | **Dagre 有向图自动布局** | `layout: 'dagre'` + `layoutOptions.edges`                                    |
-| 节点位置本身有含义（地图） | 绝对定位                 | `layout: 'none'` + x/y                                                       |
+| 선후 순서, 위에서 아래로의 계층     | 세로 쌓기                 | `layout: 'vertical'`                                                         |
+| 병렬, 동등한 중요도, 비교 가능     | 가로 균등 분할                 | `layout: 'horizontal'` + `alignItems: 'stretch'` + `width: 'fill-container'` |
+| 영역에 이름이 있고 이름이 옆에 있음     | 측면 라벨 + 내용 나란히        | 가로 frame: [text(라벨), frame(내용)]                                        |
+| 여러 큰 영역이 각각 독립       | 영역을 세로로 배열             | 세로 frame이 여러 색상 frame을 감쌈                                                  |
+| 한 줄에 다 안 들어가 줄 바꿈 필요 | 가로 frame 중첩으로 줄 바꿈 흉내  | 세로 frame이 여러 가로 frame을 감쌈                                                  |
+| 복잡한 그물형 관계, 토폴로지     | **Dagre 방향 그래프 자동 배치** | `layout: 'dagre'` + `layoutOptions.edges`                                    |
+| 노드 위치 자체에 의미가 있음(지도) | 절대 위치                 | `layout: 'none'` + x/y                                                       |
 
-这些可以自由嵌套组合。比如：纵向堆叠(标题) + 分区纵向排列(多个层) + 每个层内横向等分(节点)。
+이들은 자유롭게 중첩해 조합할 수 있다. 예: 세로 쌓기(제목) + 영역 세로 배열(여러 계층) + 각 계층 안 가로 균등 분할(노드).
 
 ---
 
-## 布局示例
+## 레이아웃 예시
 
-### 纵向堆叠（标题 + 内容）
+### 세로 쌓기(제목 + 내용)
 
 ```json
 {
@@ -161,13 +161,13 @@ DSL 的语法是严格白名单，不能写原生 CSS 属性（不支持 `alignS
   "width": 1200, "height": "fit-content",
   "children": [
     { "type": "text", "width": "fill-container", "height": "fit-content",
-      "text": "图表标题", "fontSize": 24, "textAlign": "center" },
-    ...内容...
+      "text": "차트 제목", "fontSize": 24, "textAlign": "center" },
+    ...내용...
   ]
 }
 ```
 
-### 横向等分（并列元素）
+### 가로 균등 분할(병렬 요소)
 
 ```json
 {
@@ -183,9 +183,9 @@ DSL 的语法是严格白名单，不能写原生 CSS 属性（不支持 `alignS
 }
 ```
 
-`alignItems: 'stretch'` + `width: 'fill-container'` = 等宽等高。
+`alignItems: 'stretch'` + `width: 'fill-container'` = 같은 너비와 높이.
 
-### 侧标签 + 内容
+### 측면 라벨 + 내용
 
 ```json
 {
@@ -194,19 +194,19 @@ DSL 的语法是严格白名单，不能写原生 CSS 属性（不支持 `alignS
   "alignItems": "center",
   "children": [
     { "type": "text", "width": 160, "height": "fit-content",
-      "text": "区域名称", "fontSize": 20, "textColor": "#1F2329", "textAlign": "right" },
+      "text": "영역 이름", "fontSize": 20, "textColor": "#1F2329", "textAlign": "right" },
     { "type": "frame", "width": "fill-container", "height": "fit-content",
-      ...区域内容...
+      ...영역 내용...
     }
   ]
 }
 ```
 
-不要用 frame 的 `title` 属性做标签——渲染为极小标题栏，不可读。
+frame의 `title` 속성을 라벨로 쓰지 않는다 — 아주 작은 제목 표시줄로 렌더링되어 읽을 수 없다.
 
-### 分区纵向排列
+### 영역 세로 배열
 
-把内容划分为几个大区域，每个区域用不同颜色区分（颜色从 style 文件的色板选取）：
+내용을 몇 개의 큰 영역으로 나누고, 영역마다 다른 색으로 구분한다(색은 style 파일의 팔레트에서 선택):
 
 ```json
 {
@@ -214,16 +214,16 @@ DSL 的语法是严格白名单，不能写原生 CSS 属性（不支持 `alignS
   "width": "fill-container", "height": "fit-content",
   "children": [
     { "type": "frame", "borderRadius": 8,
-      "layout": "horizontal", "gap": 16, "padding": 20, ...区域1... },
+      "layout": "horizontal", "gap": 16, "padding": 20, ...영역1... },
     { "type": "frame", "borderRadius": 8,
-      "layout": "horizontal", "gap": 16, "padding": 20, ...区域2... }
+      "layout": "horizontal", "gap": 16, "padding": 20, ...영역2... }
   ]
 }
 ```
 
-### 模拟换行
+### 줄 바꿈 흉내
 
-一行放不下时，拆成多个横向 frame：
+한 줄에 다 들어가지 않으면 가로 frame 여러 개로 나눈다:
 
 ```json
 {
@@ -237,13 +237,13 @@ DSL 的语法是严格白名单，不能写原生 CSS 属性（不支持 `alignS
 }
 ```
 
-## 复杂拓扑混合布局 (Dagre + Flex)
+## 복잡한 토폴로지의 혼합 레이아웃 (Dagre + Flex)
 
-当你在处理**连线众多、关系杂乱的拓扑图 / 链路流程图 / 复杂架构图**时，不用手动去算每个节点坐标，优先考虑 **Flex + Dagre 的混合布局策略**。这主要包含两种维度的嵌套：
+**연결선이 많고 관계가 얽힌 토폴로지 / 흐름도 / 복잡한 아키텍처 다이어그램**을 다룰 때는 노드 좌표를 일일이 계산하지 말고, **Flex + Dagre 혼합 레이아웃 전략**을 우선 고려한다. 중첩 방향은 주로 두 가지다:
 
-* **外层 Dagre + 内层 Flex（复杂节点）**：**这是最推荐的复杂架构画法**。整图拓扑交由 `layout: "dagre"` 自动计算并顺滑布线，而图中的节点不再只是单调的矩形，可以是一个用 Flex 自由拼装的复杂 `frame` 卡片（包含图标、主次标题、状态等），让节点承载更丰富的信息。
-* **外层 Flex + 内层 Dagre（局部流程）**：外层用 Flex 或绝对定位划分大的业务区域，而某个特定区域内部放入 `layout: "dagre"` 容器负责处理局部的业务流。
-  * **嵌套前先做宽度预判**：Dagre 会根据拓扑尽情往两侧撑出包围盒。如果可能横跨导致溢出，优先改 `rankdir` 为 `TB`、缩短文案、调小 `nodesep/ranksep`，必要时将超长的链路拆成分步区。
+* **바깥 Dagre + 안쪽 Flex(복합 노드)**: **복잡한 아키텍처를 그리는 가장 권장되는 방법**. 전체 토폴로지는 `layout: "dagre"`가 자동 계산해 매끄럽게 배선하고, 노드는 단조로운 직사각형이 아니라 Flex로 자유롭게 조립한 복합 `frame` 카드(아이콘, 주·부 제목, 상태 등 포함)가 되어 더 풍부한 정보를 담는다.
+* **바깥 Flex + 안쪽 Dagre(국소 흐름)**: 바깥은 Flex나 절대 위치로 큰 업무 영역을 나누고, 특정 영역 안에 `layout: "dagre"` 컨테이너를 넣어 국소 업무 흐름을 처리한다.
+  * **중첩 전에 너비를 먼저 가늠**: Dagre는 토폴로지에 따라 경계 상자를 양옆으로 한껏 늘린다. 가로로 넘칠 수 있으면 우선 `rankdir`을 `TB`로 바꾸고, 문구를 줄이고, `nodesep/ranksep`을 낮추고, 필요하면 아주 긴 체인을 단계 영역으로 나눈다.
 
 ```json
 {
@@ -293,26 +293,26 @@ DSL 的语法是严格白名单，不能写原生 CSS 属性（不支持 `alignS
 }
 ```
 
-**示例要点**：
-- `client` 和 `order_db` 是 **Flex 复合节点**（不透明节点），内部用 vertical 布局组合多行信息，对外层 Dagre 是固定宽高的原子。
-- `cluster_gateway` 是 **透明子图**（`layout: "dagre"` + `isCluster: true`），外部连线可穿越边界直达 `auth_svc` 和 `order_svc`。
-- 所有 `edges` 统一写在最外层根 Dagre 的 `layoutOptions` 中。
+**예시 요점**:
+- `client`와 `order_db`는 **Flex 복합 노드**(불투명 노드)로, 내부에서 vertical 레이아웃으로 여러 줄 정보를 조합하며 바깥 Dagre에게는 고정 크기의 원자다.
+- `cluster_gateway`는 **투명 서브그래프**(`layout: "dagre"` + `isCluster: true`)로, 외부 연결선이 경계를 넘어 `auth_svc`와 `order_svc`에 바로 닿는다.
+- 모든 `edges`는 가장 바깥 루트 Dagre의 `layoutOptions`에 모아 쓴다.
 
-**Dagre 嵌套排版规则**：
+**Dagre 중첩 배치 규칙**:
 
-1. **不透明节点（Opaque Node）**：Dagre 内的子容器，无论其内部 layout 是 flex、absolute 还是 dagre，只要未声明 isCluster: true，对外层 Dagre 就是具有确定宽高的不透明原子节点。外层连线无法寻址其内部子节点。
-2. **连线兜底重定向（Edge Redirect Fallback）**：当 edges 引用了某不透明节点内部的子节点 ID 时，引擎自动将该连线端点重定向至其最近的不透明祖先节点。不报错，不产生悬空连线。
-3. **透明子图（Compound Cluster）**：子容器同时声明 `layout: "dagre"` 与 `layoutOptions: { isCluster: true }` 时，成为外层 Dagre 的复合子图。其内部子节点直接参与外层拓扑运算，连线可穿越子图边界。子图自身不执行独立排版，尺寸由外层 Dagre 根据内部节点包围盒自动撑开。
+1. **불투명 노드(Opaque Node)**: Dagre 안의 하위 컨테이너는 내부 layout이 flex, absolute, dagre 중 무엇이든 isCluster: true를 선언하지 않으면 바깥 Dagre에게 크기가 확정된 불투명 원자 노드다. 바깥 연결선은 내부 하위 노드를 지정할 수 없다.
+2. **연결선 폴백 리디렉션(Edge Redirect Fallback)**: edges가 어떤 불투명 노드 내부의 하위 노드 ID를 참조하면, 엔진이 해당 끝점을 가장 가까운 불투명 상위 노드로 자동 리디렉션한다. 오류도 없고 끊어진 연결선도 생기지 않는다.
+3. **투명 서브그래프(Compound Cluster)**: 하위 컨테이너가 `layout: "dagre"`와 `layoutOptions: { isCluster: true }`를 함께 선언하면 바깥 Dagre의 복합 서브그래프가 된다. 내부 하위 노드가 바깥 토폴로지 계산에 직접 참여하고 연결선이 서브그래프 경계를 넘을 수 있다. 서브그래프는 독립 배치를 하지 않으며, 크기는 바깥 Dagre가 내부 노드의 경계 상자에 맞춰 자동으로 늘린다.
 
 ---
 
-## 绝对定位
+## 절대 위치
 
-当节点位置本身有含义（拓扑图、地图、时间线轴）时用绝对定位。大多数图表优先用 Flex。
+노드 위치 자체에 의미가 있을 때(토폴로지, 지도, 타임라인 축) 절대 위치를 쓴다. 대부분의 차트는 Flex를 우선한다.
 
-### 混合布局
+### 혼합 레이아웃
 
-模块内部用 Flex 自动排版，模块之间用绝对定位自由摆放。注意：承载这些模块的 `layout: "none"` 父容器必须先给出**固定宽高**，再在里面摆放子模块。
+모듈 내부는 Flex로 자동 배치하고, 모듈 사이는 절대 위치로 자유롭게 놓는다. 주의: 이 모듈들을 담는 `layout: "none"` 부모 컨테이너는 먼저 **고정 너비와 높이**를 지정한 뒤 하위 모듈을 배치해야 한다.
 
 ```json
 {
@@ -323,42 +323,42 @@ DSL 的语法是严格白名单，不能写原生 CSS 属性（不支持 `alignS
       "width": 300, "height": "fit-content",
       "layout": "vertical", "gap": 8, "padding": 16,
       "children": [
-        { "type": "rect", "width": "fill-container", "height": "fit-content", "text": "内容1" },
-        { "type": "rect", "width": "fill-container", "height": "fit-content", "text": "内容2" }
+        { "type": "rect", "width": "fill-container", "height": "fit-content", "text": "내용1" },
+        { "type": "rect", "width": "fill-container", "height": "fit-content", "text": "내용2" }
       ]
     }
   ]
 }
 ```
 
-### 两阶段绘图
+### 2단계 작도
 
-先出骨架图导出坐标，再基于坐标补充连线和注解：
+먼저 골격 그림을 만들어 좌표를 내보낸 뒤, 좌표를 바탕으로 연결선과 주석을 보충한다:
 
 ```bash
 npx -y @larksuite/whiteboard-cli@^0.2.0 -i skeleton.json -o step1.png -l coords.json
 ```
 
-`coords.json` 包含每个带 id 节点的精确坐标（absX, absY, width, height）。
+`coords.json`에는 id가 있는 각 노드의 정확한 좌표(absX, absY, width, height)가 담긴다.
 
 ---
 
-## 常用间距和尺寸
+## 자주 쓰는 간격과 크기
 
-| 参数             | 常用范围    | 说明         |
+| 매개변수             | 자주 쓰는 범위    | 설명         |
 | ---------------- | ----------- | ------------ |
-| 整图宽度         | 1000-1400px | —            |
-| 分区之间间距     | 24-32px     | —            |
-| 同分区内节点间距 | 12-16px     | —            |
-| 有连线的节点间距 | >= 40px     | 给箭头留空间 |
-| 分区内边距       | 16-24px     | —            |
-| 侧标签宽度       | 120-180px   | —            |
+| 그림 전체 너비         | 1000-1400px | —            |
+| 영역 간 간격     | 24-32px     | —            |
+| 같은 영역 내 노드 간격 | 12-16px     | —            |
+| 연결선이 있는 노드 간격 | >= 40px     | 화살표 공간 확보 |
+| 영역 안쪽 여백       | 16-24px     | —            |
+| 측면 라벨 너비       | 120-180px   | —            |
 
 ---
 
-## 等大卡片
+## 같은 크기의 카드
 
-一排卡片需要等宽等高时，不要写固定像素：
+한 줄의 카드가 같은 너비와 높이여야 할 때는 고정 픽셀을 쓰지 않는다:
 
 ```json
 {
@@ -371,4 +371,4 @@ npx -y @larksuite/whiteboard-cli@^0.2.0 -i skeleton.json -o step1.png -l coords.
 }
 ```
 
-`alignItems: 'stretch'` + `width: 'fill-container'` = 等宽等高。
+`alignItems: 'stretch'` + `width: 'fill-container'` = 같은 너비와 높이.

@@ -1,24 +1,24 @@
 /**
- * compute 路径与文件读取的公共逻辑：路径解析、reserved 目录守卫、带 errno 的错误、
- * 按 8MB 分段的整文件读取。不做 workspace 围栏：越界路径由 compute 实现拒绝
- * （cloud-sandbox 为 AS 返回 COMPUTE_PATH_REJECTED）。
+ * compute 경로와 파일 읽기의 공통 로직: 경로 해석, reserved 디렉터리 가드, errno가 있는 오류,
+ * 8MB 단위로 나눈 파일 전체 읽기. workspace 울타리는 치지 않는다: 범위를 벗어난 경로는 compute 구현이 거부한다
+ * (cloud-sandbox는 AS가 COMPUTE_PATH_REJECTED를 반환한다).
  */
 import { Buffer } from 'node:buffer';
 import { posix } from 'node:path';
 
 import type { ComputeEnvironment, ComputeFileSystem, ComputeProcess } from './contracts.js';
 
-/** 单次 readFile 的上限，与 cloud-sandbox 文件 RPC 一致。 */
+/** 단일 readFile 상한. cloud-sandbox 파일 RPC와 같다. */
 export const READ_CHUNK_BYTES = 8 * 1024 * 1024;
-/** 整文件读取的上限；更大的文件让模型改用 bash 的 head / sed 分段查看。 */
+/** 파일 전체 읽기 상한. 더 큰 파일은 모델이 bash의 head / sed로 나눠 보게 한다. */
 export const MAX_WHOLE_FILE_BYTES = 32 * 1024 * 1024;
 
-/** 相对路径以 `root` 为基准，结果为规范化的 POSIX 绝对路径。 */
+/** 상대 경로는 `root` 기준이며, 결과는 정규화한 POSIX 절대 경로다. */
 function resolveComputePath(root: string, input: string): string {
   return posix.resolve(root, input);
 }
 
-/** 带 errno 风格 `code` 的错误；pi 的 mutation queue 按 ENOENT / ENOTDIR 识别缺失路径。 */
+/** errno 형식의 `code`를 가진 오류. pi의 mutation queue는 ENOENT / ENOTDIR로 누락 경로를 식별한다. */
 export function computeFsError(code: 'ENOENT' | 'EACCES' | 'EISDIR', message: string): Error {
   return Object.assign(new Error(`${code}: ${message}`), { code });
 }
@@ -30,16 +30,16 @@ export function wholeFileReadLimitError(path: string): Error {
 }
 
 export interface ReservedPathGuard {
-  /** 是否配置了至少一个保留目录。 */
+  /** 보존 디렉터리가 하나 이상 설정되었는지 여부. */
   readonly hasReserved: boolean;
-  /** 已解析为规范化绝对路径的保留目录列表。 */
+  /** 정규화한 절대 경로로 해석한 보존 디렉터리 목록. */
   readonly reservedDirs: readonly string[];
   isReserved(absolutePath: string): boolean;
-  /** 路径落在 reserved 目录（含目录本身）内时抛 EACCES。 */
+  /** 경로가 reserved 디렉터리(디렉터리 자체 포함) 안이면 EACCES를 던진다. */
   assertAllowed(absolutePath: string): void;
 }
 
-/** `reservedDirs` 相对 `root`，对 agent 工具不可见、不可写。 */
+/** `reservedDirs`는 `root` 기준 상대 경로이며, agent 도구에는 보이지 않고 쓸 수 없다. */
 export function createReservedPathGuard(
   root: string,
   reservedDirs: readonly string[] = [],
@@ -74,7 +74,7 @@ export function requireComputeProcess(env: ComputeEnvironment): ComputeProcess {
   return env.process;
 }
 
-/** 按 8MB 分段读到短块为止；超过 32MiB 报错。 */
+/** 8MB 단위로 짧은 블록이 나올 때까지 읽는다. 32MiB를 넘으면 오류다. */
 export async function readWholeFile(fs: ComputeFileSystem, path: string): Promise<Buffer> {
   const chunks: Uint8Array[] = [];
   let offset = 0;

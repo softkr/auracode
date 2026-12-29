@@ -26,16 +26,16 @@
 
 | # | Match keywords | Slots | Canonical §|
 |---|---|---|---|
-| **P1** | brand guide / cover / poster / 品牌指南 / 设计规范 from a website | `BRAND_URL`, `OUTPUT_PATH`, `BRAND_NAME`, `PAGE_COUNT(default 2)`, `AUDIENCE(intl/US)` | §P1 |
-| **P2** | bilingual menu / 双语菜单 / formal printed deliverable / certificate / two-pager | `LANG_A`, `LANG_B`, `RESTAURANT_TYPE`, `ITEMS_JSON`, `OUTPUT_PATH`, `AUDIENCE` | §P2 |
-| **P3** | markdown→PDF / convert structured text to chart-rich PDF / 可视化报告 / data brief | `INPUT_PATH(.md/.csv)`, `OUTPUT_PATH`, `CHART_COUNT`, `THEME(default light)` | §P3 |
-| **P4** | research report across N jurisdictions / multi-region regulatory survey / 多国监管 | `TOPIC`, `JURISDICTIONS[]`, `OUTPUT_PDF`, `DEADLINE_MIN(default 30)` | §P4 |
-| **P5** | translate this <EML/PDF> to <lang> preserving layout / 翻译保版 | `INPUT_PATH(.eml/.pdf)`, `TARGET_LANG`, `OUTPUT_PATH` | §P5 |
-| **P6** | find <X> in this <100+ page PDF> / 长 PDF 定向提取 / extract specific data from annual report | `PDF_PATH`, `TARGET_QUERY`, `MAX_OUTPUT_PAGES(optional)` | §P6 |
-| **P7** | convert <240-page financial PDF> to Excel/Word/Markdown / 复杂金融排版 PDF 转格式 | `PDF_PATH`, `OUTPUT_FORMAT`, `OUTPUT_PATH`, `STATEMENTS[]` | §P7 |
-| **P8** | fill out this PDF form / AcroForm / visa / tax / contract / 表单填写 | `FORM_PDF`, `MATERIALS[]`, `OUTPUT_PDF`, `MISSING_FIELDS_REPORT(true)` | §P8 |
-| **P9** | export 10k+ row spreadsheet as PDF / 大表打印 / tabular → PDF | `INPUT_XLSX`, `OUTPUT_PDF`, `ORIENTATION`, `REPEAT_HEADER`, `FULL_OR_PREVIEW` | §P9 |
-| **P10** | convert <DOCX/PDF/MD/HTML> to <formats> with fidelity loss report / 双向转换 | `INPUT_PATH`, `TARGET_FORMATS[]`, `OUTPUT_DIR` | §P10 |
+| **P1** | brand guide / cover / poster / 브랜드 가이드 / 디자인 규격 from a website | `BRAND_URL`, `OUTPUT_PATH`, `BRAND_NAME`, `PAGE_COUNT(default 2)`, `AUDIENCE(intl/US)` | §P1 |
+| **P2** | bilingual menu / 2개 국어 메뉴 / formal printed deliverable / certificate / two-pager | `LANG_A`, `LANG_B`, `RESTAURANT_TYPE`, `ITEMS_JSON`, `OUTPUT_PATH`, `AUDIENCE` | §P2 |
+| **P3** | markdown→PDF / convert structured text to chart-rich PDF / 시각화 보고서 / data brief | `INPUT_PATH(.md/.csv)`, `OUTPUT_PATH`, `CHART_COUNT`, `THEME(default light)` | §P3 |
+| **P4** | research report across N jurisdictions / multi-region regulatory survey / 다국가 규제 | `TOPIC`, `JURISDICTIONS[]`, `OUTPUT_PDF`, `DEADLINE_MIN(default 30)` | §P4 |
+| **P5** | translate this <EML/PDF> to <lang> preserving layout / 레이아웃 보존 번역 | `INPUT_PATH(.eml/.pdf)`, `TARGET_LANG`, `OUTPUT_PATH` | §P5 |
+| **P6** | find <X> in this <100+ page PDF> / 긴 PDF 맞춤 추출 / extract specific data from annual report | `PDF_PATH`, `TARGET_QUERY`, `MAX_OUTPUT_PAGES(optional)` | §P6 |
+| **P7** | convert <240-page financial PDF> to Excel/Word/Markdown / 복잡한 금융 조판 PDF 형식 변환 | `PDF_PATH`, `OUTPUT_FORMAT`, `OUTPUT_PATH`, `STATEMENTS[]` | §P7 |
+| **P8** | fill out this PDF form / AcroForm / visa / tax / contract / 양식 작성 | `FORM_PDF`, `MATERIALS[]`, `OUTPUT_PDF`, `MISSING_FIELDS_REPORT(true)` | §P8 |
+| **P9** | export 10k+ row spreadsheet as PDF / 큰 표 인쇄 / tabular → PDF | `INPUT_XLSX`, `OUTPUT_PDF`, `ORIENTATION`, `REPEAT_HEADER`, `FULL_OR_PREVIEW` | §P9 |
+| **P10** | convert <DOCX/PDF/MD/HTML> to <formats> with fidelity loss report / 양방향 변환 | `INPUT_PATH`, `TARGET_FORMATS[]`, `OUTPUT_DIR` | §P10 |
 
 ---
 
@@ -43,9 +43,9 @@
 
 ### Match signatures
 
-- "做一份 {BRAND_NAME}（{BRAND_URL}）的 brand guide / 品牌指南 PDF"
+- "{BRAND_NAME}({BRAND_URL})의 brand guide / 브랜드 가이드 PDF 만들어 줘"
 - "make a brand-guide / cover / poster PDF from {BRAND_URL}"
-- "把 {site} 抓取的品牌元素整理成双页 PDF"
+- "{site}에서 수집한 브랜드 요소를 두 쪽짜리 PDF로 정리해 줘"
 - "create a 2-page design system overview for {company}"
 
 ### Canonical query
@@ -106,7 +106,7 @@ CONSTRAINTS (universal — do not violate):
 
 ### Match signatures
 
-- "做一份 {LANG_A}-{LANG_B} 双语 {RESTAURANT_TYPE} 菜单 PDF"
+- "{LANG_A}-{LANG_B} 2개 국어 {RESTAURANT_TYPE} 메뉴 PDF 만들어 줘"
 - "make a {LANG_A}/{LANG_B} bilingual menu / wine list / certificate"
 - "design a 2-page formal printed PDF for {use_case}"
 
@@ -122,7 +122,7 @@ STEP 1 — Preflight
 STEP 2 — Use the canonical template (do not author from scratch)
   cp <SKILL>/templates/bilingual-menu-premium/skeleton.html <TMP>/menu.html
   # Inject ITEMS_JSON: each item has {LANG_A_name, LANG_B_name, price, category}
-  # Categories ≥ 3 (e.g. 前菜/Sushi/甘味). Pricing follows pricing_model.
+  # Categories ≥ 3 (e.g. 전채/Sushi/디저트). Pricing follows pricing_model.
 
 STEP 3 — CJK font cascade verification
   # If LANG_A or LANG_B ∈ {zh, ja, ko}, the HTML MUST declare:
@@ -161,10 +161,10 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "把 {INPUT_PATH} (markdown/csv) 转成含图表的 PDF 报告"
+- "{INPUT_PATH} (markdown/csv)를 도표가 있는 PDF 보고서로 변환해 줘"
 - "convert this benchmark / dataset / md into a visualized PDF"
 - "make a data brief from {INPUT_PATH}"
-- "可视化报告 / 图文报告 / 评测报告 / data report"
+- "시각화 보고서 / 도해 보고서 / 평가 보고서 / data report"
 
 ### Canonical query
 
@@ -237,7 +237,7 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "研究 {TOPIC} 在 {JURISDICTIONS} 的 {regulatory|market|enforcement} 情况"
+- "{JURISDICTIONS}의 {TOPIC} {regulatory|market|enforcement} 현황을 조사해 줘"
 - "deep research on {topic} across {N} regions, output a synthesised PDF"
 - "multi-country survey of {policy area}, parallel workers"
 
@@ -298,7 +298,7 @@ STEP 5 — Final verify (after synthesis renders)
 
 CONSTRAINTS:
   - NEVER launch the fan-out without an explicit timeout-with-degrade rule.
-  - Sub-agent prompts MUST be specific. "全面研究" / "全面分析" = guaranteed stall.
+  - Sub-agent prompts MUST be specific. "전면 연구" / "전면 분석" = guaranteed stall.
   - Don't suppress stderr in any sub-agent prompt — log to <TMP>/<worker>.log.
 ```
 
@@ -308,9 +308,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "把这份 {INPUT_PATH} (.eml/.pdf) 翻译成 {TARGET_LANG}，保留排版"
+- "이 {INPUT_PATH} (.eml/.pdf)를 레이아웃을 유지해 {TARGET_LANG}(으)로 번역해 줘"
 - "translate this {Goldman Sachs / formal} report to {lang}, output PDF"
-- "翻译保版 / preserve-layout translation"
+- "레이아웃 보존 번역 / preserve-layout translation"
 
 ### Canonical query
 
@@ -379,7 +379,7 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "在这份 {PDF_PATH}（{N}页年报/招股书）里找 {TARGET_QUERY}"
+- "이 {PDF_PATH}({N}쪽 연차보고서/투자설명서)에서 {TARGET_QUERY}를 찾아 줘"
 - "extract {metric/section} from this annual report / prospectus / white paper"
 - "what does {long PDF} say about {topic}"
 
@@ -449,7 +449,7 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "把这份 {PDF_PATH}（240页 financial report / 10-K / 招股书）转成 {Excel/Word/Markdown}"
+- "이 {PDF_PATH}(240쪽 financial report / 10-K / 투자설명서)를 {Excel/Word/Markdown}(으)로 변환해 줘"
 - "convert balance sheet / income statement / cash-flow from {PDF} to {format}"
 - "extract financial tables from {annual report}"
 
@@ -511,9 +511,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "填这份 {FORM_PDF} (visa / tax / contract)，材料是 {MATERIALS[]}"
+- "이 {FORM_PDF} (visa / tax / contract)를 작성해 줘. 자료는 {MATERIALS[]}야"
 - "fill out PDF form / AcroForm with the supplied values"
-- "把 {employment_letter / itinerary} 里的信息填到 {visa_form}"
+- "{employment_letter / itinerary}의 정보를 {visa_form}에 채워 줘"
 
 ### Canonical query
 
@@ -604,9 +604,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "把这份 {INPUT_XLSX}（{N} 行）导出成 PDF / 打印"
+- "이 {INPUT_XLSX}({N}행)를 PDF로 내보내기 / 인쇄해 줘"
 - "export 10k+ rows as PDF, landscape, repeat header"
-- "{xlsx} 转 PDF 可打印"
+- "{xlsx}를 인쇄 가능한 PDF로 변환"
 
 ### Canonical query
 
@@ -685,9 +685,9 @@ CONSTRAINTS:
 
 ### Match signatures
 
-- "把这份 {INPUT_PATH} (.docx/.pdf/.md) 转成 {TARGET_FORMATS[]}，并评估 fidelity loss"
+- "이 {INPUT_PATH} (.docx/.pdf/.md)를 {TARGET_FORMATS[]}(으)로 변환하고 fidelity loss를 평가해 줘"
 - "convert {contract / report} to PDF + MD + HTML, tell me what's lost"
-- "DOCX 双向转换 / round-trip"
+- "DOCX 양방향 변환 / round-trip"
 
 ### Canonical query
 
@@ -739,7 +739,7 @@ STEP 5 — Visual verification on PDF outputs (legal/contract docs critical)
   pdftoppm -r 150 -png -f 1 -l 1 {OUTPUT_DIR}/output.pdf <TMP>/p1
   # Open <TMP>/p1-1.png — confirm signature blocks, seals, stamps render.
   # For multi-page legal docs, also rasterize the signature page:
-  SIG_PAGE=$(pdftotext -layout {OUTPUT_DIR}/output.pdf - | grep -n "^Signature\|签字\|签章" | head -1 | cut -d: -f1)
+  SIG_PAGE=$(pdftotext -layout {OUTPUT_DIR}/output.pdf - | grep -n "^Signature\|서명\|날인" | head -1 | cut -d: -f1)
   # …then rasterize that page too.
 
 STEP 6 — Round-trip verification (if user wants reverse confirmation)

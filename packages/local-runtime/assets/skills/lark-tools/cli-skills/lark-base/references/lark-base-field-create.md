@@ -1,67 +1,67 @@
 # base +field-create
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-创建一个字段。
+필드 하나를 생성한다.
 
-## Agent 最小工作流
+## Agent 최소 워크플로
 
-1. 先判断是不是 `formula` / `lookup`。
-2. 如果是：先读对应 guide。
-3. 没读 guide 前，不要直接创建 formula / lookup 字段。
-4. 读完 guide 后，再构造 `--json` 并创建字段。
-5. 如果是跨表 formula / lookup，再补查**目标表**的结构。
+1. 먼저 `formula` / `lookup`인지 판단한다.
+2. 맞으면: 해당 guide를 먼저 읽는다.
+3. guide를 읽기 전에는 formula / lookup 필드를 바로 생성하지 않는다.
+4. guide를 읽은 뒤 `--json`을 구성해 필드를 생성한다.
+5. 테이블 간 formula / lookup이면 **대상 테이블**의 구조를 추가로 조회한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +field-create \
   --base-token app_xxx \
   --table-id tbl_xxx \
-  --json '{"name":"预算","type":"number","precision":2}' 
+  --json '{"name":"예산","type":"number","precision":2}' 
 
 lark-cli base +field-create \
   --base-token app_xxx \
   --table-id tbl_xxx \
-  --json '{"name":"状态","type":"select","multiple":false,"options":[{"name":"Todo","hue":"Blue","lightness":"Lighter"},{"name":"Done","hue":"Green","lightness":"Light"}]}'
+  --json '{"name":"상태","type":"select","multiple":false,"options":[{"name":"Todo","hue":"Blue","lightness":"Lighter"},{"name":"Done","hue":"Green","lightness":"Light"}]}'
 
 lark-cli base +field-create \
   --base-token app_xxx \
   --table-id tbl_xxx \
-  --json '{"name":"负责人","type":"user","multiple":false,"description":"用于标记记录的直接负责人；协作约定可参考[团队字段约定](https://example.com/field-spec)"}'
+  --json '{"name":"담당자","type":"user","multiple":false,"description":"레코드의 직접 담당자를 표시한다. 협업 규약은 [팀 필드 규약](https://example.com/field-spec) 참고"}'
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--json <body>` | 是 | 字段属性 JSON 对象 |
-## API 入参详情
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--json <body>` | 예 | 필드 속성 JSON 객체 |
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 POST /open-apis/base/v3/bases/:base_token/tables/:table_id/fields
 ```
 
-## JSON 值规范
+## JSON 값 규격
 
-- `--json` 必须是 **JSON 对象**，顶层直接传字段定义，不要再套一层。
-- 顶层最少包含：`name`、`type`。
-- 如需字段说明，直接传 `description`；支持纯文本，也支持 Markdown 链接，如 `协作约定可参考[团队字段约定](https://example.com/field-spec)`。
-- `type` 不同，必填子字段不同：
-  - `select`：用 `multiple` + `options`（`options` 里只传 `name/hue/lightness`，不要传 `id`）。
-  - `link`：必须有 `link_table`，可选 `bidirectional`、`bidirectional_link_field_name`。
-  - `formula`：必须有 `expression`；先读 formula guide，再创建。
-  - `lookup`：必须有 `from`、`select`、`where`；先读 lookup guide，再创建。
+- `--json`은 반드시 **JSON 객체**여야 하며, 최상위에 필드 정의를 바로 전달한다. 한 겹 더 감싸지 않는다.
+- 최상위에 최소한 `name`, `type`을 포함한다.
+- 필드 설명이 필요하면 `description`을 바로 전달한다. 일반 텍스트와 Markdown 링크를 지원한다. 예: `협업 규약은 [팀 필드 규약](https://example.com/field-spec) 참고`.
+- `type`에 따라 필수 하위 필드가 다르다:
+  - `select`: `multiple` + `options` 사용(`options`에는 `name/hue/lightness`만 전달하고 `id`는 전달하지 않음).
+  - `link`: `link_table` 필수, `bidirectional`, `bidirectional_link_field_name`은 선택.
+  - `formula`: `expression` 필수. formula guide를 먼저 읽고 생성.
+  - `lookup`: `from`, `select`, `where` 필수. lookup guide를 먼저 읽고 생성.
 
-**正确（base +field-create）**
+**올바름(base +field-create)**
 
 ```json
 {
-  "name": "状态",
+  "name": "상태",
   "type": "select",
   "multiple": false,
   "options": [
@@ -71,34 +71,34 @@ POST /open-apis/base/v3/bases/:base_token/tables/:table_id/fields
 }
 ```
 
-**字段说明示例**
+**필드 설명 예시**
 
 ```json
 {
-  "name": "负责人",
+  "name": "담당자",
   "type": "user",
   "multiple": false,
-  "description": "用于标记记录的直接负责人；协作约定可参考[团队字段约定](https://example.com/field-spec)"
+  "description": "레코드의 직접 담당자를 표시한다. 협업 규약은 [팀 필드 규약](https://example.com/field-spec) 참고"
 }
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回 `field` 和 `created: true`。
+- `field`와 `created: true`를 반환한다.
 
-## 工作流
+## 워크플로
 
 
-1. formula / lookup 字段必须先阅读对应指南；没读之前不要直接创建。
+1. formula / lookup 필드는 반드시 해당 가이드를 먼저 읽는다. 읽기 전에는 바로 생성하지 않는다.
 
-## 坑点
+## 함정
 
-- ⚠️ 这是写入操作，执行前必须确认。
-- ⚠️ 当 `type` 是 `formula` 或 `lookup` 时，先读对应 guide，再创建。
+- ⚠️ 쓰기 작업이므로 실행 전에 반드시 확인해야 한다.
+- ⚠️ `type`이 `formula` 또는 `lookup`이면 해당 guide를 먼저 읽고 생성한다.
 
-## 参考
+## 참고
 
-- [lark-base-field.md](lark-base-field.md) — field 索引页
-- [lark-base-shortcut-field-properties.md](lark-base-shortcut-field-properties.md) — shortcut 字段 JSON 规范（推荐）
-- [formula-field-guide.md](formula-field-guide.md) — formula 指南（创建公式必读）
-- [lookup-field-guide.md](lookup-field-guide.md) — lookup 指南（创建查找引用必读）
+- [lark-base-field.md](lark-base-field.md) — field 색인 페이지
+- [lark-base-shortcut-field-properties.md](lark-base-shortcut-field-properties.md) — shortcut 필드 JSON 규격(권장)
+- [formula-field-guide.md](formula-field-guide.md) — formula 가이드(수식 생성 시 필독)
+- [lookup-field-guide.md](lookup-field-guide.md) — lookup 가이드(조회 참조 생성 시 필독)

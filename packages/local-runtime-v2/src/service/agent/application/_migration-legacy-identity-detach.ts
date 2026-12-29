@@ -365,7 +365,7 @@ async function readFrozenPersona(
 ): Promise<string> {
   const language = locale.trim().toLowerCase().split(/[-_]/u)[0] || 'en';
   const candidates = [
-    language.startsWith('zh') ? 'PERSONA-zh.md' : `PERSONA-${language}.md`,
+    `PERSONA-${language}.md`,
     'PERSONA.md',
   ];
   for (const candidate of candidates) {

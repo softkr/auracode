@@ -19,8 +19,8 @@ export function writePrivateConfigFileSync(
   content: string | Buffer,
   exclusive = false,
 ): void {
-  // Windows 的追加句柄不能用于 ftruncate；打开时也不能提前截断，
-  // 必须等权限收紧成功后再清空已有内容。
+  // Windows의 추가 모드 핸들은 ftruncate에 쓸 수 없다. 열 때 미리 잘라서도 안 되며,
+  // 반드시 권한을 좁히는 데 성공한 뒤에 기존 내용을 비워야 한다.
   const flags =
     fs.constants.O_WRONLY | fs.constants.O_CREAT | (exclusive ? fs.constants.O_EXCL : 0);
   const fd = fs.openSync(filePath, flags, PRIVATE_CONFIG_FILE_MODE);

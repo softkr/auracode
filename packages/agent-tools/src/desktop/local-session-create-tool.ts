@@ -89,15 +89,15 @@ export function buildLocalSessionCreateTool(deps: {
   return defineRuntimeTool<typeof SessionCreateToolDef.schema, LocalRuntimeToolContext>({
     ...SessionCreateToolDef,
     execute: async (ctx, input, signal): Promise<ToolResult> => {
-      if (!ctx.sessionId) return failure('SESSION_CREATE_NO_CALLER', '当前没有调用方会话');
+      if (!ctx.sessionId) return failure('SESSION_CREATE_NO_CALLER', '현재 호출자 세션이 없습니다');
       const content = input.content.trim();
-      if (!content) return failure('SESSION_CREATE_INVALID_CONTENT', 'content 为空');
+      if (!content) return failure('SESSION_CREATE_INVALID_CONTENT', 'content가 비어 있습니다');
       const location = readLocation(input.location);
       if (typeof location === 'string') return failure('SESSION_CREATE_INVALID_LOCATION', location);
       const workspace = await readWorkspace(deps.sessionAdapter, input);
       if ('failure' in workspace) return workspace.failure;
       const agentName = await resolveAgent(deps.agentAdapter, ctx, input.agent_name, signal);
-      if (!agentName) return failure('SESSION_CREATE_UNKNOWN_AGENT', '无法解析的 agent_name');
+      if (!agentName) return failure('SESSION_CREATE_UNKNOWN_AGENT', 'agent_name을 해석할 수 없습니다');
       try {
         const created = await deps.sessionAdapter.createSession(
           {
@@ -152,19 +152,19 @@ function readLocation(
   const worktreeDir = input.worktree_dir?.trim();
   if (input.mode === 'current') {
     return branch || base || worktreeDir
-      ? 'location.mode=current 不接受其他字段'
+      ? 'location.mode=current에서는 다른 필드를 받지 않습니다'
       : { mode: 'current' };
   }
   if (input.mode === 'new_worktree') {
-    if (worktreeDir) return 'location.worktree_dir 只用于 existing_worktree';
+    if (worktreeDir) return 'location.worktree_dir은 existing_worktree에서만 사용합니다';
     return {
       mode: 'new-worktree',
       ...(branch ? { branch } : {}),
       ...(base ? { base } : {}),
     };
   }
-  if (branch || base) return 'location.branch 和 location.base 只用于 new_worktree';
-  if (!worktreeDir) return 'location.mode=existing_worktree 需要 worktree_dir';
+  if (branch || base) return 'location.branch와 location.base는 new_worktree에서만 사용합니다';
+  if (!worktreeDir) return 'location.mode=existing_worktree에는 worktree_dir이 필요합니다';
   return { mode: 'existing-worktree', worktreeDir };
 }
 
@@ -180,12 +180,12 @@ async function readWorkspace(
   const scope = readSessionCreateScope(input);
   if (scope.kind === 'both')
     return {
-      failure: failure('SESSION_CREATE_INVALID_ARGUMENT', 'project 和 workspace_dir 只能填一个'),
+      failure: failure('SESSION_CREATE_INVALID_ARGUMENT', 'project와 workspace_dir은 하나만 지정할 수 있습니다'),
     };
   if (scope.kind === 'workspace_dir') return { dir: scope.value };
   if (scope.kind !== 'project') return {};
   if (!adapter.resolveSessionProject)
-    return { failure: failure('SESSION_CREATE_UNKNOWN_PROJECT', '当前运行环境没有登记的项目') };
+    return { failure: failure('SESSION_CREATE_UNKNOWN_PROJECT', '현재 실행 환경에 등록된 프로젝트가 없습니다') };
   try {
     return { dir: (await adapter.resolveSessionProject(scope.value)).directory };
   } catch (error) {

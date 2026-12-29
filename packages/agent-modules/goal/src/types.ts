@@ -312,7 +312,7 @@ export interface ThreadGoalState {
   readonly createdAt: number;
   /** Unix ms of the last status / objective mutation. */
   readonly updatedAt: number;
-  /** 完成提示被隐藏的 Unix ms；不改变 Goal 状态或 Turn admission epoch。 */
+  /** 완료 알림을 숨긴 시각(Unix ms). Goal 상태나 Turn admission epoch는 바꾸지 않는다. */
   readonly dismissedAt?: number;
   /**
    * Tokens charged to this Goal since it was created. A Goal with `tokenUsage`

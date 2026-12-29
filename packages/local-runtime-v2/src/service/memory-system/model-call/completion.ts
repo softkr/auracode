@@ -41,14 +41,14 @@ const GLOBAL_MEMORY_MODEL_ANCHOR = 'memory-v2:global-model-anchor';
  * deterministic, which is what `contractId` stability requires.
  */
 export function createGlobalMemoryModelCompletion(input: {
-  /** 整理 Agent 的上下文压缩；只跑轮次循环的调用方（如 Bunny）可以不提供。 */
+  /** 정리 Agent의 컨텍스트 압축. 턴 루프만 돌리는 호출자(Bunny 등)는 제공하지 않아도 된다. */
   readonly createContextCompactor?: MemoryContextCompactorFactory;
   readonly preparation: Pick<LocalModelResolverLike, 'resolveModel'>;
   readonly defaultModelName: () => string | undefined;
   readonly nowMs: () => number;
   readonly diagnosticEvent?: (event: string, payload: unknown) => void;
   readonly modelCalls?: MemoryModelCallObserver;
-  /** @internal 测试接缝：替换重试退避的等待，测试不真实等待。 */
+  /** @internal 테스트 이음새: 재시도 백오프의 대기를 교체해 테스트가 실제로 기다리지 않게 한다. */
   readonly retrySleep?: LLMRetryOptions['sleep'];
 }) {
   const resolve = async (
@@ -83,17 +83,17 @@ export function createGlobalMemoryModelCompletion(input: {
       agentConfig,
     });
     const base = withOutboundSecretMask(resolved.streamFn);
-    // 与普通会话一致，传输层失败（过载、5xx、网络、限流）按框架策略退避重发；额度用尽、认证失败等
-    // 终止类错误不重试。单 key 的 BYOK 等没有 callLifecycle 的模型以前完全不重试，一次瞬时失败就会
-    // 让耗时数十分钟的整理整轮作废。
+    // 일반 세션과 마찬가지로 전송 계층 실패(과부하, 5xx, 네트워크, 속도 제한)는 프레임워크 정책에 따라 백오프 후 다시 보낸다. 할당량 소진, 인증 실패 같은
+    // 종료성 오류는 재시도하지 않는다. 단일 key BYOK 등 callLifecycle이 없는 모델은 이전에 전혀 재시도하지 않아, 순간적인 실패 한 번으로
+    // 수십 분 걸린 정리 회차 전체가 무효가 되었다.
     const stream = withLLMRetry(base, {
       sessionId: GLOBAL_MEMORY_MODEL_ANCHOR,
       turnId,
       scope: 'memory',
       ...(resolved.callLifecycle ? { lifecycle: resolved.callLifecycle } : {}),
       ...(input.retrySleep ? { sleep: input.retrySleep } : {}),
-      // 工具循环与整理 Agent 以不再调用工具的回复结束，这条回复可以没有正文，是完成信号而不是空
-      // 回复；按空回复重发只会带着完整上下文白发请求。单次调用没交提交工具时仍按空回复重发。
+      // 도구 루프와 정리 Agent는 더는 도구를 호출하지 않는 응답으로 끝난다. 이 응답은 본문이 없을 수 있으며, 빈
+      // 응답이 아니라 완료 신호다. 빈 응답으로 보고 다시 보내면 전체 컨텍스트를 실은 요청만 헛되이 보낸다. 단일 호출에서 제출 도구를 내지 않으면 여전히 빈 응답으로 보고 다시 보낸다.
       ...(toolLoop ? { replyGuard: { emptyRetries: 0 } } : {}),
     });
     return { resolved, stream };
@@ -106,10 +106,10 @@ export function createGlobalMemoryModelCompletion(input: {
       readonly reasoningEffort: 'low' | 'medium' | 'high';
     }) {
       const { resolved } = await resolve(request.reasoningEffort, request.modelName);
-      // 输出上限取模型自身上限：产物体量由 maxSessionDocBytes、maxMemoryMarkdownBytes 等字节上限
-      // 在程序侧约束；再压一层 token 上限，长会话整份重写文档时会被截断。
+      // 출력 상한은 모델 자체 상한을 쓴다. 산출물 크기는 maxSessionDocBytes, maxMemoryMarkdownBytes 같은 바이트 상한이
+      // 프로그램 쪽에서 제한한다. token 상한을 한 겹 더 씌우면 긴 세션이 문서 전체를 다시 쓸 때 잘린다.
       const maxOutputTokens = resolved.model.maxTokens;
-      // 输出上限按配置可能接近上下文窗口；为输入预算至少留出一半窗口，避免历史被压到不可用。
+      // 출력 상한은 설정에 따라 컨텍스트 창에 가까울 수 있다. 기록이 쓸 수 없을 만큼 압축되지 않도록 입력 예산에 창의 절반 이상을 남긴다.
       const outputReserve = Math.min(maxOutputTokens, Math.floor(resolved.model.contextWindow / 2));
       return {
         modelName: `${resolved.model.provider}/${resolved.model.id}`,
@@ -175,8 +175,8 @@ export function createGlobalMemoryModelCompletion(input: {
         .trim();
     },
     /**
-     * 整理走 consolidation-agent.ts 的独立 Agent 与上下文压缩；其余调用方沿用 tool-loop.ts 的
-     * 轮次循环。两者都在这里绑定运行时级的模型解析。
+     * 정리는 consolidation-agent.ts의 독립 Agent와 컨텍스트 압축을 거치고, 나머지 호출자는 tool-loop.ts의
+     * 턴 루프를 그대로 쓴다. 둘 다 여기에서 런타임 수준의 모델 해석을 바인딩한다.
      */
     async runToolLoop(request: MemoryToolLoopRequest): Promise<MemoryToolLoopResult> {
       const shared = {

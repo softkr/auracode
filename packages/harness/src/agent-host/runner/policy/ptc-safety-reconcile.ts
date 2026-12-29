@@ -1,18 +1,18 @@
 /**
- * PTC 安审折叠：程序跑过子调用之后回复被安审拦下时，内核走 `safety-reconcile`，
- * 需要宿主给出这一轮每条消息的清洗函数（`TurnTailRules.sanitizeSafetyMessage`）。
- * 没有它内核直接失败（`Safety Turn tail settlement requires a Host sanitizer`），
- * 被拦内容留在 history 里进下一轮模型上下文。
+ * PTC 안전 심사 접기: 프로그램이 하위 호출을 실행한 뒤 답변이 안전 심사에 막히면 커널은 `safety-reconcile`로 가며,
+ * 이번 턴의 메시지별 정화 함수(`TurnTailRules.sanitizeSafetyMessage`)를 호스트가 제공해야 한다.
+ * 없으면 커널이 바로 실패하고(`Safety Turn tail settlement requires a Host sanitizer`),
+ * 차단된 내용이 history에 남아 다음 턴의 모델 컨텍스트에 들어간다.
  *
- * 桌面（local-runtime-v2 service/session-system/messages/ptc/safety-reconcile.ts）与
- * 云端共用这一份：清洗规则与展示副本无关，两个宿主的 canonical history 形状一致。
+ * 데스크톱(local-runtime-v2 service/session-system/messages/ptc/safety-reconcile.ts)과
+ * 클라우드가 이것 하나를 함께 쓴다: 정화 규칙은 표시용 사본과 무관하며 두 호스트의 canonical history 형태가 같다.
  *
- * 折叠后的形态：
- * - assistant 只留工具调用本身，`run_code` 的程序源码换成占位；
- * - 带 PTC 执行细节的 toolResult 只留身份字段与一句"输出已被安审扣下"，
- *   `details.ptc` 换成只含宿主执行事实的安全版本（`host_forced_content` 是
- *   `renderPtcExecutionEvidence` 的证据文本）；
- * - 既没有 PTC 细节又不是 `run_code` 结果的消息原样保留。
+ * 접은 뒤의 형태:
+ * - assistant는 도구 호출 자체만 남기고 `run_code`의 프로그램 소스는 자리 표시로 바꾼다.
+ * - PTC 실행 세부 정보가 있는 toolResult는 신원 필드와 "출력은 안전 심사로 보류됨" 한 문장만 남기고,
+ *   `details.ptc`는 호스트 실행 사실만 담은 안전 버전으로 바꾼다(`host_forced_content`는
+ *   `renderPtcExecutionEvidence`의 증거 텍스트).
+ * - PTC 세부 정보도 없고 `run_code` 결과도 아닌 메시지는 그대로 둔다.
  */
 import {
   readPtcExecutionDetails,

@@ -26,7 +26,7 @@ export const MAVIS_CAPABILITY_TOOL_NAMES: readonly string[] = [
 
 const nonblank = (description: string) => Type.String({ minLength: 1, description });
 
-/** 创建入口的 session 目标：`fixed` 建立任务专用会话，需要 `agent_name`。 */
+/** 생성 진입점의 session 대상: `fixed`는 작업 전용 세션을 만들며 `agent_name`이 필요하다. */
 const creationSession = Type.Object(
   {
     mode: Type.String({
@@ -46,7 +46,7 @@ const creationSession = Type.Object(
   { additionalProperties: false },
 );
 
-/** 更新入口的 session 目标：只接受真实会话 ID，不接受创建保留值。 */
+/** 갱신 진입점의 session 대상: 실제 세션 ID만 받고 생성용 예약값은 받지 않는다. */
 const updateSession = Type.Object(
   {
     mode: Type.String({
@@ -70,17 +70,17 @@ const timezone = Type.Optional(nonblank('IANA timezone for the schedule.'));
 const schedule = Type.Optional(nonblank('Five-field cron expression for a recurring task.'));
 
 /**
- * 把数字形态的任务 ID 还原成 schema 要求的 string。
+ * 숫자 형태의 작업 ID를 schema가 요구하는 string으로 되돌린다.
  *
- * 模型看到的 ID 来自工具输出,而输出侧 `coerceI64IdFields` 已把 i64 ID 统一
- * 转成 string;模型读到 15 位数字串后常按直觉续写成 JSON number,于是
- * `Type.String` 校验失败,白转一圈。公开 schema 保持 string —— ID 在 wire 上
- * 本来就是 string(mavis 工具 description 已写明这条约定),放宽成 union 只会
- * 让模型失去唯一预期。
+ * 모델이 보는 ID는 도구 출력에서 오고, 출력 측 `coerceI64IdFields`가 이미 i64 ID를 모두
+ * string으로 바꾼다. 모델은 15자리 숫자 문자열을 읽은 뒤 습관적으로 JSON number로 이어 쓰곤 해서
+ * `Type.String` 검증이 실패하고 헛걸음을 하게 된다. 공개 schema는 string을 유지한다 —— ID는 wire에서
+ * 원래 string이고(mavis 도구 description에 이 약속이 이미 적혀 있음), union으로 넓히면
+ * 모델이 유일한 기준을 잃을 뿐이다.
  *
- * 只转 `Number.isSafeInteger` 的值:更大的 snowflake 在模型侧 JSON.parse 那一刻
- * 精度就已丢失,字符串化等于把错误的 ID 送到后端查无此行,比现在这个响亮的
- * schema 报错更糟。这类值原样交回校验层。
+ * `Number.isSafeInteger`인 값만 변환한다: 더 큰 snowflake는 모델 쪽 JSON.parse 순간
+ * 이미 정밀도를 잃었으므로, 문자열로 바꾸면 잘못된 ID를 백엔드에 보내 행을 찾지 못하게 되어 지금의 분명한
+ * schema 오류보다 더 나쁘다. 이런 값은 그대로 검증 계층에 넘긴다.
  */
 function normalizeNumericId(args: unknown, idField: string): unknown {
   if (!args || typeof args !== 'object' || Array.isArray(args)) return args;
@@ -113,7 +113,7 @@ function cronCreateDescription(idField: 'cron_id' | 'task_id'): string {
     'Create a user-requested recurring or one-time task.',
     'Clarify unclear task content or timing with ask_user.',
     ...(idField === 'cron_id' ? [SCHEDULED_HIGH_RISK_WRITE_GATE] : []),
-    'Describe fixed mode as a separate task-owned conversation (任务专用对话), reused across runs.',
+    'Describe fixed mode as a separate task-owned conversation (작업 전용 대화), reused across runs.',
     'Use self_reminder for follow-up on the current work.',
     'Do not repeat a successful creation.',
   ].join(' ');
@@ -273,7 +273,7 @@ export function withCoordinatorCronSpace(def: ToolDefinition): ToolDefinition {
     schema: Type.Object(
       {
         cron_name: cron_name!,
-        space: Type.Optional(nonblank('Bunny 定时关联的事项 ID；到点叫醒当前 Bunny 主对话')),
+        space: Type.Optional(nonblank('Bunny 예약에 연결된 업무 ID. 시간이 되면 현재 Bunny 메인 대화를 깨웁니다')),
         ...rest,
       },
       { additionalProperties: false },
@@ -317,7 +317,7 @@ export const LocalSelfReminderToolDef = {
   ),
 } as const satisfies ToolDefinition;
 
-// 云端契约由云端 Cron 改造独立迁移。
+// 클라우드 계약은 클라우드 Cron 개편에서 따로 이전한다.
 export const SelfReminderToolDef = {
   name: 'self_reminder',
   loading: 'default',
@@ -400,7 +400,7 @@ export function cronToolFailure(
   return code === 'CRON_INVALID_INPUT' ? markToolRejection(result, 'validation') : result;
 }
 
-/** 自提醒只接受整除一小时的整分钟间隔，两端共用同一输入规则。 */
+/** 자기 알림은 한 시간을 나누어떨어지게 하는 정수 분 간격만 받으며, 양쪽이 같은 입력 규칙을 공유한다. */
 export function selfReminderIntervalMinutes(every: string): number | undefined {
   const match = /^(\d+)(m|h)$/.exec(every.trim());
   const minutes = match ? Number(match[1]) * (match[2] === 'h' ? 60 : 1) : 0;

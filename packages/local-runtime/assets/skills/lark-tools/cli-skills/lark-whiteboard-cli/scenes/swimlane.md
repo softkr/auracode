@@ -1,81 +1,81 @@
-# 泳道图（Swimlane）
+# 스윔레인 다이어그램(Swimlane)
 
-适用于：跨角色/跨系统的端到端流程（用户/网关/服务/存储/回调）、多泳道协作流程、系统交互链路图。
+적용 대상: 역할/시스템을 넘나드는 엔드 투 엔드 흐름(사용자/게이트웨이/서비스/저장소/콜백), 다중 레인 협업 흐름, 시스템 상호작용 흐름도.
 
-支持两种方向：
-- **水平泳道**：泳道为横向条带（自上而下排列），流程从左到右推进
-- **垂直泳道**：泳道为纵向列（自左向右排列），流程从上到下推进
+두 가지 방향을 지원한다:
+- **수평 스윔레인**: 레인은 가로 띠(위에서 아래로 배열), 흐름은 왼쪽에서 오른쪽으로 진행
+- **수직 스윔레인**: 레인은 세로 열(왼쪽에서 오른쪽으로 배열), 흐름은 위에서 아래로 진행
 
-## Content 约束
+## Content 제약
 
-- 泳道数（lanes）建议 3-7，超过 7 会显著降低可读性；如必须更多泳道，优先合并同类或拆成两张图
-- 阶段数（stages）建议 4-8；超过 8 优先合并相邻阶段或改成“代表性阶段”
-- 每个阶段在每条泳道中最多放 1 个“主步骤卡片”；如同一阶段需要多个步骤，放在同一格内做纵向堆叠（2-3 个为上限）
-- 节点文本 1-2 行为主；长文本用 `\n` 手动换行，避免单行超长导致卡片过宽
-- 仅画必要连线：泳道图的结构已经表达了“属于哪个角色/系统 + 发生顺序”，连线只用于表达跨泳道交互、关键因果关系或异步事件流
+- 레인 수(lanes)는 3-7 권장. 7개를 넘으면 가독성이 크게 떨어진다. 더 필요하면 같은 종류를 우선 합치거나 두 그림으로 나눈다
+- 단계 수(stages)는 4-8 권장. 8개를 넘으면 인접 단계를 우선 합치거나 “대표 단계”로 바꾼다
+- 단계마다 레인당 “주 단계 카드”는 최대 1개. 같은 단계에 여러 단계가 필요하면 한 칸 안에서 세로로 쌓는다(2-3개가 상한)
+- 노드 텍스트는 1-2줄 위주. 긴 글은 `\n`으로 직접 줄 바꿈해 한 줄이 너무 길어 카드가 넓어지지 않게 한다
+- 꼭 필요한 연결선만 그린다: 스윔레인 다이어그램의 구조가 이미 “어느 역할/시스템에 속하는지 + 발생 순서”를 표현하므로, 연결선은 레인 간 상호작용, 핵심 인과 관계, 비동기 이벤트 흐름에만 쓴다
 
-## Layout 选型
+## Layout 선택
 
-| 模式 | 适用条件 | 特征 |
+| 패턴 | 적용 조건 | 특징 |
 |------|---------|------|
-| **水平泳道** | 默认推荐；流程天然左→右推进 | lanes=行，stages=列；跨泳道同一阶段严格 x 对齐 |
-| **垂直泳道** | 用户明确要求竖版、或画布更适合纵向滚动阅读 | lanes=列，stages=行；跨泳道同一阶段严格 y 对齐 |
+| **수평 스윔레인** | 기본 권장. 흐름이 자연스럽게 왼→오른쪽으로 진행 | lanes=행, stages=열; 레인이 달라도 같은 단계는 x를 엄격히 정렬 |
+| **수직 스윔레인** | 사용자가 세로 버전을 명확히 요구하거나 캔버스가 세로 스크롤 읽기에 더 적합할 때 | lanes=열, stages=행; 레인이 달라도 같은 단계는 y를 엄격히 정렬 |
 
-## Layout 规则
+## Layout 규칙
 
-### 通用规则（两种方向都适用）
+### 공통 규칙(두 방향 모두 적용)
 
-1. **网格对齐是第一优先级**：跨泳道同一阶段必须严格对齐（水平对齐 x；垂直对齐 y）。对齐通过“共享阶段标尺（stage ruler / stage slots）”实现，不靠肉眼估算，也不靠逐节点随意手写坐标
-2. **只生成真实节点**：为保证跨泳道阶段严格对齐，所有阶段统一保留透明的 **stage cell**；仅在真实阶段的 cell 内生成卡片节点，并按阶段索引映射到对应槽位
-3. **泳道容器禁止使用背景色**：每条泳道是一个可见的分组容器，只能使用边框表达分组（建议统一使用浅灰色细虚线 `borderDash: "dashed"`，`borderWidth: 1`，`borderColor: "#DEE0E3"`），**不得使用任何有色背景作为泳道底色**，以降低视觉噪音。必须显式声明 `fillColor: "transparent"`，保持视觉透明
-4. **步骤卡片**：使用 `rect`。为建立清晰的视觉层级，卡片**必须填充浅色背景**（参考 `references/style.md` 中的浅色板，如极浅的主题色），边框使用对应的主题主色（`borderWidth: 1-2`），文字使用深色（如 `#1F2329`）以确保可读性。统一圆角；宽高以可读为先，避免过窄导致换行过多
-5. **间距**：只要存在 connector 连线，卡片之间的主轴间距必须满足 `gap >= 40`；如果连线包含文字（`label`），主轴间距必须 `gap >= 64`，以提供充足的阅读空间。
+1. **그리드 정렬이 최우선**: 레인이 달라도 같은 단계는 엄격히 정렬해야 한다(수평은 x, 수직은 y 정렬). 정렬은 “공유 단계 눈금자(stage ruler / stage slots)”로 구현하며, 눈대중이나 노드별 임의 좌표 입력에 의존하지 않는다
+2. **실제 노드만 생성**: 레인 간 단계를 엄격히 정렬하기 위해 모든 단계에 투명한 **stage cell**을 일괄 유지한다. 실제 단계의 cell 안에만 카드 노드를 만들고, 단계 인덱스로 해당 슬롯에 매핑한다
+3. **레인 컨테이너에 배경색 금지**: 각 레인은 눈에 보이는 그룹 컨테이너이며 테두리로만 그룹을 표현한다(옅은 회색의 가는 점선 `borderDash: "dashed"`, `borderWidth: 1`, `borderColor: "#DEE0E3"`로 통일 권장). 시각적 잡음을 줄이기 위해 **어떤 유색 배경도 레인 바탕색으로 쓰면 안 된다**. 시각적 투명을 유지하도록 `fillColor: "transparent"`를 명시해야 한다
+4. **단계 카드**: `rect` 사용. 분명한 시각 층위를 위해 카드는 **반드시 옅은 배경색으로 채우고**(`references/style.md`의 옅은 팔레트 참조, 예: 아주 옅은 테마색), 테두리는 해당 테마 주색(`borderWidth: 1-2`), 글자는 가독성을 위해 짙은 색(예: `#1F2329`)을 사용한다. 둥근 모서리는 통일하고, 너비와 높이는 읽기를 우선해 너무 좁아 줄 바꿈이 많아지지 않게 한다
+5. **간격**: connector 연결선이 있으면 카드 사이 주축 간격은 반드시 `gap >= 40`. 연결선에 글자(`label`)가 있으면 충분한 읽기 공간을 위해 주축 간격은 반드시 `gap >= 64`.
 
-### 子节点对齐
+### 하위 노드 정렬
 
-- **同一阶段必须严格对齐**：所有泳道复用同一套 stage slots；不允许靠卡片自身宽度或肉眼估算来对齐
-- **卡片宽度一致**：同一泳道中的步骤卡片应保持统一宽度；推荐使用统一固定宽度，或严格复用同一槽位宽度
-- **统一使用 stack 容器**：有内容的阶段统一使用 `layout: "vertical"` 的 stack frame（纵向堆叠 1-3 张卡片）；空阶段不生成 stack/卡片，但保留透明 cell 保证对齐
-- **垂直居中但不影响对齐**：stage cell 默认 `alignItems: "stretch"`，可用 `justifyContent: "center"` 让卡片在 cell 内居中，以确保左右边界严格对齐
-- **不靠底色区分行/列**：阶段网格默认不需要背景色；如需“轻微”的行/列边界提示，优先给 stage cell 加 1px 细边框（`fillColor: "transparent"` 仍保持视觉透明）
+- **같은 단계는 엄격히 정렬**: 모든 레인이 같은 stage slots 세트를 재사용한다. 카드 자체 너비나 눈대중으로 정렬하지 않는다
+- **카드 너비 일치**: 같은 레인의 단계 카드는 너비를 통일해야 한다. 통일된 고정 너비를 쓰거나 같은 슬롯 너비를 엄격히 재사용하는 것을 권장
+- **stack 컨테이너 통일 사용**: 내용이 있는 단계는 `layout: "vertical"` stack frame(카드 1-3개 세로 쌓기)을 일괄 사용한다. 빈 단계는 stack/카드를 만들지 않되 투명 cell은 남겨 정렬을 보장
+- **세로 가운데 정렬하되 정렬은 유지**: stage cell은 기본 `alignItems: "stretch"`이며, `justifyContent: "center"`로 카드를 cell 안 가운데에 두어 좌우 경계를 엄격히 맞춘다
+- **바탕색으로 행/열을 구분하지 않음**: 단계 그리드는 기본적으로 배경색이 필요 없다. “약한” 행/열 경계 힌트가 필요하면 stage cell에 1px 가는 테두리를 우선 추가한다(`fillColor: "transparent"`는 유지해 시각적으로 투명)
 
-### Flex 栅格模式（默认）
+### Flex 그리드 모드(기본)
 
-- lane body 使用 Flex 布局：水平泳道用 `layout: "horizontal"`，垂直泳道用 `layout: "vertical"`
-- 为每个阶段生成一个 **stage cell**（占位单元格）；空阶段的 cell 透明但保留；cell 内用 `layout: "vertical"` 的 stack 承载 1-3 张卡片
-- 统一参数：`slotWidth: 180-220`（水平泳道 cell 宽度）、`slotHeight: 64-104`（垂直泳道 cell 高度建议档）、`gap: 40-56`（有连线时必须 ≥40）、`stackGap: 8`、`lanePadding: 16`
-- 对齐规则：所有泳道复用同一组 `slotWidth/slotHeight/gap`；同一阶段在各泳道上使用相同的 cell 索引保证严格对齐
-- 尺寸语义：lane body `width/height` 用 `"fit-content"`（Yoga 自适应）；卡片 `height: "fit-content"`；Flex 容器内不写子节点 `x/y`
-- 内容密度：卡片文字 1-2 行；同阶段堆叠上限 2-3；超过上限优先拆分到相邻阶段或缩短文本
+- lane body는 Flex 레이아웃 사용: 수평 스윔레인은 `layout: "horizontal"`, 수직 스윔레인은 `layout: "vertical"`
+- 단계마다 **stage cell**(자리 차지 셀)을 생성한다. 빈 단계의 cell은 투명하게 남기고, cell 안에서는 `layout: "vertical"` stack으로 카드 1-3개를 담는다
+- 공통 매개변수: `slotWidth: 180-220`(수평 스윔레인 cell 너비), `slotHeight: 64-104`(수직 스윔레인 cell 높이 권장 구간), `gap: 40-56`(연결선이 있으면 반드시 ≥40), `stackGap: 8`, `lanePadding: 16`
+- 정렬 규칙: 모든 레인이 같은 `slotWidth/slotHeight/gap`을 재사용. 같은 단계는 각 레인에서 같은 cell 인덱스를 써서 엄격한 정렬 보장
+- 크기 의미: lane body의 `width/height`는 `"fit-content"`(Yoga 자동 맞춤), 카드는 `height: "fit-content"`, Flex 컨테이너 안에는 하위 노드 `x/y`를 쓰지 않음
+- 콘텐츠 밀도: 카드 글은 1-2줄, 같은 단계 쌓기 상한은 2-3. 상한을 넘으면 인접 단계로 나누거나 글을 줄이는 것을 우선
 
-### 跨泳道间距（lanesGap）
+### 레인 간 간격(lanesGap)
 
-- 根容器承载所有泳道：水平泳道用 `layout: "vertical"`，垂直泳道用 `layout: "horizontal"`
-- 固定跨泳道主轴间距 `lanesGap`（建议 `64-80`），更宽的间距能让跨泳道连线（特别是带文字时）有更多留白，降低重叠感
-- 每条泳道作为根容器的子 frame，内部再使用上述 Flex 栅格的 stage cell 布局
-- `lanesGap` 与 `lanePadding/stackGap` 独立；lane 内容增减不应影响跨泳道间距
-- 4px 基线对齐：`lanesGap`、`lanePadding`、cell 尺寸建议按 4 的倍数对齐
+- 루트 컨테이너가 모든 레인을 담음: 수평 스윔레인은 `layout: "vertical"`, 수직 스윔레인은 `layout: "horizontal"`
+- 레인 간 주축 간격 `lanesGap`을 고정(`64-80` 권장). 간격이 넓으면 레인 간 연결선(특히 글자가 있을 때)에 여백이 늘어 겹침이 덜해 보인다
+- 각 레인은 루트 컨테이너의 하위 frame이며, 내부에는 위의 Flex 그리드 stage cell 레이아웃을 사용
+- `lanesGap`은 `lanePadding/stackGap`과 독립적이며, lane 내용의 증감이 레인 간 간격에 영향을 주면 안 됨
+- 4px 기준선 정렬: `lanesGap`, `lanePadding`, cell 크기는 4의 배수 정렬 권장
 
-### 水平泳道（lanes=行，stages=列）
+### 수평 스윔레인(lanes=행, stages=열)
 
-- 根容器：`layout: "vertical"`，`gap: lanesGap` 固定；`alignItems: "stretch"`，标题在最上方
-- 每条泳道：一个可见 frame（分组容器），内部用 `layout: "horizontal"` 分成两块：
-  - 左侧 lane label：固定宽度 text（如 100-140），垂直居中；左对齐（`textAlign: "left"`）；title 需要比步骤卡片更醒目，优先通过 `fontSize: 18-20` + `fontWeight: "bold"` + 与泳道边框一致的 `textColor` 实现
-  - 右侧 lane body：`layout: "horizontal"`，包含完整的阶段 **stage cell** 数组；cell 宽度固定为 `slotWidth`，相邻 cell 间 `gap` 统一；空阶段 cell 透明但保留
-- 步骤卡片：推荐统一卡片宽度（如 160-220），并在所有泳道复用同一组 `slotWidth / gap`，保证跨泳道阶段严格 x 对齐
+- 루트 컨테이너: `layout: "vertical"`, `gap: lanesGap` 고정, `alignItems: "stretch"`, 제목은 맨 위
+- 각 레인: 눈에 보이는 frame(그룹 컨테이너) 하나, 내부는 `layout: "horizontal"`로 두 부분으로 나눔:
+  - 왼쪽 lane label: 고정 너비 text(예: 100-140), 세로 가운데, 왼쪽 정렬(`textAlign: "left"`). title은 단계 카드보다 눈에 띄어야 하며, `fontSize: 18-20` + `fontWeight: "bold"` + 레인 테두리와 같은 `textColor`로 구현하는 것을 우선
+  - 오른쪽 lane body: `layout: "horizontal"`, 전체 단계 **stage cell** 배열을 포함. cell 너비는 `slotWidth`로 고정, 인접 cell 간 `gap` 통일, 빈 단계 cell은 투명하게 유지
+- 단계 카드: 카드 너비 통일(예: 160-220)을 권장하고, 모든 레인에서 같은 `slotWidth / gap`을 재사용해 레인 간 단계의 x 정렬을 엄격히 보장
 
-### 垂直泳道（lanes=列，stages=行）
+### 수직 스윔레인(lanes=열, stages=행)
 
-- 根容器：`layout: "horizontal"`，`gap: lanesGap` 固定；`alignItems: "stretch"`，标题在最上方
-- 每条泳道：一个可见 frame（分组容器），内部 `layout: "vertical"`：
-  - 顶部 lane label：必须放在单独的 `lane label frame` 中，label frame 使用 `width: "fill-container"`、`alignItems: "center"`、`justifyContent: "center"`，并通过 `paddingTop` 留出与泳道上边的 gap（推荐 `12-16`，按 4px 基线取值，如 `padding: [12, 8, 8, 8]`）；内部 text 使用 `width: "fill-container"` + `textAlign: "center"`，确保 title 在整条泳道顶部**水平居中**
-  - lane body：`layout: "vertical"`，包含完整的阶段 **stage cell** 数组；cell 高度固定为 `slotHeight`，相邻 cell 间 `gap` 统一；空阶段 cell 透明但保留
-  - 内容居中对齐：stage cell 建议 `alignItems: "center"` + `justifyContent: "center"`，让卡片在每个 cell 内水平/垂直居中；卡片宽度不超过 `slotWidth`（或固定宽度），避免被 `"fill-container"` 拉伸导致“看起来不居中”
-- 步骤卡片：推荐统一卡片高度或统一 `slotHeight / gap`，保证跨泳道阶段严格 y 对齐
-- 泳道外层容器必须显式写 `fillColor: "transparent"`、`borderDash: "dashed"`、`borderWidth: 1`、`borderColor: "#DEE0E3"`（统一浅灰色），否则会被编译为虚拟 frame 导致不渲染
-- 统一高度（Flex 自适应，可选）：根容器使用 `alignItems: "stretch"`，每个泳道外层 frame 使用 `height: "fill-container"`；泳道内部仍保持 lane label + lane body 的结构
+- 루트 컨테이너: `layout: "horizontal"`, `gap: lanesGap` 고정, `alignItems: "stretch"`, 제목은 맨 위
+- 각 레인: 눈에 보이는 frame(그룹 컨테이너) 하나, 내부 `layout: "vertical"`:
+  - 상단 lane label: 반드시 별도의 `lane label frame`에 두며, label frame은 `width: "fill-container"`, `alignItems: "center"`, `justifyContent: "center"`를 사용하고 `paddingTop`으로 레인 윗변과의 gap을 확보(`12-16` 권장, 4px 기준선에 맞춤. 예: `padding: [12, 8, 8, 8]`). 내부 text는 `width: "fill-container"` + `textAlign: "center"`로 title이 레인 전체 상단에서 **가로 가운데**에 오게 함
+  - lane body: `layout: "vertical"`, 전체 단계 **stage cell** 배열을 포함. cell 높이는 `slotHeight`로 고정, 인접 cell 간 `gap` 통일, 빈 단계 cell은 투명하게 유지
+  - 내용 가운데 정렬: stage cell에는 `alignItems: "center"` + `justifyContent: "center"`를 권장해 카드가 각 cell 안에서 가로/세로 가운데에 오게 함. 카드 너비는 `slotWidth`를 넘지 않게(또는 고정 너비) 해, `"fill-container"`로 늘어나 “가운데가 아닌 것처럼 보이는” 일을 방지
+- 단계 카드: 카드 높이 통일 또는 `slotHeight / gap` 통일을 권장해 레인 간 단계의 y 정렬을 엄격히 보장
+- 레인 바깥 컨테이너에는 `fillColor: "transparent"`, `borderDash: "dashed"`, `borderWidth: 1`, `borderColor: "#DEE0E3"`(옅은 회색 통일)를 명시해야 한다. 그렇지 않으면 가상 frame으로 컴파일되어 렌더링되지 않음
+- 높이 통일(Flex 자동 맞춤, 선택): 루트 컨테이너에 `alignItems: "stretch"`를 쓰고, 각 레인의 바깥 frame에 `height: "fill-container"`를 사용. 레인 내부는 그대로 lane label + lane body 구조 유지
 
-示例：
+예시:
 
 ```json
 {
@@ -147,36 +147,36 @@
 }
 ```
 
-### 泳道配色（默认色板）
+### 레인 배색(기본 팔레트)
 
-- **泳道边框**：所有泳道外层容器统一使用浅灰色细虚线（`borderColor: "#DEE0E3"`, `borderWidth: 1`, `borderDash: "dashed"`）。
-- **泳道标题**：按 `references/style.md` 经典色板为每条泳道分配不同的主题色，泳道 title 的 `textColor` 使用该主题色。
-- **内容节点（rect）**：采用“浅色底 + 主题色边框”策略。`fillColor` 使用与该泳道主题色对应的极浅色（如浅蓝、浅紫等），`borderColor` 使用对应的主题色，文字 `textColor` 统一使用深色 `#1F2329`。
-- **连线（connector）**：连线颜色固定为灰色 `#BBBFC4`，不随泳道颜色变化。当连线带有文字（`label`）时，为防止文字压在边框上难以阅读，必须为连线文字设置纯白背景（`labelFillColor: "#FFFFFF"`）遮挡底纹。
+- **레인 테두리**: 모든 레인 바깥 컨테이너는 옅은 회색의 가는 점선으로 통일(`borderColor: "#DEE0E3"`, `borderWidth: 1`, `borderDash: "dashed"`).
+- **레인 제목**: `references/style.md`의 클래식 팔레트에서 레인마다 다른 테마색을 배정하고, 레인 title의 `textColor`에 그 테마색을 사용.
+- **콘텐츠 노드(rect)**: "옅은 바탕색 + 테마색 테두리" 전략을 사용. `fillColor`는 해당 레인 테마색에 대응하는 아주 옅은 색(예: 옅은 파랑, 옅은 보라), `borderColor`는 해당 테마색, 글자 `textColor`는 짙은 색 `#1F2329`로 통일.
+- **연결선(connector)**: 연결선 색은 회색 `#BBBFC4`로 고정하며 레인 색을 따라 바꾸지 않음. 연결선에 글자(`label`)가 있으면, 글자가 테두리에 겹쳐 읽기 어려워지지 않도록 연결선 글자에 순백 배경(`labelFillColor: "#FFFFFF"`)을 설정해 바탕 무늬를 가려야 함.
 
-提醒：避免创建“虚拟 frame”（见 `references/schema.md` 的说明）。lane 外层必须具有可见属性以避免在编译时被跳过。
+주의: "가상 frame"을 만들지 마세요(`references/schema.md`의 설명 참조). lane 바깥은 컴파일 시 생략되지 않도록 눈에 보이는 속성을 반드시 가져야 합니다.
 
 
-## 连线规则（强制参考 connectors.md）
+## 연결선 규칙(connectors.md 강제 참조)
 
-泳道图中所有连线的选择与写法必须严格遵循 `references/connectors.md`，尤其是：
-- `connector` 必须放在 `WBDocument.nodes` 顶层，不能嵌套在 `children`
-- 默认优先使用自动绕线：`lineShape: "polyline"` / `"rightAngle"`，且不写 `waypoints`
-- 未指定 `lineShape` 时默认使用 `"rightAngle"`
-- 只有在必要时才强制锚点方向；锚点选择必须与节点相对位置一致
-- 有连线时卡片间距必须满足 `gap >= 40`；如果连线包含文字（`label`），主轴间距必须 `gap >= 64`
-- 带文字的连线必须设置 `labelFillColor: "#FFFFFF"` 遮挡底纹
+스윔레인 다이어그램의 모든 연결선 선택과 작성법은 `references/connectors.md`를 엄격히 따라야 하며, 특히 다음을 지키세요:
+- `connector`는 반드시 `WBDocument.nodes` 최상위에 두고 `children`에 중첩할 수 없음
+- 기본적으로 자동 우회 우선 사용: `lineShape: "polyline"` / `"rightAngle"`, `waypoints`는 쓰지 않음
+- `lineShape`를 지정하지 않으면 기본으로 `"rightAngle"` 사용
+- 꼭 필요할 때만 앵커 방향을 강제하며, 앵커 선택은 노드의 상대 위치와 일치해야 함
+- 연결선이 있으면 카드 간격은 반드시 `gap >= 40`. 연결선에 글자(`label`)가 있으면 주축 간격은 반드시 `gap >= 64`
+- 글자가 있는 연결선은 바탕 무늬를 가리도록 `labelFillColor: "#FFFFFF"`를 반드시 설정
 
-泳道图语境下的落地约束：
-- **默认不写锚点**，交给引擎自动推断；只有需要强制“左→右推进 / 上→下推进”时才写
-- 需要表达“异步/事件流/推送”（如 SSE/Chunk）时：使用 `lineStyle: "dashed"` 并配合 `label` 说明语义；其他参数仍按 connectors.md
-- 避免连接“仅用于布局且可能被优化掉的虚拟 frame”，尽量连接具体步骤卡片的节点 id（参考 `references/schema.md` 的虚拟 frame 陷阱）
+스윔레인 다이어그램 맥락에서의 적용 제약:
+- **기본적으로 앵커를 쓰지 않고** 엔진의 자동 추론에 맡긴다. "왼→오른쪽 진행 / 위→아래 진행"을 강제해야 할 때만 쓴다
+- "비동기/이벤트 흐름/푸시"(SSE/Chunk 등)를 표현해야 할 때: `lineStyle: "dashed"`를 쓰고 `label`로 의미를 설명. 나머지 매개변수는 connectors.md를 따름
+- "레이아웃 전용이고 최적화로 제거될 수 있는 가상 frame"에는 연결하지 말고, 가능한 한 구체적인 단계 카드의 노드 id에 연결(`references/schema.md`의 가상 frame 함정 참조)
 
-## 骨架示例
+## 골격 예시
 
-> 示例展示布局的结构与对齐方法；实际节点的样式满足当前布局规则的前提下参考 `references/style.md`
+> 예시는 레이아웃의 구조와 정렬 방법을 보여 준다. 실제 노드 스타일은 현재 레이아웃 규칙을 만족하는 전제에서 `references/style.md`를 참조한다
 
-- 水平泳道示例：
+- 수평 스윔레인 예시:
 
 ```json
 {
@@ -240,7 +240,7 @@
                   "borderColor": "#5178C6",
                   "borderWidth": 2,
                   "borderRadius": 8,
-                  "text": "[阶段 1 节点]",
+                  "text": "[단계 1 노드]",
                   "fontSize": 14,
                   "textColor": "#1F2329",
                   "textAlign": "center",
@@ -322,7 +322,7 @@
                   "borderColor": "#8569CB",
                   "borderWidth": 2,
                   "borderRadius": 8,
-                  "text": "[阶段 2 节点]",
+                  "text": "[단계 2 노드]",
                   "fontSize": 14,
                   "textColor": "#1F2329",
                   "textAlign": "center",
@@ -343,7 +343,7 @@
         "lineColor": "#BBBFC4",
         "lineWidth": 2,
         "endArrow": "arrow",
-        "label": "[跨泳道交互]",
+        "label": "[레인 간 상호작용]",
         "labelFillColor": "#FFFFFF"
       }
     }
@@ -351,20 +351,20 @@
 }
 ```
 
-- 垂直泳道示例：见上文“垂直泳道”
+- 수직 스윔레인 예시: 위의 "수직 스윔레인" 참조
 
-- 全泳道统一 `slotWidth/slotHeight/gap`，并为每个阶段生成占位 **stage cell**（空阶段 cell 透明但保留）
-- Flex 容器内不写子节点 `x/y`；对齐通过 cell 索引与统一尺寸实现
-- 只有真实阶段才在对应 cell 内生成卡片；空阶段不生成卡片但保留 cell 保证网格完整
-- 连线必须放在 `nodes` 顶层，并连接具体步骤卡片 id，不要连接 `lane-*-body` 这类布局容器
-- **水平泳道**：根容器用 `layout: "vertical"` 固定 `lanesGap`；lane body 用 `layout: "horizontal"`；cell 固定宽度 `slotWidth`；主轴 `gap` 统一
-- **垂直泳道**：根容器用 `layout: "horizontal"` 固定 `lanesGap`；lane body 用 `layout: "vertical"`；cell 固定高度 `slotHeight`；主轴 `gap` 统一
-- **泳道 title**：title 比步骤卡片更醒目，但仍只用字号、字重、文字色强调；不要给泳道 title 额外加背景条
+- 모든 레인에서 `slotWidth/slotHeight/gap`을 통일하고, 단계마다 자리 차지용 **stage cell**을 생성(빈 단계 cell은 투명하게 유지)
+- Flex 컨테이너 안에는 하위 노드 `x/y`를 쓰지 않음. 정렬은 cell 인덱스와 통일된 크기로 구현
+- 실제 단계만 해당 cell 안에 카드를 생성. 빈 단계는 카드를 만들지 않되 그리드가 온전하도록 cell은 유지
+- 연결선은 `nodes` 최상위에 두고 구체적인 단계 카드 id에 연결하며, `lane-*-body` 같은 레이아웃 컨테이너에는 연결하지 않음
+- **수평 스윔레인**: 루트 컨테이너는 `layout: "vertical"`로 `lanesGap` 고정; lane body는 `layout: "horizontal"`; cell은 고정 너비 `slotWidth`; 주축 `gap` 통일
+- **수직 스윔레인**: 루트 컨테이너는 `layout: "horizontal"`로 `lanesGap` 고정; lane body는 `layout: "vertical"`; cell은 고정 높이 `slotHeight`; 주축 `gap` 통일
+- **레인 title**: title은 단계 카드보다 눈에 띄게 하되 글꼴 크기, 굵기, 글자색으로만 강조. 레인 title에 배경 띠를 추가하지 않음
 
-## 陷阱
+## 함정
 
-- **各泳道复用的 stage slots 不一致**：会导致同阶段错位；`slotWidth / slotHeight / gap` 必须全泳道统一
-- **把 connector 放进 children**：会导致 schema 报错或无法连线（见 connectors.md）
-- **把辅助容器画成可见元素**：lane body 或其他支撑 frame 必须保持 `fillColor: "transparent"`，除泳道分组容器外不要额外加边框
-- **手写 waypoints 过早**：先让引擎自动绕线；只有在必要时才通过 waypoints 接管
-- **连线过多**：按 connectors.md 的连线数量策略降采样，否则跨泳道线会互相遮挡导致不可读
+- **레인마다 재사용하는 stage slots가 다름**: 같은 단계가 어긋남. `slotWidth / slotHeight / gap`은 모든 레인에서 통일해야 함
+- **connector를 children에 넣음**: schema 오류가 나거나 연결되지 않음(connectors.md 참조)
+- **보조 컨테이너를 눈에 보이는 요소로 그림**: lane body 등 지지용 frame은 `fillColor: "transparent"`를 유지하고, 레인 그룹 컨테이너 외에는 테두리를 추가하지 않음
+- **waypoints를 너무 일찍 손으로 작성**: 먼저 엔진의 자동 우회에 맡기고, 꼭 필요할 때만 waypoints로 직접 제어
+- **연결선 과다**: connectors.md의 연결선 수 전략에 따라 줄여야 함. 그렇지 않으면 레인 간 선이 서로 가려 읽을 수 없음

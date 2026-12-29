@@ -53,7 +53,7 @@ type AgentSkillPreloadSkipReason = 'not_found' | 'read_failed' | 'reader_unavail
 
 /**
  * Renders the full content of every named Skill into the Turn's user message
- * (README "Desktop Local Agent 定义"). A Skill that cannot be found or read is
+ * (README "Desktop Local Agent 정의"). A Skill that cannot be found or read is
  * skipped: the Turn still runs, and the failure is remembered so no later Turn
  * of this conversation reads it again. A Skill that owns a namespace also
  * carries that group's tool definitions, the same block a `skill` read

@@ -1,10 +1,10 @@
 # base +record-get
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-获取单条记录，可选裁剪输出字段。
+단일 레코드를 조회하며, 출력 필드를 선택적으로 잘라낼 수 있다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +record-get \
@@ -13,26 +13,26 @@ lark-cli base +record-get \
   --record-id rec_xxx
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--record-id <id>` | 是 | 记录 ID |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--record-id <id>` | 예 | 레코드 ID |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 GET /open-apis/base/v3/bases/:base_token/tables/:table_id/records/:record_id
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 成功时直接返回接口 `data` 字段内容。
+- 성공하면 인터페이스의 `data` 필드 내용을 바로 반환한다.
 
-## 参考
+## 참고
 
-- [lark-base-record.md](lark-base-record.md) — record 索引页
+- [lark-base-record.md](lark-base-record.md) — record 색인 페이지

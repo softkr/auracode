@@ -27,9 +27,9 @@ export type InputReviewObservers = [
     safetyReviewUnknown: boolean,
     result?: SafetyCheckResult,
   ) => void,
-  // 只在输入审核失败、走网络撤回时调用：告诉调用方这次审核是否等了 15 秒以上。
+  // 입력 심사가 실패해 네트워크 철회로 갈 때만 호출한다: 이번 심사가 15초 넘게 걸렸는지 호출자에게 알린다.
   observeNetworkFailure: (slow: boolean) => void,
-  // 审核返回或抛错时等了 15 秒以上就调用，不管成功失败。
+  // 심사가 반환하거나 예외를 던질 때 15초 넘게 걸렸으면 성공 여부와 관계없이 호출한다.
   observeSlowReview: () => void,
 ];
 
@@ -60,7 +60,7 @@ export async function reviewInputText(
     const result = await reviewInputOnce(deps.reviewContent, reviewText);
     if (input.signal?.aborted) return false;
     const verdict = classifyInputReview(result, input.contentReviewRequired === true);
-    // 慢送审只算这一次审核本身，不含下面的离线等待与系统休眠时间。
+    // 느린 심사는 이번 심사 자체만 계산하며, 아래의 오프라인 대기와 시스템 절전 시간은 포함하지 않는다.
     const elapsedMs = measureReviewElapsedMs(startMs, startPerfMs);
     if (verdict.variant === 'network' && retryNetworkFailure) {
       const retry = await retryNetworkFailure();
@@ -140,7 +140,7 @@ function normalizeInputReviewResult(result: SafetyCheckResult): SafetyCheckResul
     : result;
 }
 
-/** 审核返回（或抛错）时看耗时：等了 15 秒以上先通知慢送审，再把是否慢交给调用方。 */
+/** 심사가 반환(또는 예외)할 때 소요 시간을 본다: 15초 넘게 걸렸으면 먼저 느린 심사를 알린 뒤, 느렸는지를 호출자에게 넘긴다. */
 function observeReviewElapsed(elapsedMs: number, observeSlowReview: () => void): boolean {
   const slow = elapsedMs >= SAFETY_REVIEW_SLOW_READ_MS;
   if (slow) observeSlowReview();

@@ -3,9 +3,9 @@ import { isOrdinaryQuestionnaireResponseOrigin } from '@mavis/shared/questionnai
 
 import type { DisplayMessageRecord } from '../repo/contract.js';
 
-/** 来自这些来源的 user 行不是用户本人输入的。 */
+/** 이 출처에서 온 user 행은 사용자 본인이 입력한 것이 아니다. */
 export const INTERNAL_USER_SOURCES: readonly string[] = ['system', 'communication', 'team-engine'];
-/** 替用户发出的问卷回复和权限回复的开头标签。 */
+/** 사용자를 대신해 보낸 설문 답변과 권한 답변의 첫머리 레이블. */
 export const SYNTHETIC_RESPONSE_MARKERS: readonly string[] = [
   '<questionnaire-response',
   '<permission-response',

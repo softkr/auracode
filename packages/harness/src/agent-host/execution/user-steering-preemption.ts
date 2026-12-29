@@ -17,7 +17,7 @@ import type { TurnSideEventRouter } from '../events/turn-side-event-router.js';
 
 /** @internal `runtime.warning` code of the receipt shown when a preemption could not be requested. */
 export const USER_STEERING_QUEUED_CODE = 'USER_STEERING_QUEUED';
-const USER_STEERING_QUEUED_MESSAGE = '已收到，会在当前这一步完成后处理。';
+const USER_STEERING_QUEUED_MESSAGE = '확인했습니다. 지금 단계를 마친 뒤 처리하겠습니다.';
 /** System event that removes the streamed part of a discarded response from display. */
 const ASSISTANT_RESPONSE_DISCARDED_EVENT_TYPE = 'assistant.response_discarded';
 

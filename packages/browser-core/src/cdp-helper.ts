@@ -1,16 +1,16 @@
 /**
  * CDP (Chrome DevTools Protocol) Helper
- * 封装 CDP 相关操作，包括截图、获取可交互元素等
+ * CDP 관련 작업을 캡슐화한다. 스크린샷, 상호작용 가능한 요소 가져오기 등을 포함한다
  *
- * 参考 browser-use 的实现，使用三个数据源融合：
- * 1. DOMSnapshot.captureSnapshot - 获取布局信息、计算样式、paint order
- * 2. DOM.getDocument - 获取完整 DOM 树
- * 3. Accessibility.getFullAXTree - 获取可访问性树
+ * browser-use 구현을 참고해 세 데이터 소스를 결합한다:
+ * 1. DOMSnapshot.captureSnapshot - 레이아웃 정보, 계산된 스타일, paint order를 가져온다
+ * 2. DOM.getDocument - 전체 DOM 트리를 가져온다
+ * 3. Accessibility.getFullAXTree - 접근성 트리를 가져온다
  *
- * 增量更新机制：
- * - 监听 DOM 变化事件（childNodeInserted, childNodeRemoved, attributeModified）
- * - 维护 isDirty 标志，只在 DOM 变化时才重新获取元素
- * - 提供 waitForDOMStable 方法，智能等待 DOM 稳定
+ * 증분 갱신 메커니즘:
+ * - DOM 변경 이벤트(childNodeInserted, childNodeRemoved, attributeModified)를 감시한다
+ * - isDirty 플래그를 유지해 DOM이 바뀐 경우에만 요소를 다시 가져온다
+ * - waitForDOMStable 메서드를 제공해 DOM이 안정될 때까지 똑똑하게 기다린다
  */
 import type { InteractiveElement } from './browser-core-contracts.js';
 import { browserPrintableKeyDescriptor } from './browser-keyboard.js';
@@ -108,7 +108,7 @@ export class CDPHelper {
   private listenerInitializations = new Map<ListenerInitializationKind, Promise<void>>();
   private domDomainEnabled = false;
   private pageDomainEnabled = false;
-  private isDirty = true; // 初始为 true，表示需要获取
+  private isDirty = true; // 초기값은 true이며 가져와야 함을 뜻한다
   private lastDOMChangeTime = 0;
   private domChangeCount = 0;
   private onDOMChangeCallback: (() => void) | null = null;
@@ -292,8 +292,8 @@ export class CDPHelper {
   }
 
   /**
-   * 启动 DOM 变化监听
-   * 监听 DOM.childNodeInserted, DOM.childNodeRemoved, DOM.attributeModified 等事件
+   * DOM 변경 감시를 시작한다
+   * DOM.childNodeInserted, DOM.childNodeRemoved, DOM.attributeModified 등의 이벤트를 감시한다
    */
   async startDOMListener(signal?: AbortSignal): Promise<void> {
     throwIfAborted(signal);
@@ -486,7 +486,7 @@ export class CDPHelper {
       }
       if (this.consoleMainFrameId === null) return;
       if (this.network.mainFrameId === null) this.network.mainFrameId = this.consoleMainFrameId;
-      this.isDirty = true; // 初始标记为脏，需要获取一次
+      this.isDirty = true; // 처음에는 dirty로 표시해 한 번은 가져오게 한다
     } catch (error) {
       if (signal?.aborted || isBrowserOperationInterruption(error)) throw error;
       console.warn('Failed to start DOM listener:', error);
@@ -872,7 +872,7 @@ export class CDPHelper {
   }
 
   /**
-   * 清除脏标记（在成功获取元素后调用）
+   * dirty 표시를 지운다(요소를 성공적으로 가져온 뒤 호출)
    */
   clearDirty(): void {
     this.isDirty = false;
@@ -884,13 +884,13 @@ export class CDPHelper {
   }
 
   /**
-   * 等待 DOM 稳定
-   * 智能等待：在 DOM 停止变化后返回
+   * DOM이 안정되기를 기다린다
+   * 스마트 대기: DOM 변화가 멈춘 뒤 반환한다
    *
-   * @param options 配置选项
-   * @param options.timeout 最大等待时间（毫秒），默认 3000
-   * @param options.stableTime DOM 稳定时间（毫秒），默认 200
-   * @param options.minWait 最小等待时间（毫秒），默认 100
+   * @param options 설정 옵션
+   * @param options.timeout 최대 대기 시간(밀리초), 기본 3000
+   * @param options.stableTime DOM 안정 시간(밀리초), 기본 200
+   * @param options.minWait 최소 대기 시간(밀리초), 기본 100
    */
   async waitForDOMStable(options?: {
     timeout?: number;
@@ -919,7 +919,7 @@ export class CDPHelper {
       await this.sleep(50, signal);
     }
 
-    // 标记为脏，因为我们要获取新状态
+    // 새 상태를 가져올 것이므로 dirty로 표시한다
     this.isDirty = true;
   }
 
@@ -928,10 +928,10 @@ export class CDPHelper {
   }
 
   /**
-   * 发送 CDP 命令
+   * CDP 명령을 보낸다
    *
-   * 带超时保护：个别命令（典型是对未合成页面的 Page.captureScreenshot）会
-   * 永久挂起；不设上限会拖满 broker 的 30s 工具超时并连环卡死后续调用。
+   * 시간 초과 보호: 일부 명령(대표적으로 합성되지 않은 페이지의 Page.captureScreenshot)은
+   * 영원히 멈춘다. 상한이 없으면 broker의 30s 도구 시간 초과를 다 채우고 이후 호출까지 연쇄로 막힌다.
    */
   async sendCommand(
     method: string,
@@ -1282,8 +1282,8 @@ export class CDPHelper {
   }
 
   /**
-   * 使用 CDP 截图
-   * 支持窗口最小化/不可见时截图
+   * CDP로 스크린샷을 찍는다
+   * 창이 최소화되었거나 보이지 않을 때의 스크린샷을 지원한다
    */
   async captureScreenshot(): Promise<{
     data: string;
@@ -1327,7 +1327,7 @@ export class CDPHelper {
 
     const buffer = Buffer.from(result.data, 'base64');
 
-    // 获取图片尺寸（通过解析 PNG header）
+    // 이미지 크기를 가져온다(PNG header 해석)
     const width = buffer.readUInt32BE(16);
     const height = buffer.readUInt32BE(20);
 
@@ -1339,7 +1339,7 @@ export class CDPHelper {
   }
 
   // ============================================
-  // 基于 backendNodeId 的元素操作
+  // backendNodeId 기반 요소 조작
   // ============================================
 
   async getBoxModelByBackendNodeId(
@@ -1369,7 +1369,7 @@ export class CDPHelper {
       };
     };
 
-    // content 是 [x1,y1, x2,y2, x3,y3, x4,y4] 四个角的坐标（顺时针）
+    // content는 [x1,y1, x2,y2, x3,y3, x4,y4] 네 꼭짓점의 좌표다(시계 방향)
     const content = result.model.content;
     if (content.length < 6) throw new Error('DOM box model content quad is incomplete');
     const x = content[0]!;
@@ -1398,7 +1398,7 @@ export class CDPHelper {
   }
 
   /**
-   * 通过 backendNodeId 获取元素的 nodeId（用于某些需要 nodeId 的操作）
+   * backendNodeId로 요소의 nodeId를 가져온다(nodeId가 필요한 일부 작업용)
    */
   async resolveNodeId(backendNodeId: number): Promise<number> {
     const result = (await this.sendCommand('DOM.pushNodesByBackendIdsToFrontend', {
@@ -1452,8 +1452,8 @@ export class CDPHelper {
   }
 
   /**
-   * 通过 CDP Input 域发送点击事件
-   * 这种方式更接近真实用户操作
+   * CDP Input 도메인으로 클릭 이벤트를 보낸다
+   * 이 방식이 실제 사용자 조작에 더 가깝다
    */
   async dispatchClickEvent(
     x: number,
@@ -1487,9 +1487,9 @@ export class CDPHelper {
 
     await this.sleep(delay, signal);
 
-    // CDP 的 clickCount 只是当前点击序号，不能替代前面的点击序列。
-    // 双击必须依次发送 clickCount=1 和 clickCount=2，页面才会收到
-    // 两次 click 以及最终的 dblclick。
+    // CDP의 clickCount는 현재 클릭의 순번일 뿐이며 앞선 클릭 순서를 대신하지 못한다.
+    // 더블 클릭은 clickCount=1과 clickCount=2를 차례로 보내야 페이지가
+    // 두 번의 click과 마지막 dblclick을 받는다.
     for (let currentClick = 1; currentClick <= clickCount; currentClick += 1) {
       await this.sendCommand(
         'Input.dispatchMouseEvent',
@@ -1524,8 +1524,8 @@ export class CDPHelper {
   }
 
   /**
-   * 通过 backendNodeId 点击元素
-   * 自动滚动到视口并点击元素中心
+   * backendNodeId로 요소를 클릭한다
+   * 뷰포트로 자동 스크롤한 뒤 요소 중앙을 클릭한다
    */
   async clickByBackendNodeId(
     backendNodeId: number,
@@ -1579,8 +1579,8 @@ export class CDPHelper {
   }
 
   /**
-   * 通过 backendNodeId 输入文本
-   * 先聚焦元素，然后输入文本
+   * backendNodeId로 텍스트를 입력한다
+   * 먼저 요소에 포커스를 준 뒤 텍스트를 입력한다
    */
   async typeByBackendNodeId(
     backendNodeId: number,
@@ -1897,7 +1897,7 @@ export class CDPHelper {
         const target = this;
         const clean = (value) => String(value || '').replace(/\\s+/g, ' ').trim().slice(0, 120);
         const onlyCount = (value) =>
-          Boolean(value) && /^[\\s\\d.,+万亿千百kKmMwW]+$/u.test(String(value));
+          Boolean(value) && /^[\\s\\d.,+万亿千百만억천백kKmMwW]+$/u.test(String(value));
         const linkedText = (attributeName) => {
           const ids = clean(target.getAttribute(attributeName)).split(' ').filter(Boolean);
           return clean(ids.map((id) => {
@@ -2119,19 +2119,19 @@ export class CDPHelper {
   }
 
   /**
-   * 使用 CDP 获取可交互元素（参考 browser-use 实现）
+   * CDP로 상호작용 가능한 요소를 가져온다(browser-use 구현 참고)
    *
-   * 流程：
-   * 1. 并行获取三个数据源：DOMSnapshot、DOM tree、Accessibility tree
-   * 2. 检测 JavaScript 事件监听器
-   * 3. 构建 snapshot lookup，关联布局信息
-   * 4. 遍历 DOM 树，融合所有信息，检测可交互元素
-   * 5. 过滤不可见和被遮挡的元素
+   * 흐름:
+   * 1. 세 데이터 소스를 병렬로 가져온다: DOMSnapshot, DOM tree, Accessibility tree
+   * 2. JavaScript 이벤트 리스너를 감지한다
+   * 3. snapshot lookup을 만들어 레이아웃 정보를 연결한다
+   * 4. DOM 트리를 순회하며 모든 정보를 결합하고 상호작용 가능한 요소를 감지한다
+   * 5. 보이지 않거나 가려진 요소를 걸러낸다
    *
-   * 设计原则：
-   * - 普通数据源失败允许降级为空数组或纯 JS 扫描
-   * - deadline / abort 必须向调用方透出，不能伪装成成功空结果
-   * - 中断时重置 debugger，下一次扫描可重新连接
+   * 설계 원칙:
+   * - 일반 데이터 소스 실패는 빈 배열이나 순수 JS 스캔으로 강등을 허용한다
+   * - deadline / abort는 반드시 호출자에게 드러내며, 성공한 빈 결과로 위장할 수 없다
+   * - 중단 시 debugger를 재설정해 다음 스캔에서 다시 연결할 수 있게 한다
    */
   private traverseDOMTree(...args: Parameters<CDPPageScanner['traverseDOMTree']>) {
     return this.pageScanner.traverseDOMTree(...args);

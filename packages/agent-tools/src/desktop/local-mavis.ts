@@ -187,8 +187,8 @@ const cronUpdateSchema = z
     enabled: optionalBoolean,
   })
   .superRefine((value, refinement) => {
-    // `fixed` 只表达「创建专用会话」。重新指向已有任务不会创建会话,
-    // 更新入口只接受真实会话 ID。
+    // `fixed`는 「전용 세션 생성」만 뜻한다. 기존 작업을 다시 가리켜도 세션을 만들지 않으며,
+    // 갱신 진입점은 실제 세션 ID만 받는다.
     if (value.session?.mode === 'sessionId' && isCronFixedSessionId(value.session.session_id)) {
       refinement.addIssue({
         code: z.ZodIssueCode.custom,
@@ -334,8 +334,8 @@ const mcpUpdateSchema = z
   });
 const mcpDeleteSchema = z.object({ name: z.string().min(1) }).strict();
 
-// `Record<LocalMavisCommandName, ...>` 让本表和 `LOCAL_MAVIS_COMMANDS` 词表
-// 保持强同步：少一条或多一条命令都会直接编译失败。PTC 的 mavis_* 子工具从这里转出参数 schema。
+// `Record<LocalMavisCommandName, ...>`가 이 표와 `LOCAL_MAVIS_COMMANDS` 어휘표를
+// 강하게 동기화한다: 명령이 하나라도 모자라거나 남으면 바로 컴파일에 실패한다. PTC의 mavis_* 하위 도구는 여기서 파라미터 schema를 가져간다.
 export const LOCAL_MAVIS_COMMAND_SCHEMAS: Record<LocalMavisCommandName, z.ZodTypeAny> = {
   'agent list': pageParamSchema,
   'agent get': agentGetSchema,
@@ -1883,7 +1883,7 @@ function validateCronCreationOwnerInput(
   }
 }
 
-/** 只有真实会话 ID 才是已绑定目标；`fixed` 与缺 ID 都要求 `agent_name`。 */
+/** 실제 세션 ID만 바인딩된 대상이다. `fixed`와 ID 누락은 모두 `agent_name`이 필요하다. */
 function isBoundCronCreationSession(session: z.infer<typeof cronCreationSessionSchema>): boolean {
   return session.mode === 'sessionId' && !isCronDedicatedSessionTarget(session);
 }
@@ -2165,7 +2165,7 @@ function isMeSentinel(value: unknown): boolean {
   return isMeSessionSentinel(value);
 }
 
-/** 读取创建入口的原始 `session.session_id`，供替换与校验之前的判定使用。 */
+/** 생성 진입점의 원본 `session.session_id`를 읽어, 교체와 검증 전의 판정에 쓴다. */
 function cronCreationSessionId(rawArgs: Record<string, unknown> | undefined): unknown {
   const session = rawArgs?.session;
   if (!session || typeof session !== 'object') return undefined;

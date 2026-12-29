@@ -83,7 +83,7 @@ describe('host capability inventory', () => {
   );
 
   it('does not count a host-capability Plugin as available on its Skill alone where the Host asks', () => {
-    const mention = '[@电脑操控](plugin://computer-use%40official) 打开飞书';
+    const mention = '[@컴퓨터 제어](plugin://computer-use%40official) Lark 열어 줘';
     const input = (tools: RuntimeTool[], hostCapabilityNeedsTools = true, grantable = false) =>
       mergeAgentHostTurnCapabilities({
         ...baseInput(mention),
@@ -103,7 +103,7 @@ describe('host capability inventory', () => {
       });
     const missing = input([tool('read')]);
     expect(missing.reminder).toContain('computer-use@official` is not enabled in this session');
-    expect(missing.reminder).toContain('@电脑操控');
+    expect(missing.reminder).toContain('@컴퓨터 제어');
     expect(missing.reminder).not.toContain('<selected-plugin name="computer-use"');
     expect(missing.reminder).not.toContain('is unavailable for this turn');
     const present = input([tool('computer_app_list'), tool('read')]);

@@ -1,28 +1,28 @@
 import type { ConfigIssue } from './config.js';
 
-export type ConfigIssueLanguage = 'zh' | 'en';
+export type ConfigIssueLanguage = 'ko' | 'en';
 
 /** A whole-file fallback that failed closed also limits plugins; say so. */
-function withPluginsNote(issue: ConfigIssue, zh: boolean, line: string): string {
+function withPluginsNote(issue: ConfigIssue, ko: boolean, line: string): string {
   if (!issue.failClosed) return line;
-  return zh
-    ? `${line}；插件禁用名单读不出来，本次不加载任何插件`
+  return ko
+    ? `${line}. 플러그인 비활성화 목록을 읽을 수 없어 이번에는 플러그인을 불러오지 않습니다`
     : `${line}; the plugin deny-list could not be read, so no plugins load this time`;
 }
 
-function describeFailClosed(issue: ConfigIssue, zh: boolean): string {
+function describeFailClosed(issue: ConfigIssue, ko: boolean): string {
   switch (issue.section) {
     case 'plugins':
-      return zh
-        ? `plugins 无法读取，本次不加载任何插件：${issue.message}`
+      return ko
+        ? `plugins를 읽을 수 없어 이번에는 플러그인을 불러오지 않습니다: ${issue.message}`
         : `plugins could not be read, so no plugins are loaded this time: ${issue.message}`;
     case 'skillEvolve':
-      return zh
-        ? `skillEvolve 配置有误，本次已关闭：${issue.message}`
+      return ko
+        ? `skillEvolve 설정에 오류가 있어 이번에는 껐습니다: ${issue.message}`
         : `skillEvolve is invalid and is off this time: ${issue.message}`;
     default:
-      return zh
-        ? `${issue.section ?? '部分配置'} 配置有误，本次已停用：${issue.message}`
+      return ko
+        ? `${issue.section ?? '일부 설정'}에 오류가 있어 이번에는 사용하지 않습니다: ${issue.message}`
         : `${issue.section ?? 'A setting'} is invalid and is off this time: ${issue.message}`;
   }
 }
@@ -32,53 +32,53 @@ function describeFailClosed(issue: ConfigIssue, zh: boolean): string {
  * wording so both hosts tell the user the same thing; each adds its own framing.
  */
 export function describeConfigIssue(issue: ConfigIssue, language: ConfigIssueLanguage): string {
-  const zh = language === 'zh';
+  const ko = language === 'ko';
   switch (issue.kind) {
     case 'invalid_section':
       // Only what config resolution reported as applied: never claim a
       // stricter fallback by section name alone.
-      if (issue.failClosed) return describeFailClosed(issue, zh);
-      return zh
-        ? `${issue.section ?? '部分配置'} 已改用默认值：${issue.message}`
+      if (issue.failClosed) return describeFailClosed(issue, ko);
+      return ko
+        ? `${issue.section ?? '일부 설정'}에 기본값을 적용했습니다: ${issue.message}`
         : `${issue.section ?? 'A setting'} was reset to its default: ${issue.message}`;
     case 'invalid_yaml': {
-      const where = issue.line ? (zh ? `（第 ${issue.line} 行）` : ` (line ${issue.line})`) : '';
+      const where = issue.line ? (ko ? `(${issue.line}행)` : ` (line ${issue.line})`) : '';
       return withPluginsNote(
         issue,
-        zh,
-        zh
-          ? `文件不是合法的 YAML${where}，全部配置已改用默认值`
+        ko,
+        ko
+          ? `파일이 올바른 YAML이 아니어서${where} 모든 설정에 기본값을 적용했습니다`
           : `The file is not valid YAML${where}; all settings use defaults`,
       );
     }
     case 'invalid_root':
       return withPluginsNote(
         issue,
-        zh,
-        zh
-          ? '文件顶层不是键值映射，全部配置已改用默认值'
+        ko,
+        ko
+          ? '파일 최상위가 키-값 매핑이 아니어서 모든 설정에 기본값을 적용했습니다'
           : 'The file is not a key-value mapping; all settings use defaults',
       );
     case 'unreadable':
       return withPluginsNote(
         issue,
-        zh,
-        zh
-          ? `无法读取文件${issue.code ? `（${issue.code}）` : ''}，全部配置已改用默认值`
+        ko,
+        ko
+          ? `파일을 읽을 수 없어${issue.code ? `(${issue.code})` : ''} 모든 설정에 기본값을 적용했습니다`
           : `The file could not be read${issue.code ? ` (${issue.code})` : ''}; all settings use defaults`,
       );
     case 'missing':
       if (issue.fileInUse) {
-        return zh
-          ? '文件曾被删除，当前使用的是之后重新写入的配置；删除前的其他设置（如自定义模型、默认模型）可能需要重新配置'
+        return ko
+          ? '파일이 삭제된 적이 있어 그 뒤에 새로 작성된 설정을 사용 중입니다. 삭제 전의 다른 설정(사용자 지정 모델, 기본 모델 등)은 다시 구성해야 할 수 있습니다'
           : 'The file was deleted and the one written afterwards is in use; other settings it held before, such as custom models, may need to be set up again';
       }
-      return zh
-        ? '文件曾被删除，其中的设置（如自定义模型、默认模型）已丢失，需要重新配置'
+      return ko
+        ? '파일이 삭제되어 설정(사용자 지정 모델, 기본 모델 등)이 사라졌습니다. 다시 구성하세요'
         : 'The file was deleted; the settings it held, such as custom models, are lost and need to be set up again';
     case 'empty':
-      return zh
-        ? '文件内容为空，全部配置已改用默认值'
+      return ko
+        ? '파일이 비어 있어 모든 설정에 기본값을 적용했습니다'
         : 'The file is empty; all settings use defaults';
   }
 }
@@ -119,30 +119,30 @@ export function describeConfigNotice(
   language: ConfigIssueLanguage,
   configPath: string,
 ): { title: string; summary: string; lines: string[]; footer: string } {
-  const zh = language === 'zh';
+  const ko = language === 'ko';
   const lost = configIssuesLostFile(issues);
   const replaced = !lost && configIssuesLostKinds(issues).missing === true;
   return {
-    title: zh ? '配置文件有误' : 'Configuration problem',
+    title: ko ? '설정 파일 오류' : 'Configuration problem',
     summary: replaced
-      ? zh
-        ? 'config.yaml 曾被删除，Aura Code 正在使用之后重新写入的配置。'
+      ? ko
+        ? 'config.yaml이 삭제된 적이 있어 Aura Code가 그 뒤에 새로 작성된 설정을 사용 중입니다.'
         : 'config.yaml was deleted earlier; Aura Code uses the file written afterwards.'
       : lost
-        ? zh
-          ? 'config.yaml 中的配置已丢失，Aura Code 已改用默认值启动。'
+        ? ko
+          ? 'config.yaml의 설정이 사라져 Aura Code를 기본값으로 시작했습니다.'
           : 'Settings in config.yaml were lost. Aura Code started with defaults.'
-        : zh
-          ? 'config.yaml 中有配置无法使用，Aura Code 已对这些配置改用默认值启动（原文件未被修改）。'
+        : ko
+          ? 'config.yaml에 사용할 수 없는 설정이 있어 Aura Code가 해당 설정에 기본값을 적용해 시작했습니다(원본 파일은 수정하지 않았습니다).'
           : 'Some settings in config.yaml could not be used. Aura Code started with defaults for them (the file was not changed).',
     lines: issues.map((issue) => describeConfigIssue(issue, language)),
     footer:
       lost || replaced
-        ? zh
-          ? `可以在 ${configPath} 或设置中重新配置。`
+        ? ko
+          ? `${configPath} 또는 설정에서 다시 구성할 수 있습니다.`
           : `Set them up again in ${configPath} or in Settings.`
-        : zh
-          ? `修正 ${configPath} 并保存后重启即可生效。`
+        : ko
+          ? `${configPath}을(를) 수정해 저장한 뒤 다시 시작하면 적용됩니다.`
           : `Fix ${configPath}, save it, and restart to apply it.`,
   };
 }

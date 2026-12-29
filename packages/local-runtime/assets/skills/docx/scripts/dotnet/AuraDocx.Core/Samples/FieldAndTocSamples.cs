@@ -459,7 +459,7 @@ public static class FieldAndTocSamples
         // ─── TOC title paragraph ───
         var titlePara = new Paragraph(
             new ParagraphProperties(new ParagraphStyleId { Val = "TOCHeading" }),
-            new Run(new Text("目  录")));
+            new Run(new Text("목  차")));
         sdtContent.Append(titlePara);
 
         // ─── Field code BEGIN paragraph ───
@@ -484,25 +484,25 @@ public static class FieldAndTocSamples
         // In real templates, these show example chapter titles with dot leaders and page numbers.
 
         // TOC level 1 entry: "Chapter 1 Introduction...........1"
-        sdtContent.Append(CreateStaticTocEntry("TOC1", "第1章 绪论", "1"));
+        sdtContent.Append(CreateStaticTocEntry("TOC1", "제1장 서론", "1"));
 
         // TOC level 2 entry: "1.1 Research Background...........1"
-        sdtContent.Append(CreateStaticTocEntry("TOC2", "1.1 研究背景", "1"));
+        sdtContent.Append(CreateStaticTocEntry("TOC2", "1.1 연구 배경", "1"));
 
         // TOC level 2 entry: "1.2 Research Objectives...........2"
-        sdtContent.Append(CreateStaticTocEntry("TOC2", "1.2 研究目的", "2"));
+        sdtContent.Append(CreateStaticTocEntry("TOC2", "1.2 연구 목적", "2"));
 
         // TOC level 1 entry: "Chapter 2 Literature Review...........3"
-        sdtContent.Append(CreateStaticTocEntry("TOC1", "第2章 文献综述", "3"));
+        sdtContent.Append(CreateStaticTocEntry("TOC1", "제2장 선행 연구 검토", "3"));
 
         // TOC level 2 entry: "2.1 Domestic Research Overview...........3"
-        sdtContent.Append(CreateStaticTocEntry("TOC2", "2.1 国内研究现状", "3"));
+        sdtContent.Append(CreateStaticTocEntry("TOC2", "2.1 국내 연구 현황", "3"));
 
         // TOC level 3 entry: "2.1.1 Early Research...........4"
-        sdtContent.Append(CreateStaticTocEntry("TOC3", "2.1.1 早期研究", "4"));
+        sdtContent.Append(CreateStaticTocEntry("TOC3", "2.1.1 초기 연구", "4"));
 
         // TOC level 1 entry: "Chapter 3 Research Methods...........5"
-        sdtContent.Append(CreateStaticTocEntry("TOC1", "第3章 研究方法", "5"));
+        sdtContent.Append(CreateStaticTocEntry("TOC1", "제3장 연구 방법", "5"));
 
         // ─── Field code END paragraph ───
         var fieldEndPara = new Paragraph();
@@ -516,43 +516,43 @@ public static class FieldAndTocSamples
         // ─── Actual heading paragraphs (what the TOC references) ───
         body.Append(new Paragraph(
             new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }),
-            new Run(new Text("第1章 绪论"))));
+            new Run(new Text("제1장 서론"))));
 
         body.Append(new Paragraph(
             new ParagraphProperties(new ParagraphStyleId { Val = "Heading2" }),
-            new Run(new Text("1.1 研究背景"))));
+            new Run(new Text("1.1 연구 배경"))));
 
         body.Append(new Paragraph(
-            new Run(new Text("本研究旨在探讨……"))));
+            new Run(new Text("본 연구는 다음을 살펴보고자 한다……"))));
 
         body.Append(new Paragraph(
             new ParagraphProperties(new ParagraphStyleId { Val = "Heading2" }),
-            new Run(new Text("1.2 研究目的"))));
+            new Run(new Text("1.2 연구 목적"))));
 
         body.Append(new Paragraph(
-            new Run(new Text("研究目的包括……"))));
+            new Run(new Text("연구 목적은 다음과 같다……"))));
 
         body.Append(new Paragraph(
             new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }),
-            new Run(new Text("第2章 文献综述"))));
+            new Run(new Text("제2장 선행 연구 검토"))));
 
         body.Append(new Paragraph(
             new ParagraphProperties(new ParagraphStyleId { Val = "Heading2" }),
-            new Run(new Text("2.1 国内研究现状"))));
+            new Run(new Text("2.1 국내 연구 현황"))));
 
         body.Append(new Paragraph(
             new ParagraphProperties(new ParagraphStyleId { Val = "Heading3" }),
-            new Run(new Text("2.1.1 早期研究"))));
+            new Run(new Text("2.1.1 초기 연구"))));
 
         body.Append(new Paragraph(
-            new Run(new Text("早期研究表明……"))));
+            new Run(new Text("초기 연구에 따르면……"))));
 
         body.Append(new Paragraph(
             new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }),
-            new Run(new Text("第3章 研究方法"))));
+            new Run(new Text("제3장 연구 방법"))));
 
         body.Append(new Paragraph(
-            new Run(new Text("本章介绍研究方法……"))));
+            new Run(new Text("이 장에서는 연구 방법을 소개한다……"))));
 
         // ─── Enable UpdateFieldsOnOpen so TOC auto-refreshes ───
         var settingsPart = mainPart.AddNewPart<DocumentSettingsPart>();

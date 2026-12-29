@@ -391,20 +391,20 @@ describe('Bunny /new in the TUI composer', () => {
 
 describe('Bunny context reset copy in the TUI', () => {
   it('follows the system locale and falls back to English', () => {
-    expect(bunnyContextResetText('commandDescription', 'zh-CN')).toBe(
-      '开始一段新对话',
+    expect(bunnyContextResetText('commandDescription', 'ko-KR')).toBe(
+      '새 대화를 시작합니다',
     );
     expect(bunnyContextResetText('commandDescription', 'en-US')).toBe(
       'Start a fresh conversation',
     );
-    expect(bunnyContextResetText('divider', 'zh-CN')).toBe(
-      '新对话',
+    expect(bunnyContextResetText('divider', 'ko-KR')).toBe(
+      '새 대화',
     );
-    expect(bunnyContextResetText('newHint', 'zh-Hans-CN')).toBe(
-      '输入 /new-bunny 开始新对话',
+    expect(bunnyContextResetText('newHint', 'ko-Kore-KR')).toBe(
+      '/new-bunny를 입력해 새 대화를 시작하세요',
     );
-    expect(bunnyContextResetText('writeFailed', 'zh-CN')).toBe(
-      '无法开始新对话。请检查磁盘空间、文件权限及占用情况。',
+    expect(bunnyContextResetText('writeFailed', 'ko-KR')).toBe(
+      '새 대화를 시작할 수 없습니다. 디스크 공간, 파일 권한, 사용 중인 파일이 있는지 확인하세요.',
     );
     expect(bunnyContextResetText('divider', 'en-US')).toBe(
       'New chat',

@@ -22,7 +22,7 @@ interface MemoryExecutionTask {
   readonly operation: string;
   readonly sourceRef: string | null;
   readonly sourceRevision: string | null;
-  /** 历史预览迁移的暂存标识；静默迁移不再产生，旧记录保留原值。 */
+  /** 과거 미리보기 마이그레이션의 임시 식별자. 조용한 마이그레이션은 더는 만들지 않으며 이전 기록은 원래 값을 유지한다. */
   readonly previewId: string | null;
   readonly startedAtMs: number;
   readonly finishedAtMs: number | null;
@@ -72,7 +72,7 @@ export interface MemoryExecutionQuery {
     | null;
 }
 
-/** 领域装配注入的执行记录能力。 */
+/** 도메인 조립에서 주입하는 실행 기록 능력. */
 export interface MemoryExecutionRecorder {
   readonly query: MemoryExecutionQuery;
   run<T extends { readonly status: string; readonly reason?: string }>(

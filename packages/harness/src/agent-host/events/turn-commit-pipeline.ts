@@ -734,7 +734,7 @@ function fallbackHistoryOperation(
   };
 }
 
-/** 除整轮撤回外，各种 reconcile 对应的尾部折叠方式。 */
+/** 턴 전체 철회 외에, 각 reconcile에 대응하는 끝부분 접기 방식. */
 const SETTLE_TAIL_MODES: Record<
   Exclude<HistoryReconcileIntent['kind'], 'output-recall'>,
   SettleTurnTailMutation['mode']
@@ -773,7 +773,7 @@ function reconcileMutation(
     sessionId: lease.sessionId,
     turnId: lease.turnId,
     mode,
-    // 输出被拦只删被拦的那一条，不留任何内容。
+    // 출력이 차단되면 차단된 한 건만 삭제하고 어떤 내용도 남기지 않는다.
     approvedContent: intent.kind === 'reply-reconcile' ? '' : intent.approvedContent,
     operation: {
       id: `agent-host:${lease.turnId}:history:${intent.kind}`,

@@ -1,7 +1,7 @@
 /**
- * 本机当场输入的消息来源；undefined 是直接 API 消息的旧写法。runtime 和客户端共用
- * 这一条规则：被撤回的消息只有是用户在本机打的才放回输入框，来自 IM、定时任务、team
- * 或目标的都不放回。
+ * 이 기기에서 직접 입력한 메시지의 출처. undefined는 직접 API 메시지의 이전 표기다. runtime과 클라이언트가
+ * 이 규칙 하나를 공유한다: 회수된 메시지는 사용자가 이 기기에서 입력한 것일 때만 입력창에 되돌리며, IM, 예약 작업, team,
+ * 목표에서 온 것은 되돌리지 않는다.
  */
 export function isLocallyOriginatedUserSource(source: string | undefined): boolean {
   return (

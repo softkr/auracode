@@ -370,8 +370,8 @@ function resolveCapturedSources(
 }
 
 /**
- * 新建子对话时 task 自己给了模型或强度，却因为模型或强度不对建不起来：在报错后面
- * 补一句，让调用方去问用户要具体的模型和强度，而不是换一个值自己重试。
+ * 하위 대화를 새로 만들 때 task가 모델이나 강도를 직접 줬지만 그 값이 잘못되어 만들 수 없는 경우: 오류 뒤에
+ * 한 문장을 덧붙여, 호출자가 값을 바꿔 스스로 재시도하지 않고 사용자에게 정확한 모델과 강도를 묻게 한다.
  */
 function withTaskModelGuidance<T>(
   input: { readonly input: TaskAgentBindingCaptureInput; readonly historical: boolean },
@@ -736,7 +736,7 @@ function freezeSelectorCapabilities(
     // allowed deferred Computer Use names), and later installs can only be
     // removed by current runtime gates. MCP and Plugin tools are not bounded by
     // it; they follow the Agent's `mcpServers` and `disallowedTools` on every
-    // Turn (README "Desktop Local Agent 定义").
+    // Turn (README "Desktop Local Agent 정의").
     tools,
     disallowedTools: [...disallowedTools],
     // The Agent's own selector, not the servers ready now, so a server configured

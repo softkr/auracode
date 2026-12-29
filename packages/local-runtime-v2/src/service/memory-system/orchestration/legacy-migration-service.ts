@@ -39,14 +39,14 @@ function deriveLegacySessionId(agentName: string, sourceFile: string): string {
 }
 
 /**
- * 只迁移主 Agent 的旧记忆；main 是 mavis 的历史目录名，两处都可能存在。
- * 用户资料 `memory/user.md` 是设置里的“关于你”，每轮作为 `<user_profile>` 注入，不迁移。
+ * 메인 Agent의 이전 기억만 마이그레이션한다. main은 mavis의 과거 디렉터리 이름이며 두 곳 모두 있을 수 있다.
+ * 사용자 프로필 `memory/user.md`는 설정의 “내 정보”이며 턴마다 `<user_profile>`로 주입되므로 마이그레이션하지 않는다.
  */
 const PRIMARY_AGENT_NAMES = ['mavis', 'main'] as const;
 /**
- * 单段迁移输入的字节上限。一个旧文件只能迁成一份不超过 maxSessionDocBytes（64KB）的文档，
- * 单次输出也有 token 上限；上百 KB 的 MEMORY.md 整份交给模型只能删内容或被截断。
- * 超过上限的文件按标题切段，每段独立迁移。段边界进入合成会话 ID，调整此值会让已切段的文件重新迁移。
+ * 마이그레이션 입력 한 조각의 바이트 상한. 이전 파일 하나는 maxSessionDocBytes(64KB)를 넘지 않는 문서 하나로만 옮길 수 있고,
+ * 단일 출력에도 token 상한이 있다. 수백 KB의 MEMORY.md를 통째로 모델에 주면 내용을 지우거나 잘릴 수밖에 없다.
+ * 상한을 넘는 파일은 제목 기준으로 조각내 조각마다 따로 마이그레이션한다. 조각 경계가 합성 세션 ID에 들어가므로, 이 값을 바꾸면 이미 조각낸 파일이 다시 마이그레이션된다.
  */
 const LEGACY_PART_MAX_BYTES = 24 * 1024;
 
@@ -69,14 +69,14 @@ export interface MemoryLegacyMigrationServiceDeps {
   readonly nowMs: () => number;
 }
 
-/** 迁移落点恒为全局作用域，文档 frontmatter 标注来源 agent（§8.3）。 */
+/** 마이그레이션 착지점은 항상 전역 범위이며, 문서 frontmatter에 출처 agent를 표기한다(§8.3). */
 export class MemoryLegacyMigrationService implements LegacyMigrationService {
   constructor(private readonly deps: MemoryLegacyMigrationServiceDeps) {}
 
   async listPending(): Promise<readonly LegacyMigrationCandidate[]> {
     const { record } = await this.deps.onboarding.inspect();
-    // 没有进度字段的 migrate 记录来自旧版预览流程，只在接受成功后写入，迁移早已完成；
-    // 收尾登记完成说明全部文件都已处理，之后每轮不再读取旧目录。
+    // 진행 필드가 없는 migrate 기록은 이전 버전 미리보기 흐름에서 온 것으로, 수락에 성공한 뒤에만 썼으므로 마이그레이션은 이미 끝났다.
+    // 마무리 완료 등록은 모든 파일을 처리했다는 뜻이며, 이후에는 회차마다 이전 디렉터리를 읽지 않는다.
     if (
       record?.legacyChoice !== 'migrate' ||
       !record.migratedLegacySessionIds ||
@@ -84,14 +84,14 @@ export class MemoryLegacyMigrationService implements LegacyMigrationService {
     ) {
       return [];
     }
-    // 选择迁移之后用户执行过 Reset：Reset 即清空，剩余旧记忆不再迁入。
+    // 마이그레이션을 선택한 뒤 사용자가 Reset했다: Reset은 곧 비우기이므로 남은 이전 기억은 옮기지 않는다.
     if (await this.resetSinceMigrationStarted(record.legacyMigrationResetEpoch)) return [];
     const handled = new Set([
       ...record.migratedLegacySessionIds,
       ...(record.abandonedLegacySessionIds ?? []),
     ]);
     const pending = (await this.readSources()).filter((source) => !handled.has(source.sessionId));
-    // 收尾独立于逐文件迁移：写配置失败或进程中断时，后续每轮在这里重试，直到登记完成。
+    // 마무리는 파일별 마이그레이션과 독립적이다: 설정 쓰기에 실패하거나 프로세스가 중단되면, 등록이 끝날 때까지 이후 회차마다 여기에서 재시도한다.
     if (pending.length === 0 && !record.legacyRecallDisabled) {
       await this.deps.disableLegacyRecall(PRIMARY_AGENT_NAMES[0]);
       this.deps.onboarding.markLegacyRecallDisabled();
@@ -106,10 +106,10 @@ export class MemoryLegacyMigrationService implements LegacyMigrationService {
 
   async migrate(candidate: LegacyMigrationCandidate): Promise<LegacyMigrationResult> {
     const config = this.deps.config();
-    // 一轮迁移进行中关闭了记忆写入：不再调用模型或写库，下次唤醒按当时开关决定。
+    // 마이그레이션 회차 진행 중에 기억 쓰기가 꺼졌다: 더는 모델을 호출하거나 DB에 쓰지 않고, 다음에 깨어날 때 그때의 스위치에 따라 결정한다.
     if (!config.writeEnabled) return { status: 'stale-input' };
     const contract = await this.deps.modelGateway.resolveContract('migration');
-    // 纪元在模型调用前固定：调用期间发生 Reset 时提交按 stale-input 作废，不写回 Reset 前的结果。
+    // 시대는 모델 호출 전에 고정한다: 호출 중에 Reset이 일어나면 제출은 stale-input으로 무효가 되며 Reset 전의 결과를 되쓰지 않는다.
     const { resetEpoch } = await this.deps.repository.ensureScope(GLOBAL_SCOPE_KEY);
     const input = {
       source: {
@@ -120,7 +120,7 @@ export class MemoryLegacyMigrationService implements LegacyMigrationService {
       agentName: candidate.agentName,
       maxDocBytes: config.maxSessionDocBytes,
     };
-    // 旧文件是用户已整理过的知识，截断会静默丢内容；超出输入预算的文件整份跳过并如实上报。
+    // 이전 파일은 사용자가 이미 정리한 지식이라 자르면 조용히 내용을 잃는다. 입력 예산을 넘는 파일은 통째로 건너뛰고 사실대로 보고한다.
     if (estimateCaptureTokens(JSON.stringify(input)) > contract.maxInputTokens) {
       return { status: 'deferred', reason: 'size-limit-exceeded' };
     }
@@ -147,25 +147,25 @@ export class MemoryLegacyMigrationService implements LegacyMigrationService {
   }
 
   /**
-   * 最后一个文件处理完毕时立即收尾；停用旧召回失败由下一次 listPending 补做，
-   * 不把已经成功的迁移或放弃登记记成失败。
+   * 마지막 파일을 처리하면 즉시 마무리한다. 이전 회상 중지에 실패하면 다음 listPending이 보충하며,
+   * 이미 성공한 마이그레이션이나 포기 등록을 실패로 기록하지 않는다.
    */
   private async finish(): Promise<void> {
     try {
       await this.listPending();
     } catch {
-      // 下一轮重试收尾。
+      // 다음 회차에 마무리를 재시도한다.
     }
   }
 
-  /** 旧版记录没有起始纪元，按未发生 Reset 处理。 */
+  /** 이전 버전 기록에는 시작 시대가 없으므로 Reset이 없었던 것으로 처리한다. */
   private async resetSinceMigrationStarted(startEpoch: number | undefined): Promise<boolean> {
     if (startEpoch === undefined) return false;
     const scope = await this.deps.repository.getScope(GLOBAL_SCOPE_KEY);
     return scope !== undefined && scope.resetEpoch !== startEpoch;
   }
 
-  /** 主 Agent 的旧文件，大文件已切段。 */
+  /** 메인 Agent의 이전 파일. 큰 파일은 이미 조각냈다. */
   private async readSources(): Promise<LegacyMigrationCandidate[]> {
     const sources: LegacyMigrationCandidate[] = [];
     for (const agentName of PRIMARY_AGENT_NAMES) {
@@ -176,7 +176,7 @@ export class MemoryLegacyMigrationService implements LegacyMigrationService {
     return sources;
   }
 
-  /** 迁移文档与正常抽取文档同构：单事务提交后物化镜像（§8.4）。返回 false 表示提交前作用域已变化。 */
+  /** 마이그레이션 문서는 정상 추출 문서와 구조가 같다: 단일 트랜잭션으로 제출한 뒤 미러를 구체화한다(§8.4). false는 제출 전에 범위가 바뀌었음을 뜻한다. */
   private async commit(
     candidate: LegacyMigrationCandidate,
     content: string,
@@ -213,14 +213,14 @@ export class MemoryLegacyMigrationService implements LegacyMigrationService {
       try {
         await this.deps.fileStore.writeSessionMemory(GLOBAL_SCOPE_KEY, candidate.sessionId, mirror);
       } catch {
-        // 镜像由 Reconciler 补物化（§6.4）。
+        // 미러는 Reconciler가 보충 구체화한다(§6.4).
       }
       return true;
     });
   }
 }
 
-/** 一个旧文件对应的待迁项：不超过单段上限时整份一项，否则每段一项，来源标注 `#part-<序号>-of-<总数>`。 */
+/** 이전 파일 하나에 대응하는 마이그레이션 대기 항목: 조각 상한을 넘지 않으면 통째로 한 항목, 넘으면 조각마다 한 항목이며 출처에 `#part-<번호>-of-<총수>`를 표기한다. */
 function candidatesOf(
   agentName: string,
   sourceFile: string,
@@ -228,7 +228,7 @@ function candidatesOf(
 ): LegacyMigrationCandidate[] {
   const parts = splitLegacyContent(content);
   if (parts.length <= 1) {
-    // 小文件原样一项；大文件只剩一段时（其余是空白）用切好的这一段，保证不超过单段上限。
+    // 작은 파일은 그대로 한 항목이다. 큰 파일에 조각이 하나만 남으면(나머지는 공백) 잘라 둔 이 조각을 써서 조각 상한을 넘지 않게 한다.
     return [candidateOf(agentName, sourceFile, parts[0] ?? content)];
   }
   return parts.map((part, index) =>
@@ -237,8 +237,8 @@ function candidatesOf(
 }
 
 /**
- * 按标题切段：先以 `#` / `##` 标题为界分节，超长的节再按空行分段，再按行，最后按字符；
- * 然后顺序装箱，每段不超过 LEGACY_PART_MAX_BYTES。各段逐字保留原文，只去掉段首尾的空白。
+ * 제목 기준으로 조각낸다: 먼저 `#` / `##` 제목을 경계로 분절하고, 너무 긴 절은 빈 줄, 그다음 줄, 마지막으로 문자 단위로 나눈다.
+ * 그런 다음 순서대로 담아 조각마다 LEGACY_PART_MAX_BYTES를 넘지 않게 한다. 각 조각은 원문을 그대로 보존하며 조각 앞뒤의 공백만 제거한다.
  */
 function splitLegacyContent(content: string): string[] {
   if (utf8Bytes(content) <= LEGACY_PART_MAX_BYTES) return [content];
@@ -262,7 +262,7 @@ function splitUnits(text: string, separators: readonly RegExp[]): string[] {
   return text.split(separator).flatMap((piece) => splitUnits(piece, rest));
 }
 
-/** 没有任何换行可切的超长行：按字符装箱，不切断多字节字符。 */
+/** 줄바꿈이 없어 자를 수 없는 긴 줄: 문자 단위로 담으며 멀티바이트 문자는 끊지 않는다. */
 function splitByBytes(text: string): string[] {
   const chunks: string[] = [];
   let current = '';
@@ -296,7 +296,7 @@ function candidateOf(
   };
 }
 
-/** 限流按模型服务环境故障处理，由 Reconciler 停止本批且不计次。 */
+/** 속도 제한은 모델 서비스 환경 장애로 처리하며, Reconciler가 이번 묶음을 멈추고 횟수에 넣지 않는다. */
 function failureReason(
   result: Exclude<MemoryModelResult<unknown>, { status: 'ok' | 'stale-contract' }>,
 ): MemoryFailureReason {

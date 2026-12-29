@@ -1,11 +1,11 @@
 /**
- * compute 上的 pi BashOperations：core bash 工具（@mavis/agent-tools/core-tools）在 compute
- * 内执行命令时使用。
+ * compute 위의 pi BashOperations: core bash 도구(@mavis/agent-tools/core-tools)가 compute
+ * 안에서 명령을 실행할 때 사용한다.
  *
- * - bash 忽略 pi 传入的 env（那是 harness 主机的 shell 环境），只透传 cwd / timeout / signal。
- * - process 缺失时在调用时报错（不在创建时报错）。
- * - 已在后台进程里跑完的命令用 createReplayBashOperations 回放，截断提示、超时与退出码按 exec 的同一协议
- *   交给 pi，结果格式与 exec 一致。
+ * - bash는 pi가 넘긴 env(harness 호스트의 shell 환경)를 무시하고 cwd / timeout / signal만 그대로 전달한다.
+ * - process가 없으면 호출 시점에 오류를 낸다(생성 시점이 아님).
+ * - 백그라운드 프로세스에서 이미 끝난 명령은 createReplayBashOperations로 재생하며, 잘림 안내, 시간 초과, 종료 코드는 exec와 같은 프로토콜로
+ *   pi에 넘겨 결과 형식이 exec와 같다.
  */
 import { Buffer } from 'node:buffer';
 
@@ -15,27 +15,27 @@ import { requireComputeProcess } from './compute-paths.js';
 import type { ComputeEnvironment } from './contracts.js';
 import type { BashFullOutputCapture } from './full-output.js';
 
-/** compute 自己截断输出时追加的说明；托管前台与全文出口共用同一句。 */
+/** compute가 스스로 출력을 잘랐을 때 덧붙이는 설명. 관리형 전면 실행과 전문 출구가 같은 문장을 쓴다. */
 export const OUTPUT_TRUNCATED_NOTICE =
   '\n[output truncated: the command exceeded the compute output limit]\n';
 
 type BashExecOptions = Parameters<BashOperations['exec']>[2];
 
-/** 一条已结束命令的结果。 */
+/** 끝난 명령 하나의 결과. */
 export interface FinishedBashRun {
-  /** stdout 与 stderr 合在一起的输出。 */
+  /** stdout과 stderr를 합친 출력. */
   readonly output: string;
-  /** 超时或被终止时为 null。 */
+  /** 시간 초과되었거나 종료당하면 null. */
   readonly exitCode: number | null;
   readonly timedOut: boolean;
-  /** 输出超过上限被截断。 */
+  /** 출력이 상한을 넘어 잘렸다. */
   readonly outputTruncated: boolean;
 }
 
 /**
- * `capture` 只在 PTC 子调用时给出：它按到达顺序攒下 pi 收到的每个 chunk，
- * 外加截断说明，所以攒到的文本正是 pi 会累计的全文，而不是 stdout 与 stderr
- * 的事后拼接。
+ * `capture`는 PTC 하위 호출에만 준다: pi가 받는 chunk를 도착 순서대로 모두 모으고
+ * 잘림 설명도 더하므로, 모은 텍스트가 바로 pi가 누적할 전문이며 stdout과 stderr를
+ * 나중에 이어 붙인 것이 아니다.
  */
 export function createBashOperations(
   env: ComputeEnvironment,
@@ -60,7 +60,7 @@ export function createBashOperations(
   };
 }
 
-/** 回放 `run`：输出一次性交给 pi，不再执行任何命令。 */
+/** `run` 재생: 출력을 pi에 한 번에 넘기고 어떤 명령도 더 실행하지 않는다. */
 export function createReplayBashOperations(run: FinishedBashRun): BashOperations {
   return {
     separatesOutputStreams: false,
@@ -71,7 +71,7 @@ export function createReplayBashOperations(run: FinishedBashRun): BashOperations
   };
 }
 
-/** pi 自定义 operations 的约定：取消抛 `aborted`，超时抛 `timeout:<秒>`，否则返回退出码。 */
+/** pi 사용자 정의 operations의 관례: 취소는 `aborted`, 시간 초과는 `timeout:<초>`를 던지고, 아니면 종료 코드를 반환한다. */
 function settle(
   result: Pick<FinishedBashRun, 'exitCode' | 'timedOut' | 'outputTruncated'>,
   options: BashExecOptions,

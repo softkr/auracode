@@ -804,7 +804,7 @@ export interface LocalMavisMcpAdapter {
   deleteServer(req: { name: string }, signal?: AbortSignal): Promise<{ success: boolean }>;
 }
 
-/** The sidebar section (分区) an item sits in, when it sits in one. */
+/** The sidebar section (섹션) an item sits in, when it sits in one. */
 export interface LocalSidebarSectionRef {
   section_id: string;
   name: string;
@@ -902,7 +902,7 @@ export type LocalSidebarSectionMoveResult = {
    */
   failed: string[];
   section: LocalSidebarSectionRef | null;
-  /** Items that had to be unpinned first, because 置顶 wins over 分区. */
+  /** Items that had to be unpinned first, because 고정 wins over 섹션. */
   unpinned: string[];
 };
 
@@ -985,7 +985,7 @@ export interface LocalSidebarToolsAdapter {
     req: { workspace_dirs: string[]; section: string | null },
     signal?: AbortSignal,
   ): Promise<LocalSidebarSectionMoveResult>;
-  /** `order` is top first; "pinned" is the 置顶 area. */
+  /** `order` is top first; "pinned" is the 고정 area. */
   reorderSectionBlocks(
     req: { order: string[] },
     signal?: AbortSignal,
@@ -1146,8 +1146,8 @@ export interface LocalMavisCronExecutionConfig {
 }
 
 /**
- * 创建入口的目标：`sessionId` 模式可以暂不带 ID。桌面运行时会在首次执行时
- * 建立专用会话并原子绑定，`fixed` 哨兵在工具边界就翻译成这个 pending 形态。
+ * 생성 진입점의 대상: `sessionId` 모드는 당장 ID가 없어도 된다. 데스크톱 런타임이 첫 실행 때
+ * 전용 세션을 만들어 원자적으로 바인딩하며, `fixed` 센티널은 도구 경계에서 이 pending 형태로 번역된다.
  */
 export type LocalMavisCronCreationSessionTarget =
   | { readonly mode: 'new' }
@@ -1163,7 +1163,7 @@ export interface LocalMavisCronTask extends LocalMavisCronExecutionConfig {
   timezone?: string;
   enabled?: boolean;
   prompt?: string;
-  /** 读取路径必须忠实反映定义：尚未绑定的专用会话缺少 `sessionId`。 */
+  /** 읽기 경로는 정의를 충실히 반영해야 한다: 아직 바인딩되지 않은 전용 세션에는 `sessionId`가 없다. */
   session?: LocalMavisCronCreationSessionTarget;
   activeHours?: { start?: string; end?: string };
   status?: string;
@@ -1176,8 +1176,8 @@ export interface LocalMavisCronTask extends LocalMavisCronExecutionConfig {
 }
 
 /**
- * Cron Definition 的一次执行记录。`cron sessions` 为兼容既有工具名保留，
- * 实际读取的是 Cron v2 的 `ListCronRuns`。
+ * Cron Definition의 실행 기록 하나. `cron sessions`는 기존 도구 이름과의 호환을 위해 남겨 두었으며
+ * 실제로는 Cron v2의 `ListCronRuns`를 읽는다.
  */
 export interface LocalMavisCronRun {
   runId: string;
@@ -1192,10 +1192,10 @@ export interface LocalMavisCronRun {
 }
 
 /**
- * 旧 Cron 接口的 Session 历史项。
+ * 이전 Cron 인터페이스의 Session 기록 항목.
  *
- * 它没有稳定的 Run 身份；`runId` 与 `triggerSource` 保持缺席，避免旧 Session
- * 被伪装成 Cron v2 Run。
+ * 안정적인 Run 식별자가 없다. `runId`와 `triggerSource`는 비워 두어 이전 Session이
+ * Cron v2 Run으로 위장되지 않게 한다.
  */
 export interface LocalMavisCronLegacySession {
   runId?: never;

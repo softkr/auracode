@@ -35,7 +35,7 @@ import {
 import { MIN_CONSOLIDATION_CONTEXT_WINDOW } from './consolidation-service.js';
 import { computeOutputDigest, renderRulesMirror, renderSessionMirror } from './session-doc.js';
 
-/** 整会话遗忘写入的排除原因；同时是 §2.3 资格检查的程序级挡板。 */
+/** 세션 전체 망각 시 기록하는 제외 원인. 동시에 §2.3 자격 검사의 프로그램 수준 차단막이다. */
 const USER_FORGOTTEN_REASON = 'user-forgotten';
 
 export interface MemoryGovernanceServiceDeps {
@@ -47,8 +47,8 @@ export interface MemoryGovernanceServiceDeps {
   readonly config: () => MemoryV2Config;
   readonly model: ModelGateway;
   /**
-   * (sessionId, turnId) 是否是已核对根身份的真实用户输入 Turn。装配期由 Turn 观察者回填，
-   * 观察者依赖 Reconciler 而 Reconciler 依赖本服务，只能用这个后置注入点打破构造环。
+   * (sessionId, turnId)가 루트 신원 검증을 마친 실제 사용자 입력 Turn인지 여부. 조립 단계에서 Turn 관찰자가 채운다.
+   * 관찰자는 Reconciler에 의존하고 Reconciler는 이 서비스에 의존하므로, 생성 순환을 끊으려면 이 후치 주입점을 쓸 수밖에 없다.
    */
   readonly isRootInputTurn: (sessionId: string, turnId: string) => boolean;
   readonly nowMs: () => number;
@@ -58,7 +58,7 @@ export interface MemoryGovernanceServiceDeps {
 export class MemoryGovernanceService implements GovernanceService {
   constructor(private readonly deps: MemoryGovernanceServiceDeps) {}
 
-  /** 显式请求独立持久化，语义交给后续增量整理。 */
+  /** 명시적 요청은 독립적으로 영속화하고, 의미 처리는 이후 증분 정리에 맡긴다. */
   async addAdHocNote(input: {
     readonly requestSessionId: string;
     readonly toolCallId: string;
@@ -174,8 +174,8 @@ export class MemoryGovernanceService implements GovernanceService {
   }
 
   /**
-   * note 落库之后的收尾：补写镜像，并把请求写进已发布摘要。两步都是 best-effort——
-   * note 已经持久化，失败只发诊断事件，由协调器与后续整理收敛(§5.18)。
+   * note를 DB에 저장한 뒤의 마무리: 미러를 보충해 쓰고 요청을 발행된 요약에 쓴다. 두 단계 모두 best-effort다.
+   * note는 이미 영속화되었으므로 실패하면 진단 이벤트만 보내고, 조정기와 이후 정리가 수렴시킨다(§5.18).
    */
   private async settleNoteCommit(input: {
     readonly scopeKey: ScopeKey;
@@ -197,7 +197,7 @@ export class MemoryGovernanceService implements GovernanceService {
         stored ? renderStateMirror(stored) : input.mirror,
       );
     } catch {
-      /* 持久化已完成，镜像交给协调器恢复。 */
+      /* 영속화는 끝났으며 미러는 조정기가 복구한다. */
     }
     if (input.commit !== 'committed') return;
     try {
@@ -208,14 +208,14 @@ export class MemoryGovernanceService implements GovernanceService {
   }
 
   /**
-   * 把这条记忆请求写进已发布摘要的「## 记忆请求」节，并对基线中的摘要行做同样的插入(§5.18)。
-   * 新开的会话读摘要即可看到用户要求；整理把它当成已有内容，归置 note 后按 prompt 规则删行。
-   * 基线做同样的插入而不是抄磁盘内容，用户在上次整理后的手改才保持"相对基线的修改"身份。
+   * 이 기억 요청을 발행된 요약의 「## 기억 요청」 절에 쓰고, 기준선의 요약 줄에도 같은 삽입을 한다(§5.18).
+   * 새로 연 세션은 요약만 읽어도 사용자의 요청을 볼 수 있다. 정리는 이를 기존 내용으로 취급하며, note를 배치한 뒤 prompt 규칙에 따라 줄을 삭제한다.
+   * 기준선에는 디스크 내용을 베끼지 않고 같은 삽입을 해야, 지난 정리 후 사용자의 직접 수정이 "기준선 대비 수정"이라는 신원을 유지한다.
    *
-   * 四道前置条件各自对应一种"写了也没人看"或"写了会被误当成手改"的情况：
-   * 非真实用户输入的根会话 Turn（子 agent 与纯工具链触发的保存）、记忆写入关闭、
-   * 整理模型窗口不足（整理跑不起来，请求行会一直悬在摘要里）、以及还没有已发布摘要。
-   * 任一不满足都只保存 note，由后续整理归置。
+   * 네 가지 전제 조건은 각각 "써도 아무도 보지 않거나" "쓰면 직접 수정으로 오인되는" 상황에 대응한다:
+   * 실제 사용자 입력의 루트 세션 Turn이 아님(하위 agent와 순수 도구 체인이 일으킨 저장), 기억 쓰기 꺼짐,
+   * 정리 모델 창 부족(정리가 돌지 못해 요청 줄이 요약에 계속 매달림), 아직 발행된 요약이 없음.
+   * 하나라도 충족하지 못하면 note만 저장하고 이후 정리가 배치한다.
    */
   private async publishNoteRequest(input: {
     readonly scopeKey: ScopeKey;
@@ -229,7 +229,7 @@ export class MemoryGovernanceService implements GovernanceService {
     if (blocked) return this.noteSkip(noteSessionId, blocked);
     const config = this.deps.config();
 
-    // 召回只在已发布摘要时读摘要；还没有完成视图的用户等首次整理即可，本次保存会触发它。
+    // 회상은 발행된 요약이 있을 때만 요약을 읽는다. 완료된 뷰가 아직 없는 사용자는 첫 정리를 기다리면 되며, 이번 저장이 그것을 일으킨다.
     const scope = await this.deps.repository.getScope(scopeKey);
     if (scope?.consolidatedDigest === undefined)
       return this.noteSkip(noteSessionId, 'no-published-summary');
@@ -260,8 +260,8 @@ export class MemoryGovernanceService implements GovernanceService {
   }
 
   /**
-   * 摘要编辑的结果统一留痕：前置条件缺失记 info，拒绝与基线并发改写记 warn。
-   * 磁盘已写而基线未同步时，这一行在整理看来是手改，按 prompt 规则 12 删除。
+   * 요약 편집 결과는 일괄로 흔적을 남긴다: 전제 조건 누락은 info, 거부와 기준선 동시 수정은 warn으로 기록한다.
+   * 디스크는 썼는데 기준선이 동기화되지 않으면, 이 줄은 정리 쪽에서 직접 수정으로 보이며 prompt 규칙 12에 따라 삭제한다.
    */
   private reportSummaryEdit(
     noteSessionId: string,
@@ -275,13 +275,13 @@ export class MemoryGovernanceService implements GovernanceService {
     this.noteWarn(noteSessionId, 'note.summary-baseline-stale', outcome.reason);
   }
 
-  /** 摘要写入的前置条件；返回 undefined 表示可以写，否则是跳过原因。 */
+  /** 요약 쓰기의 전제 조건. undefined를 반환하면 쓸 수 있고, 그렇지 않으면 건너뛰는 이유다. */
   private async summaryWriteBlocker(input: {
     readonly publishSummary: boolean;
   }): Promise<string | undefined> {
     if (!input.publishSummary) return 'not-root-input-turn';
     const config = this.deps.config();
-    // 保存入口按 V2 启用放行 note（召回关闭也能排队），摘要只有召回开启时才会注入新会话。
+    // 저장 진입점은 V2 활성화 기준으로 note를 허용한다(회상이 꺼져도 대기열에 넣을 수 있음). 요약은 회상이 켜져 있을 때만 새 세션에 주입된다.
     if (!config.recallEnabled) return 'recall-disabled';
     if (!config.writeEnabled) return 'write-disabled';
     const contract = await this.deps.model.resolveContract('consolidation');
@@ -290,21 +290,21 @@ export class MemoryGovernanceService implements GovernanceService {
       : undefined;
   }
 
-  /** 前置条件不满足：note 已保存，摘要这条通道本次不写。属于预期状态，记 info 不告警。 */
+  /** 전제 조건 미충족: note는 저장되었고 요약 경로는 이번에 쓰지 않는다. 예상된 상태이므로 info로 남기고 경보하지 않는다. */
   private noteSkip(noteSessionId: string, reason: string): void {
     this.event('note.summary-skipped', { noteSessionId, reason });
     logger.info({ noteSessionId, reason }, '[memory-v2] note summary write skipped');
   }
 
-  /** 写摘要这条通道确实失败了：note 仍在，摘要没拿到这一行。只记身份与原因，不记正文。 */
+  /** 요약 쓰기 경로가 실제로 실패했다: note는 남아 있지만 요약은 이 줄을 받지 못했다. 신원과 원인만 남기고 본문은 남기지 않는다. */
   private noteWarn(noteSessionId: string, event: string, reason: string): void {
     this.event(event, { noteSessionId, reason });
     logger.warn({ noteSessionId, event, reason }, '[memory-v2] note summary write failed');
   }
 
   /**
-   * 删除会话的文档镜像。note-* 还要顺带撤掉摘要里指向它的请求行——遗忘、排除、留存清理与
-   * 会话删除都经过这里，note 消失后摘要不会留下一条指向已删文件的请求(§5.18)。
+   * 세션 문서 미러를 삭제한다. note-*는 요약에서 이를 가리키는 요청 줄도 함께 거둔다. 망각, 제외, 보존 정리,
+   * 세션 삭제가 모두 여기를 거치므로, note가 사라진 뒤 삭제된 파일을 가리키는 요청이 요약에 남지 않는다(§5.18).
    */
   private async deleteDocumentMirror(scopeKey: ScopeKey, sessionId: string): Promise<void> {
     if (sessionId.startsWith('note-')) {
@@ -315,8 +315,8 @@ export class MemoryGovernanceService implements GovernanceService {
   }
 
   /**
-   * 磁盘摘要与基线摘要各删一次同一个 note 的请求行。best-effort：失败只留痕，不打断调用方
-   * 后续的清理步骤；没删掉的行由下一轮整理按规则 12「note 已被移除」删除。
+   * 디스크 요약과 기준선 요약에서 같은 note의 요청 줄을 각각 한 번씩 삭제한다. best-effort: 실패하면 흔적만 남기고 호출자의
+   * 이후 정리 단계를 끊지 않는다. 지우지 못한 줄은 다음 정리 회차가 규칙 12 「note가 제거됨」에 따라 삭제한다.
    */
   private async dropSummaryRequestLines(scopeKey: ScopeKey, noteSessionId: string): Promise<void> {
     try {
@@ -351,7 +351,7 @@ export class MemoryGovernanceService implements GovernanceService {
           const now = this.deps.nowMs();
           let hit = false;
 
-          // 1) 有来源会话时：编辑 content 并追加遗忘规则，两者同一事务(§5.8)。
+          // 1) 출처 세션이 있으면: content를 편집하고 망각 규칙을 추가하며, 둘은 같은 트랜잭션이다(§5.8).
           if (input.sourceSessionId !== undefined) {
             hit = await this.forgetInSessionDoc({
               scopeKey,
@@ -362,7 +362,7 @@ export class MemoryGovernanceService implements GovernanceService {
             });
           }
 
-          // 2) 程序直编两份视图，立即移除逐字目标(§5.8)。
+          // 2) 프로그램이 두 뷰를 직접 편집해 글자 그대로의 대상을 즉시 제거한다(§5.8).
           hit = (await this.editArtifact(scopeKey, 'index', targetText)) || hit;
           hit = (await this.editArtifact(scopeKey, 'summary', targetText)) || hit;
 
@@ -377,8 +377,8 @@ export class MemoryGovernanceService implements GovernanceService {
   }
 
   /**
-   * 编辑来源会话文档并追加遗忘规则，两者同一事务；返回是否落实了本次遗忘。
-   * 提供 sourceSessionId 时无论正文是否命中都追加规则——遗忘意图本身值得记录(§5.8)。
+   * 출처 세션 문서를 편집하고 망각 규칙을 추가하며 둘은 같은 트랜잭션이다. 이번 망각이 반영되었는지 반환한다.
+   * sourceSessionId가 주어지면 본문 일치 여부와 관계없이 규칙을 추가한다. 망각 의도 자체가 기록할 가치가 있다(§5.8).
    */
   private async forgetInSessionDoc(edit: {
     readonly scopeKey: ScopeKey;
@@ -431,7 +431,7 @@ export class MemoryGovernanceService implements GovernanceService {
 
           const state = await this.deps.repository.getSessionState(scopeKey, input.sourceSessionId);
           if (state) {
-            // 清空文档 + 追加规则 + 程序级排除，同一事务(§5.8)。
+            // 문서 비우기 + 규칙 추가 + 프로그램 수준 제외를 같은 트랜잭션으로 처리한다(§5.8).
             await this.deps.repository.applyContentEdit({
               scopeKey,
               sessionId: input.sourceSessionId,
@@ -444,7 +444,7 @@ export class MemoryGovernanceService implements GovernanceService {
               updatedAtMs: now,
             });
           } else {
-            // 无状态行时插入排除桩，防止后续抽取(§5.12)。
+            // 상태 행이 없으면 제외 말뚝을 삽입해 이후 추출을 막는다(§5.12).
             await this.deps.repository.excludeSession({
               scopeKey,
               sessionId: input.sourceSessionId,
@@ -454,7 +454,7 @@ export class MemoryGovernanceService implements GovernanceService {
             });
           }
 
-          // 直编索引：删除来源标注为该会话的条目；摘要留待重建收敛(§5.8)。
+          // 색인 직접 편집: 출처 표기가 해당 세션인 항목을 삭제한다. 요약은 재구축 수렴에 맡긴다(§5.8).
           const index = await this.deps.fileStore.readMemoryIndex(scopeKey);
           if (index !== undefined) {
             const edited = removeEntriesBySource(index, new Set([input.sourceSessionId]));
@@ -481,7 +481,7 @@ export class MemoryGovernanceService implements GovernanceService {
               );
             }
           } catch {
-            // 镜像收敛由 Reconciler 兜底(§6.4)。
+            // 미러 수렴은 Reconciler가 폴백으로 처리한다(§6.4).
           }
 
           return { status: 'accepted-for-rebuild' as const, scopeKey };
@@ -510,11 +510,11 @@ export class MemoryGovernanceService implements GovernanceService {
   }
 
   /**
-   * 在作用域互斥区内 Reset 指定作用域：建行、推进纪元并清空状态，再删除作用域文件。存储失败时抛错，
-   * 由调用方决定如何报告。用户发起的 Reset 与静默引导共用这一段，差别都在参数上：
-   * - `deleteLegacySnapshot`：同时删除旧记忆迁移用的用户资料副本。用户 Reset 传 true；静默引导随后
-   *   要迁移旧记忆，传 false。
-   * - `requestWakeOnComplete`：提交后申请一轮维护协调。静默引导本身在协调轮次中执行，传 false。
+   * 범위 상호 배제 구역에서 지정 범위를 Reset한다: 행을 만들고 시대를 전진시켜 상태를 비운 뒤 범위 파일을 삭제한다. 저장에 실패하면 오류를 던지며,
+   * 보고 방법은 호출자가 정한다. 사용자가 시작한 Reset과 조용한 안내가 이 구간을 함께 쓰며 차이는 매개변수뿐이다:
+   * - `deleteLegacySnapshot`: 이전 기억 마이그레이션용 사용자 프로필 사본도 함께 삭제한다. 사용자 Reset은 true를 전달하고, 조용한 안내는 이어서
+   *   이전 기억을 마이그레이션해야 하므로 false를 전달한다.
+   * - `requestWakeOnComplete`: 제출 후 유지보수 조정 한 회차를 신청한다. 조용한 안내는 자체가 조정 회차 안에서 실행되므로 false를 전달한다.
    */
   async resetScopeByKey(
     scopeKey: ScopeKey,
@@ -533,7 +533,7 @@ export class MemoryGovernanceService implements GovernanceService {
           await this.deps.fileStore.deleteScopeFiles(scopeKey);
           filesDeleted = true;
         } catch {
-          // 清空纪元已经提交，文件清理由下一次协调唤醒重试。
+          // 비운 시대는 이미 제출되었으며, 파일 정리는 다음 조정 깨우기가 재시도한다.
         }
         if (options.deleteLegacySnapshot) await this.deleteLegacyUserSnapshot();
         return {
@@ -547,12 +547,12 @@ export class MemoryGovernanceService implements GovernanceService {
     );
   }
 
-  /** Reset 即清空：旧记忆迁移随纪元变化停止，用户资料的迁移副本一并删除。 */
+  /** Reset은 곧 비우기다: 이전 기억 마이그레이션은 시대 변화와 함께 멈추고, 사용자 프로필의 마이그레이션 사본도 함께 삭제한다. */
   private async deleteLegacyUserSnapshot(): Promise<void> {
     try {
       await this.deps.fileStore.deleteLegacyUserSnapshot();
     } catch {
-      // 副本不参与召回，删除失败不影响 Reset 结果。
+      // 사본은 회상에 참여하지 않으며, 삭제에 실패해도 Reset 결과에는 영향이 없다.
     }
   }
 
@@ -643,7 +643,7 @@ export class MemoryGovernanceService implements GovernanceService {
         retentionDays: input.retentionDays,
         limit: input.limit,
       });
-      // §5.18 生命周期豁免：ad-hoc note 是长期变更单，仅 Reset 清除。
+      // §5.18 수명 주기 면제: ad-hoc note는 장기 변경 요청서이며 Reset으로만 지운다.
       const candidates = expired.filter((c) => !c.sessionId.startsWith('note-'));
 
       if (candidates.length === 0) {
@@ -713,7 +713,7 @@ export class MemoryGovernanceService implements GovernanceService {
     return resolution.status === 'resolved' ? resolution.scopeKey : undefined;
   }
 
-  /** 视图直编：命中行删除，temp + rename 完整替换；摘要首行 v2 始终保留(§5.8)。 */
+  /** 뷰 직접 편집: 일치한 줄을 삭제하고 temp + rename으로 통째로 교체한다. 요약 첫 줄 v2는 항상 남긴다(§5.8). */
   private async editArtifact(
     scopeKey: ScopeKey,
     kind: 'index' | 'summary',
@@ -770,25 +770,25 @@ export class MemoryGovernanceService implements GovernanceService {
         );
       }
     } catch {
-      // 镜像收敛由 Reconciler 兜底(§6.4)。
+      // 미러 수렴은 Reconciler가 폴백으로 처리한다(§6.4).
     }
   }
 }
 
-/** 直编后的正文：未命中保持原文，命中后空文档折叠为 undefined（§5.8）。 */
+/** 직접 편집 후 본문: 일치하는 것이 없으면 원문을 유지하고, 일치한 뒤 빈 문서가 되면 undefined로 접는다(§5.8). */
 function contentAfterRemoval(content: string | undefined, targetText: string): string | undefined {
   if (content === undefined) return undefined;
   const edited = removeLinesMatching(content, targetText);
   return edited.removed > 0 ? emptyToUndefined(edited.markdown) : content;
 }
 
-/** §5.18：信封由程序拼装——标题 + 固定小节包住原文引用，满足 §6.2 骨架校验。 */
+/** §5.18: 봉투는 프로그램이 조립한다. 제목 + 고정 소절이 원문 인용을 감싸 §6.2 골격 검증을 충족한다. */
 function renderNoteDocument(slug: string, note: string): string {
   const quoted = note
     .split('\n')
     .map((line) => `> ${line}`)
     .join('\n');
-  return `# ${slug}\n\n## 事实与决策\n\n${quoted}`;
+  return `# ${slug}\n\n## 사실과 결정\n\n${quoted}`;
 }
 
 function sha256Base64Url(value: string): string {
@@ -813,12 +813,12 @@ function renderForgetRule(targetText: string, nowMs: number): string {
     .split('\n')
     .map((line) => `  > ${line}`)
     .join('\n');
-  return `- 用户于 ${date} 要求忘记以下内容，重抽本会话时不得再生成相同或近似的记忆：\n${quoted}`;
+  return `- 사용자가 ${date}에 다음 내용을 잊어 달라고 요청했습니다. 이 세션을 다시 추출할 때 같거나 비슷한 기억을 다시 만들지 마세요:\n${quoted}`;
 }
 
 function renderForgetSessionRule(nowMs: number): string {
   const date = new Date(nowMs).toISOString().slice(0, 10);
-  return `- 用户于 ${date} 要求忘记整个会话：本会话不得再产生任何记忆。`;
+  return `- 사용자가 ${date}에 세션 전체를 잊어 달라고 요청했습니다: 이 세션에서는 더 이상 어떤 기억도 만들지 마세요.`;
 }
 
 function appendRule(existing: string | undefined, rule: string): string {

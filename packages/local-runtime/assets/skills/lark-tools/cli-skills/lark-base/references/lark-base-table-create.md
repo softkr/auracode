@@ -1,62 +1,62 @@
 # base +table-create
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-创建数据表；可选地继续创建字段和视图。
+테이블을 만든다. 선택적으로 필드와 뷰도 이어서 만든다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +table-create \
   --base-token app_xxx \
-  --name "客户名单"
+  --name "고객 명단"
 
 lark-cli base +table-create \
   --base-token app_xxx \
-  --name "项目管理" \
-  --fields '[{"name":"项目名称","type":"text"}]' \
-  --view '[{"name":"默认表格","type":"grid"}]' 
+  --name "프로젝트 관리" \
+  --fields '[{"name":"프로젝트 이름","type":"text"}]' \
+  --view '[{"name":"기본 표","type":"grid"}]' 
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--name <name>` | 是 | 新表名称 |
-| `--fields <json>` | 否 | 字段 JSON 数组 |
-| `--view <json>` | 否 | 视图 JSON 对象或数组 |
+| `--base-token <token>` | 예 | Base Token |
+| `--name <name>` | 예 | 새 테이블 이름 |
+| `--fields <json>` | 아니요 | 필드 JSON 배열 |
+| `--view <json>` | 아니요 | 뷰 JSON 객체 또는 배열 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 POST /open-apis/base/v3/bases/:base_token/tables
 ```
 
-- 如果传了 `--fields`，CLI 会继续调用字段接口。
-- 如果传了 `--view`，CLI 会继续调用视图接口。
+- `--fields`을(를) 전달하면 CLI가 이어서 필드 API를 호출한다.
+- `--view`을(를) 전달하면 CLI가 이어서 뷰 API를 호출한다.
 
-## 返回重点
+## 반환 핵심
 
-- 至少返回 `table`。
-- 传了 `--fields` / `--view` 时，还会附带 `fields` / `views`。
+- 최소한 `table`을 반환한다.
+- `--fields` / `--view`을(를) 전달하면 `fields` / `views`도 함께 반환한다.
 
-## 工作流
+## 워크플로
 
 
-1. 先只传 `--name` 建空表。
-2. 字段或视图参数较复杂时，先精简到最小必需字段，再以内联 JSON 传参。
+1. 먼저 `--name`만 전달해 빈 테이블을 만든다.
+2. 필드나 뷰 파라미터가 복잡하면 먼저 최소 필수 필드로 줄인 뒤 인라인 JSON으로 전달한다.
 
-## 坑点
+## 함정
 
-- ⚠️ 这是写入操作，执行前必须确认。
-- ⚠️ CLI 会用 `--fields` 的第一个元素更新系统默认首列，后续元素才是新增字段。
-- ⚠️ 不要并行改同一张表，避免状态竞争。
+- ⚠️ 쓰기 작업이므로 실행 전에 반드시 확인해야 한다.
+- ⚠️ CLI는 `--fields`의 첫 번째 요소로 시스템 기본 첫 열을 업데이트하며, 이후 요소부터 새 필드가 된다.
+- ⚠️ 상태 경합을 피하려면 같은 테이블을 병렬로 수정하지 않는다.
 
-## 参考
+## 참고
 
-- [lark-base-table.md](lark-base-table.md) — table 索引页
-- [lark-base-field-create.md](lark-base-field-create.md) — 建字段
-- [lark-base-view-create.md](lark-base-view-create.md) — 建视图
+- [lark-base-table.md](lark-base-table.md) — table 색인 페이지
+- [lark-base-field-create.md](lark-base-field-create.md) — 필드 만들기
+- [lark-base-view-create.md](lark-base-view-create.md) — 뷰 만들기

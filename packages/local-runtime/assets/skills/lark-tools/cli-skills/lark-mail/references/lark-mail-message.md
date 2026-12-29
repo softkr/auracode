@@ -1,55 +1,55 @@
 # mail +message
 
-> **前置条件：** 先阅读 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽어 인증, 전역 파라미터, 안전 규칙을 파악하세요.
 
-读取指定邮件的完整内容，包括邮件头、正文（纯文本 + 可选 HTML）以及统一的 `attachments` 列表（涵盖普通附件和内嵌图片）。
+지정한 메일의 전체 내용을 읽는다. 메일 헤더, 본문(일반 텍스트 + 선택적 HTML), 통합 `attachments` 목록(일반 첨부와 삽입 이미지 포함)이 들어 있다.
 
-CLI 分两阶段构建最终 JSON：
-- 安全的邮件元数据字段直接透传
-- 正文、附件和辅助字段由 shortcut 派生
+CLI는 두 단계로 최종 JSON을 만든다:
+- 안전한 메일 메타데이터 필드는 그대로 전달
+- 본문, 첨부 파일, 보조 필드는 shortcut이 파생
 
-本 skill 对应 shortcut `lark-cli mail +message`，内部步骤：
-1. `GET /open-apis/mail/v1/user_mailboxes/{mailbox}/messages/{message_id}` — 获取完整邮件内容
+이 skill에 대응하는 shortcut `lark-cli mail +message`의 내부 단계:
+1. `GET /open-apis/mail/v1/user_mailboxes/{mailbox}/messages/{message_id}` — 전체 메일 내용 조회
 
-## 命令
+## 명령
 
 ```bash
-# 读取一封邮件（默认包含 HTML 正文）
+# 메일 한 통 읽기(기본으로 HTML 본문 포함)
 lark-cli mail +message --message-id <message-id>
 
-# 仅纯文本正文（更小的负载，适合 AI 处理）
+# 일반 텍스트 본문만(더 작은 페이로드, AI 처리에 적합)
 lark-cli mail +message --message-id <message-id> --html=false
 
-# 指定邮箱
+# 메일함 지정
 lark-cli mail +message --mailbox user@example.com --message-id <message-id>
 
-# JSON 输出（脚本友好）
+# JSON 출력(스크립트 친화)
 lark-cli mail +message --message-id <message-id> --format json
 
 # Dry Run
 lark-cli mail +message --message-id <message-id> --dry-run
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 默认值 | 说明 |
+| 파라미터 | 필수 | 기본값 | 설명 |
 |------|------|--------|------|
-| `--message-id <id>` | 是 | — | 邮件 ID |
-| `--mailbox <email>` | 否 | 当前用户 | 邮箱地址（`user_mailbox_id`） |
-| `--html` | 否 | true | 是否返回 HTML 正文（`false` 仅返回纯文本，减少带宽） |
-| `--format <mode>` | 否 | json | 输出格式：`json`（默认）/ `pretty` / `table` / `ndjson` / `csv` |
-| `--dry-run` | 否 | — | 仅打印请求，不执行 |
+| `--message-id <id>` | 예 | — | 메일 ID |
+| `--mailbox <email>` | 아니요 | 현재 사용자 | 이메일 주소(`user_mailbox_id`) |
+| `--html` | 아니요 | true | HTML 본문 반환 여부(`false`는 일반 텍스트만 반환해 대역폭 절감) |
+| `--format <mode>` | 아니요 | json | 출력 형식: `json`(기본값) / `pretty` / `table` / `ndjson` / `csv` |
+| `--dry-run` | 아니요 | — | 요청만 출력하고 실행하지 않음 |
 
-## 返回值
+## 반환값
 
-成功时返回 `{"ok": true, "data": ...}` 结构，`data` 字段包含：
+성공하면 `{"ok": true, "data": ...}` 구조를 반환하며, `data` 필드에는 다음이 들어 있다:
 
 ```json
 {
-  "message_id":               "邮件 ID",
-  "thread_id":                "会话 ID",
+  "message_id":               "메일 ID",
+  "thread_id":                "스레드 ID",
   "smtp_message_id":          "RFC 2822 Message-ID",
-  "subject":                  "邮件主题",
+  "subject":                  "메일 제목",
   "head_from":                {"mail_address": "alice@example.com", "name": "Alice"},
   "to":                       [{"mail_address": "bob@example.com", "name": "Bob"}],
   "cc":                       [{"mail_address": "carol@example.com", "name": "Carol"}],
@@ -98,104 +98,104 @@ lark-cli mail +message --message-id <message-id> --dry-run
 }
 ```
 
-### 字段说明
+### 필드 설명
 
-> 注意：使用 `--format json` 获取结构化输出。所有 JSON 输出统一包裹在 `{"ok": true, "data": ...}` 结构中。
+> 주의: 구조화된 출력을 얻으려면 `--format json`을 사용한다. 모든 JSON 출력은 `{"ok": true, "data": ...}` 구조로 통일해 감싼다.
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `message_id` | 邮件 ID |
-| `thread_id` | 会话 ID |
-| `subject` | 邮件主题 |
-| `head_from` | 发件人对象：`{mail_address, name}` |
-| `to` | 收件人列表：`[{mail_address, name}]` |
-| `cc` | 抄送列表：`[{mail_address, name}]` |
-| `bcc` | 密送列表：`[{mail_address, name}]` |
-| `date` | EML 中的时间（毫秒） |
-| `date_formatted` | 可读的发送时间，如 `"2026-03-19 16:33"` |
-| `smtp_message_id` | 符合 RFC 2822 的 SMTP Message-ID |
-| `in_reply_to` | In-Reply-To 邮件头 |
-| `references` | References 邮件头，祖先 SMTP message ID 列表 |
-| `internal_date` | 创建/接收/发送时间（毫秒） |
-| `message_state` | 邮件状态：`1` = 已接收，`2` = 已发送，`3` = 草稿 |
+| `message_id` | 메일 ID |
+| `thread_id` | 스레드 ID |
+| `subject` | 메일 제목 |
+| `head_from` | 발신자 객체: `{mail_address, name}` |
+| `to` | 수신자 목록: `[{mail_address, name}]` |
+| `cc` | 참조 목록: `[{mail_address, name}]` |
+| `bcc` | 숨은 참조 목록: `[{mail_address, name}]` |
+| `date` | EML의 시간(밀리초) |
+| `date_formatted` | 읽기 쉬운 발송 시간. 예: `"2026-03-19 16:33"` |
+| `smtp_message_id` | RFC 2822를 따르는 SMTP Message-ID |
+| `in_reply_to` | In-Reply-To 메일 헤더 |
+| `references` | References 메일 헤더. 상위 SMTP message ID 목록 |
+| `internal_date` | 생성/수신/발송 시간(밀리초) |
+| `message_state` | 메일 상태: `1` = 수신됨, `2` = 발송됨, `3` = 임시 보관 |
 | `message_state_text` | `"unknown"` / `"received"` / `"sent"` / `"draft"` |
-| `folder_id` | 文件夹 ID。值：`INBOX`、`SENT`、`SPAM`、`ARCHIVED`、`STRANGER`，或自定义文件夹 ID |
-| `label_ids` | 标签 ID 列表 |
-| `priority_type` | 优先级值：`0` = 无优先级，`1` = 高，`3` = 普通，`5` = 低 |
+| `folder_id` | 폴더 ID. 값: `INBOX`, `SENT`, `SPAM`, `ARCHIVED`, `STRANGER` 또는 사용자 지정 폴더 ID |
+| `label_ids` | 라벨 ID 목록 |
+| `priority_type` | 우선순위 값: `0` = 우선순위 없음, `1` = 높음, `3` = 보통, `5` = 낮음 |
 | `priority_type_text` | `"unknown"` / `"high"` / `"normal"` / `"low"` |
-| `draft_id` | 草稿 ID，可通过列出草稿 API 获取 |
-| `reply_to` | Reply-To 邮件头 |
+| `draft_id` | 임시 보관 메일 ID. 임시 보관 메일 목록 API로 얻을 수 있다 |
+| `reply_to` | Reply-To 메일 헤더 |
 | `reply_to_smtp_message_id` | Reply-To SMTP Message-ID |
-| `body_plain_text` | **LLM 阅读推荐的正文字段**；已 base64url 解码并清理 ANSI 转义 |
-| `body_preview` | 纯文本正文前 100 字符，用于快速预览 |
-| `body_html` | 原始 HTML 正文；`--html=false` 时省略 |
-| `attachments` | 普通附件和内嵌图片的统一列表 |
-| `attachments[].id` | 附件 ID（用于下载 URL API） |
-| `attachments[].filename` | 附件文件名 |
-| `attachments[].content_type` | 附件 MIME 类型 |
-| `attachments[].attachment_type` | 附件类型：`1` = 普通附件，`2` = 超大附件 |
-| `attachments[].is_inline` | `true` = 内嵌图片，`false` = 普通附件 |
-| `attachments[].cid` | 内嵌图片的 Content-ID（对应 HTML 正文中 `<img src="cid:...">` 的引用） |
+| `body_plain_text` | **LLM이 읽기에 권장하는 본문 필드**. base64url 디코딩과 ANSI 이스케이프 정리를 마친 상태 |
+| `body_preview` | 일반 텍스트 본문의 앞 100자. 빠른 미리 보기용 |
+| `body_html` | 원본 HTML 본문. `--html=false`이면 생략 |
+| `attachments` | 일반 첨부와 삽입 이미지의 통합 목록 |
+| `attachments[].id` | 첨부 ID(다운로드 URL API에 사용) |
+| `attachments[].filename` | 첨부 파일 이름 |
+| `attachments[].content_type` | 첨부 MIME 유형 |
+| `attachments[].attachment_type` | 첨부 유형: `1` = 일반 첨부, `2` = 초대용량 첨부 |
+| `attachments[].is_inline` | `true` = 삽입 이미지, `false` = 일반 첨부 |
+| `attachments[].cid` | 삽입 이미지의 Content-ID(HTML 본문의 `<img src="cid:...">` 참조에 대응) |
 
 ### security_level
 
-当服务端有该邮件的风险元数据时返回。
+서버에 해당 메일의 위험 메타데이터가 있을 때 반환한다.
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `is_risk` | 布尔值。`true` 表示邮件被标记为有风险 |
-| `risk_banner_level` | 风险等级。值：`WARNING`、`DANGER`、`INFO` |
-| `risk_banner_reason` | 风险原因。值：`NO_REASON`、`IMPERSONATE_DOMAIN`（相似域名仿冒）、`IMPERSONATE_KP_NAME`（关键人物姓名仿冒）、`UNAUTH_EXTERNAL`（未认证的外部域名）、`MALICIOUS_URL`、`MALICIOUS_ATTACHMENT`、`PHISHING`、`IMPERSONATE_PARTNER`（合作伙伴仿冒）、`EXTERNAL_ENCRYPTION_ATTACHMENT`（外部加密附件） |
-| `is_header_from_external` | 布尔值。`true` 表示发件人来自外部域名 |
-| `via_domain` | 当邮件代发或伪造时显示的 SPF/DKIM 域名，如 `"larksuite.com"` |
-| `spam_banner_type` | 垃圾邮件原因。值：`USER_REPORT`（用户举报）、`USER_BLOCK`（被用户屏蔽）、`ANTI_SPAM`（系统判定为垃圾邮件）、`USER_RULE`（匹配收件箱规则）、`BLOCK_DOMIN`（域名被用户屏蔽）、`BLOCK_ADDRESS`（地址被用户屏蔽） |
-| `spam_user_rule_id` | 匹配的收件箱规则 ID |
-| `spam_banner_info` | 匹配用户黑名单的地址或域名，如 `"larksuite.com"` |
+| `is_risk` | 불리언. `true`는 메일이 위험으로 표시됨을 뜻한다 |
+| `risk_banner_level` | 위험 등급. 값: `WARNING`, `DANGER`, `INFO` |
+| `risk_banner_reason` | 위험 원인. 값: `NO_REASON`, `IMPERSONATE_DOMAIN`(유사 도메인 사칭), `IMPERSONATE_KP_NAME`(주요 인물 이름 사칭), `UNAUTH_EXTERNAL`(인증되지 않은 외부 도메인), `MALICIOUS_URL`, `MALICIOUS_ATTACHMENT`, `PHISHING`, `IMPERSONATE_PARTNER`(협력사 사칭), `EXTERNAL_ENCRYPTION_ATTACHMENT`(외부 암호화 첨부) |
+| `is_header_from_external` | 불리언. `true`는 발신자가 외부 도메인임을 뜻한다 |
+| `via_domain` | 메일이 대리 발송되었거나 위조된 경우 표시되는 SPF/DKIM 도메인. 예: `"larksuite.com"` |
+| `spam_banner_type` | 스팸 원인. 값: `USER_REPORT`(사용자 신고), `USER_BLOCK`(사용자가 차단), `ANTI_SPAM`(시스템이 스팸으로 판정), `USER_RULE`(받은편지함 규칙 일치), `BLOCK_DOMIN`(사용자가 도메인 차단), `BLOCK_ADDRESS`(사용자가 주소 차단) |
+| `spam_user_rule_id` | 일치한 받은편지함 규칙 ID |
+| `spam_banner_info` | 사용자 차단 목록과 일치한 주소나 도메인. 예: `"larksuite.com"` |
 
-## 注意事项
+## 유의 사항
 
-- **JSON 输出可直接使用** — 默认输出合法 UTF-8 JSON，可直接读取，无需额外编码转换。
-- JSON 输出中 `body_html` 里的 `<` / `>` 可能显示为 `\u003c` / `\u003e`（JSON 安全转义，内容不变，`jq -r` 可还原）。
-- `mail +message` 默认不再获取附件/图片下载 URL。这样可以保持邮件详情读取更轻量，调用方可按需单独请求 URL。
-- 查看原始 HTML：
+- **JSON 출력은 바로 사용할 수 있다** — 기본으로 올바른 UTF-8 JSON을 출력하며, 추가 인코딩 변환 없이 바로 읽을 수 있다.
+- JSON 출력의 `body_html`에 있는 `<` / `>`는 `\u003c` / `\u003e`로 표시될 수 있다(JSON 안전 이스케이프이며 내용은 동일. `jq -r`로 복원 가능).
+- `mail +message`는 더 이상 기본으로 첨부/이미지 다운로드 URL을 가져오지 않는다. 이렇게 하면 메일 상세 읽기가 더 가벼워지며, 호출자는 필요할 때 URL을 따로 요청할 수 있다.
+- 원본 HTML 보기:
 
 ```bash
-# jq -r 自动处理 JSON 转义，输出原始 HTML
+# jq -r이 JSON 이스케이프를 자동 처리해 원본 HTML 출력
 lark-cli mail +message --message-id <id> --format json | jq -r '.data.body_html'
 ```
 
-## 典型场景
+## 대표 시나리오
 
-### 读取邮件 → 摘要 → 回复
+### 메일 읽기 → 요약 → 답장
 
 ```bash
-# 1. 读取邮件（仅纯文本，更小负载）
+# 1. 메일 읽기(일반 텍스트만, 더 작은 페이로드)
 lark-cli mail +message --message-id <id> --html=false --format json
 
-# 2. 让 LLM 分析 body_plain_text 并起草回复
+# 2. LLM이 body_plain_text를 분석해 답장 초안 작성
 
-# 3. 发送回复
+# 3. 답장 발송
 lark-cli mail +reply --message-id <id> --body "..."
 ```
 
-### 按需获取附件或内嵌图片下载 URL
+### 필요할 때 첨부 파일이나 삽입 이미지 다운로드 URL 가져오기
 
 ```bash
-# 1. 读取邮件，从 .data.attachments[] 中获取附件 ID
+# 1. 메일을 읽고 .data.attachments[]에서 첨부 ID 얻기
 lark-cli mail +message --message-id <id> --format json
 
-# 2. 仅为需要的 ID 获取下载 URL
+# 2. 필요한 ID에 대해서만 다운로드 URL 가져오기
 lark-cli schema mail.user_mailbox.message.attachments.download_url
 lark-cli mail user_mailbox.message.attachments download_url \
   --params '{"user_mailbox_id":"me","message_id":"<id>","attachment_ids":["att_xxx","att_yyy"]}'
 ```
 
-普通附件和内嵌图片使用同一个 `user_mailbox.message.attachments download_url` 原生 API（无 shortcut 封装），传入 `attachments[].id` 即可。
+일반 첨부와 삽입 이미지는 같은 `user_mailbox.message.attachments download_url` 네이티브 API(shortcut 래퍼 없음)를 사용하며, `attachments[].id`를 전달하면 된다.
 
-## 相关命令
+## 관련 명령
 
-- `lark-cli mail +thread` — 读取会话中所有邮件
-- `lark-cli mail +reply` — 回复邮件
-- `lark-cli mail +forward` — 转发邮件
-- `lark-cli mail user_mailbox.message.attachments download_url` — 按需获取邮件附件/图片下载 URL
-- `lark-cli mail user_mailbox.messages list` — 列出收件箱邮件（获取 `message_id`）
+- `lark-cli mail +thread` — 스레드의 모든 메일 읽기
+- `lark-cli mail +reply` — 메일 답장
+- `lark-cli mail +forward` — 메일 전달
+- `lark-cli mail user_mailbox.message.attachments download_url` — 필요할 때 메일 첨부/이미지 다운로드 URL 가져오기
+- `lark-cli mail user_mailbox.messages list` — 받은편지함 메일 목록 조회(`message_id` 획득)

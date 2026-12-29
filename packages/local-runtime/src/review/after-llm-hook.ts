@@ -298,8 +298,8 @@ async function handleCorrectionResponse(input: {
     }
     if (applied.failedCorrections === 0 && applied.explicitlyDropped === pending.invalid.length) {
       const conclusion =
-        input.prepared.responseLanguage === 'zh-CN'
-          ? '未发现需要报告的问题。'
+        input.prepared.responseLanguage === 'ko'
+          ? '보고할 문제를 찾지 못했습니다.'
           : 'No reportable issues were found.';
       input.state.finalize(conclusion, 'pass');
       input.validation.recordResult(
@@ -359,8 +359,8 @@ function invalidReviewFallback(
   prepared: PreparedReview,
 ): PiAfterLlmCallHookDecision {
   const fallback =
-    prepared.responseLanguage === 'zh-CN'
-      ? '模型返回审查结果格式无效，请重试。'
+    prepared.responseLanguage === 'ko'
+      ? '모델이 반환한 리뷰 결과의 형식이 올바르지 않습니다. 다시 시도하세요.'
       : 'The model returned the code review result in an invalid format. Please retry.';
   state.finalize(fallback, 'failed');
   return { type: 'replaceText' as const, text: fallback };
@@ -374,9 +374,9 @@ function finalizePassingReview(
   return { type: 'replaceText', text: summary };
 }
 
-function acceptedFindingSummary(language: 'zh-CN' | 'en', count: number): string {
-  return language === 'zh-CN'
-    ? `发现 ${count} 个需要处理的问题。`
+function acceptedFindingSummary(language: 'ko' | 'en', count: number): string {
+  return language === 'ko'
+    ? `처리해야 할 문제 ${count}개를 찾았습니다.`
     : `Found ${count} issue${count === 1 ? '' : 's'} that require attention.`;
 }
 
@@ -412,19 +412,19 @@ function buildFindingCorrectionPrompt(
   const serialized = JSON.stringify(payload, null, 2);
   const discoveryInstruction =
     delivery === 'git-discovery'
-      ? prepared.responseLanguage === 'zh-CN'
-        ? '预计算变更清单已省略。请使用 Git 检查当前本地 Git diff，重新确认每个候选项的文件和行范围；无法确认属于当前 diff 时必须使用 action="drop"。'
+      ? prepared.responseLanguage === 'ko'
+        ? '미리 계산한 변경 목록은 생략되었습니다. Git으로 현재 로컬 Git diff를 확인해 각 후보 항목의 파일과 줄 범위를 다시 확인하세요. 현재 diff에 속하는지 확인할 수 없으면 반드시 action="drop"을 사용하세요.'
         : 'The precomputed change manifest was omitted. Inspect the current local Git diff to confirm each candidate file and line range; use action="drop" when the candidate cannot be confirmed in the current diff.'
       : undefined;
-  return prepared.responseLanguage === 'zh-CN'
+  return prepared.responseLanguage === 'ko'
     ? [
-        '以下代码审查候选项未通过运行时定位校验。只修正这些候选项，不要重新输出已经通过校验的候选项。',
-        '删除行为本身有问题时，将 target 挂到对应 old 侧删除行；如果评论挂在当前仍存在的 new 侧代码上，使用 relatedChange 指向引入问题的本地改动。',
+        '다음 코드 리뷰 후보 항목은 런타임 위치 검증을 통과하지 못했습니다. 이 후보 항목만 수정하고, 이미 검증을 통과한 후보 항목은 다시 출력하지 마세요.',
+        '삭제 자체에 문제가 있으면 target을 해당 old 측 삭제 줄에 지정하세요. 댓글이 현재 남아 있는 new 측 코드에 달려야 하면 relatedChange로 문제를 일으킨 로컬 변경을 가리키세요.',
         ...(discoveryInstruction ? [discoveryInstruction] : []),
         '',
         serialized,
         '',
-        '只返回一个 <review-candidate-corrections version="1"> XML 文档。每项必须原样复制 candidate-key，并使用 action="replace" 提供修正后的 <finding>，或使用 action="drop" 放弃不成立的问题。title 和 content 使用普通 XML 文本节点；输出前先将 & 转义为 &amp;，再将 < 转义为 &lt;、> 转义为 &gt;，不得在文本节点中输出裸露的 &、< 或 >。XML 属性值还要将 " 转义为 &quot;、\' 转义为 &apos;。不要增加新的 candidate-key，不要输出 Markdown 或 XML 之外的文本。',
+        '<review-candidate-corrections version="1"> XML 문서 하나만 반환하세요. 각 항목은 candidate-key를 그대로 복사하고, action="replace"로 수정한 <finding>을 제공하거나 action="drop"으로 성립하지 않는 문제를 버려야 합니다. title과 content에는 일반 XML 텍스트 노드를 사용하세요. 출력하기 전에 먼저 &를 &amp;로, 그다음 <를 &lt;로, >를 &gt;로 이스케이프하고, 텍스트 노드에 이스케이프하지 않은 &, < 또는 >를 출력하지 마세요. XML 속성 값에서는 "를 &quot;로, \'를 &apos;로도 이스케이프하세요. 새 candidate-key를 추가하지 말고, Markdown이나 XML 밖의 텍스트를 출력하지 마세요.',
       ].join('\n')
     : [
         'The following code review candidates failed runtime location validation. Correct only these candidates; do not repeat candidates that already passed.',
@@ -443,22 +443,22 @@ function buildDocumentRetryPrompt(prepared: PreparedReview, error: unknown): str
     '<workspace>',
   );
   const escapingChecklist = buildXmlEscapingRetryChecklist(prepared.responseLanguage);
-  return prepared.responseLanguage === 'zh-CN'
-    ? `审查候选 XML 无法解析或顶层 schema 不合法：${detail}\n请只返回一份修正后的 <review-candidates version="2"> XML。\n${escapingChecklist}\n如果没有有效问题，返回 verdict="pass" 且 findings 为空的候选 XML。不要输出 Markdown 或 XML 之外的文本。`
+  return prepared.responseLanguage === 'ko'
+    ? `리뷰 후보 XML을 파싱할 수 없거나 최상위 schema가 올바르지 않습니다: ${detail}\n수정한 <review-candidates version="2"> XML 하나만 반환하세요.\n${escapingChecklist}\n유효한 문제가 없으면 verdict="pass"이고 findings가 비어 있는 후보 XML을 반환하세요. Markdown이나 XML 밖의 텍스트를 출력하지 마세요.`
     : `The review candidate XML could not be parsed or its top-level schema was invalid: ${detail}\nReturn exactly one corrected <review-candidates version="2"> XML document.\n${escapingChecklist}\nIf there are no valid findings, return candidate XML with verdict="pass" and empty findings. Do not output Markdown or text outside the XML.`;
 }
 
-function buildXmlEscapingRetryChecklist(language: 'zh-CN' | 'en'): string {
-  return language === 'zh-CN'
+function buildXmlEscapingRetryChecklist(language: 'ko' | 'en'): string {
+  return language === 'ko'
     ? [
-        '请对整份 XML 应用以下完整转义规则，不要只修解析器报出的单个位置：',
-        '- 普通文本节点（summary、title、content）：原始 & 必须写成 &amp;，原始 < 必须写成 &lt;，原始 > 必须写成 &gt;。',
-        '- XML 属性值：除上述三项外，原始双引号必须写成 &quot;，原始单引号必须写成 &apos;。',
-        '- 只转义文本和属性值，不要转义 <review-candidates>、<finding>、<target> 等 XML 结构标签。',
-        '- 代码片段、反引号内文本和错误信息也必须遵守相同规则，反引号不会豁免 XML 转义。',
-        '- 按原始文本先处理 &，再处理 < 和 >；不要重复转义已经合法的 XML entity（&amp;、&lt;、&gt;、&quot;、&apos;）。',
-        '- 示例：原始文本 x < 3 && y > 0 必须输出为 x &lt; 3 &amp;&amp; y &gt; 0。',
-        '- 返回前逐个扫描所有 summary、title、content 和属性值，确认不存在裸露的 &、<、>，属性值中也不存在裸露的引号。',
+        '파서가 알려 준 한 곳만 고치지 말고, XML 전체에 다음 이스케이프 규칙을 모두 적용하세요:',
+        '- 일반 텍스트 노드(summary, title, content): 원본 &는 반드시 &amp;로, 원본 <는 반드시 &lt;로, 원본 >는 반드시 &gt;로 쓰세요.',
+        '- XML 속성 값: 위 세 가지에 더해 원본 큰따옴표는 반드시 &quot;로, 원본 작은따옴표는 반드시 &apos;로 쓰세요.',
+        '- 텍스트와 속성 값만 이스케이프하고 <review-candidates>, <finding>, <target> 같은 XML 구조 태그는 이스케이프하지 마세요.',
+        '- 코드 조각, 백틱 안의 텍스트, 오류 메시지도 같은 규칙을 따라야 합니다. 백틱이라고 해서 XML 이스케이프가 면제되지 않습니다.',
+        '- 원본 텍스트 기준으로 &를 먼저 처리한 뒤 <와 >를 처리하세요. 이미 올바른 XML entity(&amp;, &lt;, &gt;, &quot;, &apos;)를 다시 이스케이프하지 마세요.',
+        '- 예: 원본 텍스트 x < 3 && y > 0은 반드시 x &lt; 3 &amp;&amp; y &gt; 0으로 출력해야 합니다.',
+        '- 반환하기 전에 모든 summary, title, content, 속성 값을 하나씩 훑어 이스케이프하지 않은 &, <, >가 없고 속성 값에 이스케이프하지 않은 따옴표도 없는지 확인하세요.',
       ].join('\n')
     : [
         'Apply this complete escaping checklist to the entire XML document, not only the location reported by the parser:',
@@ -473,7 +473,7 @@ function buildXmlEscapingRetryChecklist(language: 'zh-CN' | 'en'): string {
 }
 
 function buildMissingCandidateRetryPrompt(prepared: PreparedReview): string {
-  return prepared.responseLanguage === 'zh-CN'
-    ? '代码审查必须返回候选 XML。请只返回一份 <review-candidates version="2"> XML。summary、title 和 content 使用普通 XML 文本节点；输出前先将 & 转义为 &amp;，再将 < 转义为 &lt;、> 转义为 &gt;，不得在文本节点中输出裸露的 &、< 或 >。XML 属性值还要将 " 转义为 &quot;、\' 转义为 &apos;。如果没有有效问题，返回 verdict="pass" 且 findings 为空的候选 XML。不要输出 Markdown 或 XML 之外的文本。'
+  return prepared.responseLanguage === 'ko'
+    ? '코드 리뷰는 반드시 후보 XML을 반환해야 합니다. <review-candidates version="2"> XML 하나만 반환하세요. summary, title, content에는 일반 XML 텍스트 노드를 사용하세요. 출력하기 전에 먼저 &를 &amp;로, 그다음 <를 &lt;로, >를 &gt;로 이스케이프하고, 텍스트 노드에 이스케이프하지 않은 &, < 또는 >를 출력하지 마세요. XML 속성 값에서는 "를 &quot;로, \'를 &apos;로도 이스케이프하세요. 유효한 문제가 없으면 verdict="pass"이고 findings가 비어 있는 후보 XML을 반환하세요. Markdown이나 XML 밖의 텍스트를 출력하지 마세요.'
     : 'Code review must return candidate XML. Return exactly one <review-candidates version="2"> XML document. Use ordinary XML text nodes for summary, title, and content. Escape & as &amp; first, then < as &lt; and > as &gt;; never emit a raw &, <, or > inside those text nodes. In XML attribute values, also escape " as &quot; and \' as &apos;. If there are no valid findings, return candidate XML with verdict="pass" and empty findings. Do not output Markdown or text outside the XML.';
 }

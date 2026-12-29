@@ -201,7 +201,7 @@ function tracksSilence(context: AgentEventContext): boolean {
 }
 
 /**
- * Spec 17.1 "是否消费过用户来源的输入": the starting batch carried user input,
+ * Spec 17.1 "사용자 출처의 입력을 소비했는지 여부": the starting batch carried user input,
  * or the Turn took in a steered message or an answer from the user.
  */
 function consumedUserInput(

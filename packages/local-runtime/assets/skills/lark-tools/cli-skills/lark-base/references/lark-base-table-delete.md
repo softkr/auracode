@@ -1,10 +1,10 @@
 # base +table-delete
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-删除一张表。
+테이블 하나를 삭제한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +table-delete \
@@ -13,39 +13,39 @@ lark-cli base +table-delete \
   --yes
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 DELETE /open-apis/base/v3/bases/:base_token/tables/:table_id
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回 `deleted: true` 以及删除目标的 `table_id / table_name`。
+- `deleted: true`와 삭제 대상의 `table_id / table_name`을 반환한다.
 
-## 工作流
+## 워크플로
 
-> 这是**高风险写入操作**。CLI 层要求显式传 `--yes`；如果用户已经明确要求删除且目标明确，直接执行并带上 `--yes`，不要再补一次确认。
+> 이는 **위험도가 높은 쓰기 작업**이다. CLI 계층은 `--yes`를 명시적으로 전달하도록 요구한다. 사용자가 삭제를 명확히 요구했고 대상이 분명하면 `--yes`를 붙여 바로 실행하고, 다시 확인하지 마세요.
 
-1. 建议先用 `+table-list` 或 `+table-get` 确认目标。
-2. 只有当目标表仍不明确时，才继续追问；如果删除意图和目标都明确，直接执行。
+1. 먼저 `+table-list` 또는 `+table-get`(으)로 대상을 확인하는 것을 권장한다.
+2. 대상 테이블이 여전히 불명확할 때만 추가로 질문한다. 삭제 의도와 대상이 모두 명확하면 바로 실행한다.
 
-## 坑点
+## 함정
 
-- ⚠️ 高风险不可逆操作。
-- ⚠️ 删除场景强烈建议传 `tbl_xxx`，不要传表名。
-- ⚠️ 忘记带 `--yes` 会被 CLI 拦截。
+- ⚠️ 되돌릴 수 없는 고위험 작업.
+- ⚠️ 삭제할 때는 테이블 이름 대신 `tbl_xxx`를 전달할 것을 강력히 권장한다.
+- ⚠️ `--yes`를 빠뜨리면 CLI가 차단한다.
 
-## 参考
+## 참고
 
-- [lark-base-table.md](lark-base-table.md) — table 索引页
-- [lark-base-table-list.md](lark-base-table-list.md) — 列表
+- [lark-base-table.md](lark-base-table.md) — table 색인 페이지
+- [lark-base-table-list.md](lark-base-table-list.md) — 목록

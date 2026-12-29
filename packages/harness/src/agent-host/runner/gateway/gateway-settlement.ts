@@ -1,6 +1,6 @@
 /**
- * 网关模式的收尾：按网关的打回结果撤回、写固答或只删被拦的那一条，并给出本轮结果。
- * 从网关模式的单次调用核心（`gateway-turn.ts`）拆出，本地送审路径不用这里。
+ * 게이트웨이 모드의 마무리: 게이트웨이의 반려 결과에 따라 철회하거나, 고정 답변을 쓰거나, 차단된 한 건만 삭제하고 이번 턴 결과를 낸다.
+ * 게이트웨이 모드의 단일 호출 핵심(`gateway-turn.ts`)에서 분리했으며, 로컬 심사 경로는 여기를 쓰지 않는다.
  */
 import type {
   ContentReviewOutcome,
@@ -24,24 +24,24 @@ import {
 import type { GatewayOutputEventWriter } from './gateway-output-event-writer.js';
 
 export interface GatewayRunnerState {
-  /** 本轮用户原话已被接受（会话标题据此生成）。 */
+  /** 이번 턴의 사용자 원문이 수락됨(세션 제목을 이것으로 생성). */
   inputAccepted: boolean;
   activeWriter?: GatewayOutputEventWriter;
   retracted: boolean;
   networkStopped: boolean;
   ptcSafetyStopped: boolean;
-  /** 输出被拦，只删了被拦的那一条回复。 */
+  /** 출력이 차단되어 차단된 답변 한 건만 삭제함. */
   replyWithdrawn: boolean;
-  /** 本轮有中途插进来的消息（如用户插话）随模型调用进入本轮。 */
+  /** 이번 턴에는 도중에 끼어든 메시지(사용자 끼어들기 등)가 모델 호출과 함께 들어왔다. */
   steeringJoined: boolean;
-  /** 本轮撤回界面消息的次数，用来给每次撤回边界一个唯一序号。 */
+  /** 이번 턴에 화면 메시지를 철회한 횟수. 철회 경계마다 고유 순번을 주는 데 쓴다. */
   recallSequence: number;
-  /** onRejected 里单条撤回失败；runTurn 返回后抛出。 */
+  /** onRejected에서 단건 철회가 실패함. runTurn이 반환한 뒤 던진다. */
   recallFailure?: { readonly error: unknown };
   approvedPartial?: LocalRuntimeTurnRunnerResult['approvedPartial'];
   retractionVariant?: LocalRuntimeTurnRunnerResult['retractionVariant'];
   finalAttemptEventStart: number;
-  /** 本轮第一段用户可见的文字，用于首字打点。 */
+  /** 이번 턴에서 사용자에게 처음 보인 텍스트 구간. 첫 글자 계측에 쓴다. */
   readonly visibleText: TurnVisibleTextWatch;
   readonly eventIdGenerator: NonNullable<LocalRuntimeTurnRunnerInput['eventIdGenerator']>;
   readonly runtimeSeqGenerator: NonNullable<LocalRuntimeTurnRunnerInput['runtimeSeqGenerator']>;
@@ -68,10 +68,10 @@ export function createGatewayRunnerState(input: LocalRuntimeTurnRunnerInput): Ga
 }
 
 /**
- * 按网关的打回结果收尾。用户中止优先；输出被拦（判拦截或引导次数用完）只删被拦的这一条，
- * PTC 回合和非 PTC 回合一样，用户在本机输入的轮次撤掉这一条后什么都不剩时改为整轮撤回（见
+ * 게이트웨이의 반려 결과에 따라 마무리한다. 사용자 중단이 우선이다. 출력 차단(차단 판정이거나 안내 횟수 소진)은 차단된 한 건만 삭제하며,
+ * PTC 턴과 비 PTC 턴이 같다. 사용자가 이 기기에서 입력한 턴에서 이 한 건을 거두면 아무것도 남지 않으면 턴 전체 철회로 바꾼다(참고
  * `settleWithdrawnReply`）；
- * 其余（输入被拦、固答）本轮跑过 PTC 子操作时沿用 PTC 停止流程保留执行事实，否则按结果走整轮撤回或固答。
+ * 그 밖(입력 차단, 고정 답변)은 이번 턴에 PTC 하위 작업을 실행했으면 PTC 중지 흐름을 그대로 써서 실행 사실을 남기고, 아니면 결과에 따라 턴 전체 철회나 고정 답변으로 간다.
  */
 export async function settleGatewayTurn(
   scope: {
@@ -106,16 +106,16 @@ export async function settleGatewayTurn(
     await settleReplacement(input, state, writer, outcome.suggestion);
     return;
   }
-  // recall、exhausted，以及没给固答文本的 replace：整轮撤回。
+  // recall, exhausted, 그리고 고정 답변 텍스트가 없는 replace: 턴 전체 철회.
   await settleOutputRetraction(input, state);
 }
 
 /**
- * 网关打回某条回复时的处理（agent-core 会等它返回）：
- * - `regenerate`：只撤回界面上这一条，agent-core 随后带引导词重发同一次模型调用；
- * - 终止类结果：丢弃之后的帧（包括 Pi 的终态帧），用现有的中止原因结束本轮，
- *   runTurn 返回后由 `settleGatewayTurn` 按结果收尾。
- * 单条撤回失败时同样结束本轮，runTurn 返回后把失败抛出去。
+ * 게이트웨이가 어떤 답변을 반려했을 때의 처리(agent-core가 반환을 기다림):
+ * - `regenerate`: 화면의 이 한 건만 철회하고, agent-core가 이어서 안내 문구와 함께 같은 모델 호출을 다시 보낸다.
+ * - 종료형 결과: 이후 프레임(Pi의 종료 상태 프레임 포함)을 버리고 기존 중단 사유로 이번 턴을 끝내며,
+ *   runTurn이 반환한 뒤 `settleGatewayTurn`이 결과에 따라 마무리한다.
+ * 단건 철회에 실패해도 이번 턴을 끝내고, runTurn이 반환한 뒤 실패를 던진다.
  */
 export async function onContentRejected(scope: {
   readonly input: LocalRuntimeTurnRunnerInput;
@@ -127,7 +127,7 @@ export async function onContentRejected(scope: {
 }): Promise<void> {
   const { input, state, writer, turnAbort, observation, rejection } = scope;
   try {
-    // 被打回那条之前的帧先送达，撤回边界才能排在它们后面。
+    // 반려된 건 이전의 프레임을 먼저 전달해야 철회 경계가 그 뒤에 놓인다.
     await writer.drain();
     if (rejection.kind === 'regenerate') {
       observation.regenerations += 1;
@@ -142,8 +142,8 @@ export async function onContentRejected(scope: {
 }
 
 /**
- * 输出被拦：被拦那条已经下发过内容帧，并且判拦截或引导次数用完。输入被拦时网关不把请求转给模型，
- * 被拦那条一帧都没有，走原来的处理。要在撤回这一条之前判断。
+ * 출력 차단: 차단된 건의 내용 프레임이 이미 내려갔고, 차단 판정이거나 안내 횟수를 다 썼다. 입력이 차단되면 게이트웨이가 요청을 모델에 넘기지 않아
+ * 차단된 건의 프레임이 하나도 없으므로 기존 처리를 따른다. 이 한 건을 철회하기 전에 판단해야 한다.
  */
 function isWithdrawnReply(
   outcome: ContentReviewOutcome,
@@ -157,11 +157,11 @@ function isWithdrawnReply(
 }
 
 /**
- * 输出被拦的收尾：撤掉被拦的这一条后本轮还有别的内容，就只撤这一条；用户在本机输入的轮次什么都不剩时
- * （本轮第一次模型调用就被拦，或者前几次重新生成都已撤掉），这一轮只剩一条没人回答的用户消息，改为和
- * 输入被拦一样整轮撤回：删掉用户消息、放回原话，本轮显示过的内容（包括被拦的这一条）由执行器按 reconcile
- * 一起撤掉。整轮撤回前不再单条撤回：多发一次 rewind 会让界面多拉一次消息，这次拉取晚于整轮删除返回时，
- * 界面找不到用户消息，放回原话时附件会丢。
+ * 출력 차단의 마무리: 차단된 이 건을 거둔 뒤에도 이번 턴에 다른 내용이 있으면 이 건만 거둔다. 사용자가 이 기기에서 입력한 턴에 아무것도 남지 않으면
+ * (이번 턴의 첫 모델 호출에서 바로 차단되었거나 앞선 재생성이 모두 거둬짐) 답 없는 사용자 메시지만 남으므로, 입력
+ * 차단과 똑같이 턴 전체를 철회한다: 사용자 메시지를 삭제하고 원문을 되돌려 놓으며, 이번 턴에 표시한 내용(차단된 이 건 포함)은 실행기가 reconcile에 따라
+ * 함께 거둔다. 턴 전체 철회 전에는 단건 철회를 하지 않는다: rewind를 한 번 더 보내면 화면이 메시지를 한 번 더 가져오는데, 이 가져오기가 턴 전체 삭제보다 늦게 반환되면
+ * 화면이 사용자 메시지를 찾지 못해, 원문을 되돌릴 때 첨부 파일이 사라진다.
  */
 async function settleWithdrawnReply(
   scope: {
@@ -182,11 +182,11 @@ async function settleWithdrawnReply(
 }
 
 /**
- * 撤掉这一条之后本轮还有没有要保留的内容。拿不准的都算有，只撤这一条：
- * - 不是用户在本机输入的轮次（宿主没说也算）：后台任务结果、IM 原文、定时任务、子会话任务说明、目标续跑
- *   这类触发消息被整轮撤回后就永久没了，也放不回输入框；
- * - 续跑的轮次：之前那次运行留下的内容这里看不到，整轮撤回会把它们一起删掉；
- * - 有插话进来的轮次：整轮撤回会把插话一起删掉，也放不回输入框。
+ * 이 건을 거둔 뒤 이번 턴에 남겨야 할 내용이 있는지 여부. 확실하지 않으면 모두 있다고 보고 이 건만 거둔다:
+ * - 사용자가 이 기기에서 입력한 턴이 아님(호스트가 말하지 않은 경우도 포함): 백그라운드 작업 결과, IM 원문, 예약 작업, 하위 세션 작업 설명, 목표 이어 실행
+ *   같은 트리거 메시지는 턴 전체를 철회하면 영영 사라지고 입력란에도 되돌릴 수 없다.
+ * - 이어 실행한 턴: 이전 실행이 남긴 내용을 여기서는 볼 수 없어, 턴 전체 철회가 그것까지 함께 삭제한다.
+ * - 끼어들기가 들어온 턴: 턴 전체 철회는 끼어든 말도 함께 삭제하며 입력란에 되돌릴 수 없다.
  */
 function keepsOtherContent(
   input: LocalRuntimeTurnRunnerInput,
@@ -199,7 +199,7 @@ function keepsOtherContent(
   return continuation || state.steeringJoined || writer.hasKeptMessageOtherThan(messageId);
 }
 
-/** 只撤回界面上被打回的这一条；它没有任何帧下发过（网关在上游返回前就打回）时无事可做。 */
+/** 반려된 이 한 건만 화면에서 철회한다. 내려간 프레임이 없으면(게이트웨이가 상류 응답 전에 반려) 할 일이 없다. */
 async function recallRejectedMessage(
   input: LocalRuntimeTurnRunnerInput,
   state: GatewayRunnerState,
@@ -220,8 +220,8 @@ async function recallRejectedMessage(
 }
 
 /**
- * 网关要求固答：沿用原输入固答的写入管道，先撤回本轮已输出的内容（本轮第一次模型调用就被固答时
- * 就是被打回的这一条），再把用户消息和固答写进历史与界面，以 completed 结束本轮。
+ * 게이트웨이가 고정 답변을 요구: 기존 입력 고정 답변의 쓰기 파이프라인을 그대로 써서, 먼저 이번 턴에 출력한 내용(이번 턴의 첫 모델 호출에서 고정 답변이 되면
+ * 반려된 바로 그 건)을 철회하고, 사용자 메시지와 고정 답변을 기록과 화면에 쓴 뒤 completed로 이번 턴을 끝낸다.
  */
 async function settleReplacement(
   input: LocalRuntimeTurnRunnerInput,
@@ -237,8 +237,8 @@ async function settleReplacement(
 }
 
 /**
- * 输出被拦：界面上的这一条已经撤掉；用户消息和本轮之前的步骤（工具调用、工具结果、之前的回复）
- * 都保留，不把原话放回输入框，以 completed 结束本轮，由 reconcile 通知界面提示。
+ * 출력 차단: 화면의 이 건은 이미 거뒀다. 사용자 메시지와 이번 턴의 이전 단계(도구 호출, 도구 결과, 이전 답변)는
+ * 모두 남기고 원문을 입력란에 되돌리지 않으며, completed로 이번 턴을 끝내고 reconcile로 화면에 안내를 알린다.
  */
 async function settleReplyWithdrawn(
   input: LocalRuntimeTurnRunnerInput,

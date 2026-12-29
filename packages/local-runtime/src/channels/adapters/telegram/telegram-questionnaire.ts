@@ -96,15 +96,15 @@ export function formatTelegramStepPrompt(
   if (!step) return formatTelegramQuestionnairePrompt(renderable);
   const lines: string[] = [];
   if (renderable.title) {
-    lines.push(`问卷：${renderable.title}`);
+    lines.push(`설문: ${renderable.title}`);
     lines.push('');
   }
-  lines.push(`问题 ${stepIndex + 1}/${renderable.steps.length}`);
+  lines.push(`질문 ${stepIndex + 1}/${renderable.steps.length}`);
   lines.push('');
   lines.push(step.question);
   if (step.description) lines.push(step.description);
   if (step.selectionMode === 'multiple') {
-    lines.push('（Telegram 目前按单选逐题处理，请先选择一个最合适的选项）');
+    lines.push('(Telegram에서는 질문마다 하나만 선택할 수 있습니다. 가장 알맞은 항목을 선택하세요)');
   }
   return lines.join('\n').trim();
 }

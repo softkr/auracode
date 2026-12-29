@@ -77,17 +77,17 @@ export async function writeBackupFiles(
   await writeFile(
     join(backupDir, 'README.md'),
     [
-      manifest.reason === 'restore' ? '# Bunny 恢复前备份' : '# Bunny 初始化备份',
+      manifest.reason === 'restore' ? '# Bunny 복원 전 백업' : '# Bunny 초기화 백업',
       '',
-      `${manifest.reason === 'restore' ? '恢复' : '初始化'}时间：${new Date(manifest.createdAtMs).toISOString()}`,
-      `主对话：${manifest.mainSessionId}`,
-      `会话：${snapshot.sessions.length}`,
+      `${manifest.reason === 'restore' ? '복원' : '초기화'} 시간: ${new Date(manifest.createdAtMs).toISOString()}`,
+      `메인 대화: ${manifest.mainSessionId}`,
+      `세션: ${snapshot.sessions.length}`,
       ...counts,
       '',
-      '## 会话',
+      '## 세션',
       ...snapshot.sessions.map((session) => `- ${session.sessionId}：${session.workspaceDir}`),
       '',
-      '## 任务工作树',
+      '## 작업 워크트리',
       ...snapshot.sessions
         .filter(
           (session) =>
@@ -128,7 +128,7 @@ export async function readBackup(
   dataDir: string,
   backupId: string,
 ): Promise<BunnyBackupContent & { readonly dir: string; readonly manifest: BunnyBackupManifest }> {
-  const missing = () => new BunnyBackupNotFoundError(`没有找到备份 ${backupId}，或它不完整。`);
+  const missing = () => new BunnyBackupNotFoundError(`백업 ${backupId}을(를) 찾을 수 없거나 백업이 불완전합니다.`);
   if (!BACKUP_ID.test(backupId)) throw missing();
   const dir = join(dataDir, BUNNY_BACKUPS_DIR, backupId);
   const manifest = await readManifest(dir);

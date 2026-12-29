@@ -55,7 +55,7 @@ import { sessionResources, sessionTurnResources } from './session-resources.js';
 import { sessionClioOutbox, sessionClioState } from './session-clio.js';
 
 /**
- * 集中式 Session storage metadata。分类只描述当前读写职责，不形成第二套 migration registry。
+ * 중앙 집중식 Session storage metadata. 분류는 현재의 읽기/쓰기 책임만 설명하며 두 번째 migration registry가 되지 않는다.
  */
 export const SESSION_STORAGE_SCHEMA = {
   active: [
@@ -140,7 +140,7 @@ export const SESSION_STORAGE_TRIGGER_METADATA = Array.from(
 
 const dialect = new SQLiteSyncDialect();
 
-/** schema-consistency 等 production consumer 使用的稳定、无 Drizzle 依赖泄漏的 metadata。 */
+/** schema-consistency 등 production consumer가 쓰는, 안정적이고 Drizzle 의존성이 새지 않는 metadata. */
 export const SESSION_STORAGE_TABLE_METADATA = {
   required: [
     ...SESSION_STORAGE_SCHEMA.active,

@@ -37,9 +37,9 @@ function spaceText(
   if (!spaceId) return { constraints: constraints.map(safe) };
   const spaceDir = source.worklines.directory(spaceId);
   const summary = readSpaceContext(spaceDir).summary;
-  const conventions = isDefaultWorkspace ? '' : spaceContextSection(summary, '约定');
-  // 推进建议 is what the user might say to Bunny next, not a request the task should act on.
-  const excerpt = summary ? spaceContextExcerpt(summary, undefined, ['推进建议']) : '';
+  const conventions = isDefaultWorkspace ? '' : spaceContextSection(summary, '합의 사항');
+  // 추진 제안 is what the user might say to Bunny next, not a request the task should act on.
+  const excerpt = summary ? spaceContextExcerpt(summary, undefined, ['추진 제안']) : '';
   return {
     spaceName: safe(workline?.name ?? spaceId),
     ...(workline?.goal ? { overallGoal: safe(workline.goal) } : {}),

@@ -79,19 +79,19 @@ export type { LocalAgentTurnRunnerResult, LocalPiTurnRunner } from './turn-runne
 export interface LocalAgentTurnRunnerOptions {
   readonly piRunner?: LocalPiTurnRunner;
   /**
-   * 本地送审端口（输入、输出、思考）。给了就在本地送审；不给就是网关模式：托管模型的审核在模型网关
-   * 完成，runner 只处理网关的打回结果，见 `gateway/gateway-turn.ts`。由 Host 的组装代码决定给不给，
-   * 不随单轮输入变化。给了端口时，某一轮是否改由网关审核看 `gatewayReviewEnabled`。
+   * 로컬 심사 포트(입력, 출력, 사고). 주면 로컬에서 심사하고, 주지 않으면 게이트웨이 모드다: 호스팅 모델의 심사는 모델 게이트웨이에서
+   * 끝나고 runner는 게이트웨이의 반려 결과만 처리한다. `gateway/gateway-turn.ts` 참고. 줄지는 Host의 조립 코드가 정하며
+   * 턴별 입력에 따라 바뀌지 않는다. 포트를 준 경우 특정 턴을 게이트웨이 심사로 바꿀지는 `gatewayReviewEnabled`를 따른다.
    */
   readonly reviewContent?: ContentSafetyReviewPort | undefined;
   /**
-   * 网关模式 runner 的进程内输出审核端口（如云端）：不启用整轮重跑的本地送审分支，
-   * 只在主对话每次模型回复收尾时审核思考与正文，转成网关同形态的打回结果交给 `GatewayTurnRunner`。
+   * 게이트웨이 모드 runner의 프로세스 내 출력 심사 포트(클라우드 등): 턴 전체를 다시 돌리는 로컬 심사 분기를 켜지 않고,
+   * 메인 대화의 모델 답변이 마무리될 때마다 사고와 본문만 심사해 게이트웨이와 같은 형태의 반려 결과로 바꿔 `GatewayTurnRunner`에 넘긴다.
    */
   readonly reviewOutput?: ContentSafetyReviewPort | undefined;
   /**
-   * 服务端审核开关（桌面端）：每轮开始时读一次，返回 `true` 时本轮交给网关审核，和不给
-   * `reviewContent` 一样；不给、返回 `false` 或抛错时，给了 `reviewContent` 就在本地送审。
+   * 서버 심사 스위치(데스크톱): 턴을 시작할 때 한 번 읽어 `true`를 반환하면 이번 턴은 게이트웨이 심사에 맡긴다. 이는
+   * `reviewContent`를 주지 않은 것과 같다. 스위치를 주지 않았거나 `false`를 반환하거나 예외를 던지면, `reviewContent`가 있으면 로컬에서 심사한다.
    */
   readonly gatewayReviewEnabled?: (() => boolean) | undefined;
   /** SafetyPolicy timeout and retries of `reviewContent`, and the safety metric label. */
@@ -124,14 +124,14 @@ export interface LocalAgentTurnRunnerOptions {
     readonly toolNames: readonly string[];
   }) => ComputerUseCaptureSession | undefined | Promise<ComputerUseCaptureSession | undefined>;
   /**
-   * 开发期 LLM Context Inspector 的 per-turn recorder 工厂；缺省时 Pi 装配与
-   * 注入前完全一致。
+   * 개발 기간용 LLM Context Inspector의 per-turn recorder 팩토리. 생략하면 Pi 조립은
+   * 주입 전과 완전히 같다.
    */
   readonly llmCaptureFactory?: PiTurnRunnerOptions['llmCaptureFactory'];
   /**
-   * 本轮有送审（输入或输出审核）等了 15 秒以上时调用，不管成功失败；一轮最多一次。
-   * 后续输出送审在同一轮内恢复正常耗时（`< 15s`）且通过时，带 `cleared: true` 再通知一次。
-   * 只用于界面提示，抛错不影响本轮。
+   * 이번 턴의 심사(입력 또는 출력 심사)가 15초 넘게 걸리면 성공 여부와 관계없이 호출한다. 턴당 최대 한 번이다.
+   * 이후 출력 심사가 같은 턴 안에 정상 시간(`< 15s`)을 되찾고 통과하면 `cleared: true`로 한 번 더 알린다.
+   * 화면 안내에만 쓰며, 예외가 나도 이번 턴에 영향이 없다.
    */
   readonly onSlowReview?: (input: {
     readonly sessionId: string;
@@ -155,8 +155,8 @@ export interface LocalContextUsageCapabilities {
 const OUTPUT_SAFETY_MAX_REGENERATIONS = 3;
 /**
  * V2 production runner: direct Pi invocation plus local input/output safety policy.
- * 没给 `reviewContent`，或 `gatewayReviewEnabled` 在本轮开始时返回 `true`，本轮交给
- * `GatewayTurnRunner`，不走本地送审。
+ * `reviewContent`가 없거나 `gatewayReviewEnabled`가 턴 시작 시 `true`를 반환하면, 이번 턴은
+ * `GatewayTurnRunner`에 넘기고 로컬 심사를 거치지 않는다.
  */
 export class LocalAgentTurnRunner implements LocalRuntimeTurnRunnerPort {
   private readonly piRunner: LocalPiTurnRunner;
@@ -230,7 +230,7 @@ export class LocalAgentTurnRunner implements LocalRuntimeTurnRunnerPort {
     });
   }
 
-  /** 本轮是否交给网关审核；没有本地送审端口时只能走网关，开关读不出来时按本地送审处理。 */
+  /** 이번 턴을 게이트웨이 심사에 맡길지 여부. 로컬 심사 포트가 없으면 게이트웨이뿐이며, 스위치를 읽지 못하면 로컬 심사로 처리한다. */
   private reviewsInGateway(): boolean {
     if (!this.options.reviewContent) return true;
     try {
@@ -308,7 +308,7 @@ export class LocalAgentTurnRunner implements LocalRuntimeTurnRunnerPort {
     return state;
   }
 
-  /** 本轮第一次出现慢送审时通知一次；通知只用于展示，出错也不能影响本轮。 */
+  /** 이번 턴에서 느린 심사가 처음 나타나면 한 번 알린다. 알림은 표시용이며 오류가 나도 이번 턴에 영향을 주면 안 된다. */
   private notifySlowReview(input: LocalRuntimeTurnRunnerInput, state: MutableRunnerState): void {
     if (state.slowReviewNotified) return;
     state.slowReviewNotified = true;
@@ -316,11 +316,11 @@ export class LocalAgentTurnRunner implements LocalRuntimeTurnRunnerPort {
     try {
       this.options.onSlowReview?.({ sessionId: input.sessionId, turnId: input.turnId });
     } catch {
-      // 慢送审提示只是展示用，不能改变本轮结果。
+      // 느린 심사 안내는 표시용일 뿐이며 이번 턴 결과를 바꾸면 안 된다.
     }
   }
 
-  /** 本轮曾提示过慢送审、后续输出送审恢复正常速度并通过时，通知界面清除提示。 */
+  /** 이번 턴에 느린 심사를 안내한 적이 있고 이후 출력 심사가 정상 속도를 되찾아 통과하면, 화면에 안내를 지우라고 알린다. */
   private clearSlowReview(input: LocalRuntimeTurnRunnerInput, state: MutableRunnerState): void {
     if (!state.slowReviewActive || state.inputRejected || state.inputCorrectionPending) return;
     state.slowReviewActive = false;
@@ -331,7 +331,7 @@ export class LocalAgentTurnRunner implements LocalRuntimeTurnRunnerPort {
         cleared: true,
       });
     } catch {
-      // 慢送审提示只是展示用，不能改变本轮结果。
+      // 느린 심사 안내는 표시용일 뿐이며 이번 턴 결과를 바꾸면 안 된다.
     }
   }
 
@@ -722,7 +722,7 @@ function requiresSafetyStop(
   );
 }
 
-/** 输入审核不重试：没有判定结果就在这里计一次最终不可用。 */
+/** 입력 심사는 재시도하지 않는다: 판정 결과가 없으면 여기서 최종 사용 불가를 한 번 센다. */
 function countInputUnavailable(dialogSafety: DialogSafetyReview, result: SafetyCheckResult): void {
   if (dialogReviewUnavailable(result)) dialogSafety.unavailable(300);
 }
@@ -739,12 +739,12 @@ function shouldReportInputReviewResolution(input: LocalRuntimeTurnRunnerInput): 
   return Boolean(input.reviewUserInput?.trim());
 }
 
-/** 网关模式没有本地送审端口，`runTurnCore` 在送审之前就转去网关路径；走到这里说明分流出了错。 */
+/** 게이트웨이 모드에는 로컬 심사 포트가 없으며, `runTurnCore`가 심사 전에 게이트웨이 경로로 넘긴다. 여기에 왔다면 분기가 잘못된 것이다. */
 const noLocalReview: ContentSafetyReviewPort = async () => {
   throw new Error('LocalAgentTurnRunner has no local content review port in gateway mode.');
 };
 
-/** 只把 Pi runner 需要的进程级能力交给具体实现。 */
+/** Pi runner에 필요한 프로세스 수준 능력만 구체 구현에 넘긴다. */
 function buildLocalPiTurnRunnerOptions(
   options: Pick<
     LocalAgentTurnRunnerOptions,
@@ -777,11 +777,11 @@ interface MutableRunnerState {
   activeWriter?: LocalOutputSafetyEventWriter;
   retracted: boolean;
   networkStopped: boolean;
-  /** 导致 `network` 停止或撤回的那次送审等了 15 秒以上。 */
+  /** `network` 중지나 철회를 일으킨 그 심사가 15초 넘게 걸렸다. */
   slowNetworkRead: boolean;
-  /** 本轮已经通知过慢送审，之后不再重复通知。 */
+  /** 이번 턴에 느린 심사를 이미 알렸으며 이후에는 다시 알리지 않는다. */
   slowReviewNotified: boolean;
-  /** 本轮慢送审提示当前是否处于激活态，后续送审恢复正常耗时后可清除一次。 */
+  /** 이번 턴의 느린 심사 안내가 현재 활성 상태인지 여부. 이후 심사가 정상 시간을 되찾으면 한 번 지울 수 있다. */
   slowReviewActive: boolean;
   inputSafetyReviewUnknown: boolean;
   ptcSafetyStopped: boolean;

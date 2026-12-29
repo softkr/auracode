@@ -59,7 +59,7 @@ import type { LocalPermissionCheckResult } from './facade.js';
  * untranslated user policy.
  */
 const BYPASS_ALLOW_REASON =
-  'Allowed under bypassPermissions ("始终允许"): per-call review was waived by the user.';
+  'Allowed under bypassPermissions ("항상 허용"): per-call review was waived by the user.';
 
 export function applyAskGate(
   verdict: LocalPermissionCheckResult,

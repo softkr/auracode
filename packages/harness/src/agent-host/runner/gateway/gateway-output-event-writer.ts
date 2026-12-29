@@ -16,11 +16,11 @@ export interface GatewayOutputOptions {
 }
 
 /**
- * 网关模式下本轮的事件出口：Pi 的帧按产生顺序原样下发（内容审核在模型网关完成，客户端不缓冲送审）。
- * 本地送审模式用的是 `output/output-safety-event-writer.ts`。
- * 它另外记下每条 assistant 消息已经显示出去的文本和消息 id：用户中止时据此落库已显示的部分，
- * 网关打回某条回复时据此判断这条消息有没有显示过、需不需要撤回。
- * `block()` 之后的帧（包括 Pi 的终态帧）全部丢弃，由 runner 按打回结果收尾。
+ * 게이트웨이 모드의 이번 턴 이벤트 출구: Pi의 프레임을 생성 순서대로 그대로 내려보낸다(콘텐츠 심사는 모델 게이트웨이에서 끝나며 클라이언트는 심사용 버퍼링을 하지 않음).
+ * 로컬 심사 모드는 `output/output-safety-event-writer.ts`를 쓴다.
+ * 또한 assistant 메시지마다 이미 표시한 텍스트와 메시지 id를 기록한다: 사용자가 중단하면 이에 따라 표시된 부분을 DB에 저장하고,
+ * 게이트웨이가 어떤 답변을 반려하면 이에 따라 그 메시지가 표시된 적이 있는지, 철회가 필요한지 판단한다.
+ * `block()` 이후의 프레임(Pi의 종료 상태 프레임 포함)은 모두 버리며, runner가 반려 결과에 따라 마무리한다.
  */
 export class GatewayOutputEventWriter implements PiEventWriter {
   blocked = false;
@@ -30,7 +30,7 @@ export class GatewayOutputEventWriter implements PiEventWriter {
   private displayedContent = '';
   private displayedMsgId: string | undefined;
   private readonly messageIds = new Set<string>();
-  /** 下发过帧、随后又从界面撤掉的消息（被打回或被抢占作废）。 */
+  /** 프레임을 내려보낸 뒤 화면에서 다시 거둔 메시지(반려되었거나 선점으로 폐기). */
   private readonly withdrawnMessageIds = new Set<string>();
   private readonly discardedMessageIds = new Set<string>();
   private deliveryTail: Promise<void> = Promise.resolve();
@@ -43,7 +43,7 @@ export class GatewayOutputEventWriter implements PiEventWriter {
     private readonly options: GatewayOutputOptions = {},
   ) {}
 
-  /** 最近一条 assistant 消息已经显示出去的内容（用户中止时落库用）。 */
+  /** 가장 최근 assistant 메시지에서 이미 표시한 내용(사용자 중단 시 DB 저장용). */
   getApprovedPartial(): {
     readonly thinking: string;
     readonly content: string;
@@ -56,19 +56,19 @@ export class GatewayOutputEventWriter implements PiEventWriter {
     };
   }
 
-  /** 本轮已经下发过帧的 assistant 消息 id。 */
+  /** 이번 턴에 프레임을 내려보낸 assistant 메시지 id. */
   getAttemptMessageIds(): readonly string[] {
     return [...this.messageIds];
   }
 
-  /** 这条消息有没有任何帧下发过；网关在上游返回前就打回时，消息 id 不会出现在任何帧里。 */
+  /** 이 메시지의 프레임이 하나라도 내려간 적이 있는지 여부. 게이트웨이가 상류 응답 전에 반려하면 메시지 id는 어떤 프레임에도 나타나지 않는다. */
   hasMessage(messageId: string): boolean {
     return this.messageIds.has(messageId);
   }
 
   /**
-   * 被打回的消息不再算“已显示的部分”，用户随后中止时不能把它落库；也不再算本轮保留下来的内容。
-   * 它的 id 仍留在本轮消息里，整轮撤回时一起撤。
+   * 반려된 메시지는 더는 "표시된 부분"으로 치지 않으므로, 이후 사용자가 중단해도 DB에 저장할 수 없고, 이번 턴에 남긴 내용으로도 치지 않는다.
+   * 그 id는 여전히 이번 턴 메시지에 남아 턴 전체를 철회할 때 함께 거둔다.
    */
   forgetMessage(messageId: string): void {
     this.withdrawnMessageIds.add(messageId);
@@ -79,8 +79,8 @@ export class GatewayOutputEventWriter implements PiEventWriter {
   }
 
   /**
-   * 被抢占的回复作废：之后再到的这条消息的帧一律丢掉，也不再算已显示的部分。已经下发的帧不在这里撤，
-   * 撤回事件由调用方经同一个队列另发。
+   * 선점된 답변은 폐기: 이후에 도착하는 이 메시지의 프레임은 모두 버리고 표시된 부분으로도 치지 않는다. 이미 내려간 프레임은 여기서 거두지 않으며,
+   * 철회 이벤트는 호출자가 같은 대기열로 따로 보낸다.
    */
   discardPendingMessage(messageId: string): void {
     if (!messageId || this.discardedMessageIds.has(messageId)) return;
@@ -88,7 +88,7 @@ export class GatewayOutputEventWriter implements PiEventWriter {
     this.forgetMessage(messageId);
   }
 
-  /** 除了这一条，本轮还有没有下发过帧、又没被撤掉的消息（工具调用、之前的回复）。 */
+  /** 이 한 건 외에, 이번 턴에 프레임을 내려보냈고 거두지 않은 메시지(도구 호출, 이전 답변)가 더 있는지 여부. */
   hasKeptMessageOtherThan(messageId: string): boolean {
     for (const id of this.messageIds) {
       if (id !== messageId && !this.withdrawnMessageIds.has(id)) return true;
@@ -159,7 +159,7 @@ export class GatewayOutputEventWriter implements PiEventWriter {
   ): Promise<void> {
     const calls = (chunk.tool_calls ?? []).filter(isPtcLifecycleCall);
     if (this.blocked) {
-      // 本轮已按打回结果收尾，不能再接纳新的子操作。
+      // 이번 턴은 반려 결과에 따라 이미 마무리했으므로 새 하위 작업을 받을 수 없다.
       if (calls.some((call) => call.tool_call_status === ToolCallStatus.Start)) {
         throw new Error(
           'PTC start delivery arrived after the turn was stopped; no child operation was admitted.',

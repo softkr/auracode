@@ -19,7 +19,7 @@ const EN_MONTHS = [
   'November',
   'December',
 ] as const;
-const ZH_WEEKDAYS = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'] as const;
+const KO_WEEKDAYS = ['일요일', '월요일', '화요일', '수요일', '목요일', '금요일', '토요일'] as const;
 
 const DEFAULT_TIME_ZONE = (() => {
   try {
@@ -48,7 +48,7 @@ export type ProductTimePreset =
 
 export interface ProductTimeOptions {
   preset: ProductTimePreset;
-  /** Runtime locale. Chinese locales use Chinese date labels; others use English rules. */
+  /** Runtime locale. Korean locales use Korean date labels; others use English rules. */
   locale?: string;
   /** Injectable clock for deterministic rendering and tests. Defaults to Date.now(). */
   nowMs?: number;
@@ -56,7 +56,7 @@ export interface ProductTimeOptions {
   timeZone?: string;
 }
 
-type ProductTimeLocale = 'en' | 'zh';
+type ProductTimeLocale = 'en' | 'ko';
 
 interface ZonedDateParts {
   year: number;
@@ -99,7 +99,7 @@ function getZonedDateParts(timestampMs: number, timeZone: string): ZonedDatePart
 }
 
 function resolveLocale(locale?: string): ProductTimeLocale {
-  return (locale ?? '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+  return (locale ?? '').toLowerCase().startsWith('ko') ? 'ko' : 'en';
 }
 
 function padTwo(value: number): string {
@@ -118,11 +118,11 @@ function formatDate(
   parts: ZonedDateParts,
   locale: ProductTimeLocale,
   includeYear: boolean,
-  separator = locale === 'zh' ? '-' : '/',
+  separator = locale === 'ko' ? '-' : '/',
 ): string {
   const monthDay = `${padTwo(parts.month)}${separator}${padTwo(parts.day)}`;
   if (!includeYear) return monthDay;
-  return locale === 'zh' ? `${parts.year}${separator}${monthDay}` : `${monthDay}${separator}${parts.year}`;
+  return locale === 'ko' ? `${parts.year}${separator}${monthDay}` : `${monthDay}${separator}${parts.year}`;
 }
 
 function formatDateTime(
@@ -139,7 +139,7 @@ function calendarDayIndex(parts: ZonedDateParts): number {
 
 function formatWeekday(parts: ZonedDateParts, locale: ProductTimeLocale): string {
   const weekday = new Date(Date.UTC(parts.year, parts.month - 1, parts.day)).getUTCDay();
-  const labels = locale === 'zh' ? ZH_WEEKDAYS : EN_WEEKDAYS;
+  const labels = locale === 'ko' ? KO_WEEKDAYS : EN_WEEKDAYS;
   return labels[weekday] ?? labels[0];
 }
 
@@ -162,12 +162,12 @@ function formatSocialTime(
   if (timestampMs > nowMs) return absoluteLabel;
 
   const elapsedMs = nowMs - timestampMs;
-  if (elapsedMs < MINUTE_MS) return locale === 'zh' ? '刚刚' : 'Now';
+  if (elapsedMs < MINUTE_MS) return locale === 'ko' ? '방금' : 'Now';
   if (isSameDay(timestamp, now)) return formatTime(timestamp);
 
   const dayDelta = calendarDayIndex(now) - calendarDayIndex(timestamp);
   if (dayDelta === 1) {
-    const yesterday = locale === 'zh' ? '昨天' : 'Yesterday';
+    const yesterday = locale === 'ko' ? '어제' : 'Yesterday';
     return `${yesterday} ${formatTime(timestamp)}`;
   }
   if (dayDelta > 1 && dayDelta < RECENT_CALENDAR_DAYS) {
@@ -189,18 +189,18 @@ function formatCommunityTime(
   if (timestampMs > nowMs) return formatDate(timestamp, locale, !sameYear);
 
   const elapsedMs = nowMs - timestampMs;
-  if (elapsedMs < MINUTE_MS) return locale === 'zh' ? '刚刚' : 'Now';
+  if (elapsedMs < MINUTE_MS) return locale === 'ko' ? '방금' : 'Now';
   if (elapsedMs < HOUR_MS) {
     const minutes = Math.floor(elapsedMs / MINUTE_MS);
-    return locale === 'zh' ? `${minutes}分钟前` : `${minutes}m`;
+    return locale === 'ko' ? `${minutes}분 전` : `${minutes}m`;
   }
   if (elapsedMs < DAY_MS) {
     const hours = Math.floor(elapsedMs / HOUR_MS);
-    return locale === 'zh' ? `${hours}小时前` : `${hours}h`;
+    return locale === 'ko' ? `${hours}시간 전` : `${hours}h`;
   }
   if (elapsedMs < FOUR_DAYS_MS) {
     const days = Math.floor(elapsedMs / DAY_MS);
-    return locale === 'zh' ? `${days}天前` : `${days}d`;
+    return locale === 'ko' ? `${days}일 전` : `${days}d`;
   }
 
   return formatDate(timestamp, locale, !sameYear);
@@ -216,28 +216,28 @@ function formatTaskTime(
   if (timestampMs > nowMs) return formatDate(timestamp, locale, timestamp.year !== now.year);
 
   const elapsedMs = nowMs - timestampMs;
-  if (elapsedMs < MINUTE_MS) return locale === 'zh' ? '刚刚' : 'Now';
+  if (elapsedMs < MINUTE_MS) return locale === 'ko' ? '방금' : 'Now';
   if (elapsedMs < HOUR_MS) {
     const minutes = Math.floor(elapsedMs / MINUTE_MS);
-    return locale === 'zh' ? `${minutes}分钟前` : `${minutes}m ago`;
+    return locale === 'ko' ? `${minutes}분 전` : `${minutes}m ago`;
   }
   if (elapsedMs < DAY_MS) {
     const hours = Math.floor(elapsedMs / HOUR_MS);
-    return locale === 'zh' ? `${hours}小时前` : `${hours}h ago`;
+    return locale === 'ko' ? `${hours}시간 전` : `${hours}h ago`;
   }
 
   const days = Math.floor(elapsedMs / DAY_MS);
-  if (days < 7) return locale === 'zh' ? `${days}天前` : `${days}d ago`;
+  if (days < 7) return locale === 'ko' ? `${days}일 전` : `${days}d ago`;
   if (days < 30) {
     const weeks = Math.floor(days / 7);
-    return locale === 'zh' ? `${weeks}周前` : `${weeks}w ago`;
+    return locale === 'ko' ? `${weeks}주 전` : `${weeks}w ago`;
   }
   if (days < 365) {
     const months = Math.floor(days / 30);
-    return locale === 'zh' ? `${months}个月前` : `${months}mo ago`;
+    return locale === 'ko' ? `${months}개월 전` : `${months}mo ago`;
   }
   const years = Math.floor(days / 365);
-  return locale === 'zh' ? `${years}年前` : `${years}y ago`;
+  return locale === 'ko' ? `${years}년 전` : `${years}y ago`;
 }
 
 /**
@@ -272,11 +272,11 @@ export function formatProductTime(
       if (isSameDay(timestamp, now)) {
         const clock = formatTime(timestamp);
         return options.preset === 'bunny-message-divider'
-          ? `${locale === 'zh' ? '今天' : 'Today'} ${clock}`
+          ? `${locale === 'ko' ? '오늘' : 'Today'} ${clock}`
           : clock;
       }
       if (calendarDayIndex(now) - calendarDayIndex(timestamp) === 1) {
-        const yesterday = locale === 'zh' ? '昨天' : 'Yesterday';
+        const yesterday = locale === 'ko' ? '어제' : 'Yesterday';
         return `${yesterday} ${formatTime(timestamp)}`;
       }
       return formatDateTime(timestamp, locale, !sameYear);
@@ -300,8 +300,8 @@ export function formatProductTime(
     case 'audit-date':
       return formatDate(timestamp, locale, true);
     case 'subscription-date':
-      return locale === 'zh'
-        ? `${timestamp.year}年${timestamp.month}月${timestamp.day}日`
+      return locale === 'ko'
+        ? `${timestamp.year}년 ${timestamp.month}월 ${timestamp.day}일`
         : `${EN_MONTHS[timestamp.month - 1]} ${timestamp.day}, ${timestamp.year}`;
   }
 }

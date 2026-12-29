@@ -1,34 +1,34 @@
 /**
- * `skillsExtension` —— 把 `SkillRegistry` 装进 `@mavis/agent-runtime` 的
- * extension SPI（设计文档 §4.3 → `pi.registerTool + pi.registerReminderProvider`）。
+ * `skillsExtension` —— `SkillRegistry`를 `@mavis/agent-runtime`의
+ * extension SPI에 장착한다(설계 문서 §4.3 → `pi.registerTool + pi.registerReminderProvider`).
  *
- * 与 §4.3 表的偏差：设计文档表里 skills 用 `registerTool` 指的是 host 侧的
- * `skill` 文件读工具（读 SKILL.md）；catalog 渲染是 adapter 层增加的
- * `contributeSystemPrompt` 贡献，不在 §4.3 表原本列出的表面上——因为 host 的
- * `<available_skills>` 段落在装配时已由 host 手工拼装 system prompt，本 extension
- * 只是把这一段 declarative 部分迁到 SPI 里。`skill` IO 工具本身住 host 因为它涉及
- * 文件读，不属于 pure declarative；将来完整迁移时会通过 `pi.registerTool` 补上。
+ * §4.3 표와의 차이: 설계 문서 표에서 skills가 쓰는 `registerTool`은 host 측의
+ * `skill` 파일 읽기 도구(SKILL.md 읽기)를 가리킨다. catalog 렌더링은 adapter 계층이 추가한
+ * `contributeSystemPrompt` 기여로, §4.3 표에 원래 적힌 표면에는 없다 —— host의
+ * `<available_skills>` 단락은 조립 시 이미 host가 system prompt에 직접 이어 붙이고 있었고, 이 extension은
+ * 그중 declarative 부분만 SPI로 옮긴 것이기 때문이다. `skill` IO 도구 자체는
+ * 파일 읽기가 필요해 host에 두며 pure declarative에 속하지 않는다. 나중에 완전히 이전할 때 `pi.registerTool`로 보충한다.
  *
- * adapter 职责最小化：
- *   1. 每 turn 拿 `SkillRegistry.getSnapshot()` 用 `renderAvailableSkillsCatalog`
- *      渲染 catalog 文本，通过 `pi.contributeSystemPrompt` 注入到 system prompt。
- *      这跟 host 现在的 catalog 拼接 (`<available_skills>` 段)行为一致——默认 wrapper
- *      跟 `packages/agent-modules/context-manager/src/skill-catalog.ts` 产出格式逐字节对齐。
- *   2. 可选 `registerReminderProvider`：当 host 传入 `matcher(userInput, snapshot)
- *      => Reminder | null` 时，per-turn 计算是否触发 skill-match reminder（现有
- *      host 侧 `skillMatchReminderProvider` 的等价接线）。
+ * adapter 역할은 최소화한다:
+ *   1. turn마다 `SkillRegistry.getSnapshot()`을 가져와 `renderAvailableSkillsCatalog`로
+ *      catalog 텍스트를 렌더링하고, `pi.contributeSystemPrompt`로 system prompt에 주입한다.
+ *      host의 현재 catalog 이어 붙이기(`<available_skills>` 단락)와 동작이 같다 —— 기본 wrapper는
+ *      `packages/agent-modules/context-manager/src/skill-catalog.ts`의 출력 형식과 바이트 단위로 일치한다.
+ *   2. 선택적 `registerReminderProvider`: host가 `matcher(userInput, snapshot)
+ *      => Reminder | null`을 전달하면 per-turn으로 skill-match reminder 발동 여부를 계산한다(기존
+ *      host 측 `skillMatchReminderProvider`와 동등한 연결).
  *
- * `skill` 的文件读取由 host 承接（`packages/local-runtime-v2/src/service/skill/runtime/native-reader.ts`）
- * 因为它涉及 IO（读文件系统 SKILL.md）；本 extension 不注册 tool——只做 catalog +
- * reminder 的 declarative 部分。将来 host 迁移到 SPI 时会把 skill tool 通过
- * `pi.registerTool` 挂进来（这也符合设计文档 §4.3 表里 skills 用 `registerTool`
- * 的语义）。
+ * `skill`의 파일 읽기는 host가 맡는다(`packages/local-runtime-v2/src/service/skill/runtime/native-reader.ts`).
+ * IO(파일 시스템의 SKILL.md 읽기)가 필요하기 때문이다. 이 extension은 tool을 등록하지 않고 catalog +
+ * reminder의 declarative 부분만 담당한다. 나중에 host가 SPI로 이전하면 skill tool을
+ * `pi.registerTool`로 붙인다(설계 문서 §4.3 표에서 skills가 `registerTool`을 쓰는
+ * 의미와도 맞는다).
  *
- * Host 自己构造 `SkillRegistry` 后传进来；registry lifecycle 仍由 host 管
- *（`refresh()` 调度、watcher 关闭等）。每个 extension 实例只按 `TurnAssemblyCtx`
- * identity 弱缓存首次读取的 snapshot：同一个 ctx 代表同一次 assembly / turn，catalog
- * contributor 与 reminder matcher 必须看到同一版本；不同 ctx 不共享缓存，且 ctx 回收后
- * snapshot 也可随之回收。
+ * Host가 직접 `SkillRegistry`를 구성해 전달한다. registry lifecycle은 여전히 host가 관리한다
+ *(`refresh()` 스케줄링, watcher 종료 등). 각 extension 인스턴스는 `TurnAssemblyCtx`
+ * identity 기준으로 처음 읽은 snapshot만 약하게 캐시한다: 같은 ctx는 같은 assembly / turn을 뜻하며 catalog
+ * contributor와 reminder matcher는 반드시 같은 버전을 봐야 한다. 서로 다른 ctx는 캐시를 공유하지 않으며, ctx가 회수되면
+ * snapshot도 함께 회수될 수 있다.
  */
 
 import type {

@@ -1,9 +1,9 @@
 import type { MigrationDatabase, MigrationEntry } from './migrate.js';
 
-/** Bunny 独立库的迁移历史表，与大库的 `local_runtime_v2_schema_migrations` 分开。 */
+/** Bunny 독립 DB의 마이그레이션 기록 테이블. 메인 DB의 `local_runtime_v2_schema_migrations`와 분리한다. */
 export const BUNNY_STORE_MIGRATION_HISTORY_TABLE = 'bunny_schema_migrations';
 
-/** Bunny 独立库 v1：空间、空间会话、记忆游标、设置。 */
+/** Bunny 독립 DB v1: 공간, 공간 세션, 기억 커서, 설정. */
 const createBunnyStore: MigrationEntry = {
   version: 1,
   name: 'create_bunny_store',
@@ -38,8 +38,8 @@ const createBunnyStore: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v2：派活任务与事件。会话在大库，所以不设指向会话的外键；事件对任务的外键
- * 同库，保留级联删除。
+ * Bunny 독립 DB v2: 배정된 작업과 이벤트. 세션은 메인 DB에 있으므로 세션을 가리키는 외래 키는 두지 않는다. 이벤트에서 작업으로 가는 외래 키는
+ * 같은 DB 안에 있어 연쇄 삭제를 유지한다.
  */
 const createAssignmentTasks: MigrationEntry = {
   version: 2,
@@ -139,8 +139,8 @@ const createAssignmentTasks: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v3：工作状态台账（近期约定）及其变更事件。条目只在 Bunny 初始化时删除；
- * 事件的最大 `seq` 是台账版本，`operation_id` 让重放的整理写入成为空操作。
+ * Bunny 독립 DB v3: 작업 상태 장부(최근 합의)와 그 변경 이벤트. 항목은 Bunny를 초기화할 때만 삭제한다.
+ * 이벤트의 최대 `seq`가 장부 버전이며, `operation_id` 덕분에 재실행된 정리 쓰기는 아무 일도 하지 않는다.
  */
 const createWorkingState: MigrationEntry = {
   version: 3,
@@ -202,8 +202,8 @@ const createWorkingState: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v4：投递基线（spec 9.4）。每个主对话记录增量块上次投递的任务、台账条目、
- * 空间 context.md 和 UI 空间状态；保留键 `baseline` 表示该对话已有基线。
+ * Bunny 독립 DB v4: 전달 기준선(spec 9.4). 메인 대화마다 증분 블록이 마지막으로 전달한 작업, 장부 항목,
+ * 공간 context.md, UI 공간 상태를 기록한다. 예약 키 `baseline`은 해당 대화에 이미 기준선이 있음을 뜻한다.
  */
 const createDeliveryBaseline: MigrationEntry = {
   version: 4,
@@ -227,12 +227,12 @@ function hasColumn(database: MigrationDatabase, table: string, column: string): 
 }
 
 /**
- * Bunny 独立库 v5：收敛 v1、v2 被原地改写前后的两种表结构。
+ * Bunny 독립 DB v5: v1, v2가 제자리에서 수정되기 전후의 두 테이블 구조를 수렴한다.
  *
- * v2 原地加了 `user_words`，v1 原地删了 `local_runtime_task_spaces.status`；早先建的库已记下
- * 1–4，不会再跑新 DDL，打开时缺 `user_words` 被当成损坏改名。这里补齐缺的列：
- * `user_words` 给当前代码用；`status` 当前代码不读不写，留给仍在用同一数据目录的旧版本，
- * 它们缺这一列也会把库改名重建。只补列，可以重复执行。已有版本不要再原地改，追加新版本。
+ * v2는 제자리에서 `user_words`를 추가했고 v1은 제자리에서 `local_runtime_task_spaces.status`를 삭제했다. 먼저 만들어진 DB에는 이미
+ * 1–4가 기록되어 새 DDL을 다시 실행하지 않으므로, 열 때 `user_words`가 없으면 손상으로 보고 이름을 바꾼다. 여기서 빠진 컬럼을 채운다:
+ * `user_words`는 현재 코드가 쓰고, `status`는 현재 코드가 읽지도 쓰지도 않지만 같은 데이터 디렉터리를 쓰는 이전 버전을 위해 남긴다.
+ * 이전 버전도 이 컬럼이 없으면 DB 이름을 바꾸고 다시 만든다. 컬럼만 보충하므로 반복 실행할 수 있다. 기존 버전은 더 이상 제자리에서 고치지 말고 새 버전을 추가한다.
  */
 const convergeRewrittenColumns: MigrationEntry = {
   version: 5,
@@ -250,8 +250,8 @@ const convergeRewrittenColumns: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v6：账本条目的关闭说明。`answered` 记用户的回答，`withdrawn` 记规则为什么不再
- * 适用，关闭的条目注入期间连同说明一起列出。只补列，可以重复执行。
+ * Bunny 독립 DB v6: 장부 항목을 닫을 때의 설명. `answered`는 사용자의 답변을, `withdrawn`은 규칙이 더 이상
+ * 적용되지 않는 이유를 기록하며, 닫힌 항목은 주입 기간 동안 설명과 함께 표시한다. 컬럼만 보충하므로 반복 실행할 수 있다.
  */
 const addWorkingStateCloseNote: MigrationEntry = {
   version: 6,
@@ -264,8 +264,8 @@ const addWorkingStateCloseNote: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v7：用户导入空间的文件。它们不属于任何会话，产物目录把它们和会话交付列在一起；
- * 空间被删除时清空 `space_id`。纯建表。
+ * Bunny 독립 DB v7: 사용자가 공간에 가져온 파일. 어떤 세션에도 속하지 않으며, 산출물 디렉터리는 이를 세션 전달물과 함께 나열한다.
+ * 공간을 삭제하면 `space_id`를 비운다. 테이블 생성만 한다.
  */
 const createArtifactLibrary: MigrationEntry = {
   version: 7,
@@ -287,7 +287,7 @@ const createArtifactLibrary: MigrationEntry = {
   `,
 };
 
-/** Bunny 独立库 v8：分段压缩写下的附件描述（spec 12.6），每个附件一行。纯建表。 */
+/** Bunny 독립 DB v8: 구간 압축이 남긴 첨부 파일 설명(spec 12.6). 첨부 파일마다 한 행. 테이블 생성만 한다. */
 const createMediaDescriptions: MigrationEntry = {
   version: 8,
   name: 'create_bunny_media_descriptions',
@@ -307,8 +307,8 @@ const createMediaDescriptions: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v9：业务埋点的 outbox（默认决定 10）。每行一条待上报事件，渲染进程按 `seq`
- * 拉取、确认后删除。纯建表。
+ * Bunny 독립 DB v9: 비즈니스 계측의 outbox(기본 결정 10). 행마다 보고 대기 이벤트 하나이며, 렌더러 프로세스가 `seq` 순으로
+ * 가져가 확인한 뒤 삭제한다. 테이블 생성만 한다.
  */
 const createTelemetryOutbox: MigrationEntry = {
   version: 9,
@@ -328,8 +328,8 @@ const createTelemetryOutbox: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v10：业务埋点已取消，删掉 v9 的 outbox 表，以及只给埋点用的首次使用、
- * 每日快照两个标记。v9 保留在链上，已经跑过它的库由这一步收掉。
+ * Bunny 독립 DB v10: 비즈니스 계측이 취소되어 v9의 outbox 테이블과, 계측에만 쓰던 첫 사용 및
+ * 일일 스냅샷 표시 두 개를 삭제한다. v9는 체인에 남기며, 이미 실행한 DB는 이 단계에서 정리한다.
  */
 const dropTelemetryOutbox: MigrationEntry = {
   version: 10,
@@ -341,7 +341,7 @@ const dropTelemetryOutbox: MigrationEntry = {
   `,
 };
 
-/** v11：只持久化 Desktop 创建和关闭任务的业务埋点，不恢复已退役的事件。 */
+/** v11: Desktop이 작업을 만들고 닫는 비즈니스 계측만 영속화하며, 이미 폐기된 이벤트는 되살리지 않는다. */
 const createTaskTelemetry: MigrationEntry = {
   version: 11,
   name: 'create_bunny_task_telemetry',
@@ -356,8 +356,8 @@ const createTaskTelemetry: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v12：按核对轮次查已结束核对的索引。每轮收尾只数「本轮核对过几个任务」，
- * 过去要把全库 `review.finished` 事件读进内存再筛；这一步让筛选落到索引上。
+ * Bunny 독립 DB v12: 검증 턴 기준으로 종료된 검증을 조회하는 인덱스. 매 턴 마무리는 「이번 턴에 검증한 작업 수」만 세는데,
+ * 예전에는 DB 전체의 `review.finished` 이벤트를 메모리로 읽은 뒤 걸러야 했다. 이 단계로 필터링이 인덱스를 타게 한다.
  */
 const indexReviewFinishedTurn: MigrationEntry = {
   version: 12,
@@ -370,8 +370,8 @@ const indexReviewFinishedTurn: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v13：默认空间不再特殊。旧版本自动建的 `id='default'` 那一行改名为「默认事项」，
- * 此后是普通事项；没有归属的导入资料归入这一行。没有这一行时什么都不做。目录和文件不动。
+ * Bunny 독립 DB v13: 기본 공간을 더 이상 특별하게 다루지 않는다. 이전 버전이 자동으로 만든 `id='default'` 행의 이름을 「기본 업무」로 바꾸고,
+ * 이후에는 일반 업무로 취급한다. 소속이 없는 가져온 자료는 이 행에 넣는다. 이 행이 없으면 아무것도 하지 않는다. 디렉터리와 파일은 건드리지 않는다.
  */
 const retireDefaultSpace: MigrationEntry = {
   version: 13,
@@ -384,7 +384,7 @@ const retireDefaultSpace: MigrationEntry = {
     const now = Date.now();
     database
       .prepare('UPDATE local_runtime_task_spaces SET name = ?, updated_at_ms = ? WHERE id = ?')
-      .run('默认事项', now, 'default');
+      .run('기본 업무', now, 'default');
     database
       .prepare(
         'UPDATE local_runtime_artifact_library SET space_id = ?, updated_at_ms = ? WHERE space_id IS NULL',
@@ -394,8 +394,8 @@ const retireDefaultSpace: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v14：任务记下派发它的 IM 会话地址（只存地址，不存微信 context token），
- * 回传和核对结论由此回推原渠道。老任务这一列为空，行为不变。
+ * Bunny 독립 DB v14: 작업에 그 작업을 배정한 IM 세션 주소를 기록하고(주소만 저장하며 WeChat context token은 저장하지 않음),
+ * 회신과 검증 결론을 이 주소로 원래 채널에 보낸다. 이전 작업은 이 컬럼이 비어 있고 동작은 그대로다.
  */
 const addAssignmentOriginChannel: MigrationEntry = {
   version: 14,
@@ -409,8 +409,8 @@ const addAssignmentOriginChannel: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v15：Bunny 从 IM 会话里建的定时任务和自我提醒，记下那个会话地址
- * （只存地址，不存微信 context token），每次运行的结果由此回推原渠道。
+ * Bunny 독립 DB v15: Bunny가 IM 세션에서 만든 예약 작업과 자기 알림에 그 세션 주소를 기록하고
+ * (주소만 저장하며 WeChat context token은 저장하지 않음), 매 실행 결과를 이 주소로 원래 채널에 보낸다.
  */
 const createScheduleOrigins: MigrationEntry = {
   version: 15,
@@ -425,9 +425,9 @@ const createScheduleOrigins: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v16：排队任务开始时要附带的文件。`pending_start` 原先只存任务说明，排队的任务
- * 开始时附件全丢；这一列存派出时算好的本地路径（JSON 数组）。老任务这一列为空，即没有附件。只补列，
- * 可以重复执行。
+ * Bunny 독립 DB v16: 대기 중인 작업이 시작될 때 함께 보낼 파일. `pending_start`는 원래 작업 설명만 저장해서 대기 중인 작업이
+ * 시작될 때 첨부 파일을 모두 잃었다. 이 컬럼에는 배정할 때 계산한 로컬 경로(JSON 배열)를 저장한다. 이전 작업은 이 컬럼이 비어 있으며 첨부 파일이 없다는 뜻이다. 컬럼만 보충하므로
+ * 반복 실행할 수 있다.
  */
 const addPendingStartAttachments: MigrationEntry = {
   version: 16,
@@ -441,8 +441,8 @@ const addPendingStartAttachments: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v17：用户给 Bunny 主对话里 Bunny 回复加的表情，每个（会话，消息，块）一个；
- * 目前只存储和显示，Bunny 暂不读取。新建表，可以重复执行。
+ * Bunny 독립 DB v17: 사용자가 Bunny 메인 대화의 Bunny 답변에 단 이모지. (세션, 메시지, 블록)마다 하나.
+ * 지금은 저장하고 표시만 하며 Bunny는 아직 읽지 않는다. 새 테이블 생성이라 반복 실행할 수 있다.
  */
 const createMessageReactions: MigrationEntry = {
   version: 17,
@@ -460,10 +460,10 @@ const createMessageReactions: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v18：Bunny 主对话的逐条已读状态，每个（账号，主对话）一行。原来存在各安装包
- * 渲染进程的 localStorage 里，各包各一份，换包或久未打开的包会把别处读过的回复显示成未读；
- * 移到这里后本机所有安装包、窗口共用。`revision` 每次保存加一，用于检测并发写；
- * `observed_through_ms` 是这份状态连续看到的最新回复时间，读取时取本会话各账号的最大值。新建表，可以重复执行。
+ * Bunny 독립 DB v18: Bunny 메인 대화의 메시지별 읽음 상태. (계정, 메인 대화)마다 한 행. 원래는 각 설치 패키지의
+ * 렌더러 프로세스 localStorage에 패키지마다 따로 있어서, 패키지를 바꾸거나 오래 열지 않은 패키지에서는 다른 곳에서 읽은 답변이 읽지 않음으로 보였다.
+ * 여기로 옮기면 이 기기의 모든 설치 패키지와 창이 공유한다. `revision`은 저장할 때마다 1씩 늘어 동시 쓰기를 감지하는 데 쓴다.
+ * `observed_through_ms`는 이 상태가 연속으로 본 최신 답변 시각이며, 읽을 때는 이 세션의 계정별 값 중 최댓값을 쓴다. 새 테이블 생성이라 반복 실행할 수 있다.
  */
 const createReadStates: MigrationEntry = {
   version: 18,
@@ -482,11 +482,11 @@ const createReadStates: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v19：写入前审核命中过的本机黑名单。
+ * Bunny 독립 DB v19: 쓰기 전 심사에 걸린 적이 있는 로컬 차단 목록.
  *
- * 账本条目和空间 context.md 一旦落库就会被之后每一轮重新注入，所以审核必须发生在写入前。
- * 审核服务返回的只有放行/拦截，没有命中子串；命中片段由本地收窄得到，记在这里，下次写入
- * 先扫本表（零延迟、不走网络）。与账本同库，随账本一起备份、一起重置。纯建表。
+ * 장부 항목과 공간 context.md는 DB에 저장되면 이후 매 턴마다 다시 주입되므로 심사는 반드시 쓰기 전에 해야 한다.
+ * 심사 서비스는 통과/차단만 반환하고 걸린 부분 문자열은 주지 않는다. 걸린 조각은 로컬에서 범위를 좁혀 구해 여기에 기록하고, 다음 쓰기 때
+ * 이 테이블을 먼저 훑는다(지연 없음, 네트워크 사용 안 함). 장부와 같은 DB라 장부와 함께 백업되고 함께 재설정된다. 테이블 생성만 한다.
  */
 const createWriteReviewBlocklist: MigrationEntry = {
   version: 19,
@@ -507,15 +507,15 @@ const createWriteReviewBlocklist: MigrationEntry = {
 };
 
 /**
- * Bunny 独立库 v20：去掉 v19 的本机黑名单，改为给账本条目打不可见标记。
+ * Bunny 독립 DB v20: v19의 로컬 차단 목록을 없애고, 대신 장부 항목에 보이지 않음 표시를 붙인다.
  *
- * 写入前审核不再记命中片段，也不再拿片段在本地比对之后的写入，每次写入都以审核结论为准，
- * 所以删掉 v19 的表（表里只有被拒片段，没有别处引用）。v19 保留在链上：已经跑过它的库
- * 由这一步收掉，新库建了再删，结果相同。
+ * 쓰기 전 심사는 더 이상 걸린 조각을 기록하지 않고, 조각으로 이후 쓰기를 로컬에서 비교하지도 않으며, 매번 심사 결론을 기준으로 한다.
+ * 그래서 v19의 테이블을 삭제한다(거부된 조각만 있고 다른 곳에서 참조하지 않음). v19는 체인에 남긴다: 이미 실행한 DB는
+ * 이 단계에서 정리하고, 새 DB는 만들었다가 지우므로 결과가 같다.
  *
- * 新增 `review_hidden_at_ms`：压缩写入在截止时间后才收到的拒绝结论，把已写入的那条记录标成
- * 不可见（记标记时间，空为可见）。被标记的行留在表里供本机备份，注入和读取都跳过它。
- * 只删表、补列，可以重复执行。
+ * `review_hidden_at_ms` 추가: 압축 쓰기가 마감 시각 뒤에야 거부 결론을 받으면 이미 쓴 그 레코드를
+ * 보이지 않음으로 표시한다(표시한 시각을 기록하며, 비어 있으면 보임). 표시된 행은 로컬 백업용으로 테이블에 남기고 주입과 읽기에서는 건너뛴다.
+ * 테이블 삭제와 컬럼 보충만 하므로 반복 실행할 수 있다.
  */
 const hideRefusedWorkingStateEntries: MigrationEntry = {
   version: 20,
@@ -529,7 +529,7 @@ const hideRefusedWorkingStateEntries: MigrationEntry = {
   },
 };
 
-/** Bunny 独立库的迁移链，版本从 1 开始，与大库版本号无关。 */
+/** Bunny 독립 DB의 마이그레이션 체인. 버전은 1부터 시작하며 메인 DB 버전 번호와 무관하다. */
 export const BUNNY_STORE_MIGRATIONS: readonly MigrationEntry[] = [
   createBunnyStore,
   createAssignmentTasks,

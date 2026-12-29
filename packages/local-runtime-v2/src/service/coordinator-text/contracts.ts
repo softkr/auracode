@@ -12,6 +12,7 @@ import {
   readTaskReportHeader,
   taskReportSessionId,
   unescapeAssignmentData,
+  upgradeLegacyTaskReport,
 } from '@mavis/shared/bunny-task-report';
 
 /** The coordinator's state block, `full` or `delta`, opening every Turn. */
@@ -37,14 +38,14 @@ export {
 } from '@mavis/shared/bunny-task-report';
 
 /** The status of a round that ended normally. */
-export const TASK_REPORT_DONE_STATUS = '已结束';
+export const TASK_REPORT_DONE_STATUS = '종료됨';
 
 /**
  * The status of a round that was stopped before it finished, with no record of the user
  * stopping it. Neutral on purpose: it does not claim nobody stopped it, only that no user stop
  * was recorded.
  */
-export const TASK_REPORT_STOPPED_STATUS = '已中断（这一轮没跑完就被中断，没有记录到用户手动停止）';
+export const TASK_REPORT_STOPPED_STATUS = '중단됨(이 턴은 끝나기 전에 중단되었고, 사용자가 직접 중지한 기록은 없음)';
 
 /**
  * The status of a round the user stopped themselves, from any of their stop buttons or an IM
@@ -53,7 +54,7 @@ export const TASK_REPORT_STOPPED_STATUS = '已中断（这一轮没跑完就被�
  * again on its own.
  */
 export const TASK_REPORT_USER_STOPPED_STATUS =
-  '已中断（用户手动停止了这一轮，不是超时、出错或应用重启）。这是用户的决定：不要自行续派或重派这项任务，等用户说继续再派';
+  '중단됨(사용자가 이 턴을 직접 중지했으며, 시간 초과, 오류, 앱 재시작이 아님). 이것은 사용자의 결정입니다. 이 작업을 임의로 이어서 배정하거나 다시 배정하지 말고, 사용자가 계속하라고 말할 때까지 기다리세요';
 
 const REPORT_TITLE = new RegExp(`^${TASK_REPORT_FIELDS.task}(.+?)（`, 'mu');
 const REPORT_STATUS = new RegExp(`^${TASK_REPORT_FIELDS.status}(.+)$`, 'mu');
@@ -67,7 +68,8 @@ export interface TaskReportFields {
   readonly goal: string;
 }
 
-export function readTaskReport(body: string): TaskReportFields {
+export function readTaskReport(stored: string): TaskReportFields {
+  const body = upgradeLegacyTaskReport(stored);
   const header = readTaskReportHeader(body);
   const fields = header?.fields ?? body;
   const sessionId = header?.sessionId ?? taskReportSessionId(body);
@@ -86,7 +88,7 @@ export function readTaskReport(body: string): TaskReportFields {
  * as written, and the search index re-reads them on every rebuild, so reports written before the
  * rename still carry this label.
  */
-const LEGACY_TASK_REPORT_GOAL_FIELD = '目标：';
+const LEGACY_TASK_REPORT_GOAL_FIELD = '목표：';
 
 const GOAL_FIELDS = [TASK_REPORT_FIELDS.goal, LEGACY_TASK_REPORT_GOAL_FIELD] as const;
 
@@ -109,9 +111,9 @@ function reportGoal(body: string): string {
 
 /** Section headings of the compaction model's handoff summary, in protocol order. */
 export const SEGMENT_SUMMARY_HEADINGS = [
-  '目标与当前话题',
-  '进行中的事与下一步',
-  '刚完成的事',
-  '等待中的事',
-  '检索线索',
+  '목표와 현재 주제',
+  '진행 중인 일과 다음 단계',
+  '방금 끝낸 일',
+  '기다리는 일',
+  '검색 단서',
 ] as const;

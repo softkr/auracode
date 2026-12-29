@@ -1,24 +1,24 @@
-# 状态栏配置指南
+# 상태 표시줄 설정 가이드
 
-aura TUI 的底部状态栏支持通过 `/statusline` 面板或配置文件自定义**展示哪些项**以及**排列顺序**，风格对齐 codex 的
-`tui.status_line`。只有一份构建、一份 item 目录；`[V]` 机读状态协议由配置里的 `build-mode`
-项 opt-in，与构建方式无关，任何构建都能通过配置开启或关闭。普通展示项按列表顺序渲染；一旦配置
-`build-mode`，状态栏就专用于机器契约，其他展示项不会同栏输出。
+aura TUI 하단의 상태 표시줄은 `/statusline` 패널이나 설정 파일로 **표시할 항목**과 **배열 순서**를 지정할 수 있으며, 방식은 codex의
+`tui.status_line`에 맞췄다. 빌드와 item 목록은 하나뿐이며, `[V]` 기계 판독 상태 프로토콜은 설정의 `build-mode`
+항목으로 opt-in한다. 빌드 방식과 무관하게 어떤 빌드에서도 설정으로 켜고 끌 수 있다. 일반 표시 항목은 목록 순서대로 렌더링한다.
+`build-mode`를 설정하면 상태 표시줄은 기계 계약 전용이 되며, 다른 표시 항목은 같은 줄에 출력하지 않는다.
 
 ## TL;DR
 
-输入 `/statusline` 打开普通状态栏配置面板：
+`/statusline`을 입력하면 일반 상태 표시줄 설정 패널이 열린다.
 
-- `↑` / `↓` 选择条目，`Space` 勾选，`←` / `→` 调整顺序。
-- 输入文字搜索 ID 或条目说明；搜索期间不能重排，清空搜索后恢复。
-- `Ctrl+R` 恢复默认选择；`Enter` 保存并立即应用，`Esc` / `Ctrl+C` 取消草稿。
-- 预览使用当前状态栏的真实数据和同一套窄屏收缩逻辑；没有数据的条目会提示暂不可用，不虚构额度或使用量。
-- 全部取消后保存会写入 `[]` 并隐藏状态栏；恢复默认后保存会移除 `tui.statusLine`，保留默认的条件显示策略。
-- 保存期间等待写入完成；写入失败保留原文件和当前状态栏，面板保留草稿供重试。
-- 普通与全屏模式都会按可用终端高度收缩面板；小窗口优先保留搜索、当前选项和保存/取消提示。
-- 有待处理的权限 / 问题交互时不能打开，侧会话中也不可用；普通运行中可打开，不发起模型请求。
+- `↑` / `↓`로 항목을 고르고, `Space`로 체크하며, `←` / `→`로 순서를 바꾼다.
+- 글자를 입력해 ID나 항목 설명을 검색한다. 검색 중에는 순서를 바꿀 수 없고, 검색어를 지우면 다시 가능하다.
+- `Ctrl+R`은 기본 선택을 복원하고, `Enter`는 저장 후 즉시 적용하며, `Esc` / `Ctrl+C`는 편집 중인 내용을 취소한다.
+- 미리보기는 현재 상태 표시줄의 실제 데이터와 동일한 좁은 화면 축소 로직을 사용한다. 데이터가 없는 항목은 아직 사용할 수 없다고 표시하며, 한도나 사용량을 지어내지 않는다.
+- 모두 해제하고 저장하면 `[]`를 써서 상태 표시줄을 숨긴다. 기본값을 복원하고 저장하면 `tui.statusLine`을 제거해 기본 조건부 표시 정책을 유지한다.
+- 저장 중에는 쓰기가 끝나기를 기다린다. 쓰기에 실패하면 원본 파일과 현재 상태 표시줄을 유지하고, 패널은 편집 내용을 남겨 다시 시도할 수 있게 한다.
+- 일반 모드와 전체 화면 모드 모두 사용 가능한 터미널 높이에 맞춰 패널을 줄인다. 창이 작으면 검색, 현재 옵션, 저장/취소 안내를 우선 남긴다.
+- 처리 대기 중인 권한 / 질문 상호작용이 있으면 열 수 없고, 사이드 세션에서도 사용할 수 없다. 일반 실행 중에는 열 수 있으며 모델 요청을 보내지 않는다.
 
-面板只管理普通展示项。自动化需要在当前 profile 的 `config.yaml`（默认 `~/.aura/config.yaml`）配置：
+패널은 일반 표시 항목만 관리한다. 자동화에는 현재 profile의 `config.yaml`(기본 `~/.aura/config.yaml`)에 다음을 설정해야 한다.
 
 ```yaml
 tui:
@@ -26,59 +26,59 @@ tui:
     - build-mode
 ```
 
-保存后重启 aura，状态栏就会输出一条给自动化读取的 `[V]` 契约行。
-`build-mode` 不在普通选择器中；已经启用时，面板只解释如何修改配置并重启，不会切换机读协议或结果通道。
+저장한 뒤 aura를 다시 시작하면 상태 표시줄이 자동화용 `[V]` 계약 줄 하나를 출력한다.
+`build-mode`는 일반 선택기에 없다. 이미 켜져 있으면 패널은 설정을 고치고 다시 시작하는 방법만 안내하며, 기계 판독 프로토콜이나 결과 채널을 바꾸지 않는다.
 
-## 配置落点
+## 설정 위치
 
-- 文件：`~/.aura/config.yaml`（即运行时数据目录下的 `config.yaml`）。
-- 键：`tui.statusLine`，值是一个**字符串数组**，每个元素是一个 item id。
-- 顺序即渲染顺序（从左到右）。
-- 列表里出现的项才渲染；没列的项不显示。
+- 파일: `~/.aura/config.yaml`(런타임 데이터 디렉터리의 `config.yaml`).
+- 키: `tui.statusLine`, 값은 **문자열 배열**이며 각 요소는 item id 하나다.
+- 순서가 곧 렌더링 순서다(왼쪽에서 오른쪽).
+- 목록에 있는 항목만 렌더링하고, 없는 항목은 표시하지 않는다.
 
-### 行为约定
+### 동작 규약
 
-| 情况                              | 结果                                                     |
+| 상황                              | 결과                                                     |
 | --------------------------------- | -------------------------------------------------------- |
-| **没写 `tui.statusLine`**（缺省） | 回退到普通默认状态栏，**不含** `build-mode`（见下）      |
-| **写了空数组 `[]`**               | 状态栏为空，**不**回退默认                               |
-| **写了无法识别的 id**             | 静默忽略该项，其余正常渲染（兼容手改 / 旧配置 / 新版本） |
-| **重复的 id**                     | 只保留第一次出现，后续去重                               |
-| **列表含 `build-mode`**           | `[V]` 契约独占状态栏；其余 item 即使同时配置也不会渲染   |
-| **config 缺失 / 损坏 / 读不出**   | 静默回退默认，绝不阻塞 TUI 启动                          |
+| **`tui.statusLine` 미작성**(기본) | 일반 기본 상태 표시줄로 돌아가며, `build-mode`는 **포함하지 않음**(아래 참고) |
+| **빈 배열 `[]` 작성**             | 상태 표시줄이 비며, 기본값으로 **돌아가지 않음**         |
+| **알 수 없는 id 작성**            | 해당 항목은 조용히 무시하고 나머지는 정상 렌더링(수동 편집 / 이전 설정 / 새 버전 호환) |
+| **중복 id**                       | 첫 번째만 남기고 이후는 중복 제거                        |
+| **목록에 `build-mode` 포함**      | `[V]` 계약이 상태 표시줄을 독점. 다른 item은 함께 설정해도 렌더링하지 않음 |
+| **config 없음 / 손상 / 읽기 실패** | 조용히 기본값으로 돌아가며, TUI 시작을 절대 막지 않음   |
 
-> 配置只校验「是不是数组」，具体 item id 的合法性交给 TUI 判断——所以写错一个 id 不会让整栏崩掉。
+> 설정은 「배열인지」만 검증하고, 개별 item id의 유효성은 TUI가 판단한다. 따라서 id 하나를 잘못 써도 줄 전체가 깨지지 않는다.
 
-## 已发布 item 清单
+## 게시된 item 목록
 
-| item id                | 展示内容                                                           |
+| item id                | 표시 내용                                                          |
 | ---------------------- | ------------------------------------------------------------------ |
-| `build-mode`           | 机读 agent 状态契约（`[V]`），独占状态栏，默认不开，需显式列出     |
-| `current-dir`          | 当前工作目录                                                       |
-| `session-title`        | 会话标题                                                           |
-| `git-branch`           | 当前 git 分支                                                      |
-| `review-link`          | 当前分支关联的 GitHub PR / GitLab MR（目前仅内部可用）             |
-| `plan-mode`            | Plan Mode 状态                                                     |
-| `approval-mode`        | 权限 / 审批模式                                                    |
-| `model-with-reasoning` | 模型名 + reasoning 档位（身份）                                    |
-| `model`                | 仅模型名（`model-with-reasoning` 的精简版）                        |
-| `subagent`             | 子 agent 指示                                                      |
-| `cache-read-ratio`     | 当前 Session 的整体缓存读取率（如 `Cache 80%`）                    |
-| `context-window`       | 当前上下文总容量，如 `Context 1M` / `Context 512K`，默认开启；尚无容量时隐藏 |
-| `context-remaining`    | 剩余上下文百分比，使用与 `/context` 相同的 Runtime snapshot，数据不可用时隐藏 |
-| `context-meter`        | 剩余上下文刻度条，默认关闭；与 `context-remaining` 使用同一用量快照 |
-| `custom-command`       | 自定义命令 stdout；默认内联首行，可选独立多行区域，默认不开       |
+| `build-mode`           | 기계 판독 agent 상태 계약(`[V]`). 상태 표시줄 독점, 기본 꺼짐, 명시적으로 나열해야 함 |
+| `current-dir`          | 현재 작업 디렉터리                                                 |
+| `session-title`        | 세션 제목                                                          |
+| `git-branch`           | 현재 git 브랜치                                                    |
+| `review-link`          | 현재 브랜치에 연결된 GitHub PR / GitLab MR(현재는 내부에서만 사용 가능) |
+| `plan-mode`            | Plan Mode 상태                                                     |
+| `approval-mode`        | 권한 / 승인 모드                                                   |
+| `model-with-reasoning` | 모델 이름 + reasoning 단계(식별 정보)                              |
+| `model`                | 모델 이름만(`model-with-reasoning`의 간소화판)                     |
+| `subagent`             | 하위 agent 표시                                                    |
+| `cache-read-ratio`     | 현재 Session의 전체 캐시 읽기 비율(예: `Cache 80%`)                |
+| `context-window`       | 현재 컨텍스트 총용량(예: `Context 1M` / `Context 512K`). 기본 켜짐. 용량을 아직 모르면 숨김 |
+| `context-remaining`    | 남은 컨텍스트 백분율. `/context`와 같은 Runtime snapshot을 사용하며, 데이터가 없으면 숨김 |
+| `context-meter`        | 남은 컨텍스트 눈금 막대. 기본 꺼짐. `context-remaining`과 같은 사용량 스냅샷 사용 |
+| `custom-command`       | 사용자 지정 명령의 stdout. 기본은 첫 줄을 인라인 표시, 독립 여러 줄 영역 선택 가능, 기본 꺼짐 |
 
-`cache-read-ratio` 聚合当前 Session 已落库的 usage，口径为
-`cacheRead / (input + cacheRead + cacheWrite)`；其中 `input`
-是未命中缓存的新输入。该指标直接聚合 provider usage 中现有的缓存字段；provider 未提供缓存计数时会按
-`0` 参与，因此混合 provider Session 可能低估缓存读取率。尚无 prompt
-token 时该项不显示。usage 落库后 Runtime 会通过进程内通知刷新当前 Session，读取失败时保持静默。`/usage`
-会同时展开 Read、Fresh、Write 三项 token 数。
+`cache-read-ratio`는 현재 Session에서 DB에 저장된 usage를 집계하며, 계산식은
+`cacheRead / (input + cacheRead + cacheWrite)`다. 여기서 `input`은
+캐시에 적중하지 않은 새 입력이다. 이 지표는 provider usage의 기존 캐시 필드를 직접 집계한다. provider가 캐시 수치를 제공하지 않으면
+`0`으로 계산에 들어가므로, provider가 섞인 Session은 캐시 읽기 비율이 낮게 추정될 수 있다. prompt
+token이 아직 없으면 이 항목은 표시하지 않는다. usage가 DB에 저장되면 Runtime이 프로세스 내 알림으로 현재 Session을 갱신하며, 읽기에 실패하면 조용히 넘어간다. `/usage`는
+Read, Fresh, Write 세 가지 token 수를 함께 펼쳐 보여 준다.
 
-### 别名（写这些也认，会归一到规范 id）
+### 별칭(이렇게 써도 인식하며 정식 id로 정규화)
 
-| 你写的                                                    | 归一到                 |
+| 작성한 값                                                 | 정규화 대상            |
 | --------------------------------------------------------- | ---------------------- |
 | `status-protocol` / `vela`                                | `build-mode`           |
 | `workspace` / `cwd` / `project-dir`                       | `current-dir`          |
@@ -91,42 +91,42 @@ token 时该项不显示。usage 落库后 Runtime 会通过进程内通知刷�
 | `context` / `context-left`                                | `context-remaining`    |
 | `custom`                                                  | `custom-command`       |
 
-`context-meter` 可通过 `/statusline` 选中，也支持 `context-bar` / `context-gauge` 别名。与
+`context-meter`는 `/statusline`에서 선택할 수 있고 `context-bar` / `context-gauge` 별칭도 지원한다. 다음과
 `context-remaining`
-同时配置时，只在刻度条的配置位置展示一份剩余量。空间不足时从 8 格缩为 6 格，再缩为
-`Ctx N%`；用量未知时隐藏。`build-mode` 仍独占整行，默认配置保持不变。
+함께 설정하면 눈금 막대를 설정한 위치에 남은 양을 한 번만 표시한다. 공간이 부족하면 8칸에서 6칸으로 줄이고, 그다음
+`Ctx N%`로 줄인다. 사용량을 모르면 숨긴다. `build-mode`는 여전히 줄 전체를 독점하며 기본 설정은 그대로다.
 
-## 默认项（不配置时）
+## 기본 항목(설정하지 않을 때)
 
-不写 `tui.statusLine` 时，状态栏按以下顺序渲染：
+`tui.statusLine`을 작성하지 않으면 상태 표시줄은 다음 순서로 렌더링한다.
 
 ```
 current-dir · session-title · git-branch · review-link · plan-mode · approval-mode · model-with-reasoning · context-window · subagent · context-remaining
 ```
 
-`build-mode`（`[V]` 机读标记）**不在默认项里**，必须在 `tui.statusLine`
-里显式列出才会渲染——这也是开启机读协议的唯一入口，与用哪种构建无关。写在列表任意位置都行；它会接管整条状态栏，避免将自由文本与严格机器行混在一起。想关掉就把它从列表里去掉。默认状态栏在尚无有效用量时显示
-`context-window`；一旦 Runtime 提供有效用量，就由 `context-remaining` 替换容量并持续显示剩余百分比，两者不会同时出现。会话切换清空旧数据，刷新失败不沿用旧值。上下文来自最近一次 Runtime 快照，不是逐 token 实时计数。显式配置不应用这项互斥规则，仍严格按所选条目渲染。`cache-read-ratio`
-仍可显式配置，但不再占用默认状态栏。窄屏优先保留权限、上下文预警、模型与会话标题；上下文最短形式仍保留
-`Ctx`，与套餐的 `5h` / `W` 配额区分。
+`build-mode`(`[V]` 기계 판독 표식)는 **기본 항목에 없으며**, `tui.statusLine`에
+명시적으로 나열해야 렌더링된다. 이것이 기계 판독 프로토콜을 켜는 유일한 방법이며 사용하는 빌드 종류와 무관하다. 목록의 어느 위치에 써도 된다. 자유 텍스트와 엄격한 기계 줄이 섞이지 않도록 상태 표시줄 전체를 넘겨받는다. 끄려면 목록에서 제거하면 된다. 기본 상태 표시줄은 유효한 사용량이 아직 없을 때
+`context-window`를 표시한다. Runtime이 유효한 사용량을 제공하면 `context-remaining`이 용량을 대체해 남은 백분율을 계속 표시하며, 둘이 동시에 나타나지 않는다. 세션을 전환하면 이전 데이터를 비우고, 갱신에 실패해도 이전 값을 이어 쓰지 않는다. 컨텍스트 값은 최근 Runtime 스냅샷에서 오며 token 단위 실시간 계수가 아니다. 명시적 설정에는 이 배타 규칙을 적용하지 않고 선택한 항목대로 엄격히 렌더링한다. `cache-read-ratio`는
+여전히 명시적으로 설정할 수 있지만 더는 기본 상태 표시줄에 포함되지 않는다. 좁은 화면에서는 권한, 컨텍스트 경고, 모델, 세션 제목을 우선 남긴다. 컨텍스트는 가장 짧은 형태에서도
+`Ctx`를 유지해 요금제의 `5h` / `W` 할당량과 구분한다.
 
-`context-window` 显示已知总容量，不依赖用量或剩余百分比。默认状态栏在用量可用后会用剩余百分比替换它；显式配置该项时则持续显示容量。欢迎页使用已选默认模型的容量；
-有会话后优先使用 Runtime 用量快照中的窗口，再使用快照模型窗口；快照尚不可用时隐藏，不回退到其他会话或全局默认。
-例如 `✦ deepseek-flash · Thinking On · Context 1M`；空间不足时缩短为 `Ctx 1M`，仍按状态栏优先级让位。
-已自定义 `tui.statusLine` 的用户可在 `/statusline` 中勾选 `context-window`，或恢复默认配置。
-`context` 别名仍指向 `context-remaining`，不会改变已有配置含义。`build-mode` 独占规则也适用于此项。
+`context-window`는 알려진 총용량을 표시하며 사용량이나 남은 백분율에 의존하지 않는다. 기본 상태 표시줄은 사용량을 쓸 수 있게 되면 이를 남은 백분율로 바꾼다. 이 항목을 명시적으로 설정하면 용량을 계속 표시한다. 환영 화면은 선택된 기본 모델의 용량을 사용한다.
+세션이 생기면 Runtime 사용량 스냅샷의 창 크기를 우선 쓰고, 그다음 스냅샷 모델의 창 크기를 쓴다. 스냅샷을 아직 쓸 수 없으면 숨기며, 다른 세션이나 전역 기본값으로 대체하지 않는다.
+예: `✦ deepseek-flash · Thinking On · Context 1M`. 공간이 부족하면 `Ctx 1M`으로 줄이며, 상태 표시줄 우선순위에 따라 자리를 양보한다.
+`tui.statusLine`을 직접 설정한 사용자는 `/statusline`에서 `context-window`를 체크하거나 기본 설정을 복원하면 된다.
+`context` 별칭은 여전히 `context-remaining`을 가리키므로 기존 설정의 의미는 바뀌지 않는다. `build-mode` 독점 규칙은 이 항목에도 적용된다.
 
-`custom-command` 同样**不在默认项里**：它会执行一个用户配置的外部命令，必须显式列出并配置
-`tui.customStatusLine.command` 才生效（见下节）。
+`custom-command`도 **기본 항목에 없다**. 사용자가 설정한 외부 명령을 실행하므로 명시적으로 나열하고
+`tui.customStatusLine.command`를 설정해야 동작한다(다음 절 참고).
 
-## 自定义命令扩展（`custom-command`）
+## 사용자 지정 명령 확장(`custom-command`)
 
-`custom-command` 是通用的状态展示扩展：每次触发时执行 `tui.customStatusLine.command`，
-通过 stdin JSON 传入当前上下文，再把 stdout 作为展示文本。脚本可以展示 Session、环境、构建、
-任务或自行查询的费用；TUI 不解释这些业务字段，也不新增计费、用量或 Hook 事件体系。
+`custom-command`는 범용 상태 표시 확장이다. 트리거될 때마다 `tui.customStatusLine.command`를 실행하고,
+stdin JSON으로 현재 컨텍스트를 전달한 뒤 stdout을 표시 텍스트로 사용한다. 스크립트는 Session, 환경, 빌드,
+작업, 직접 조회한 비용 등을 표시할 수 있다. TUI는 이런 업무 필드를 해석하지 않으며, 과금, 사용량, Hook 이벤트 체계를 새로 만들지도 않는다.
 
-默认 `display: inline`，只取 **stdout 首行**作为原状态栏里的一个展示项，继续参与窄终端收缩 /
-丢弃适配。已有配置无需迁移：
+기본값 `display: inline`은 **stdout 첫 줄**만 원래 상태 표시줄의 표시 항목 하나로 사용하며, 좁은 터미널의 축소 /
+제거 처리에도 그대로 참여한다. 기존 설정은 옮길 필요가 없다.
 
 ```yaml
 tui:
@@ -135,24 +135,24 @@ tui:
     - git-branch
     - custom-command
   customStatusLine:
-    command: my-status-probe # 必填；tokenize 规则同 externalEditorCommand
-    timeoutMs: 5000 # 可选；默认 5000，限制在 500–30000
-    intervalSeconds: 0 # 可选；默认 0（仅事件驱动），>0 时最小 10 秒
+    command: my-status-probe # 필수. tokenize 규칙은 externalEditorCommand와 동일
+    timeoutMs: 5000 # 선택. 기본 5000, 500–30000으로 제한
+    intervalSeconds: 0 # 선택. 기본 0(이벤트 기반만), >0이면 최소 10초
 ```
 
-### 独立多行区域
+### 독립 여러 줄 영역
 
-显式设置 `display: block` 后，自定义输出默认显示在原状态栏上方；设置 `position: below` 可移到下方。
-`custom-command` 不再占用原行里的一个段，其余已配置项的顺序、内容和宽度适配不变。
-`maxLines` 默认 3，向下取整并限制在
-1–5；设置为 1 也仍是独立区域。未知 `display` 回退到内联模式，单独设置 `maxLines` 不开启多行。
-`position` 只接受 `above` / `below`，缺省或未知值按 `above` 处理；内联模式忽略此项。
+`display: block`을 명시하면 사용자 지정 출력은 기본적으로 원래 상태 표시줄 위에 표시된다. `position: below`로 아래로 옮길 수 있다.
+`custom-command`는 더 이상 원래 줄의 한 구간을 차지하지 않으며, 나머지 설정 항목의 순서, 내용, 너비 처리는 그대로다.
+`maxLines`는 기본 3이며, 내림한 뒤 다음 범위로 제한한다.
+1–5. 1로 설정해도 독립 영역이다. 알 수 없는 `display`는 인라인 모드로 돌아가며, `maxLines`만 설정해서는 여러 줄이 켜지지 않는다.
+`position`은 `above` / `below`만 받으며, 생략하거나 알 수 없는 값은 `above`로 처리한다. 인라인 모드에서는 이 항목을 무시한다.
 
-在现有 `tui.statusLine` 列表里追加 `custom-command`，然后配置：
+기존 `tui.statusLine` 목록에 `custom-command`를 추가한 뒤 다음을 설정한다.
 
 ```yaml
 tui:
-  # 示例保留普通状态项；若已有自己的列表，只追加 custom-command。
+  # 예시는 일반 상태 항목을 유지한다. 이미 자신의 목록이 있다면 custom-command만 추가한다.
   statusLine:
     - current-dir
     - session-title
@@ -167,86 +167,86 @@ tui:
   customStatusLine:
     command: node "/absolute/path/status.mjs"
     display: block
-    position: above # 可选；below 放在原状态栏下方
-    colorMode: plain # 可选；ansi 允许脚本输出颜色
+    position: above # 선택. below는 원래 상태 표시줄 아래에 배치
+    colorMode: plain # 선택. ansi는 스크립트의 색상 출력을 허용
     maxLines: 2
     timeoutMs: 5000
     intervalSeconds: 15
 ```
 
-例如 `status.mjs` 读取现有上下文，输出两行：
+예를 들어 `status.mjs`가 현재 컨텍스트를 읽어 두 줄을 출력한다.
 
 ```js
 import { readFileSync } from 'node:fs';
 
 const status = JSON.parse(readFileSync(0, 'utf8'));
-console.log(`Session: ${status.session_title ?? status.session_id ?? '未选择'}`);
-console.log(`Model: ${status.model ?? '加载中'} | Workspace: ${status.workspace_dir}`);
+console.log(`Session: ${status.session_title ?? status.session_id ?? '선택 안 함'}`);
+console.log(`Model: ${status.model ?? '로딩 중'} | Workspace: ${status.workspace_dir}`);
 ```
 
-显示结构如下：
+표시 구조는 다음과 같다.
 
 ```text
-Session: 修复构建
+Session: 빌드 수정
 Model: deepseek-flash | Workspace: /path/to/workspace
-原状态栏：目录 | 分支 | 权限 | 模型 | ...
+원래 상태 표시줄: 디렉터리 | 브랜치 | 권한 | 모델 | ...
 ```
 
-改成 `position: below` 后，原状态栏先显示，上述两行自定义内容紧随其后。
+`position: below`로 바꾸면 원래 상태 표시줄이 먼저 나오고, 위의 사용자 지정 내용 두 줄이 바로 뒤에 온다.
 
-多行按 LF / CRLF 分隔，去掉各行首尾空白及空行；超出 `maxLines` 的行丢弃，每行按终端可用
-宽度截断，不自动折行。普通模式和全屏模式均先为输入、交互和原状态栏留空间，高度不足时减少或
-隐藏自定义行，窗口变大后恢复缓存内容。脚本输出不写入对话记录。
+여러 줄은 LF / CRLF로 나누고 각 줄의 앞뒤 공백과 빈 줄을 제거한다. `maxLines`를 넘는 줄은 버리며, 각 줄은 터미널의 사용 가능한
+너비에서 자르고 자동 줄바꿈하지 않는다. 일반 모드와 전체 화면 모드 모두 입력, 상호작용, 원래 상태 표시줄의 공간을 먼저 확보하고, 높이가 부족하면 사용자 지정 줄을 줄이거나
+숨기며, 창이 커지면 캐시한 내용을 복원한다. 스크립트 출력은 대화 기록에 남기지 않는다.
 
-**`build-mode` 优先于整个扩展**：即使同时配置 `display: block`、`position: below`、
-`colorMode: ansi`、`maxLines: 5` 和
-`custom-command`，也不会执行命令或增加任何自定义行，仍只输出原来的无 ANSI `[V]` 契约。
-未配置 `tui.statusLine`、配置空数组或没有列出 `custom-command` 时，单独的命令配置不会生效。
+**`build-mode`는 확장 전체보다 우선한다**. `display: block`, `position: below`,
+`colorMode: ansi`, `maxLines: 5`,
+`custom-command`를 함께 설정해도 명령을 실행하거나 사용자 지정 줄을 추가하지 않고, 원래의 ANSI 없는 `[V]` 계약만 출력한다.
+`tui.statusLine`이 없거나 빈 배열이거나 `custom-command`를 나열하지 않으면, 명령 설정만으로는 동작하지 않는다.
 
-### 脚本颜色
+### 스크립트 색상
 
-`colorMode` 支持 `plain` / `ansi`。缺省、未知值或 `plain` 保持原来的灰色纯文本；
-`ansi` 允许脚本在 inline 和 block 两种模式中控制前景色、背景色。颜色来自脚本 stdout，
-TUI 不定义进度条、配额或业务字段，用户可以自行查 API、读缓存并拼接输出。
+`colorMode`는 `plain` / `ansi`를 지원한다. 생략, 알 수 없는 값, `plain`은 원래의 회색 일반 텍스트를 유지한다.
+`ansi`는 inline과 block 두 모드 모두에서 스크립트가 전경색과 배경색을 제어할 수 있게 한다. 색상은 스크립트 stdout에서 오며,
+TUI는 진행률 막대, 할당량, 업무 필드를 정의하지 않는다. 사용자가 직접 API를 조회하고 캐시를 읽어 출력을 조합하면 된다.
 
-例如将 `command` 指向下面的脚本，配置 `display: block`、`position: below`、
-`colorMode: ansi`，可在原状态栏下方显示彩色文本进度条（百分比仅为演示值）：
+예를 들어 `command`를 아래 스크립트로 지정하고 `display: block`, `position: below`,
+`colorMode: ansi`를 설정하면 원래 상태 표시줄 아래에 색 텍스트 진행률 막대를 표시할 수 있다(백분율은 데모 값).
 
 ```sh
 #!/bin/sh
-printf '5小时额度 [\033[32m████████\033[90m░░\033[0m] 79%% 剩余\n'
-printf '周额度    [\033[32m█████████\033[90m░\033[0m] 86%% 剩余\n'
+printf '5시간 한도 [\033[32m████████\033[90m░░\033[0m] 79%% 남음\n'
+printf '주간 한도  [\033[32m█████████\033[90m░\033[0m] 86%% 남음\n'
 ```
 
-允许的 ANSI SGR 使用分号参数：普通 / 高亮 16 色前景与背景（30–37、40–47、90–97、100–107）、
-256 色（`38;5;n` / `48;5;n`）、RGB（`38;2;r;g;b` / `48;2;r;g;b`）和重置
-（0、39、49）；颜色分量限制在 0–255。混入加粗、闪烁、隐藏等其他属性或无效颜色参数的整条
-SGR 会被丢弃。移动光标、清屏、终端标题、超链接、剪贴板和其他控制指令始终被过滤。
+허용되는 ANSI SGR은 세미콜론 인자를 사용한다. 일반 / 밝은 16색 전경과 배경(30–37, 40–47, 90–97, 100–107),
+256색(`38;5;n` / `48;5;n`), RGB(`38;2;r;g;b` / `48;2;r;g;b`), 재설정
+(0, 39, 49). 색상 성분은 0–255로 제한한다. 굵게, 깜박임, 숨김 등 다른 속성이나 잘못된 색상 인자가 섞인
+SGR은 통째로 버린다. 커서 이동, 화면 지우기, 터미널 제목, 하이퍼링크, 클립보드, 그 밖의 제어 명령은 항상 걸러 낸다.
 
-多行继承脚本在前一行末保留的颜色，每个渲染行 / 内联段在截断后重置颜色，避免影响分隔符、
-原状态栏、输入框和填充区域。超宽内容按终端列宽截断，不折行；ANSI 指令不占列宽。
-终端禁用颜色（如 `NO_COLOR`）时退回纯文本；具体调色板和 RGB 显示效果由终端能力决定。
+여러 줄은 스크립트가 앞 줄 끝에 남긴 색을 이어받으며, 렌더링되는 각 줄 / 인라인 구간은 자른 뒤 색을 재설정해 구분 기호,
+원래 상태 표시줄, 입력창, 채움 영역에 영향을 주지 않게 한다. 너비를 넘는 내용은 터미널 열 너비에서 자르며 줄바꿈하지 않는다. ANSI 명령은 열 너비를 차지하지 않는다.
+터미널이 색상을 끈 경우(예: `NO_COLOR`)에는 일반 텍스트로 돌아간다. 실제 색상표와 RGB 표시 효과는 터미널 기능에 따라 결정된다.
 
-### 触发时机
+### 트리거 시점
 
-命令在以下事件触发（stdin JSON 的 `event` 字段标明原因）：
+명령은 다음 이벤트에서 실행된다(stdin JSON의 `event` 필드가 원인을 나타낸다).
 
-| event              | 时机                                 |
+| event              | 시점                                 |
 | ------------------ | ------------------------------------ |
-| `startup`          | TUI 启动                             |
-| `turn-end`         | 一轮对话结束（busy → idle）          |
-| `session-change`   | 活动 Session 变化（缓存值先清空）    |
-| `workspace-change` | 工作目录变化（缓存值先清空）         |
-| `interval`         | 配置了 `intervalSeconds` 的周期刷新  |
+| `startup`          | TUI 시작                             |
+| `turn-end`         | 대화 한 턴 종료(busy → idle)         |
+| `session-change`   | 활성 Session 변경(캐시 값을 먼저 비움) |
+| `workspace-change` | 작업 디렉터리 변경(캐시 값을 먼저 비움) |
+| `interval`         | `intervalSeconds`를 설정한 주기 갱신 |
 
-命令串行调度；等待当前结果期间的新触发只合并成**一次**尾随重跑（取最新事件），不会排队。
-超时会结算本次运行、关闭管道并尝试强制终止命令进程树；即使命令忽略终止信号，或子进程一直持有
-stdout，后续刷新也不会一直等待 `close` 事件。POSIX 使用独立进程组，Windows 使用系统
-`taskkill /T /F`，不可用时回退到终止根进程。
+명령은 직렬로 스케줄한다. 현재 결과를 기다리는 동안의 새 트리거는 뒤따르는 재실행 **한 번**으로 합치며(최신 이벤트 사용), 대기열에 쌓지 않는다.
+시간 초과가 되면 이번 실행을 정산하고 파이프를 닫은 뒤 명령 프로세스 트리의 강제 종료를 시도한다. 명령이 종료 신호를 무시하거나 자식 프로세스가 계속
+stdout을 붙잡아도 이후 갱신이 `close` 이벤트를 무한정 기다리지 않는다. POSIX는 독립 프로세스 그룹을 사용하고, Windows는 시스템의
+`taskkill /T /F`를 사용하며, 사용할 수 없으면 루트 프로세스 종료로 대체한다.
 
-### stdin 协议（protocol 1）
+### stdin 프로토콜(protocol 1)
 
-命令的 stdin 会收到一行 JSON（字段为 snake_case；上下文缺失的字段直接省略）：
+명령의 stdin은 JSON 한 줄을 받는다(필드는 snake_case이며, 컨텍스트에 없는 필드는 생략한다).
 
 ```json
 {
@@ -260,181 +260,181 @@ stdout，后续刷新也不会一直等待 `close` 事件。POSIX 使用独立�
 }
 ```
 
-命令可以忽略 stdin 直接输出；退出码 `0` 且未超时才采纳 stdout，成功返回空输出会隐藏自定义展示。
-这是状态命令的独立输入协议；接入已有脚本时需适配字段，其他工具的 hooks 配置不会自动导入。
+명령은 stdin을 무시하고 바로 출력해도 된다. 종료 코드가 `0`이고 시간 초과가 아닐 때에만 stdout을 채택하며, 성공했지만 출력이 비어 있으면 사용자 지정 표시를 숨긴다.
+이것은 상태 명령 전용의 입력 프로토콜이다. 기존 스크립트를 연결하려면 필드를 맞춰야 하며, 다른 도구의 hooks 설정은 자동으로 가져오지 않는다.
 
-### 行为约定
+### 동작 규약
 
-| 情况                                    | 结果                                                       |
+| 상황                                    | 결과                                                       |
 | --------------------------------------- | ---------------------------------------------------------- |
-| 命令成功（exit 0）                      | inline 取首行；block 按配置展示多行；空输出隐藏扩展        |
-| 命令失败 / 超时 / 无法启动              | **保留上一次成功值**，不闪烁、不报错                       |
-| Session / workspace 变化                | 清掉旧值，丢弃之前启动的命令迟到结果，重跑后再显示         |
-| 列表含 `build-mode`                     | `[V]` 独占状态栏，**命令完全不会执行**，多行区域也不显示   |
-| 未配置 `customStatusLine.command`       | `custom-command` 项静默不渲染，不报错                      |
-| `command` 引号不配对等解析失败          | 该项禁用，TUI 正常启动                                     |
-| stdout 超过 8192 个 UTF-16 单元          | 超出部分丢弃；显示行数和每行宽度另受上限约束               |
+| 명령 성공(exit 0)                       | inline은 첫 줄, block은 설정에 따라 여러 줄 표시. 빈 출력이면 확장 숨김 |
+| 명령 실패 / 시간 초과 / 실행 불가       | **마지막 성공 값 유지**, 깜박임과 오류 없음                |
+| Session / workspace 변경                | 이전 값을 지우고, 먼저 실행한 명령의 늦은 결과는 버리며, 다시 실행한 뒤 표시 |
+| 목록에 `build-mode` 포함                | `[V]`가 상태 표시줄을 독점. **명령을 전혀 실행하지 않으며** 여러 줄 영역도 표시하지 않음 |
+| `customStatusLine.command` 미설정       | `custom-command` 항목은 조용히 렌더링하지 않으며 오류 없음 |
+| `command`의 따옴표 짝 불일치 등 파싱 실패 | 해당 항목 비활성화, TUI는 정상 시작                      |
+| stdout이 UTF-16 단위 8192개 초과        | 초과분 버림. 표시 줄 수와 줄당 너비는 별도 상한 적용       |
 
-### 限制与安全
+### 제한과 안전
 
-- 命令按 `externalEditorCommand` 的规则 tokenize：POSIX 下**不经过 shell**，不支持管道 / 重定向，
-  需要的话包一层脚本；Windows 下通过 shell 启动。路径含空格用引号包住。
-- 默认剥离输出颜色；只有 `colorMode: ansi` 放行上述颜色指令，终端控制指令始终被过滤。
-- 配置只读自 dataDir 级 `config.yaml`（信任等级同 `externalEditorCommand`），不支持项目级来源。
-- inline 渲染宽度上限约 60 列，窄终端下逐级截断到 24 / 12 列；block 使用终端可用内容宽度。
+- 명령은 `externalEditorCommand` 규칙으로 tokenize한다. POSIX에서는 **shell을 거치지 않으며** 파이프 / 리디렉션을 지원하지 않는다.
+  필요하면 스크립트로 한 겹 감싼다. Windows에서는 shell을 통해 실행한다. 경로에 공백이 있으면 따옴표로 감싼다.
+- 기본적으로 출력 색상을 제거한다. `colorMode: ansi`일 때에만 위의 색상 명령을 통과시키며, 터미널 제어 명령은 항상 걸러 낸다.
+- 설정은 dataDir 수준의 `config.yaml`에서만 읽으며(신뢰 수준은 `externalEditorCommand`와 동일), 프로젝트 수준 출처는 지원하지 않는다.
+- inline 렌더링 너비 상한은 약 60열이며, 좁은 터미널에서는 24 / 12열로 단계적으로 자른다. block은 터미널의 사용 가능한 콘텐츠 너비를 사용한다.
 
-## Composer Tips 展示规则
+## Composer Tips 표시 규칙
 
-- Tip 位于空闲 conversation 的 Composer 标题行右侧，不进入状态栏，不增加 footer 行数，也不写入 Session、Runtime 或 transcript。
-- 文案来自 TUI 内置的只读 i18n 目录，随 TUI locale 使用 `en` 或 `zh-Hans`；不从网络拉取。
-- 每个 30 秒时间桶确定性选择一条；Composer 随已有重绘事件更新，不为 Tips 单独创建定时器。因此终端静止时不会只为切换文案而刷新，下一次正常重绘会直接选中当前时间桶对应的 Tip。
-- 左侧 Composer 模式和操作提示保持稳定；右侧优先显示完整 Tip，空间不足时使用短版，再不足则整段隐藏。
-- Welcome、运行中、Follow-up、Goal、权限 / 问题交互、附件、非空 Draft 和临时提示都优先于 Tip，此时不展示。
-- Tips 默认开启。要关闭它，在 `~/.aura/config.yaml` 设置：
+- Tip은 유휴 conversation의 Composer 제목 줄 오른쪽에 있다. 상태 표시줄에 들어가지 않고 footer 줄 수를 늘리지 않으며, Session, Runtime, transcript에도 쓰지 않는다.
+- 문구는 TUI에 내장된 읽기 전용 i18n 목록에서 오며, TUI locale에 따라 `en` 또는 `ko`를 사용한다. 네트워크에서 가져오지 않는다.
+- 30초 시간 구간마다 하나를 결정적으로 고른다. Composer는 기존 다시 그리기 이벤트에 맞춰 갱신하며, Tips만을 위한 타이머는 만들지 않는다. 따라서 터미널이 멈춰 있을 때 문구만 바꾸려고 갱신하지 않으며, 다음 정상 다시 그리기에서 현재 시간 구간의 Tip을 바로 선택한다.
+- 왼쪽의 Composer 모드와 조작 안내는 안정적으로 유지한다. 오른쪽에는 전체 Tip을 우선 표시하고, 공간이 부족하면 짧은 문구를 쓰며, 그래도 부족하면 구간 전체를 숨긴다.
+- Welcome, 실행 중, Follow-up, Goal, 권한 / 질문 상호작용, 첨부 파일, 비어 있지 않은 Draft, 임시 안내는 모두 Tip보다 우선하며, 이때는 표시하지 않는다.
+- Tips는 기본으로 켜져 있다. 끄려면 `~/.aura/config.yaml`에 다음을 설정한다.
 
 ```yaml
 tui:
   showTips: false
 ```
 
-## `[V]` 标记格式（自动化读屏）
+## `[V]` 표식 형식(자동화 화면 판독)
 
-`build-mode` item 渲染的 `[V]` 行是给自动化（如评测系统读屏判断轮次状态）用的稳定协议。格式为：
+`build-mode` item이 렌더링하는 `[V]` 줄은 자동화(예: 화면을 읽어 턴 상태를 판단하는 평가 시스템)를 위한 안정 프로토콜이다. 형식은 다음과 같다.
 
 ```
 [V] seq=<base36> state=<state> session=<session-id|none> turn=<turn-id|none> request=<ref|none> agents=<active>/<total> background=<count>
 ```
 
-`waiting=<count>` 是 opt-in 扩展字段，仅当 `AURA_TUI_STATUS_WAITING_FIELD=1` 时插在 `agents=` 与
-`background=` 之间；默认不输出，以兼容线上已部署的旧解析器。
+`waiting=<count>`는 opt-in 확장 필드로, `AURA_TUI_STATUS_WAITING_FIELD=1`일 때에만 `agents=`와
+`background=` 사이에 삽입한다. 운영 환경에 이미 배포된 이전 파서와 호환되도록 기본으로는 출력하지 않는다.
 
-- **键顺序固定，整行无 ANSI**：解析器必须按键读取而非按位置猜测；未知状态或缺字段应 fail closed。
-- **`seq`**：当前 session 内、机读语义变化时递增的 base36 序列；用于检测一次新的状态转换，不能当作 Runtime
+- **키 순서는 고정이며 줄 전체에 ANSI가 없다**. 파서는 위치로 추측하지 말고 키로 읽어야 한다. 알 수 없는 상태나 누락 필드는 fail closed해야 한다.
+- **`seq`**: 현재 session 안에서 기계 판독 의미가 바뀔 때 증가하는 base36 순번. 새 상태 전이를 감지하는 용도이며, Runtime의
   turn id。
-- **`session` / `turn`**：原始 Runtime id（如 `mvs_41a0f678864f45118a737a176fd94daa`、
-  `turn_550e8400-e29b-41d4-a716-446655440000`）或
-  `none`。消费者可以直接用它们关联 Runtime session / turn，无需维护映射；内部空白字符会被折叠为 `_`
-  以保证按空格分词的解析不被破坏。TUI 提交消息时先生成本地 turn id，它只在 Runtime 发回该轮的第一帧后
-  才作为 `turn` 发布；在此之前 `state=run turn=none`。Runtime 不一定采用这个本地 id：直接发送被拒为
-  busy、压缩中或已有排队消息而转入 Queue 时，排队消息由 Runtime 另行分配 turn id，`turn` 保持 `none`
-  直到该 Runtime turn 出现。
-- **`request` ref**：6 位小写 base36 opaque token 或
-  `none`。它由内部 id 稳定映射，不能反解，也不会泄露完整 Runtime id。
-- **`agents`**：当前根 Session 尚未结算的 delegated member 数与总数。`queued`、`running`、`waiting`
-  都计入 active；已结束的后台 Agent 在 Runtime 报告其根 Session 通知已结算前也计入 active，按子 Session
-  去重。计数限制为 0–9999。该字段不改变 `state` 表达的根 turn canonical outcome；需要最终父 Agent 报告的
-  消费者可以在 turn 终态之后继续等待 `active=0`。默认 Agent 为 Bunny 时例外，见「委派工作未结算时的终态投影」。
-- **`waiting`**：`agents` 里正卡在用户决策上的 delegated member 数（`agents`
-  的子集，恒不大于 active）。它与 active 分开报，是因为「在等人」不是「在干活」：一个派出去的任务调了
-  `ask_user` 或卡在工具审批时，它的 Turn 已经结束、Session 回到 idle：该请求被投影为待决交互时
-  `state` 是 `perm` / `ask`；没有被投影时，Bunny 下成功投影被 `active>0` 保持在
-  `run`，其他 Agent 发布 `done`。检测静默卡死的消费者应同时看 `state` 与 `waiting>0`，不要只看
-  `state`。计数限制为 0–9999，变化会递增 `seq`。
-- **`background`**：当前根 Session 尚未结算的后台任务数（bash / workflow / custom，不含 Agent，Agent 只计入
-  `agents`）：Runtime 任务列表中 `queued`、`running`、`stopping` 的任务，加上已结束但根 Session 通知尚未结算
-  的任务。仍由前台工具调用持有、尚未自动转入后台的 bash 不计入。根 turn 结算后，在结算之后发起的任务列表查询
-  成功前至少报告 `1`，避免刚转入后台的命令因列表未刷新被漏报为 `0`；因此每个根 turn 结束后可能短暂出现一次
-  `background=1`。计数限制为 0–9999，变化会递增 `seq`，但不改变 `state`：`state=done ... background=1`
-  表示根 turn 已结束、仍有后台任务在运行或其结果尚未交回 Agent。
-- **通知结算**：`agents` 与 `background` 共用 Runtime 任务列表中的 `notification` 事实。任务结束后，
-  Runtime 把每个任务的通知回执与接收它的 turn（新开的唤醒 turn 或被注入的运行中 turn）写入同一份 Turn
-  ingress 记录；通知一旦放入 steer（写入该记录）、结果已被 completed turn 通过 `task_output` 读取，或用户停止了
-  该任务，就算结算，不等接收它的 turn 结束。之后的等待由根 turn 的 `state` 表达：注入运行中 turn 时根 turn
-  本来就在 `run`；新开唤醒 turn 时，从回执写入到 TUI 投影出新 turn 的 `run` 之间可能有毫秒级的
-  `state=done` 且计数为 `0` 的抖动，需要最终报告的消费者应结合 `turn` ref 变化或短暂的稳定窗口判断。同一 Session
-  1 分钟内唤醒超过 3 次时唤醒会被推迟（最长约 60s），期间通知未放入 steer，计数保持。Runtime 读不到通知回执时
-  不报告 `notification`，TUI 按已结算处理，任务列表本身不因此失败。只有启用 `build-mode` 的 TUI 才在任务列表中
-  请求子 Agent 任务和 `notification`；普通状态栏的 TUI 只列 bash / workflow / custom 任务，不读取通知回执。
-- **`state`**：只取 `ready`、`run`、`perm`、`ask`、`plan`、`done`、`fail`、`cancel`、`error`。
-  `ready` 只在 SSE 已 live 且结构化快照确认没有 active/retiring/queued
-  turn 或待决交互时发布；启动、加载、重连、重试、压缩、停止中和交互提交中统一投影为 `run`。
-- **待输入**：`perm` / `ask` / `plan` 是稳定、可操作的等待态，必须同时带 `turn` 和
-  `request`；提交后立即回到 `run` 并清除 `request`，不发布瞬时 `_submit` 状态。
-  Ask / Plan 问卷使用请求中持久化的所属 turn：发起工具的 turn 已结束、或重新打开 Session
-  恢复待答问卷时，仍保持 `ask` / `plan`，不能因没有 active turn 而退回 `run`。
-  同时开启 `AURA_TUI_RESULT_PATH` 时，发起问卷的 turn 结束也不代表整个任务完成：TUI
-  在生成终态前回读当前 Session / turn 的待答请求，不把暂时没有最终回复判成 `EMPTY_RESPONSE`，
-  也不为这个等待阶段追加 `exec.result`。用户回答后的后续 turn 可以再次提问；只有实际完成的
-  后续 turn 才输出最终结果。快速回答以工具结果和该 turn 的问卷记录识别等待阶段，不依赖问卷
-  仍为 pending。此规则覆盖普通 Ask、Plan 进入确认和计划审阅；真正空响应或运行失败仍会报错。
-- **委派工作未结算时的终态投影**：仅在默认 Agent 为 Bunny（`AURA_TUI_DEFAULT_AGENT=bunny`）时生效。Bunny
-  派完工就向用户汇报并结束自己的 Turn，但工作本身还在被派出的 Session 里。自动化驱动把终态当成「可以收卷」（线上 Vela/Ludus 在
-  `state=done` 稳定 180 秒后就收），此时收卷会把还在跑的子任务直接丢掉。因此根 turn 成功、但 `agents`
-  active>0 时，`state` 保持 `run` 并继续携带该 turn 的 `turn`，直到派出的 Session 全部结算才发布
-  `done`；被唤醒的收尾 Turn 结束后同样如此。根 Session 自己的后台任务只计入 `background`，不挡终态。该保持有上界（默认 30
-  分钟，`AURA_TUI_STATUS_DELEGATED_HOLD_MAX_MS` 可调），超时后仍发布终态，并写一行
-  `delegated work never finished` 诊断，便于把这类运行归类为「子任务未完成」而不是静默 0 分；根 turn
-  一直没有结算记录时，同一上界到期后发布 `error turn=none`。`fail` / `cancel` 不受该规则影响。其他 Agent
-  保持原契约；`AURA_TUI_STATUS_DELEGATED_HOLD=0` / `=1` 可强制关闭或开启该保持。诊断行的去向见
-  [分发文档](distribution.md)。
-  开启结果通道后，Runtime 发起的 Bunny 回合（例如子任务报告后的返工或静默唤醒）可以正常结束而没有最终回复。
-  此时 TUI 调用 `refreshActiveDelegatedAgentCount` 刷新并读取根 Session 的未完成委派计数，最多等待 2 秒。
-  回调抛错、拒绝或超时会记录诊断，并恢复原来的 `EMPTY_RESPONSE` 结算，避免结果通道一直挂起。
-  刷新沿用委派视图的容错行为，不保证每次都取得全新快照。
-  若仍有活跃子 Agent 或未结算的完成通知，就保留该回合的成功状态供上述保持规则使用，
-  不追加这个等待阶段的 `exec.result`，并记录带 session、turn 和 activeAgents 的延后结果诊断。
-  静默唤醒可以等待此前回合派出的工作，不要求本回合再次派发。实际回复仍照常输出结果。
-  没有未完成委派的空回复、其他 Agent 的空回复，以及失败、取消和阻塞保持原契约。
-  用户直接提交的回合仍经过 coordinator 的 `requireAnswer` 检查，不适用此例外。
-  中间等待回合不会由定时器补写结果。保持到上界、关闭保持，或委派结算后没有后续交付回合时，
-  `[V]` 可能显示该回合的 `done`，但没有对应结果记录。消费者必须按 session 和 turn 关联结果，
-  不得把缺少记录视为成功，也不得复用此前回合的结果；应按自身截止时间或缺失结果错误结束。
-- **已保存回答确认降级时的终态投影**：`build-mode`
-  下成功的 turn 在发布终态前会回读一次根 Session 的持久化历史，确认最终 Assistant 正文已经保存；确认被推迟（根 Session 上还有活跃 turn）、失败或超出 2 秒预算时，本轮判为失败，code 为
-  `AUTOMATION_HISTORY_RECONCILIATION_FAILED` 或 `AUTOMATION_HISTORY_RECONCILIATION_TIMEOUT`。默认 Agent
-  为 Bunny 时，这只是把已保存视图重新水合——消费者实际收取的回答取自 transcript——所以预算放宽到 30 秒，且确认降级时**不改判该 turn 的结果**：仍按 Runtime 的结论发布终态，同时向 transcript 追加一条错误 cell，并写一行带上述 code 的
-  `durable history confirmation degraded` 诊断。`AURA_TUI_TERMINAL_RECONCILIATION_TIMEOUT_MS`
-  可调整预算。重新水合会先清空 transcript 再按已保存消息重建，而重建出的单元带的是消息自身的 turn
-  id、且消息同时包含工具调用时会被投影成 preamble，因此刚结束的 turn 在重建视图里常常查不到。为此发布前先从实时 transcript 捕获该 turn 的最终回答作为兜底：重建视图能给出回答时以重建结果为准，只有重建查不到时才用捕获值，并写一行
-  `recovered the delivered answer` 诊断，便于把这类运行与重建视图正常的运行区分开。除上述问卷和
-  Bunny 委派等待回合外，真正没有最终 Assistant 正文的 turn 仍由 `ExecResultV1` 判成 `EMPTY_RESPONSE` 并归入 `fail`。
-- **终态**：`done`、`fail`、`cancel` 是某一 turn 的 canonical terminal state，必须带非 `none` 的
-  `turn`。Runtime 的 `blocked` 归并为 `fail`；`ExecResultV1.status` 仍保留精确的 `blocked` 结果。
-  唯一例外是 Runtime 发回任何帧之前就失败或被取消的提交（例如打开请求被 Runtime 拒绝）：它没有已知的
-  Runtime turn，终态为 `fail turn=none` 或 `cancel turn=none`；对应的 `ExecResultV1` 记录带的是 TUI
-  本地 turn id，不能用 `[V]` 的 `turn` 关联。
-  Runtime 发起的 turn（Goal 续跑、队列自动发出等）被内容审核停止时，`exec.result` 为 `failed`，
-  `error.code` 为 `CONTENT_WITHDRAWN`（回复被撤回）、`CONTENT_REVIEW_UNAVAILABLE`（审核没有可用结果）或
-  `CONTENT_REVIEW_AUTH_EXPIRED`（审核鉴权过期），不判成 `EMPTY_RESPONSE`；transcript 只显示审核提示。
-- **致命错误**：`error` 固定使用
-  `turn=none request=none`，覆盖登录阻断、无效交互等无法归属当前 turn 的错误；自动化消费者应立即失败，并保持到 Session 重置或进程恢复；例外是登录阻断，在同一 Session 内完成登录后即清除。可恢复的重连、history
-  refresh 失败或尚未 canonical settle 的 turn 异常继续显示 `run`。
-- **唯一事实源**：`[V]` 由 Automation Status
-  Store 仅使用 Runtime/controller 的结构化事实维护，不读取面向人的 Activity
-  phase、Assistant 文本或 transcript，也不以 spinner/idle 文案推断完成。
-- **只读状态行**：该协议不要求、也不允许通过 pane 正文、弹窗文字或 transcript 猜交互状态。
+- **`session` / `turn`**: 원본 Runtime id(예: `mvs_41a0f678864f45118a737a176fd94daa`,
+  `turn_550e8400-e29b-41d4-a716-446655440000`) 또는
+  `none`. 소비자는 매핑을 관리할 필요 없이 이것으로 Runtime session / turn을 바로 연결할 수 있다. 내부 공백 문자는 `_`로 접어
+  공백으로 나누는 파싱이 깨지지 않게 한다. TUI는 메시지를 제출할 때 먼저 로컬 turn id를 만들며, 이 id는 Runtime이 해당 턴의 첫 프레임을 보낸 뒤에야
+  `turn`으로 게시한다. 그 전까지는 `state=run turn=none`이다. Runtime이 이 로컬 id를 반드시 채택하는 것은 아니다. 직접 전송이
+  busy, 압축 중, 또는 이미 대기 중인 메시지 때문에 거부되어 Queue로 가면, 대기 메시지에는 Runtime이 turn id를 따로 할당하며, `turn`은 `none`을 유지한다.
+  이 상태는 해당 Runtime turn이 나타날 때까지 이어진다.
+- **`request` ref**: 소문자 base36 6자리 opaque token 또는
+  `none`. 내부 id에서 안정적으로 매핑되며, 역산할 수 없고 전체 Runtime id를 노출하지 않는다.
+- **`agents`**: 현재 루트 Session에서 아직 정산되지 않은 delegated member 수와 전체 수. `queued`, `running`, `waiting`은
+  모두 active로 센다. 종료된 백그라운드 Agent도 Runtime이 루트 Session 알림의 정산을 보고하기 전까지는 active로 세며, 하위 Session
+  기준으로 중복을 제거한다. 수는 0–9999로 제한한다. 이 필드는 `state`가 나타내는 루트 turn의 canonical outcome을 바꾸지 않는다. 최종 부모 Agent 보고가 필요한
+  소비자는 turn 종료 상태 이후에도 `active=0`을 계속 기다릴 수 있다. 기본 Agent가 Bunny이면 예외이며, 「위임 작업이 정산되지 않았을 때의 종료 상태 투영」을 참고한다.
+- **`waiting`**: `agents` 중 사용자 결정에 막혀 있는 delegated member 수(`agents`
+  의 부분집합이며 항상 active 이하). active와 따로 보고하는 이유는 「사람을 기다림」이 「일하는 중」이 아니기 때문이다. 배정한 작업이
+  `ask_user`를 호출했거나 도구 승인에서 멈추면, 그 Turn은 이미 끝났고 Session은 idle로 돌아간다. 이 요청이 결정 대기 상호작용으로 투영되면
+  `state`는 `perm` / `ask`다. 투영되지 않으면 Bunny에서는 성공 투영이 `active>0` 때문에
+  `run`으로 유지되고, 다른 Agent는 `done`을 게시한다. 조용한 멈춤을 감지하는 소비자는 `state`와 `waiting>0`을 함께 봐야 하며, 다음 하나만 봐서는 안 된다.
+  `state`. 수는 0–9999로 제한하며, 바뀌면 `seq`가 증가한다.
+- **`background`**: 현재 루트 Session에서 아직 정산되지 않은 백그라운드 작업 수(bash / workflow / custom. Agent는 제외하며
+  `agents`에만 센다). Runtime 작업 목록의 `queued`, `running`, `stopping` 작업과, 종료되었지만 루트 Session 알림이 아직 정산되지 않은
+  작업을 센다. 여전히 전경 도구 호출이 보유하며 자동으로 백그라운드로 넘어가지 않은 bash는 세지 않는다. 루트 turn 정산 후에는, 정산 이후에 시작한 작업 목록 조회가
+  성공하기 전까지 최소 `1`을 보고해, 막 백그라운드로 넘어간 명령이 목록 미갱신 때문에 `0`으로 누락되지 않게 한다. 따라서 루트 turn이 끝날 때마다 잠깐
+  `background=1`이 한 번 나타날 수 있다. 수는 0–9999로 제한하며, 바뀌면 `seq`는 증가하지만 `state`는 바뀌지 않는다. `state=done ... background=1`은
+  루트 turn은 끝났지만 아직 백그라운드 작업이 실행 중이거나 그 결과가 Agent에게 전달되지 않았다는 뜻이다.
+- **알림 정산**: `agents`와 `background`는 Runtime 작업 목록의 `notification` 사실을 공유한다. 작업이 끝나면
+  Runtime은 작업마다 알림 수신 확인과 이를 받은 turn(새로 연 깨우기 turn 또는 주입된 실행 중 turn)을 같은 Turn
+  ingress 기록에 쓴다. 알림이 steer에 들어갔거나(이 기록에 씀), 결과를 completed turn이 `task_output`으로 읽었거나, 사용자가
+  그 작업을 중지하면 정산된 것으로 보며, 수신한 turn의 종료를 기다리지 않는다. 이후의 대기는 루트 turn의 `state`가 나타낸다. 실행 중 turn에 주입하면 루트 turn은
+  원래 `run`이다. 깨우기 turn을 새로 열 때는 수신 확인 기록부터 TUI가 새 turn의 `run`을 투영하기까지 밀리초 수준의
+  `state=done`과 계수 `0` 흔들림이 있을 수 있으므로, 최종 보고가 필요한 소비자는 `turn` ref 변화나 짧은 안정 구간을 함께 보고 판단해야 한다. 같은 Session에서
+  1분 안에 깨우기가 3회를 넘으면 깨우기를 미룬다(최대 약 60s). 그동안 알림은 steer에 들어가지 않으므로 계수가 유지된다. Runtime이 알림 수신 확인을 읽지 못하면
+  `notification`을 보고하지 않고 TUI는 정산된 것으로 처리하며, 작업 목록 자체는 이 때문에 실패하지 않는다. `build-mode`를 켠 TUI만 작업 목록에서
+  하위 Agent 작업과 `notification`을 요청한다. 일반 상태 표시줄의 TUI는 bash / workflow / custom 작업만 나열하고 알림 수신 확인을 읽지 않는다.
+- **`state`**: `ready`, `run`, `perm`, `ask`, `plan`, `done`, `fail`, `cancel`, `error` 중 하나다.
+  `ready`는 SSE가 live이고 구조화 스냅샷이 active/retiring/queued
+  turn이나 결정 대기 상호작용이 없음을 확인했을 때에만 게시한다. 시작, 로딩, 재연결, 재시도, 압축, 중지 중, 상호작용 제출 중은 모두 `run`으로 투영한다.
+- **입력 대기**: `perm` / `ask` / `plan`은 안정적이고 조작 가능한 대기 상태이며, `turn`과
+  `request`가 함께 있어야 한다. 제출하면 즉시 `run`으로 돌아가고 `request`를 지우며, 순간적인 `_submit` 상태는 게시하지 않는다.
+  Ask / Plan 설문은 요청에 영속화된 소속 turn을 사용한다. 도구를 호출한 turn이 이미 끝났거나, Session을 다시 열어
+  답변 대기 설문을 복원할 때에도 `ask` / `plan`을 유지하며, active turn이 없다는 이유로 `run`으로 되돌아가지 않는다.
+  `AURA_TUI_RESULT_PATH`를 함께 켠 경우, 설문을 연 turn이 끝났다고 전체 작업이 완료된 것은 아니다. TUI는
+  종료 상태를 만들기 전에 현재 Session / turn의 답변 대기 요청을 다시 읽어, 최종 답변이 잠시 없는 것을 `EMPTY_RESPONSE`로 판정하지 않으며,
+  이 대기 단계에 `exec.result`를 추가하지도 않는다. 사용자가 답한 뒤의 turn에서 다시 질문할 수 있으며, 실제로 완료한
+  후속 turn만 최종 결과를 출력한다. 빠른 답변은 도구 결과와 해당 turn의 설문 기록으로 대기 단계를 식별하며, 설문이
+  여전히 pending인 것에 의존하지 않는다. 이 규칙은 일반 Ask, Plan 진입 확인, 계획 검토에 적용한다. 실제 빈 응답이나 실행 실패는 여전히 오류로 처리한다.
+- **위임 작업이 정산되지 않았을 때의 종료 상태 투영**: 기본 Agent가 Bunny(`AURA_TUI_DEFAULT_AGENT=bunny`)일 때에만 적용한다. Bunny는
+  작업 배정을 마치면 사용자에게 보고하고 자신의 Turn을 끝내지만, 작업 자체는 배정된 Session에 남아 있다. 자동화 드라이버는 종료 상태를 「결과를 거둬도 됨」으로 간주하는데(운영 중인 Vela/Ludus는
+  `state=done`이 180초 동안 안정되면 거둔다), 이때 거두면 아직 실행 중인 하위 작업이 그대로 버려진다. 따라서 루트 turn이 성공했지만 `agents`
+  active>0이면 `state`는 `run`을 유지하며 해당 turn의 `turn`을 계속 싣고, 배정한 Session이 모두 정산되어야
+  `done`을 게시한다. 깨어난 마무리 Turn이 끝난 뒤에도 마찬가지다. 루트 Session 자신의 백그라운드 작업은 `background`에만 세며 종료 상태를 막지 않는다. 이 유지에는 상한이 있다(기본 30
+  분, `AURA_TUI_STATUS_DELEGATED_HOLD_MAX_MS`로 조정). 시간이 지나면 종료 상태를 그대로 게시하고
+  `delegated work never finished` 진단 한 줄을 써서, 이런 실행을 조용한 0점이 아니라 「하위 작업 미완료」로 분류할 수 있게 한다. 루트 turn에
+  정산 기록이 끝내 없으면 같은 상한이 지난 뒤 `error turn=none`을 게시한다. `fail` / `cancel`은 이 규칙의 영향을 받지 않는다. 다른 Agent는
+  원래 계약을 유지한다. `AURA_TUI_STATUS_DELEGATED_HOLD=0` / `=1`로 이 유지를 강제로 끄거나 켤 수 있다. 진단 줄이 가는 곳은
+  [배포 문서](distribution.md)를 참고한다.
+  결과 채널을 켜면 Runtime이 시작한 Bunny 턴(예: 하위 작업 보고 후 재작업이나 조용한 깨우기)은 최종 답변 없이 정상 종료할 수 있다.
+  이때 TUI는 `refreshActiveDelegatedAgentCount`를 호출해 루트 Session의 미완료 위임 수를 갱신해 읽으며, 최대 2초를 기다린다.
+  콜백이 예외를 던지거나 거부되거나 시간 초과되면 진단을 기록하고 원래의 `EMPTY_RESPONSE` 정산을 복원해, 결과 채널이 계속 멈춰 있지 않게 한다.
+  갱신은 위임 뷰의 내결함 동작을 그대로 쓰므로, 매번 완전히 새로운 스냅샷을 얻는다고 보장하지 않는다.
+  활성 하위 Agent나 정산되지 않은 완료 알림이 남아 있으면, 위의 유지 규칙에 쓰도록 해당 턴의 성공 상태를 보존하고
+  이 대기 단계의 `exec.result`는 추가하지 않으며, session, turn, activeAgents가 담긴 결과 연기 진단을 기록한다.
+  조용한 깨우기는 이전 턴에서 배정한 작업을 기다릴 수 있으며, 이번 턴에서 다시 배정할 필요가 없다. 실제 답변이 있으면 그대로 결과를 출력한다.
+  미완료 위임이 없는 빈 답변, 다른 Agent의 빈 답변, 그리고 실패, 취소, 차단은 원래 계약을 유지한다.
+  사용자가 직접 제출한 턴은 여전히 coordinator의 `requireAnswer` 검사를 거치며 이 예외를 적용하지 않는다.
+  중간 대기 턴은 타이머가 결과를 채워 넣지 않는다. 상한까지 유지했거나, 유지를 껐거나, 위임 정산 후 후속 전달 턴이 없으면
+  `[V]`가 해당 턴의 `done`을 표시해도 대응하는 결과 기록이 없을 수 있다. 소비자는 session과 turn으로 결과를 연결해야 하며,
+  기록이 없는 것을 성공으로 간주하거나 이전 턴의 결과를 재사용해서는 안 된다. 자체 마감 시간이나 결과 누락 오류로 종료해야 한다.
+- **저장된 답변 확인이 강등될 때의 종료 상태 투영**: `build-mode`
+  에서 성공한 turn은 종료 상태를 게시하기 전에 루트 Session의 영속 기록을 한 번 다시 읽어 최종 Assistant 본문이 저장되었는지 확인한다. 확인이 미뤄지거나(루트 Session에 아직 활성 turn이 있음), 실패하거나, 2초 예산을 넘으면 이번 턴은 실패로 판정하며 code는
+  `AUTOMATION_HISTORY_RECONCILIATION_FAILED` 또는 `AUTOMATION_HISTORY_RECONCILIATION_TIMEOUT`이다. 기본 Agent가
+  Bunny이면 이것은 저장된 뷰를 다시 수화하는 것일 뿐이고 소비자가 실제로 가져가는 답변은 transcript에서 온다. 그래서 예산을 30초로 늘리며, 확인이 강등되어도 **해당 turn의 결과를 바꾸지 않는다**. 여전히 Runtime의 결론대로 종료 상태를 게시하고, transcript에 오류 cell 하나를 추가하며, 위 code가 담긴
+  `durable history confirmation degraded` 진단 한 줄을 쓴다. `AURA_TUI_TERMINAL_RECONCILIATION_TIMEOUT_MS`로
+  예산을 조정할 수 있다. 다시 수화할 때는 transcript를 먼저 비우고 저장된 메시지로 재구성하는데, 재구성한 단위에는 메시지 자체의 turn
+  id가 붙고 메시지에 도구 호출이 함께 있으면 preamble로 투영되므로, 방금 끝난 turn은 재구성한 뷰에서 자주 찾을 수 없다. 그래서 게시 전에 실시간 transcript에서 해당 turn의 최종 답변을 폴백용으로 먼저 포착한다. 재구성한 뷰가 답변을 줄 수 있으면 재구성 결과를 따르고, 찾지 못할 때에만 포착한 값을 쓰며
+  `recovered the delivered answer` 진단 한 줄을 써서, 이런 실행을 재구성 뷰가 정상인 실행과 구분할 수 있게 한다. 위의 설문과
+  Bunny 위임 대기 턴을 제외하면, 최종 Assistant 본문이 정말 없는 turn은 여전히 `ExecResultV1`이 `EMPTY_RESPONSE`로 판정하고 `fail`로 분류한다.
+- **종료 상태**: `done`, `fail`, `cancel`은 특정 turn의 canonical terminal state이며, `none`이 아닌
+  `turn`이 있어야 한다. Runtime의 `blocked`는 `fail`로 합친다. `ExecResultV1.status`는 정확한 `blocked` 결과를 그대로 보존한다.
+  유일한 예외는 Runtime이 어떤 프레임도 보내기 전에 실패하거나 취소된 제출이다(예: 열기 요청을 Runtime이 거부). 알려진
+  Runtime turn이 없으므로 종료 상태는 `fail turn=none` 또는 `cancel turn=none`이다. 대응하는 `ExecResultV1` 기록에는 TUI
+  로컬 turn id가 담기므로 `[V]`의 `turn`으로 연결할 수 없다.
+  Runtime이 시작한 turn(Goal 이어 실행, 대기열 자동 전송 등)이 콘텐츠 심사로 중지되면, `exec.result`는 `failed`,
+  `error.code`는 `CONTENT_WITHDRAWN`(답변 회수), `CONTENT_REVIEW_UNAVAILABLE`(심사에 사용할 결과 없음) 또는
+  `CONTENT_REVIEW_AUTH_EXPIRED`(심사 인증 만료)이며, `EMPTY_RESPONSE`로 판정하지 않는다. transcript에는 심사 안내만 표시한다.
+- **치명적 오류**: `error`는 항상
+  `turn=none request=none`을 사용하며, 로그인 차단, 잘못된 상호작용 등 현재 turn에 귀속할 수 없는 오류를 다룬다. 자동화 소비자는 즉시 실패 처리해야 하며, Session을 재설정하거나 프로세스를 복구할 때까지 유지한다. 예외는 로그인 차단으로, 같은 Session 안에서 로그인을 마치면 바로 지워진다. 복구 가능한 재연결, history
+  refresh 실패, 아직 canonical settle되지 않은 turn 이상은 계속 `run`으로 표시한다.
+- **유일한 사실 출처**: `[V]`는 Automation Status
+  Store가 Runtime/controller의 구조화된 사실만으로 관리하며, 사람이 읽는 Activity
+  phase, Assistant 텍스트, transcript를 읽지 않고, spinner/idle 문구로 완료를 추론하지도 않는다.
+- **읽기 전용 상태 줄**: 이 프로토콜은 pane 본문, 팝업 문구, transcript로 상호작용 상태를 추측할 것을 요구하지도 허용하지도 않는다.
 
-Agent Team 按 `sessionId` 计数。delegation snapshot 用于全量恢复，Runtime SSE 触发幂等更新。终态成员从 active 移除但仍计入 total。重复、乱序或缺失事件不会永久影响计数，重连后可用 snapshot 恢复。
+Agent Team은 `sessionId`로 센다. delegation snapshot은 전체 복원에 쓰고, Runtime SSE는 멱등 갱신을 일으킨다. 종료 상태의 멤버는 active에서 빠지지만 total에는 계속 센다. 중복, 순서 뒤바뀜, 누락 이벤트는 계수에 영구적인 영향을 주지 않으며, 재연결 후 snapshot으로 복원할 수 있다.
 
-示例：
+예시:
 
 ```
-[V] seq=c state=run session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=none agents=2/3 background=0       ← 本轮运行中
-[V] seq=d state=perm session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=4d5e6f agents=2/3 background=0   ← 等待权限决策
-[V] seq=e state=run session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=none agents=2/3 background=0      ← 决策已提交，等待 Runtime 确认
-[V] seq=f state=done session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=none agents=1/3 background=0     ← 根 turn 已成功，仍有 Agent 或报告未结算
-[V] seq=g state=done session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=none agents=0/3 background=1     ← 根 turn 已成功，仍有后台任务会唤醒 Agent
-[V] seq=h state=fail session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=none agents=1/3 background=0     ← 本轮失败或阻塞，精确结果读取 side channel
-[V] seq=i state=error session=mvs_41a0f678864f45118a737a176fd94daa turn=none request=none agents=0/3 background=0      ← 不归属 turn 的致命错误
+[V] seq=c state=run session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=none agents=2/3 background=0       ← 이번 턴 실행 중
+[V] seq=d state=perm session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=4d5e6f agents=2/3 background=0   ← 권한 결정 대기
+[V] seq=e state=run session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=none agents=2/3 background=0      ← 결정 제출됨, Runtime 확인 대기
+[V] seq=f state=done session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=none agents=1/3 background=0     ← 루트 turn은 성공, 아직 Agent 또는 보고가 정산되지 않음
+[V] seq=g state=done session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=none agents=0/3 background=1     ← 루트 turn은 성공, 아직 백그라운드 작업이 Agent를 깨울 수 있음
+[V] seq=h state=fail session=mvs_41a0f678864f45118a737a176fd94daa turn=turn_550e8400-e29b-41d4-a716-446655440000 request=none agents=1/3 background=0     ← 이번 턴 실패 또는 차단, 정확한 결과는 side channel에서 읽음
+[V] seq=i state=error session=mvs_41a0f678864f45118a737a176fd94daa turn=none request=none agents=0/3 background=0      ← turn에 귀속되지 않는 치명적 오류
 ```
 
-默认 Agent 为 Bunny 时，`seq=f` 这一行保持 `state=run`，直到 `agents` active 归零才发布 `done`。
+기본 Agent가 Bunny이면 `seq=f` 줄은 `state=run`을 유지하며, `agents` active가 0이 되어야 `done`을 게시한다.
 
-完整状态值（8 位 `seq`、最长状态 `cancel`、`mvs_` + 32 位十六进制的 session id、`turn_` +
-UUID 的 turn id、request ref、四位 Agent 计数、四位等待计数和四位后台任务计数）为
-**182 列**。评测和自动化 tmux 必须至少提供
-**190 列**；低于该宽度 TUI 的通用收缩逻辑可能截断该行，消费者必须拒绝不完整记录而不能猜测状态。Ludus 默认 pane 宽度远大于此要求。
+완전한 상태 값(8자리 `seq`, 가장 긴 상태 `cancel`, `mvs_` + 32자리 16진수 session id, `turn_` +
+UUID 형식 turn id, request ref, 네 자리 Agent 계수, 네 자리 대기 계수, 네 자리 백그라운드 작업 계수)은
+**182열**이다. 평가 및 자동화 tmux는 최소
+**190열**을 제공해야 한다. 이 너비보다 좁으면 TUI의 일반 축소 로직이 줄을 자를 수 있으며, 소비자는 불완전한 기록을 거부해야 하고 상태를 추측해서는 안 된다. Ludus의 기본 pane 너비는 이 요구보다 훨씬 크다.
 
-## 生效方式
+## 적용 방식
 
-- `/statusline` 保存成功后直接生效，无需重启。写入只更新当前 profile 的 `tui.statusLine`，保留其他配置字段；若 `config.yaml` 是符号链接，会原子更新其真实目标并保留链接。YAML 会重新序列化，不保留注释格式。
-- 手动编辑 `config.yaml` 后仍需重启；本期不监听文件外部变化。
-- 只有选中 `git-branch` 或 `review-link` 才启动状态栏的 Git metadata 轮询（每 10 秒）；workspace 变化或 turn 结束时立即刷新。隐藏后停止轮询并丢弃迟到结果，重新启用时立即查询。
-- `review-link` 只显示 Runtime 已经知道、还开着的合并请求：Turn 结束时按当前分支查到的，或 Agent 用 `glab mr create` / `gh pr create` 刚创建的。状态栏本身不请求 GitHub / GitLab，编号按最近一次读到的状态着色：红色表示流水线失败或有冲突，黄色表示有修改请求或未解决的讨论，强调色表示流水线运行中，绿色表示可以合并，其余为灰色。合并请求合入或关闭后，这一项不再显示。这一项随合并请求面板的 beta 开关（`beta.reviewStatus`）提供，开关关闭时不显示。这个开关目前只对内部用户开放，外部用户这一项一直为空，Agent 新建的 MR 也不显示。已配置的 `review-link` 不用修改，面板对外开放后这一项会恢复显示。
-- 预览不会查询 Git 或执行外部命令。`custom-command` 只展示已有成功输出；保存启用后才执行已配置的命令。禁用后清除缓存、停止后续触发并丢弃迟到结果；已经启动的进程仍按原超时策略收尾。快速重新启用也会等待旧进程结束，保持一次最多一个执行进程。
+- `/statusline`은 저장에 성공하면 바로 적용되며 재시작이 필요 없다. 쓰기는 현재 profile의 `tui.statusLine`만 갱신하고 다른 설정 필드는 보존한다. `config.yaml`이 심볼릭 링크이면 실제 대상을 원자적으로 갱신하고 링크를 유지한다. YAML은 다시 직렬화되므로 주석 형식은 보존하지 않는다.
+- `config.yaml`을 직접 편집한 뒤에는 여전히 재시작해야 한다. 이번 단계에서는 파일의 외부 변경을 감시하지 않는다.
+- `git-branch`나 `review-link`를 선택한 경우에만 상태 표시줄의 Git metadata 폴링(10초마다)을 시작한다. workspace가 바뀌거나 turn이 끝나면 바로 갱신한다. 숨기면 폴링을 멈추고 늦게 도착한 결과를 버리며, 다시 켜면 즉시 조회한다.
+- `review-link`는 Runtime이 이미 알고 있고 아직 열려 있는 병합 요청만 표시한다. Turn이 끝날 때 현재 브랜치로 찾은 것이나, Agent가 `glab mr create` / `gh pr create`로 방금 만든 것이다. 상태 표시줄 자체는 GitHub / GitLab에 요청하지 않으며, 번호 색은 마지막으로 읽은 상태를 따른다. 빨간색은 파이프라인 실패 또는 충돌, 노란색은 수정 요청 또는 미해결 토론, 강조색은 파이프라인 실행 중, 초록색은 병합 가능, 나머지는 회색이다. 병합 요청이 병합되거나 닫히면 이 항목은 더 표시하지 않는다. 이 항목은 병합 요청 패널의 beta 스위치(`beta.reviewStatus`)와 함께 제공되며, 스위치가 꺼져 있으면 표시하지 않는다. 이 스위치는 현재 내부 사용자에게만 열려 있어, 외부 사용자에게는 이 항목이 계속 비어 있고 Agent가 새로 만든 MR도 표시되지 않는다. 이미 설정한 `review-link`는 고칠 필요가 없으며, 패널이 외부에 공개되면 이 항목이 다시 표시된다.
+- 미리보기는 Git을 조회하거나 외부 명령을 실행하지 않는다. `custom-command`는 이미 있는 성공 출력만 보여 주며, 저장해 켠 뒤에야 설정된 명령을 실행한다. 끄면 캐시를 지우고 이후 트리거를 멈추며 늦은 결과를 버린다. 이미 시작한 프로세스는 원래의 시간 제한 정책대로 마무리한다. 빠르게 다시 켜도 이전 프로세스가 끝나기를 기다려, 실행 프로세스를 한 번에 최대 하나로 유지한다.
 
-## 说明
+## 설명
 
-- 本期面板不编辑自定义命令内容，也不增加新的指标口径；仍通过 `tui.customStatusLine` 配置命令。
-- 普通状态栏在窄终端下会自动做「收缩 / 丢弃」适配；`[V]`
-  机器行要求至少 180 列，低于该值不提供可解析保证。
+- 이번 단계의 패널은 사용자 지정 명령 내용을 편집하지 않고 새 지표 산정 기준도 추가하지 않는다. 명령은 여전히 `tui.customStatusLine`으로 설정한다.
+- 일반 상태 표시줄은 좁은 터미널에서 자동으로 「축소 / 제거」 처리를 한다. `[V]`
+  기계 줄은 최소 180열이 필요하며, 그보다 좁으면 파싱 가능성을 보장하지 않는다.

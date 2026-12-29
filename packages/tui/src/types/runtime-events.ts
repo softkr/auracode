@@ -113,7 +113,7 @@ export type TuiContentLifecycleEvent =
   | (TuiRuntimeEventBase & {
       type: 'content.retry.exceeded';
       turnId?: string;
-      /** `reply`：只删了被拦的最后一条回复，用户输入和之前的步骤都保留。 */
+      /** `reply`: 차단된 마지막 답변만 삭제하며, 사용자 입력과 이전 단계는 모두 유지한다. */
       variant: 'content' | 'network' | 'auth' | 'reply';
       lastUserMsgId?: string;
     })

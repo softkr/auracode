@@ -180,7 +180,7 @@ export class LocalPermissionFacade implements LocalPermissionService {
    * This is a thin wrapper. The actual decision pipeline lives in
    * {@link checkPermissionRaw}; this wrapper exists solely to feed
    * the raw verdict through {@link applyAskGate} so the
-   * `bypassPermissions` ("始终允许") invariant — _no card ever
+   * `bypassPermissions` ("항상 허용") invariant — _no card ever
    * surfaces in this mode_ — is enforced in one place rather than
    * scattered across every site that can produce `behavior: 'ask'`.
    *
@@ -436,7 +436,7 @@ export class LocalPermissionFacade implements LocalPermissionService {
     this.logPermissionContext(params.sessionId, ctx);
 
     // Local-runtime-only safety net. Splits into two kinds so we don't
-    // regress "始终允许":
+    // regress "항상 허용":
     //
     //   - bypass-immune  → UNC/network-share access, recursive deletion of
     //     `/` or `~`. Stays a deny across every askPolicy because no user
@@ -553,7 +553,7 @@ export class LocalPermissionFacade implements LocalPermissionService {
     // policy deny (sensitive credential path) under default/auto — demote
     // allow → ask so the user can authorize. Under
     // bypassPermissions we skip this branch so the engine's allow stays
-    // allow (matches "始终允许" semantics).
+    // allow (matches "항상 허용" semantics).
     //
     // Exception: when the user has a persisted allow rule that matches this
     // tool call (either via the engine's rule match or the local rule store's
@@ -599,10 +599,10 @@ export class LocalPermissionFacade implements LocalPermissionService {
     };
     tagDecision(baseAsk, source);
 
-    // 'never' (始终允许 / bypassPermissions): the raw pipeline still
+    // 'never' (항상 허용 / bypassPermissions): the raw pipeline still
     // returns ASK so the engine's intent is visible to telemetry /
     // tests via `checkPermissionRaw`; the public-entry ask-gate then
-    // downgrades it to ALLOW, matching the "始终允许 = no card ever"
+    // downgrades it to ALLOW, matching the "항상 허용 = no card ever"
     // invariant. The bypass-immune deny set (UNC, root rm) short-
     // circuited at facade:202 — it never reaches this branch.
     if (askPolicy === 'never') {
@@ -620,7 +620,7 @@ export class LocalPermissionFacade implements LocalPermissionService {
       );
     }
 
-    // 'on-request' (询问 / default 与 auto): undecided always asks the user.
+    // 'on-request' (확인 요청 / default 및 auto): undecided always asks the user.
     return baseAsk;
   }
 

@@ -85,12 +85,12 @@ describe('TuiStatusLine default items', () => {
     expect(stripAnsi(render({ ...BASE_STATE, lightweightMode: true }, 12))).toContain('Lite');
   });
 
-  it('localizes the lightweight indicator for a Chinese runtime locale', () => {
+  it('localizes the lightweight indicator for a Korean runtime locale', () => {
     const locale = vi
       .spyOn(Intl.DateTimeFormat.prototype, 'resolvedOptions')
-      .mockReturnValue({ locale: 'zh-CN' } as Intl.ResolvedDateTimeFormatOptions);
+      .mockReturnValue({ locale: 'ko-KR' } as Intl.ResolvedDateTimeFormatOptions);
     try {
-      expect(stripAnsi(render({ ...BASE_STATE, lightweightMode: true }))).toContain('轻量模式');
+      expect(stripAnsi(render({ ...BASE_STATE, lightweightMode: true }))).toContain('경량 모드');
     } finally {
       locale.mockRestore();
     }

@@ -1,8 +1,8 @@
 import type { MemoryAgentToolDefinition } from '../../memory-system/adapters/consolidation-workdir-tools.js';
 
-export const MEMORY_TYPES = ['画像', '倾向', '做法', '去处'] as const;
+export const MEMORY_TYPES = ['프로필', '성향', '방식', '위치'] as const;
 export type MemoryType = (typeof MEMORY_TYPES)[number];
-type MemoryBasis = '用户原话' | '用户确认' | 'AI 推断';
+type MemoryBasis = '사용자 원문' | '사용자 확인' | 'AI 추론';
 export interface MemoryEntry {
   id: string;
   type: MemoryType;
@@ -10,7 +10,7 @@ export interface MemoryEntry {
   example?: string;
   basis: MemoryBasis;
   sources: string[];
-  status: '有效' | '待整理' | '待确认';
+  status: '유효' | '정리 대기' | '확인 대기';
   first: string;
   updated: string;
 }
@@ -30,7 +30,7 @@ export interface RememberInput {
   type?: MemoryType;
   content?: string;
   example?: string;
-  basis?: Exclude<MemoryBasis, 'AI 推断'>;
+  basis?: Exclude<MemoryBasis, 'AI 추론'>;
   quote?: string;
 }
 export type MemoryFiles = Record<string, string>;

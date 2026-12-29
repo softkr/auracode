@@ -290,16 +290,16 @@ export interface SessionWorkspaceRebind {
 
 export interface SessionListOptions {
   readonly excludeInternalDefaultRoots?: boolean;
-  /** 默认为最近更新优先；后台回填使用最旧更新优先及对应游标。 */
+  /** 기본은 최근 갱신 우선. 백그라운드 백필은 가장 오래된 갱신 우선과 그에 맞는 커서를 쓴다. */
   readonly order?: 'recent' | 'oldest-updated';
   readonly agentName?: string;
   readonly runtime?: SessionRuntime;
   readonly workspaceDir?: string;
-  /** 落在其中任一工作目录的 Session；空列表不限。 */
+  /** 이 중 한 작업 디렉터리에 있는 Session. 빈 목록이면 제한하지 않는다. */
   readonly workspaceDirs?: readonly string[];
-  /** 工作目录是其中某个目录、或在它之下的 Session；空列表不限。 */
+  /** 작업 디렉터리가 이 중 한 디렉터리이거나 그 아래인 Session. 빈 목록이면 제한하지 않는다. */
   readonly workspaceRoots?: readonly string[];
-  /** 属于其中任一项目的 Session，取值同项目 key（`default` 或 `workspace:<项目目录>`）；空列表不限。 */
+  /** 이 중 한 프로젝트에 속하는 Session. 값은 프로젝트 key와 같다(`default` 또는 `workspace:<프로젝트 디렉터리>`). 빈 목록이면 제한하지 않는다. */
   readonly projectKeys?: readonly string[];
   readonly requireWorkspaceDir?: boolean;
   /** `null` lists only sessions without a cron origin. */
@@ -328,13 +328,13 @@ export interface SessionPage {
   readonly sessions: readonly SessionRecord[];
   readonly hasMore: boolean;
   readonly nextCursor?: string;
-  /** 只有搜索时才有：本页正文命中关键词的 Session 每个一条，标题命中的也算。 */
+  /** 검색할 때만 있음: 이 페이지에서 본문이 키워드와 일치한 Session마다 하나. 제목이 일치한 것도 포함한다. */
   readonly messageMatches?: readonly SessionSearchMessageMatch[];
-  /** 只有搜索时才有：本页每个 Session 所属项目的 key，键是 sessionId。 */
+  /** 검색할 때만 있음: 이 페이지의 각 Session이 속한 프로젝트의 key. 키는 sessionId다. */
   readonly projectKeys?: Readonly<Record<string, string>>;
 }
 
-/** 正文命中关键词的 Session 里最新的一条命中消息，`snippet` 是它正文里关键词前后的一小段。 */
+/** 본문이 키워드와 일치한 Session에서 가장 최근에 일치한 메시지. `snippet`은 본문에서 키워드 앞뒤의 짧은 구간이다. */
 export interface SessionSearchMessageMatch {
   readonly sessionId: string;
   readonly messageId: string;
@@ -346,9 +346,9 @@ export interface SessionSearchOptions {
   readonly agentName?: string;
   readonly limit?: number;
   readonly cursor?: string;
-  /** 只要这些工作目录里的 Session；不传或空列表不限。传了 `projectKeys` 时以它为准。 */
+  /** 이 작업 디렉터리들에 있는 Session만. 전달하지 않거나 빈 목록이면 제한하지 않는다. `projectKeys`를 전달하면 그쪽을 따른다. */
   readonly workspaceDirs?: readonly string[];
-  /** 只要这些项目里的 Session，项目 key 和侧栏一致（`default` 或 `workspace:<项目目录>`）。 */
+  /** 이 프로젝트들에 있는 Session만. 프로젝트 key는 사이드바와 같다(`default` 또는 `workspace:<프로젝트 디렉터리>`). */
   readonly projectKeys?: readonly string[];
   readonly includeArchived?: boolean;
 }

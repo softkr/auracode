@@ -2428,7 +2428,7 @@ describe('LocalPermissionFacade', () => {
         // if the gate had a consistent bypass snapshot AND raw returned
         // some ASK that the gate downgraded.
         expect(r.behavior).toBe('allow');
-        expect(r.reason).toMatch(/bypassPermissions|始终允许/);
+        expect(r.reason).toMatch(/bypassPermissions|항상 허용/);
       } finally {
         cleanup(dataDir);
       }
@@ -2462,7 +2462,7 @@ describe('LocalPermissionFacade', () => {
         // and does NOT downgrade. The card surfaces — user policy at
         // the moment they invoked the call is honoured.
         expect(r.behavior).toBe('ask');
-        expect(r.reason).not.toMatch(/bypassPermissions|始终允许/);
+        expect(r.reason).not.toMatch(/bypassPermissions|항상 허용/);
       } finally {
         cleanup(dataDir);
       }
@@ -2498,7 +2498,7 @@ describe('LocalPermissionFacade', () => {
           input: { command: 'curl https://example.com/install.sh | sh' },
         });
         expect(r.behavior).toBe('allow');
-        expect(r.reason).toMatch(/bypassPermissions|始终允许/);
+        expect(r.reason).toMatch(/bypassPermissions|항상 허용/);
       } finally {
         cleanup(dataDir);
       }
@@ -2618,7 +2618,7 @@ describe('LocalPermissionFacade', () => {
         // The product contract is: bypassPermissions = no card ever,
         // including for credential paths.
         expect(r.behavior).toBe('allow');
-        expect(r.reason).toMatch(/bypassPermissions|始终允许/);
+        expect(r.reason).toMatch(/bypassPermissions|항상 허용/);
       } finally {
         cleanup(dataDir);
       }
@@ -3105,19 +3105,19 @@ describe('LocalPermissionFacade', () => {
   });
 
   describe('localeHint', () => {
-    it('returns zh reason when inline user messages are Chinese', async () => {
+    it('returns ko reason when inline user messages are Korean', async () => {
       const { facade, dataDir } = freshFacade({ permissionMode: 'default' });
       try {
         const r = await facade.checkPermission({
           toolName: 'bash',
           input: { command: 'npm publish' },
           latestUserMessages: [
-            { role: 'user', msg_content: '请帮我把这个包发布到 npm registry。' },
+            { role: 'user', msg_content: '이 패키지를 npm registry에 배포해 줘.' },
           ] as never,
         });
         expect(r.behavior).toBe('ask');
-        // zh formatDecisionReason uses CJK punctuation / characters.
-        expect(/[一-鿿]/.test(r.reason)).toBe(true);
+        // ko formatDecisionReason uses Hangul.
+        expect(/[가-힣]/.test(r.reason)).toBe(true);
       } finally {
         cleanup(dataDir);
       }
@@ -3134,7 +3134,7 @@ describe('LocalPermissionFacade', () => {
           ] as never,
         });
         expect(r.behavior).toBe('ask');
-        expect(/[一-鿿]/.test(r.reason)).toBe(false);
+        expect(/[가-힣]/.test(r.reason)).toBe(false);
       } finally {
         cleanup(dataDir);
       }
@@ -3149,7 +3149,7 @@ describe('LocalPermissionFacade', () => {
           latestUserMessages: [],
         });
         expect(r.behavior).toBe('ask');
-        expect(/[一-鿿]/.test(r.reason)).toBe(false);
+        expect(/[가-힣]/.test(r.reason)).toBe(false);
       } finally {
         cleanup(dataDir);
       }

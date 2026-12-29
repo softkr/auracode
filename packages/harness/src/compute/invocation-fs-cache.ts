@@ -1,16 +1,16 @@
 /**
- * 单次工具调用级文件缓存与复合读取协调器（供 createComputeToolHost 使用）。
+ * 도구 호출 단위의 파일 캐시와 복합 읽기 조정기(createComputeToolHost가 사용).
  *
- * 设计要点：
- * - 单调用独立作用域：每个文件/搜索工具调用通过 withScopedFs 获得专属 CoreToolFs 缓存作用域，
- *   调用结束立即销毁，不会被其它长耗时并发工具延长生命周期，同时天然隔离并发 Promise.all 调用。
- * - 变更即时失效与进程执行期禁缓存：任意写入/建目录前后递增共享 epoch 并清空所有活跃作用域缓存；
- *   bash（含托管前台等待与子进程执行）在运行全周期保持 activeProcessExecutions > 0，期间并发文件读取
- *   完全旁路缓存直读沙箱最新状态，杜绝长时 bash 运行中并发读拿到旧数据。
- * - 复合 HarnessReadFile 复用：当底层提供 readFileChunk 时，首次读取按 1MiB 窗口一次拿回 stat + 前缀字节
- *   + eof，同时满足存在性校验、4100B 二进制/图片嗅探与 ≤1MiB 整文件读取。
- * - 符号链接与保留目录：配置了 reservedPaths 时，未校验过的路径先经 lstat（必要时 realpath + guard）确认不指向
- *   保留目录后再读取；确认是链接到合法普通文件后，目标读取同样复用 ReadFileResponse.stat。
+ * 설계 요점:
+ * - 호출별 독립 범위: 파일/검색 도구 호출마다 withScopedFs로 전용 CoreToolFs 캐시 범위를 받고,
+ *   호출이 끝나면 바로 없앤다. 다른 장시간 동시 도구가 수명을 늘리지 않으며 동시 Promise.all 호출도 자연히 격리된다.
+ * - 변경 즉시 무효화와 프로세스 실행 중 캐시 금지: 쓰기/디렉터리 생성 전후에 공유 epoch를 올리고 모든 활성 범위의 캐시를 비운다.
+ *   bash(관리형 전면 대기와 하위 프로세스 실행 포함)는 실행 전 주기 동안 activeProcessExecutions > 0을 유지하며, 그동안 동시 파일 읽기는
+ *   캐시를 완전히 우회해 샌드박스의 최신 상태를 직접 읽어, 긴 bash 실행 중 동시 읽기가 낡은 데이터를 받는 일을 막는다.
+ * - 복합 HarnessReadFile 재사용: 하위가 readFileChunk를 제공하면 첫 읽기에서 1MiB 창으로 stat + 접두 바이트
+ *   + eof를 한 번에 가져와 존재 검증, 4100B 바이너리/이미지 판별, ≤1MiB 파일 전체 읽기를 모두 충족한다.
+ * - 심볼릭 링크와 보존 디렉터리: reservedPaths가 설정되면 검증하지 않은 경로는 먼저 lstat(필요하면 realpath + guard)으로
+ *   보존 디렉터리를 가리키지 않음을 확인한 뒤 읽는다. 정상적인 일반 파일 링크로 확인되면 대상 읽기도 ReadFileResponse.stat을 재사용한다.
  */
 import { Buffer } from 'node:buffer';
 
@@ -27,13 +27,13 @@ import {
 } from './compute-paths.js';
 import type { ComputeEnvironment, ComputeFileSystem, FileStat } from './contracts.js';
 
-/** 首次复合读取窗口：覆盖绝大部分源码文件与 write-capture 的 1MiB 旧文件快照上限，同时限制未知二进制预读带宽。 */
+/** 첫 복합 읽기 창: 대부분의 소스 파일과 write-capture의 1MiB 이전 파일 스냅샷 상한을 포괄하면서, 알 수 없는 바이너리의 선읽기 대역폭을 제한한다. */
 const PREFETCH_BYTES = 1024 * 1024;
-/** 已知文件 > 1MiB 时的头部采样窗口：一次满足二进制嗅探与图片头检测（4100B），不拉取整块 1MiB。 */
+/** > 1MiB로 알려진 파일의 머리 표본 창: 바이너리 판별과 이미지 헤더 감지(4100B)를 한 번에 충족하며 1MiB 블록 전체를 가져오지 않는다. */
 const SNIFF_PREFETCH_BYTES = 64 * 1024;
-/** 单次调用期内最多缓存 ≤8MiB 的整文件内容（覆盖 edit replace_all 的双读折叠）。 */
+/** 호출 한 번 동안 ≤8MiB의 전체 파일 내용만 캐시한다(edit replace_all의 이중 읽기 합치기를 포괄). */
 const MAX_CACHED_WHOLE_BYTES = READ_CHUNK_BYTES;
-/** 视频分支先按 stat.size 判定模型能力与尺寸上限，不在 access 阶段盲目预读字节。 */
+/** 비디오 분기는 먼저 stat.size로 모델 능력과 크기 상한을 판정하며, access 단계에서 무턱대고 바이트를 선읽지 않는다. */
 const VIDEO_EXT_RE = /\.(mp4|avi|mov|mkv)$/iu;
 
 interface CachedContent {
@@ -348,7 +348,7 @@ async function fetchLstat(
   return stat;
 }
 
-/** 保证当 reservedPaths 非空时，符号链接目标不落在保留目录内；返回实际目标路径。 */
+/** reservedPaths가 비어 있지 않을 때 심볼릭 링크 대상이 보존 디렉터리 안에 들지 않도록 보장한다. 실제 대상 경로를 반환한다. */
 async function ensureAllowedTarget(
   state: CacheState,
   fs: ComputeFileSystem,

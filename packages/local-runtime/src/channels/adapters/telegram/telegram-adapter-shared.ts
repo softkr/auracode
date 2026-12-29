@@ -83,7 +83,7 @@ export async function downloadAttachmentsForUnifiedInbound(
 }
 
 /**
- * Inject a short Chinese placeholder text when an inbound message has only
+ * Inject a short Korean placeholder text when an inbound message has only
  * attachments and no body text — keeps the agent loop's text-first
  * assumptions intact ("the user sent something" instead of an empty turn).
  */
@@ -94,8 +94,8 @@ export function ensureUnifiedInboundText(
   if (text.trim()) return text;
   if (!refs || refs.length === 0) return text;
   const primary = refs[0]!;
-  if (primary.type === 'image') return '[图片]';
-  if (primary.type === 'audio') return '[语音]';
-  if (primary.type === 'video') return '[视频]';
-  return `[文件] ${primary.name ?? primary.key ?? ''}`.trim();
+  if (primary.type === 'image') return '[이미지]';
+  if (primary.type === 'audio') return '[음성]';
+  if (primary.type === 'video') return '[동영상]';
+  return `[파일] ${primary.name ?? primary.key ?? ''}`.trim();
 }

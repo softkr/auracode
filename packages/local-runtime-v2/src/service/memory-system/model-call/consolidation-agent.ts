@@ -16,9 +16,9 @@ import { TRUNCATED_TOOL_CALL_MESSAGE, TRUNCATED_TURN_MESSAGE } from './tool-loop
 
 type Resolution = Awaited<ReturnType<LocalModelResolverLike['resolveModel']>>;
 
-/** 压缩后补回的接续说明：没有检查点，工作目录里的两份草稿就是已完成的进度。 */
+/** 압축 후에 보충하는 이어 작업 설명: 체크포인트는 없으며, 작업 디렉터리의 두 초안이 곧 완료한 진행 상황이다. */
 const RESUME_AFTER_COMPACTION =
-  '工作目录中的 MEMORY.md 与 memory_summary.md 草稿就是已完成的进度，继续编辑即可。';
+  '작업 디렉터리의 MEMORY.md와 memory_summary.md 초안이 곧 완료한 진행 상황입니다. 이어서 편집하세요.';
 
 class ConsolidationBudgetExceeded extends Error {
   constructor() {
@@ -27,15 +27,15 @@ class ConsolidationBudgetExceeded extends Error {
 }
 
 /**
- * 整理用独立 Pi Agent（§5.6）：只装配整理工具，上下文接近窗口时按 Runtime 的压缩算法压缩，
- * 之后继续编辑同一工作目录。模型回复不再调用工具即结束，编辑效果以工作目录内容为准。
- * 物理请求数（含压缩请求与上游重试）达到 maxRequests 时返回 agent-limit-exceeded；
- * 模型错误以异常抛出，由 ModelGateway 统一分类。
+ * 정리용 독립 Pi Agent(§5.6): 정리 도구만 조립하고, 컨텍스트가 창에 가까워지면 Runtime의 압축 알고리즘으로 압축한 뒤
+ * 같은 작업 디렉터리를 계속 편집한다. 모델 응답이 더는 도구를 호출하지 않으면 끝나며, 편집 효과는 작업 디렉터리 내용이 기준이다.
+ * 물리 요청 수(압축 요청과 상류 재시도 포함)가 maxRequests에 이르면 agent-limit-exceeded를 반환한다.
+ * 모델 오류는 예외로 던져 ModelGateway가 일괄 분류한다.
  */
 export async function runConsolidationAgent(input: {
   readonly request: MemoryConsolidationAgentRequest;
   readonly createContextCompactor: MemoryContextCompactorFactory;
-  /** 每次请求重新解析模型与凭证，长时间运行期间轮换的 token 能被取到。 */
+  /** 요청마다 모델과 자격 증명을 다시 해석해, 장시간 실행 중 교체된 token을 가져올 수 있다. */
   readonly resolve: () => Promise<{ readonly resolved: Resolution; readonly stream: StreamFn }>;
   readonly nowMs: () => number;
   readonly modelCalls?: MemoryModelCallObserver;
@@ -47,7 +47,7 @@ export async function runConsolidationAgent(input: {
   let budgetExceeded = false;
   let failure: unknown;
   let hasNextTurn = false;
-  // 预算按物理请求计：每次真实发出请求前登记，超过上限即拒绝发出。
+  // 예산은 물리 요청 단위다. 실제 요청을 보내기 전마다 등록하고 상한을 넘으면 전송을 거부한다.
   const observer: MemoryModelCallObserver = {
     started: (call) => {
       if (requests >= request.maxRequests) {
@@ -135,13 +135,13 @@ export async function runConsolidationAgent(input: {
     convertToLlm,
     streamFn: stream,
     toolExecution: 'sequential',
-    // 输出撞上长度上限时，工具调用参数已被截断，执行它只会写入残缺内容。
+    // 출력이 길이 상한에 걸리면 도구 호출 인자가 이미 잘렸으므로, 실행하면 불완전한 내용만 쓰게 된다.
     beforeToolCall: async ({ assistantMessage }) =>
       assistantMessage.stopReason === 'length'
         ? { block: true, reason: TRUNCATED_TOOL_CALL_MESSAGE }
         : undefined,
     shouldStopAfterTurn: () => budgetExceeded,
-    // 只在还有下一轮时压缩，最终回复之后不再花一次请求。
+    // 다음 턴이 남아 있을 때만 압축하며, 최종 응답 뒤에는 요청을 더 쓰지 않는다.
     prepareNextTurn: async () => {
       if (budgetExceeded || !hasNextTurn) return undefined;
       const result = await compact({
@@ -175,7 +175,7 @@ export async function runConsolidationAgent(input: {
     if (event.type !== 'turn_end') return;
     const truncated = event.message.role === 'assistant' && event.message.stopReason === 'length';
     hasNextTurn = event.toolResults.length > 0 || truncated;
-    // 回复没有任何工具调用就被截断时只是没写完，回填提示继续，不当成完成。
+    // 도구 호출이 하나도 없는 채로 응답이 잘렸으면 아직 다 쓰지 못한 것뿐이므로, 안내를 되채워 계속하게 하고 완료로 보지 않는다.
     if (
       truncated &&
       event.message.role === 'assistant' &&

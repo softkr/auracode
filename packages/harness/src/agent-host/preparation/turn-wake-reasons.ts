@@ -132,10 +132,10 @@ export function resolveTurnWakeLabel(
 }
 
 /**
- * 本轮的触发输入是不是全部由用户在本机给出：本机打的字，或者问卷的回答。整轮撤回只放得回这两种
- * （打的字回输入框，问卷重开），网关模式下输出被打回、撤完什么都不剩时据此决定能不能整轮撤回。
- * 立即发送批次逐个成员、合并的 queued 同伴逐条判断，有一条不是就不算：认不出来源的输入（如目标的
- * 第一轮和续跑）、IM、定时任务、后台任务、会话间消息都不算。
+ * 이번 턴의 트리거 입력이 모두 사용자가 이 기기에서 준 것인지 여부: 이 기기에서 입력한 글 또는 설문 답변. 턴 전체 철회는 이 두 가지만 되돌려 놓을 수 있다
+ * (입력한 글은 입력란으로, 설문은 다시 열림). 게이트웨이 모드에서 출력이 반려되어 거두고 나면 아무것도 남지 않을 때 턴 전체를 철회할 수 있는지 이것으로 정한다.
+ * 즉시 전송 묶음은 구성원 하나하나를, 병합된 queued 동료는 한 건씩 판단하며 하나라도 아니면 인정하지 않는다: 출처를 알 수 없는 입력(목표의
+ * 첫 턴과 이어 실행 등), IM, 예약 작업, 백그라운드 작업, 세션 간 메시지는 모두 해당하지 않는다.
  */
 export function isUserTypedTurn(
   request: Pick<AgentHostExecutionRequest, 'provenance' | 'immediateSendBatch' | 'input'>,
@@ -152,12 +152,12 @@ export function isUserTypedTurn(
   );
 }
 
-/** 问卷回答随问卷重开；打的字只有来源是本机输入时才放得回输入框（和撤回放回原话用同一条规则）。 */
+/** 설문 답변은 설문이 다시 열리면서 되돌아간다. 입력한 글은 출처가 이 기기 입력일 때만 입력란에 되돌릴 수 있다(철회 시 원문을 되돌리는 것과 같은 규칙). */
 function isTypedHere(reason: TurnWakeReason | undefined, source: string): boolean {
   return reason === 'user_answer' || (reason === 'user' && isLocallyOriginatedUserSource(source));
 }
 
-/** 本轮起始批次里的输入：立即发送批次按成员，否则就是请求本身。 */
+/** 이번 턴 시작 묶음의 입력: 즉시 전송 묶음이면 구성원별, 아니면 요청 자체. */
 function startingInputs(
   request: Pick<AgentHostExecutionRequest, 'provenance' | 'immediateSendBatch' | 'input'>,
 ): WakeInput[] {

@@ -1,17 +1,17 @@
 /**
- * 托管前台 bash（对齐桌面 runManagedForegroundLocalBash）：命令一开始就作为 compute 后台进程启动，前台
- * 最多等 softYieldMs（60s）。
+ * 관리형 전면 bash(데스크톱 runManagedForegroundLocalBash에 맞춤): 명령은 처음부터 compute 백그라운드 프로세스로 시작하고, 전면은
+ * 최대 softYieldMs(60s)를 기다린다.
  *
- * - 期间结束：先经 `markDelivered` 标记已投递（结果在前台交给模型，不再进后台完成提醒），再读回输出，按
- *   exec 路径的格式（pi bash 工具回放）返回；pi 截断时附上 task_output 的读取指引（同桌面）。读输出失败
- *   时返回 failed，指向 task_output。
- * - 到点仍在运行：进程继续运行，返回 auto_promoted 与 task id，不重启进程；命令时长从启动算起，转后台不重置。
- * - 等待中被取消：停止后台进程并标记已投递（同桌面），再抛出 AbortError。
- * - 启动失败且未取消：`canFallback` 判定能改走 exec 时调用 `onFallback` 并返回 unavailable，core bash 改按
- *   普通前台命令走 exec；判定不能时返回 failed，不执行第二次。
- * - 轮询：先等后查，间隔从 250ms 起翻倍、最多 1s；查询失败按仍在运行处理。
- * - 输出：每次读 1MiB，最多 8MiB（同 exec 的输出上限），超出记为截断；stdout 与 stderr 已合在一起。
- * - 超时：状态为 timeout，或退出码 124（compute 用 `timeout` 包装命令）且已跑满命令时长。
+ * - 그사이 끝남: 먼저 `markDelivered`로 전달 완료를 표시한 뒤(결과는 전면에서 모델에 넘기므로 백그라운드 완료 알림에 넣지 않음) 출력을 다시 읽어,
+ *   exec 경로 형식(pi bash 도구 재생)으로 반환한다. pi가 잘랐으면 task_output 읽기 안내를 붙인다(데스크톱과 같음). 출력 읽기에 실패하면
+ *   failed를 반환하고 task_output을 가리킨다.
+ * - 시간이 되어도 실행 중: 프로세스는 계속 실행하고 auto_promoted와 task id를 반환하며 프로세스를 다시 시작하지 않는다. 명령 시간은 시작부터 계산하며 백그라운드 전환 시 초기화하지 않는다.
+ * - 대기 중 취소됨: 백그라운드 프로세스를 멈추고 전달 완료를 표시한 뒤(데스크톱과 같음) AbortError를 던진다.
+ * - 시작 실패이고 취소되지 않음: `canFallback`이 exec로 바꿀 수 있다고 판정하면 `onFallback`을 호출하고 unavailable을 반환하며, core bash는
+ *   일반 전면 명령으로 exec를 쓴다. 판정할 수 없으면 failed를 반환하고 두 번째 실행은 하지 않는다.
+ * - 폴링: 기다린 뒤 조회하며 간격은 250ms부터 두 배씩 늘려 최대 1s. 조회 실패는 실행 중으로 처리한다.
+ * - 출력: 한 번에 1MiB씩 최대 8MiB를 읽고(exec 출력 상한과 같음) 넘으면 잘림으로 기록한다. stdout과 stderr는 이미 합쳐져 있다.
+ * - 시간 초과: 상태가 timeout이거나, 종료 코드가 124(compute가 `timeout`으로 명령을 감쌈)이고 명령 시간을 다 채운 경우.
  */
 import {
   runPiBash,
@@ -37,17 +37,17 @@ type RunManagedForeground = NonNullable<CoreBashAdapter<CoreBashContext>['runMan
 type ProcessStatus = Awaited<ReturnType<BackgroundProcessHandle['status']>>;
 
 export interface ManagedForegroundOptions {
-  /** 命令的 cwd，即 workspace.root。 */
+  /** 명령의 cwd, 즉 workspace.root. */
   readonly root: string;
   readonly spawn: (
     command: string,
     opts: BackgroundSpawnOptions,
   ) => Promise<BackgroundProcessHandle>;
-  /** 命令已结束或已取消、不再需要完成提醒时调用；不应抛错。 */
+  /** 명령이 끝났거나 취소되어 완료 알림이 더는 필요 없을 때 호출한다. 예외를 던지면 안 된다. */
   readonly markDelivered: (taskId: string) => Promise<void>;
-  /** 后台进程启动失败、改走 exec 时调用。 */
+  /** 백그라운드 프로세스 시작에 실패해 exec로 바꿀 때 호출한다. */
   readonly onFallback?: (error: unknown) => void;
-  /** 后台进程启动失败后能否改走 exec；缺省能。命令可能已在运行时应返回 false。 */
+  /** 백그라운드 프로세스 시작에 실패한 뒤 exec로 바꿀 수 있는지 여부. 기본은 가능. 명령이 이미 실행 중일 수 있으면 false를 반환해야 한다. */
   readonly canFallback?: (error: unknown) => boolean;
 }
 
@@ -55,10 +55,10 @@ const FIRST_POLL_MS = 250;
 const MAX_POLL_MS = 1_000;
 const READ_CHUNK_BYTES = 1024 * 1024;
 const MAX_OUTPUT_BYTES = 8 * 1024 * 1024;
-/** `timeout` 命令超时退出的退出码。 */
+/** `timeout` 명령이 시간 초과로 종료할 때의 종료 코드. */
 const TIMEOUT_EXIT_CODE = 124;
 
-/** 一个已启动的托管命令；`timeoutSeconds` 缺省时由 compute 决定。 */
+/** 시작된 관리형 명령 하나. `timeoutSeconds`를 생략하면 compute가 정한다. */
 interface ManagedRun {
   readonly handle: BackgroundProcessHandle;
   readonly command: string;
@@ -121,8 +121,8 @@ async function promoteRunningHandle(
 }
 
 /**
- * core bash 在 description 缺省时把它填成命令本身；只有模型给出不同的说明时才交给 compute，
- * 否则 compute 保留自己的显示名。
+ * core bash는 description을 생략하면 명령 자체로 채운다. 모델이 다른 설명을 줄 때만 compute에 넘기고,
+ * 아니면 compute가 자체 표시 이름을 유지한다.
  */
 export function bashTaskDescription(input: {
   readonly command: string;
@@ -157,7 +157,7 @@ async function startOrFallback(
   }
 }
 
-/** 轮询到 `deadline`：返回结束时的状态，仍在运行时返回 undefined。 */
+/** `deadline`까지 폴링한다: 끝나면 그때의 상태를 반환하고, 아직 실행 중이면 undefined를 반환한다. */
 async function waitForExit(
   handle: BackgroundProcessHandle,
   deadline: number,
@@ -174,7 +174,7 @@ async function waitForExit(
   return signal?.aborted ? 'aborted' : undefined;
 }
 
-/** 等 `ms` 毫秒；被取消时提前返回 true。 */
+/** `ms` 밀리초를 기다린다. 취소되면 일찍 true를 반환한다. */
 function sleep(ms: number, signal: AbortSignal | undefined): Promise<boolean> {
   return new Promise((resolve) => {
     if (signal?.aborted) {
@@ -205,11 +205,11 @@ async function stopQuietly(handle: BackgroundProcessHandle): Promise<void> {
   try {
     await handle.stop('Command aborted');
   } catch {
-    // 进程可能已经结束；取消照常进行。
+    // 프로세스가 이미 끝났을 수 있다. 취소는 그대로 진행한다.
   }
 }
 
-/** 同桌面 managedBashAbortError：沿用信号自带的 AbortError，否则按取消原因新建。 */
+/** 데스크톱 managedBashAbortError와 같다: 신호에 담긴 AbortError를 그대로 쓰고, 없으면 취소 원인으로 새로 만든다. */
 function abortError(signal: AbortSignal | undefined): Error {
   const reason: unknown = signal?.reason;
   if (reason instanceof Error && reason.name === 'AbortError') return reason;
@@ -309,7 +309,7 @@ async function promoteQuietly(
   }
 }
 
-/** 从头读后台进程的输出，最多 {@link MAX_OUTPUT_BYTES}。 */
+/** 백그라운드 프로세스의 출력을 처음부터 읽는다. 최대 {@link MAX_OUTPUT_BYTES}. */
 async function readOutput(
   handle: BackgroundProcessHandle,
 ): Promise<{ readonly text: string; readonly truncated: boolean }> {
@@ -333,7 +333,7 @@ function isTimedOut(run: ManagedRun, status: ProcessStatus): boolean {
   return Date.now() - run.startedAt >= run.timeoutSeconds * 1000;
 }
 
-/** pi 截断了输出且已有正式后台 taskId 时，同桌面附上完整输出的读取方式。 */
+/** pi가 출력을 잘랐고 정식 백그라운드 taskId가 이미 있으면, 데스크톱처럼 전체 출력을 읽는 방법을 붙인다. */
 function completedResult(
   taskId: string | undefined,
   result: PiBashResult,

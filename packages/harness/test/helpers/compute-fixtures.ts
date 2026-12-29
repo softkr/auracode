@@ -117,7 +117,7 @@ function createFakeFs(files: Map<string, Uint8Array>, dirs: Set<string>, calls: 
   return fs;
 }
 
-/** 内存版 ComputeEnvironment：文件按绝对路径存放，目录由文件前缀和 mkdir 推出。 */
+/** 메모리 기반 ComputeEnvironment. 파일은 절대 경로로 저장하고, 디렉터리는 파일 접두어와 mkdir로 유추한다. */
 export function createFakeCompute(options: FakeComputeOptions = {}): FakeCompute {
   const files = new Map<string, Uint8Array>();
   for (const [path, content] of Object.entries(options.files ?? {})) {
@@ -217,7 +217,7 @@ function createDiskFs(): ComputeFileSystem {
   };
 }
 
-/** `/bin/sh -c` 在本机执行；与 cloud-sandbox 一样在命令结束后一次性回调 onData。 */
+/** `/bin/sh -c`를 로컬에서 실행한다. cloud-sandbox처럼 명령이 끝난 뒤 onData를 한 번에 호출한다. */
 function diskExec(command: string, opts: ExecOptions): Promise<ExecResult> {
   const started = Date.now();
   return new Promise((resolve, reject) => {
@@ -256,7 +256,7 @@ function diskExec(command: string, opts: ExecOptions): Promise<ExecResult> {
   });
 }
 
-/** 落在本机目录上的 ComputeEnvironment：parity 测试用它和桌面工具跑同一份文件。 */
+/** 로컬 디렉터리를 쓰는 ComputeEnvironment. parity 테스트가 데스크톱 도구와 같은 파일로 실행할 때 쓴다. */
 export function createLocalDiskCompute(
   root: string,
   options: { readonly home?: string } = {},

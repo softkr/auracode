@@ -1,4 +1,4 @@
-/** 历史 Agent 名称冲突迁移使用的冻结名称映射。 */
+/** 과거 Agent 이름 충돌 마이그레이션이 쓰는 동결된 이름 매핑. */
 export type AgentNameMapping = {
   from: string;
   to: string;

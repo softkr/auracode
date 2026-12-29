@@ -14,19 +14,19 @@ interface MemoryToolLoopRequestBase {
   readonly signal: AbortSignal;
 }
 
-/** 原轮次循环：按完整轮次计预算，被长度截断的回复也占一轮。 */
+/** 기존 턴 루프: 온전한 턴 단위로 예산을 계산하며, 길이 때문에 잘린 응답도 한 턴을 차지한다. */
 export interface MemoryTurnLoopRequest extends MemoryToolLoopRequestBase {
   readonly executionMode?: undefined;
   readonly maxTurns: number;
 }
 
-/** 整理用独立 Agent 与上下文压缩：按物理模型请求计预算，压缩请求与上游重试都计入。 */
+/** 정리용 독립 Agent와 컨텍스트 압축: 물리 모델 요청 단위로 예산을 계산하며, 압축 요청과 상류 재시도도 포함한다. */
 export interface MemoryConsolidationAgentRequest extends MemoryToolLoopRequestBase {
   readonly executionMode: 'consolidation-agent';
   readonly maxRequests: number;
 }
 
-/** runToolLoop 的请求形状；工具执行器由 ModelGateway 绑定边界后传入。两种循环的预算单位不同，字段名也不同。 */
+/** runToolLoop의 요청 형태. 도구 실행기는 ModelGateway가 경계를 바인딩해 전달한다. 두 루프는 예산 단위가 달라 필드 이름도 다르다. */
 export type MemoryToolLoopRequest = MemoryTurnLoopRequest | MemoryConsolidationAgentRequest;
 
 interface MemoryLoopTool {
@@ -41,7 +41,7 @@ interface MemoryLoopTool {
 
 export type MemoryToolLoopResult = { readonly status: 'completed' | 'agent-limit-exceeded' };
 
-/** 整理 Agent 只声明所需能力；装配层注入 Runtime 已有的压缩实现。reminder 是压缩后补回的接续消息。 */
+/** 정리 Agent는 필요한 능력만 선언하고, 조립 계층이 Runtime의 기존 압축 구현을 주입한다. reminder는 압축 후에 보충하는 이어 작업 메시지다. */
 export type MemoryContextCompactorFactory = (
   reminder: () => AgentMessage,
 ) => (input: {

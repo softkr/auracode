@@ -1,36 +1,36 @@
-# 对比图 / 矩阵图
+# 비교도 / 매트릭스
 
-适用于：方案对比、功能矩阵、技术选型等多选项按多维度比较的场景。
+적용 대상: 방안 비교, 기능 매트릭스, 기술 선정 등 여러 선택지를 여러 차원으로 비교하는 장면.
 
-## Content 约束
+## Content 제약
 
-- **每格内容要充实**：不要只写一个关键词，给出具体说明（如"MVCC 多版本并发控制，支持行级锁"而非仅"支持"）
-- 单格内容不同格子允许不同长度，但每格不超过 5 行
-- 长文本（超过 15 字）用 `textAlign: "left"`（不要居中）
-- 第一行是标题行（对象名称），第一列是维度标签列
-- 维度数量至少 4 个，充分展开对比维度
+- **칸마다 내용을 충실하게**: 키워드 하나만 쓰지 말고 구체적인 설명을 준다(예: 단순히 "지원"이 아니라 "MVCC 다중 버전 동시성 제어, 행 수준 잠금 지원")
+- 칸마다 내용 길이가 달라도 되지만, 칸당 5줄을 넘지 않는다
+- 긴 글(15자 초과)은 `textAlign: "left"` 사용(가운데 정렬하지 않음)
+- 첫 행은 제목 행(대상 이름), 첫 열은 차원 라벨 열
+- 차원은 최소 4개로, 비교 차원을 충분히 펼친다
 
-## Layout 选型
+## Layout 선택
 
-| 模式 | 适用条件 | 特征 |
+| 패턴 | 적용 조건 | 특징 |
 |------|---------|------|
-| **严格 grid（默认）** | 所有对比场景 | 表头行 + 数据行，每行 horizontal frame，行内 rect 等分 |
-| **卡片式对比（替代）** | 维度较少（2-3 个） | 每个对象做一张独立卡片，卡片内纵向列出各维度。卡片横向等分：外层 `layout: "horizontal"`，每张卡片 `width: "fill-container"` |
+| **엄격한 grid(기본)** | 모든 비교 장면 | 머리글 행 + 데이터 행, 각 행은 horizontal frame, 행 안 rect 균등 분할 |
+| **카드형 비교(대안)** | 차원이 적을 때(2-3개) | 대상마다 독립 카드 하나, 카드 안에 각 차원을 세로로 나열. 카드는 가로 균등 분할: 바깥 `layout: "horizontal"`, 카드마다 `width: "fill-container"` |
 
-## Layout 规则
+## Layout 규칙
 
-- 最外层 frame：`layout: "vertical"`，固定 `width`（如 1000），`height: "fit-content"`
-- 每行：horizontal frame，`width: "fill-container"`，`alignItems: "stretch"`
-- 行内单元格全部 `width: "fill-container"` 等分列宽
-- 行间 `gap >= 12`（不要 8，太紧）
-- 行内列间 `gap: 8-12`
-- 标题行：深色底白字（由 style 控制具体颜色）
-- 每列同色边框保持视觉一致性
-- 单元格 `height: "fit-content"`，不要写固定 height
+- 가장 바깥 frame: `layout: "vertical"`, 고정 `width`(예: 1000), `height: "fit-content"`
+- 각 행: horizontal frame, `width: "fill-container"`, `alignItems: "stretch"`
+- 행 안의 칸은 모두 `width: "fill-container"`로 열 너비 균등 분할
+- 행 간 `gap >= 12`(8은 너무 좁으니 쓰지 않음)
+- 행 안의 열 간 `gap: 8-12`
+- 제목 행: 짙은 바탕에 흰 글자(구체 색은 style이 제어)
+- 열마다 같은 색 테두리로 시각적 일관성 유지
+- 칸은 `height: "fit-content"`, 고정 height를 쓰지 않음
 
-## 骨架示例
+## 골격 예시
 
-### 3 列 4 行表格
+### 3열 4행 표
 
 ```json
 {
@@ -49,7 +49,7 @@
           "id": "title",
           "width": "fill-container",
           "height": "fit-content",
-          "text": "[对比图标题]",
+          "text": "[비교도 제목]",
           "fontSize": 24,
           "textAlign": "center",
           "verticalAlign": "middle"
@@ -64,10 +64,10 @@
           "padding": 0,
           "alignItems": "stretch",
           "children": [
-            { "type": "rect", "id": "h-dim", "width": "fill-container", "height": "fit-content", "text": "[维度]", "fontSize": 15, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 0, "borderWidth": 2 },
-            { "type": "rect", "id": "h-col-1", "width": "fill-container", "height": "fit-content", "text": "[对象A]", "fontSize": 15, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
-            { "type": "rect", "id": "h-col-2", "width": "fill-container", "height": "fit-content", "text": "[对象B]", "fontSize": 15, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
-            { "type": "rect", "id": "h-col-3", "width": "fill-container", "height": "fit-content", "text": "[对象C]", "fontSize": 15, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 }
+            { "type": "rect", "id": "h-dim", "width": "fill-container", "height": "fit-content", "text": "[차원]", "fontSize": 15, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 0, "borderWidth": 2 },
+            { "type": "rect", "id": "h-col-1", "width": "fill-container", "height": "fit-content", "text": "[대상A]", "fontSize": 15, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
+            { "type": "rect", "id": "h-col-2", "width": "fill-container", "height": "fit-content", "text": "[대상B]", "fontSize": 15, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
+            { "type": "rect", "id": "h-col-3", "width": "fill-container", "height": "fit-content", "text": "[대상C]", "fontSize": 15, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 }
           ]
         },
         {
@@ -80,7 +80,7 @@
           "padding": 0,
           "alignItems": "stretch",
           "children": [
-            { "type": "rect", "id": "d1-dim", "width": "fill-container", "height": "fit-content", "text": "[维度1]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
+            { "type": "rect", "id": "d1-dim", "width": "fill-container", "height": "fit-content", "text": "[차원1]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
             { "type": "rect", "id": "d1-c1", "width": "fill-container", "height": "fit-content", "text": "[...]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
             { "type": "rect", "id": "d1-c2", "width": "fill-container", "height": "fit-content", "text": "[...]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
             { "type": "rect", "id": "d1-c3", "width": "fill-container", "height": "fit-content", "text": "[...]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 }
@@ -96,7 +96,7 @@
           "padding": 0,
           "alignItems": "stretch",
           "children": [
-            { "type": "rect", "id": "d2-dim", "width": "fill-container", "height": "fit-content", "text": "[维度2]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
+            { "type": "rect", "id": "d2-dim", "width": "fill-container", "height": "fit-content", "text": "[차원2]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
             { "type": "rect", "id": "d2-c1", "width": "fill-container", "height": "fit-content", "text": "[...]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
             { "type": "rect", "id": "d2-c2", "width": "fill-container", "height": "fit-content", "text": "[...]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
             { "type": "rect", "id": "d2-c3", "width": "fill-container", "height": "fit-content", "text": "[...]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 }
@@ -112,7 +112,7 @@
           "padding": 0,
           "alignItems": "stretch",
           "children": [
-            { "type": "rect", "id": "d3-dim", "width": "fill-container", "height": "fit-content", "text": "[维度3]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
+            { "type": "rect", "id": "d3-dim", "width": "fill-container", "height": "fit-content", "text": "[차원3]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
             { "type": "rect", "id": "d3-c1", "width": "fill-container", "height": "fit-content", "text": "[...]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
             { "type": "rect", "id": "d3-c2", "width": "fill-container", "height": "fit-content", "text": "[...]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 },
             { "type": "rect", "id": "d3-c3", "width": "fill-container", "height": "fit-content", "text": "[...]", "fontSize": 14, "textAlign": "center", "verticalAlign": "middle", "borderRadius": 8, "borderWidth": 2 }
@@ -124,12 +124,12 @@
 }
 ```
 
-## 陷阱
+## 함정
 
-- **行间距 8px 太紧**：行间 gap 至少 12，8 会让行与行视觉粘连。
-- **长文本居中对齐**：超过一行的文本应改为 `textAlign: "left"`，居中多行文本可读性差。
-- **列数太多导致每列太窄**：对比对象建议 ≤ 5 列（含维度列），超过时合并维度或拆分为多张表。
-- **列宽不等**：所有数据列必须用 `width: "fill-container"` 等分，不要给某列写固定宽度。
-- **行高不等**：每行 frame 必须 `alignItems: "stretch"`，否则同行单元格因文字行数不同高矮不齐。
-- **忘记维度标签列**：第一列放维度名称，标题行（维度列）用与数据列不同的视觉处理。
-- **单元格用固定 height**：单元格必须 `height: "fit-content"`，固定高度会导致文字截断。
+- **행 간격 8px는 너무 좁음**: 행 간 gap은 최소 12. 8은 행과 행이 시각적으로 붙는다.
+- **긴 글 가운데 정렬**: 한 줄을 넘는 글은 `textAlign: "left"`로 바꾼다. 가운데 정렬한 여러 줄 글은 읽기 어렵다.
+- **열이 너무 많아 각 열이 좁아짐**: 비교 대상은 ≤ 5열(차원 열 포함)을 권장하며, 넘으면 차원을 합치거나 여러 표로 나눈다.
+- **열 너비 불균등**: 모든 데이터 열은 `width: "fill-container"`로 균등 분할하고, 특정 열에 고정 너비를 주지 않는다.
+- **행 높이 불균등**: 각 행 frame은 반드시 `alignItems: "stretch"`. 그렇지 않으면 같은 행의 칸이 글 줄 수에 따라 높이가 제각각이 된다.
+- **차원 라벨 열 누락**: 첫 열에 차원 이름을 두고, 제목 행(차원 열)은 데이터 열과 다른 시각 처리를 한다.
+- **칸에 고정 height 사용**: 칸은 반드시 `height: "fit-content"`. 고정 높이는 글자를 잘라 먹는다.

@@ -41,7 +41,7 @@ export interface MemoryReconcilerDeps {
   readonly reportFailure?: (error: unknown) => void;
   readonly diagnostics?: MemoryDiagnosticRecorder;
   readonly config: () => MemoryV2Config;
-  /** 注入时钟(§5.17 的 nowMs)。与其余服务保持一致,不在协调循环里直接读挂钟。 */
+  /** 주입하는 시계(§5.17의 nowMs). 다른 서비스와 마찬가지로 조정 루프에서 벽시계를 직접 읽지 않는다. */
   readonly nowMs: () => number;
 }
 
@@ -49,12 +49,12 @@ type ReconciliationWorkResult = Awaited<
   ReturnType<MemoryStateRepository['listReconciliationWork']>
 >;
 
-/** 一轮模型生成的工作项：旧记忆迁移排在历史会话抽取之前，共用并发、单轮上限与失败记账。 */
+/** 모델 생성 한 회차의 작업 항목: 이전 기억 마이그레이션이 과거 세션 추출보다 앞서며 동시성, 회차당 상한, 실패 장부를 함께 쓴다. */
 type GenerationWork =
   | { readonly kind: 'legacy'; readonly candidate: LegacyMigrationCandidate }
   | { readonly kind: 'session'; readonly candidate: SessionCaptureCandidate };
 
-/** 一轮生成共享的失败记账快照、配置、待整理作用域与迁移计数。 */
+/** 생성 한 회차가 공유하는 실패 장부 스냅샷, 설정, 정리 대기 범위, 마이그레이션 개수. */
 interface GenerationRound {
   readonly attempts: ReadonlyMap<string, CaptureAttemptRow>;
   readonly config: MemoryV2Config;
@@ -62,7 +62,7 @@ interface GenerationRound {
   readonly stats: LegacyMigrationRoundStats;
 }
 
-/** 本轮旧记忆迁移的计数，写入运行日志的汇总。 */
+/** 이번 회차의 이전 기억 마이그레이션 개수. 실행 로그 집계에 쓴다. */
 interface LegacyMigrationRoundStats {
   pending: number;
   migrated: number;
@@ -72,7 +72,7 @@ interface LegacyMigrationRoundStats {
   exhausted: number;
 }
 
-/** 尚未执行的抽取边界：多个 Turn 唤醒合并时取最早开始时刻、并集排除集合（§5.10）。 */
+/** 아직 실행하지 않은 추출 경계: 여러 Turn 깨우기를 병합할 때 가장 이른 시작 시각과 제외 집합의 합집합을 쓴다(§5.10). */
 interface PendingCaptureBoundary {
   createdBeforeMs: number;
   readonly excludeSessionIds: Set<string>;
@@ -89,18 +89,18 @@ export class MemoryReconciler implements Reconciler {
   private drainPromise: Promise<void> | undefined;
   private running = false;
   private runPromise: Promise<void> | undefined;
-  /** 整理、非会话级失败与抽取环境故障的进程内退避；其余抽取失败走持久记账（§6.1）。 */
+  /** 정리, 세션 단위가 아닌 실패, 추출 환경 장애의 프로세스 내 백오프. 나머지 추출 실패는 영속 장부에 남긴다(§6.1). */
   private readonly retryAfter = new Map<string, number>();
-  /** 各 scope 连续整理失败次数，决定下一次退避时长；成功或无需整理即清零。 */
+  /** scope별 연속 정리 실패 횟수. 다음 백오프 시간을 정하며, 성공하거나 정리할 필요가 없으면 0으로 초기화한다. */
   private readonly consolidationFailures = new Map<ScopeKey, number>();
-  /** 模型限流后的下一次可运行时刻；到期本身不产生唤醒（§10）。 */
+  /** 모델 속도 제한 후 다음에 실행할 수 있는 시각. 시각이 지났다는 것만으로는 깨우기가 생기지 않는다(§10). */
   private modelBlockedUntilMs = 0;
 
   constructor(deps: MemoryReconcilerDeps) {
     this.deps = deps;
   }
 
-  /** ready() 只开放准入：不扫描、不建定时器，唤醒只来自 kick（§5.10）。 */
+  /** ready()는 접수만 연다: 스캔하거나 타이머를 만들지 않으며 깨우기는 kick에서만 온다(§5.10). */
   async ready(): Promise<void> {
     this.admitting = true;
     this.event('reconciler.ready', {});
@@ -169,7 +169,7 @@ export class MemoryReconciler implements Reconciler {
     this.runPromise = this.runLoopWithRelease();
   }
 
-  /** 用 try/finally 而非 Promise.finally：仓库规则要求 async/await 形态。 */
+  /** Promise.finally가 아니라 try/finally를 쓴다: 저장소 규칙이 async/await 형태를 요구한다. */
   private async runLoopWithRelease(): Promise<void> {
     try {
       await this.runLoop();
@@ -184,7 +184,7 @@ export class MemoryReconciler implements Reconciler {
   private async runLoop(): Promise<void> {
     while (this.wakeRequested) {
       this.wakeRequested = false;
-      // 正在执行的一轮冻结自己的边界，后到信号归下一轮(§5.10)。
+      // 실행 중인 회차는 자신의 경계를 고정하며, 나중에 온 신호는 다음 회차 몫이다(§5.10).
       const boundary = this.pendingBoundary;
       const wakeIds = this.pendingWakeIds;
       const legacyMigration = this.legacyMigrationRequested;
@@ -214,28 +214,28 @@ export class MemoryReconciler implements Reconciler {
     const config = this.deps.config();
     if (!config.writeEnabled) {
       this.event('reconciler.skipped', { reason: 'generation-disabled' });
-      // 关闭写入后不会再整理，草稿也不会续跑；草稿里有会话记忆正文的副本，不留在磁盘上。
+      // 쓰기를 끄면 더는 정리하지 않고 초안도 이어 실행하지 않는다. 초안에는 세션 기억 본문의 사본이 있으므로 디스크에 남기지 않는다.
       await this.cleanCheckpoints(() => this.deps.consolidation.discardCheckpoints());
       return;
     }
 
     const work = await this.deps.repository.listReconciliationWork(this.deps.nowMs());
 
-    // Step 2: 清理临时文件、孤儿目录，并把镜像补物化到与 DB 一致(§6.4)。
+    // Step 2: 임시 파일과 고아 디렉터리를 정리하고, 미러를 DB와 일치하도록 보충 구체화한다(§6.4).
     await this.cleanupOrphanScopeDirs();
     await this.maintainFiles(work, config);
-    // 先删掉已经不能续跑的整理草稿：遗忘或 Reset 之后，草稿里的旧内容不该因为
-    // 跳过整理而一直留在磁盘上。
+    // 이어 실행할 수 없게 된 정리 초안을 먼저 삭제한다: 망각이나 Reset 뒤에 초안의 이전 내용이
+    // 정리를 건너뛴다는 이유로 디스크에 계속 남아서는 안 된다.
     await this.cleanCheckpoints(() => this.deps.consolidation.dropStaleCheckpoints());
 
-    // Step 3/4: 按阶段检查准入；后续每项新任务再次准入，在途任务继续完成。
-    // 任务唤醒同时推进旧记忆迁移；引导刚选择迁移时的专用唤醒只迁移，不扫描历史会话。
+    // Step 3/4: 단계별로 접수를 확인한다. 이후의 새 작업마다 다시 확인하며 진행 중인 작업은 끝까지 마친다.
+    // 작업 깨우기는 이전 기억 마이그레이션도 함께 진행한다. 안내에서 방금 마이그레이션을 선택했을 때의 전용 깨우기는 마이그레이션만 하고 과거 세션은 스캔하지 않는다.
     const capturedScopeKeys = new Set<ScopeKey>();
     if ((boundary || legacyMigration) && this.modelSchedulingAllowed('capture', config)) {
       await this.captureCandidates(config, boundary, capturedScopeKeys);
     }
 
-    // Step 5: 整理独立准入，允许 capture 与 consolidation 使用不同通道。
+    // Step 5: 정리는 독립적으로 접수해 capture와 consolidation이 서로 다른 통로를 쓸 수 있게 한다.
     if (this.modelSchedulingAllowed('consolidation', config)) {
       await this.consolidateScopes(work, capturedScopeKeys);
     }
@@ -247,7 +247,7 @@ export class MemoryReconciler implements Reconciler {
     });
 
     await this.cleanupResetFiles(work);
-    // Step 8 由 runLoop 检查执行期间收到的新 wake。
+    // Step 8은 실행 중에 받은 새 wake를 runLoop가 확인한다.
   }
 
   private modelSchedulingAllowed(
@@ -272,7 +272,7 @@ export class MemoryReconciler implements Reconciler {
     return true;
   }
 
-  /** `scopes/` 层级下非 global 的目录都是孤儿，直接删除(§6.4)。 */
+  /** `scopes/` 아래에서 global이 아닌 디렉터리는 모두 고아이므로 바로 삭제한다(§6.4). */
   private async cleanupOrphanScopeDirs(): Promise<void> {
     try {
       const dirs = await this.deps.fileStore.listScopeDirs();
@@ -298,7 +298,7 @@ export class MemoryReconciler implements Reconciler {
     }
   }
 
-  /** 删除没有状态行或来源会话已删除的镜像；来源删除同时清状态行。 */
+  /** 상태 행이 없거나 출처 세션이 삭제된 미러를 삭제한다. 출처가 삭제되었으면 상태 행도 함께 지운다. */
   private async cleanupSessionFiles(scopeKey: ScopeKey): Promise<void> {
     const files = await this.deps.fileStore.listSessionMemoryFiles(scopeKey);
     for (const sessionId of files) {
@@ -307,7 +307,7 @@ export class MemoryReconciler implements Reconciler {
         await this.deps.fileStore.deleteSessionMemory(scopeKey, sessionId);
         await this.deps.fileStore.deleteSessionRules(scopeKey, sessionId);
       } else if (
-        // legacy-* 与 note-*（§5.18 变更单）没有来源会话，不做存在性检查。
+        // legacy-*와 note-*(§5.18 변경 요청서)는 출처 세션이 없으므로 존재 검사를 하지 않는다.
         !sessionId.startsWith('legacy-') &&
         !sessionId.startsWith('note-') &&
         (await this.deps.source.readContext(sessionId)).status === 'not-found'
@@ -319,7 +319,7 @@ export class MemoryReconciler implements Reconciler {
     }
   }
 
-  /** 镜像缺失或与 output_digest 不符时从 DB 免模型重物化(§6.4)。 */
+  /** 미러가 없거나 output_digest와 다르면 DB에서 모델 없이 다시 구체화한다(§6.4). */
   private async rematerializeMirrors(scopeKey: ScopeKey, config: MemoryV2Config): Promise<void> {
     const scope = await this.deps.repository.getScope(scopeKey);
     if (!scope) return;
@@ -342,7 +342,7 @@ export class MemoryReconciler implements Reconciler {
       ) {
         await this.deps.fileStore.writeAdHocNoteMirror(scopeKey, `${note.sessionId}.md`, mirror);
       }
-      // 新位置完整写入后才移除旧投影，DB 文档始终保持不变。
+      // 새 위치에 완전히 쓴 뒤에야 이전 투영을 제거하며, DB 문서는 계속 그대로다.
       await this.deps.fileStore.deleteSessionMemory(scopeKey, note.sessionId);
       await this.deps.fileStore.deleteSessionRules(scopeKey, note.sessionId);
     }
@@ -352,8 +352,8 @@ export class MemoryReconciler implements Reconciler {
   }
 
   /**
-   * 孤儿 note 镜像（DB 已无该 note，治理删镜像前中断）连带撤掉摘要里的请求行，与
-   * GovernanceService 删除 note 镜像时一致(§5.18)。失败只留痕，留下的行由整理按规则 12 删除。
+   * 고아 note 미러(DB에 해당 note가 더는 없음, 거버넌스가 미러를 지우기 전에 중단됨)는 요약의 요청 줄도 함께 거두며,
+   * GovernanceService가 note 미러를 삭제할 때와 같다(§5.18). 실패하면 흔적만 남기고, 남은 줄은 정리가 규칙 12에 따라 삭제한다.
    */
   private async dropOrphanRequestLines(scopeKey: ScopeKey, noteSessionId: string): Promise<void> {
     try {
@@ -450,7 +450,7 @@ export class MemoryReconciler implements Reconciler {
     } while (cursor);
   }
 
-  /** 本轮的生成工作：先列出待迁移旧文件，再按边界分页列出历史会话候选。 */
+  /** 이번 회차의 생성 작업: 먼저 마이그레이션 대기 이전 파일을 나열하고, 이어서 경계에 따라 과거 세션 후보를 페이지 단위로 나열한다. */
   private async *generationWork(
     config: MemoryV2Config,
     boundary: PendingCaptureBoundary | undefined,
@@ -493,7 +493,7 @@ export class MemoryReconciler implements Reconciler {
     try {
       while (modelCaptures < config.maxCaptureSessionsPerWake) {
         if (this.deps.nowMs() < this.modelBlockedUntilMs) break;
-        // 在途任务先占一个模型额度；无模型的返回释放额度后再继续领取。
+        // 진행 중인 작업이 먼저 모델 할당량 하나를 차지한다. 모델을 쓰지 않은 반환은 할당량을 돌려준 뒤 계속 가져간다.
         if (
           inFlight.size >= config.maxCaptureConcurrency ||
           modelCaptures + inFlight.size >= config.maxCaptureSessionsPerWake
@@ -511,7 +511,7 @@ export class MemoryReconciler implements Reconciler {
         inFlight.set(item.candidate.sessionId, runWork(item));
       }
     } finally {
-      // 候选分页或单个任务失败时，也必须等待已启动的全部任务结束。
+      // 후보 페이지 조회나 작업 하나가 실패해도, 이미 시작한 모든 작업이 끝날 때까지 기다려야 한다.
       await Promise.allSettled(inFlight.values());
       await work.return(undefined);
     }
@@ -526,7 +526,7 @@ export class MemoryReconciler implements Reconciler {
     });
   }
 
-  /** 执行一项生成工作，返回是否消耗了本轮模型额度；抛错按存储故障记一次失败。 */
+  /** 생성 작업 하나를 실행하고 이번 회차 모델 할당량을 소비했는지 반환한다. 예외가 나면 저장 장애로 실패 한 번을 기록한다. */
   private async runGenerationWork(item: GenerationWork, round: GenerationRound): Promise<boolean> {
     try {
       return item.kind === 'legacy'
@@ -539,14 +539,14 @@ export class MemoryReconciler implements Reconciler {
     }
   }
 
-  /** 退避期内或同一修订已耗尽重试次数的工作项不再领取。 */
+  /** 백오프 기간 중이거나 같은 리비전의 재시도 횟수를 다 쓴 작업 항목은 더는 가져가지 않는다. */
   private async skipBackedOff(item: GenerationWork, round: GenerationRound): Promise<boolean> {
     if (!this.isBackedOff(round.attempts, item.candidate, attemptLimit(item, round.config))) {
       return false;
     }
     if (item.kind === 'legacy') {
       round.stats.exhausted += 1;
-      // 放弃登记曾经失败时在这里补做，否则该文件一直算待迁，迁移无法收尾。
+      // 포기 등록이 실패한 적이 있으면 여기에서 보충한다. 그렇지 않으면 해당 파일이 계속 대기로 잡혀 마이그레이션이 마무리되지 않는다.
       if (legacyExhausted(round.attempts.get(item.candidate.sessionId), item.candidate)) {
         await this.deps.legacyMigration.abandon(item.candidate);
       }
@@ -562,13 +562,13 @@ export class MemoryReconciler implements Reconciler {
   /** Recheck synchronously at dispatch after queued continuations. */
   private async captureDispatchAllowed(): Promise<boolean> {
     const config = this.deps.config();
-    // 写入开关在本轮开始后被关闭时，不再领取新的抽取或迁移任务。
+    // 이번 회차 시작 후에 쓰기 스위치가 꺼지면 새 추출이나 마이그레이션 작업을 더 가져가지 않는다.
     return config.writeEnabled && this.modelSchedulingAllowed('capture', config);
   }
 
   /**
-   * 迁移单个旧文件，返回是否消耗了本轮模型额度。环境故障不计次，停止本批模型任务并在下次唤醒继续；
-   * 其余失败按文件内容计次，满 LEGACY_MIGRATION_MAX_ATTEMPTS 次后停止，内容变化才再试。
+   * 이전 파일 하나를 마이그레이션하고 이번 회차 모델 할당량을 소비했는지 반환한다. 환경 장애는 횟수에 넣지 않고 이번 묶음의 모델 작업을 멈춰 다음 깨우기에서 계속한다.
+   * 그 밖의 실패는 파일 내용 단위로 횟수를 세며, LEGACY_MIGRATION_MAX_ATTEMPTS번에 이르면 멈추고 내용이 바뀌어야 다시 시도한다.
    */
   private async migrateCandidate(
     candidate: LegacyMigrationCandidate,
@@ -615,7 +615,7 @@ export class MemoryReconciler implements Reconciler {
             ? '[memory-v2] legacy migration file gave up'
             : '[memory-v2] legacy migration file failed',
         );
-        // 放弃是终态：登记后不再算待迁，其余文件处理完毕即可收尾。
+        // 포기는 종료 상태다: 등록 후에는 대기로 치지 않으며, 나머지 파일 처리가 끝나면 마무리할 수 있다.
         if (attempt >= LEGACY_MIGRATION_MAX_ATTEMPTS) {
           await this.deps.legacyMigration.abandon(candidate);
         }
@@ -629,7 +629,7 @@ export class MemoryReconciler implements Reconciler {
     return new Map(rows.map((row) => [row.sessionId, row]));
   }
 
-  /** 失败记账过滤：退避期内跳过；同 revision 耗尽转 retry-exhausted 终态(§2.3)。 */
+  /** 실패 장부 필터: 백오프 기간 중이면 건너뛰고, 같은 revision을 다 쓰면 retry-exhausted 종료 상태로 넘긴다(§2.3). */
   private isBackedOff(
     attempts: ReadonlyMap<string, CaptureAttemptRow>,
     candidate: { readonly sessionId: string; readonly sourceRevision: string },
@@ -639,14 +639,14 @@ export class MemoryReconciler implements Reconciler {
     const attempt = attempts.get(candidate.sessionId);
     if (!attempt) return false;
     if (attempt.sourceRevision !== candidate.sourceRevision) return false;
-    // 旧版本把环境故障也记入次数；最后一次失败是环境故障的历史行不判耗尽，让会话恢复抽取。
+    // 이전 버전은 환경 장애도 횟수에 넣었다. 마지막 실패가 환경 장애인 과거 행은 소진으로 판정하지 않아 세션 추출을 재개한다.
     if (attempt.attempts >= maxAttempts && countsTowardCaptureAttempts(attempt.lastReason)) {
       return true;
     }
     return attempt.retryAtMs > this.deps.nowMs();
   }
 
-  /** 返回本次是否消耗了模型抽取额度。 */
+  /** 이번에 모델 추출 할당량을 소비했는지 반환한다. */
   private async captureCandidate(
     candidate: Parameters<CaptureService['capture']>[0],
     config: MemoryV2Config,
@@ -675,8 +675,8 @@ export class MemoryReconciler implements Reconciler {
   }
 
   /**
-   * 环境故障与内容无关：停止本批模型任务，不消耗重试次数；进程内退避避免同一项在后续唤醒中
-   * 反复占住队首(§10)。
+   * 환경 장애는 내용과 무관하다: 이번 묶음의 모델 작업을 멈추고 재시도 횟수를 소모하지 않는다. 프로세스 내 백오프로 같은 항목이 이후 깨우기에서
+   * 계속 대기열 앞을 차지하지 않게 한다(§10).
    */
   private blockModelAfterEnvironmentFailure(
     candidate: { readonly sessionId: string; readonly sourceRevision: string },
@@ -711,7 +711,7 @@ export class MemoryReconciler implements Reconciler {
     work: ReconciliationWorkResult,
     capturedScopeKeys: ReadonlySet<ScopeKey>,
   ): Promise<void> {
-    // 治理产生的待整理绕过成功冷却；常规刷新受冷却约束(§5.6)。
+    // 거버넌스로 생긴 정리 대기는 성공 냉각을 우회한다. 일반 갱신은 냉각의 제약을 받는다(§5.6).
     const governanceScopes = new Set(work.scopesNeedingGovernance);
     const scopes = new Set([...work.activeScopes, ...governanceScopes, ...capturedScopeKeys]);
     for (const scopeKey of scopes) {
@@ -733,7 +733,7 @@ export class MemoryReconciler implements Reconciler {
         if (result.status === 'deferred') this.deferConsolidation(scopeKey, result.reason);
         else this.consolidationFailures.delete(scopeKey);
         if (result.status === 'skipped') {
-          // 窗口不足是环境事实而非本轮失败：不进失败退避，只发诊断事件与 warn，下一次唤醒再试。
+          // 창 부족은 이번 회차의 실패가 아니라 환경 사실이다: 실패 백오프에 넣지 않고 진단 이벤트와 warn만 보내며 다음 깨우기에서 다시 시도한다.
           this.event('consolidation.skipped', {
             scopeKey,
             reason: result.reason,
@@ -750,7 +750,7 @@ export class MemoryReconciler implements Reconciler {
     }
   }
 
-  /** 整理草稿的清理只删文件、不调用模型；失败只上报，不打断本轮。 */
+  /** 정리 초안의 청소는 파일만 삭제하고 모델을 호출하지 않는다. 실패는 보고만 하고 이번 회차를 끊지 않는다. */
   private async cleanCheckpoints(clean: () => Promise<void>): Promise<void> {
     try {
       await clean();
@@ -773,15 +773,15 @@ export class MemoryReconciler implements Reconciler {
           if (sessions.length === 0) await this.deps.fileStore.deleteScopeFiles(scopeKey);
         });
       } catch {
-        // 下轮继续重试。
+        // 다음 회차에 계속 재시도한다.
       }
     }
   }
 
   /**
-   * 整理失败的进程内退避：一次失败的整理常耗费上百万 token，成功冷却又只从成功时刻起算，
-   * 固定 60 秒退避会让失败在每次唤醒时重演。退避从 15 分钟起逐次翻倍，上限取成功冷却时长；
-   * 任一非 deferred 结果清零计数。
+   * 정리 실패의 프로세스 내 백오프: 실패한 정리 한 번은 흔히 수백만 token을 쓰는데 성공 냉각은 성공 시점부터만 계산하므로,
+   * 고정 60초 백오프로는 깨어날 때마다 실패가 반복된다. 백오프는 15분부터 매번 두 배로 늘리며 상한은 성공 냉각 시간이다.
+   * deferred가 아닌 결과가 하나라도 나오면 횟수를 초기화한다.
    */
   private deferConsolidation(scopeKey: ScopeKey, error: unknown): void {
     const failures = (this.consolidationFailures.get(scopeKey) ?? 0) + 1;
@@ -798,7 +798,7 @@ export class MemoryReconciler implements Reconciler {
     this.reportFailure(error);
   }
 
-  /** 登记进程内退避；按插入顺序淘汰最旧条目，长时间运行也不会无界增长。 */
+  /** 프로세스 내 백오프를 등록한다. 삽입 순서로 가장 오래된 항목을 밀어내 장시간 실행해도 끝없이 늘지 않는다. */
   private holdUntil(key: string, retryAtMs: number): void {
     this.retryAfter.delete(key);
     this.retryAfter.set(key, retryAtMs);
@@ -817,13 +817,13 @@ export class MemoryReconciler implements Reconciler {
     try {
       this.deps.reportFailure?.(error);
     } catch {
-      /* 上报失败不影响后台恢复。 */
+      /* 보고에 실패해도 백그라운드 복구에는 영향이 없다. */
     }
   }
 }
 
 const CONSOLIDATION_FAILURE_BASE_BACKOFF_MS = 15 * 60 * 1000;
-/** 旧记忆是一次性迁移，失败代价只是多等几轮唤醒，给比会话抽取更宽的重试次数。 */
+/** 이전 기억은 일회성 마이그레이션이라 실패 비용이 깨우기 몇 번 더 기다리는 것뿐이므로, 세션 추출보다 넉넉한 재시도 횟수를 준다. */
 const LEGACY_MIGRATION_MAX_ATTEMPTS = 5;
 
 function attemptLimit(item: GenerationWork, config: MemoryV2Config): number {
@@ -832,7 +832,7 @@ function attemptLimit(item: GenerationWork, config: MemoryV2Config): number {
     : config.maxCaptureAttemptsPerRevision;
 }
 
-/** 同一内容已用尽重试次数（不含早期版本计入的环境故障）。 */
+/** 같은 내용이 재시도 횟수를 다 썼다(이전 버전에서 산입한 환경 장애는 제외). */
 function legacyExhausted(
   attempt: CaptureAttemptRow | undefined,
   candidate: LegacyMigrationCandidate,
@@ -845,7 +845,7 @@ function legacyExhausted(
   );
 }
 
-/** 日志与诊断只记录迁移文件的身份，不含正文。 */
+/** 로그와 진단에는 마이그레이션 파일의 신원만 남기고 본문은 남기지 않는다. */
 function legacyRef(candidate: LegacyMigrationCandidate) {
   return {
     sessionId: candidate.sessionId,
@@ -854,12 +854,12 @@ function legacyRef(candidate: LegacyMigrationCandidate) {
   };
 }
 
-/** 只有可归因于会话本身的失败计入重试次数；环境故障换个时间重发就可能成功(§10)。 */
+/** 세션 자체에 원인이 있는 실패만 재시도 횟수에 넣는다. 환경 장애는 시간을 바꿔 다시 보내면 성공할 수 있다(§10). */
 function countsTowardCaptureAttempts(reason: string | undefined): boolean {
   return reason !== 'model-unavailable';
 }
 
-/** 环境故障的会话退避键；绑定 revision，会话更新后立即重新入场。 */
+/** 환경 장애의 세션 백오프 키. revision에 묶이므로 세션이 갱신되면 바로 다시 대상이 된다. */
 function captureHoldKey(candidate: {
   readonly sessionId: string;
   readonly sourceRevision: string;

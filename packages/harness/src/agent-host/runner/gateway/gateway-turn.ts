@@ -1,7 +1,7 @@
 /**
- * 网关模式的单次调用 runner：Host 没给本地送审端口（桌面端）时，`LocalAgentTurnRunner` 把本轮交给这里。
- * 托管模型的内容审核在模型网关完成，这里直接调 Pi，只把网关的打回结果接到撤回、固答、
- * 只删被拦那一条的流程上（见 `gateway-settlement.ts`）。
+ * 게이트웨이 모드의 단일 호출 runner: Host가 로컬 심사 포트를 주지 않으면(데스크톱) `LocalAgentTurnRunner`가 이번 턴을 여기에 넘긴다.
+ * 호스팅 모델의 콘텐츠 심사는 모델 게이트웨이에서 끝나므로, 여기서는 Pi를 직접 호출하고 게이트웨이의 반려 결과만 철회, 고정 답변,
+ * 차단된 건만 삭제하는 흐름에 연결한다(`gateway-settlement.ts` 참고).
  */
 import type {
   ContentReviewTurnOptions,
@@ -57,16 +57,16 @@ import {
 
 type PiRunTurnInput = RunTurnInput<LocalRuntimeTurnToolContext>;
 
-/** 网关模式需要的 runner 能力，由 `LocalAgentTurnRunner` 构造时交进来。 */
+/** 게이트웨이 모드에 필요한 runner 능력. `LocalAgentTurnRunner`가 생성할 때 넘긴다. */
 export interface GatewayTurnDependencies {
   readonly piRunner: LocalPiTurnRunner;
-  /** 网关要求带引导词重新生成时，同一次模型调用最多重发几次。 */
+  /** 게이트웨이가 안내 문구와 함께 재생성을 요구할 때, 같은 모델 호출을 다시 보내는 최대 횟수. */
   readonly maxRegenerations: number;
-  /** 请求不经模型网关审核时（云端），主对话回复收尾的进程内输出审核端口。 */
+  /** 요청이 모델 게이트웨이 심사를 거치지 않을 때(클라우드), 메인 대화 답변 마무리에 쓰는 프로세스 내 출력 심사 포트. */
   readonly reviewOutput?: ContentSafetyReviewPort;
   readonly contentSafety?: HarnessSafetyConfig;
   readonly logger?: PiTurnRunnerLogger;
-  /** PTC 直接调用与输出审核的打点出口；和本地送审分支用的是同一个。 */
+  /** PTC 직접 호출과 출력 심사의 계측 출구. 로컬 심사 분기가 쓰는 것과 같다. */
   readonly metricsClient?: PiTurnRunnerOptions['metricsClient'];
   readonly prepareContextUsageAttempt: (
     input: LocalRuntimeTurnRunnerInput,
@@ -112,13 +112,13 @@ export class GatewayTurnRunner {
       { ptcEnabled: input.ptcTools !== undefined || readPtcChildTools(input.tools) !== undefined },
     );
     state.activeWriter = writer;
-    // Pi 之外产生的侧事件（如用户插话撤回）走同一个 writer，和 Pi 的帧共用一个顺序。
+    // Pi 밖에서 생긴 부수 이벤트(사용자 끼어들기 철회 등)는 같은 writer를 거쳐 Pi의 프레임과 하나의 순서를 공유한다.
     await input.sideEventRouter?.attach(writer);
     const turnAbort = new AbortController();
     const scope = { input, toolContext, observedLlm, state, writer, turnAbort, observation };
     const result = await this.runPi({ ...scope, acceptance });
     if (state.recallFailure) throw state.recallFailure.error;
-    // 只有 onRejected 收过尾（writer 已 block）的结果才接管终态；否则 Pi 的终态帧已经照常下发。
+    // onRejected가 마무리한(writer가 이미 block) 결과만 종료 상태를 넘겨받는다. 아니면 Pi의 종료 상태 프레임은 이미 평소대로 내려갔다.
     await settleGatewayTurn(
       { input, state, writer, ...(this.deps.logger ? { logger: this.deps.logger } : {}) },
       writer.blocked ? result?.contentReview : undefined,
@@ -180,7 +180,7 @@ export class GatewayTurnRunner {
     return result;
   }
 
-  /** 只给托管模型的 turn 开启打回处理；BYOK 直连 provider，不经审核。 */
+  /** 호스팅 모델 turn에만 반려 처리를 켠다. BYOK는 provider에 직접 연결하며 심사를 거치지 않는다. */
   private contentReviewOptions(scope: GatewayTurnScope): ContentReviewTurnOptions | undefined {
     const { input } = scope;
     if (input.contentReviewRequired === false) return undefined;
@@ -208,7 +208,7 @@ export class GatewayTurnRunner {
 
 type InputAcceptance = 'immediate' | 'first-reply' | undefined;
 
-/** TUI 把输入接受的通知推迟到本轮回答结束后发。 */
+/** TUI는 입력 수락 알림을 이번 턴 답변이 끝난 뒤로 미뤄 보낸다. */
 function reportDeferredInputAcceptance(
   input: LocalRuntimeTurnRunnerInput,
   state: GatewayRunnerState,
@@ -217,7 +217,7 @@ function reportDeferredInputAcceptance(
   if (!input.signal?.aborted) input.onInputReviewResolved?.(false);
 }
 
-/** 本轮交给 Pi 的 hooks：托管模型要等第一条正常回复才算接受用户原话时，在最前面加上观察。 */
+/** 이번 턴에 Pi에 넘기는 hooks: 호스팅 모델이 첫 정상 답변을 기다려야 사용자 원문을 수락한 것으로 볼 때, 맨 앞에 관찰을 추가한다. */
 function turnHooks(
   scope: Pick<GatewayTurnScope, 'input' | 'state' | 'acceptance'>,
   directHooks: PiRunTurnInput['hooks'],
@@ -230,8 +230,8 @@ function turnHooks(
 }
 
 /**
- * Pi 失败后先等已排队的事件送完，再决定抛什么：投递也失败且不是同一个错误时一起抛出。
- * 事件投递失败本身就会让 Pi 失败，这时两个是同一个错误，不重复包装。
+ * Pi가 실패하면 먼저 대기 중인 이벤트를 다 보낸 뒤 무엇을 던질지 정한다: 전달도 실패했고 같은 오류가 아니면 함께 던진다.
+ * 이벤트 전달 실패 자체가 Pi를 실패시키므로 이때 둘은 같은 오류이며 중복해서 감싸지 않는다.
  */
 async function attemptFailureAfterDrain(
   writer: GatewayOutputEventWriter,
@@ -257,11 +257,11 @@ function hasMatchingInputDecision(input: LocalRuntimeTurnRunnerInput): boolean {
 }
 
 /**
- * 本轮用户原话什么时候算被接受（会话标题据此生成）：
- * - `immediate`：BYOK 不经网关审核，或带着与本轮输入完全一致的历史放行记录；
- * - `first-reply`：托管模型要等本轮第一次模型调用的回复正常结束，网关的输入审核随这次调用一起做完；
- *   这次调用被打回并结束本轮时（撤回、固答、重发用完）就不算接受；
- * - `undefined`：没有可见输入，或没人关心。
+ * 이번 턴의 사용자 원문이 언제 수락된 것으로 치는지(세션 제목을 이것으로 생성):
+ * - `immediate`: BYOK로 게이트웨이 심사를 거치지 않거나, 이번 턴 입력과 완전히 같은 과거 허용 기록이 있다.
+ * - `first-reply`: 호스팅 모델은 이번 턴 첫 모델 호출의 답변이 정상 종료되기를 기다려야 하며, 게이트웨이의 입력 심사는 이 호출과 함께 끝난다.
+ *   이 호출이 반려되어 이번 턴이 끝나면(철회, 고정 답변, 재전송 소진) 수락으로 치지 않는다.
+ * - `undefined`: 보이는 입력이 없거나 관심 있는 쪽이 없다.
  */
 function inputAcceptance(input: LocalRuntimeTurnRunnerInput): InputAcceptance {
   if (!input.onInputReviewResolved) return undefined;
@@ -276,8 +276,8 @@ function noteInputAccepted(input: LocalRuntimeTurnRunnerInput, state: GatewayRun
 }
 
 /**
- * 在 afterLlmCall hook 的最前面观察回复：本轮第一条正常结束的回复（不是 error / aborted）到达时
- * 通知一次。网关打回的回复不会走到 afterLlmCall hook。观察本身不能抛错，否则 Pi 会让本轮失败。
+ * afterLlmCall hook의 맨 앞에서 답변을 관찰한다: 이번 턴에서 처음 정상 종료된 답변(error / aborted 아님)이 도착하면
+ * 한 번 알린다. 게이트웨이가 반려한 답변은 afterLlmCall hook까지 오지 않는다. 관찰 자체는 예외를 던지면 안 되며, 던지면 Pi가 이번 턴을 실패시킨다.
  */
 function withInputAcceptanceHook(
   hooks: PiRunTurnInput['hooks'],
@@ -293,7 +293,7 @@ function withInputAcceptanceHook(
     try {
       onAccepted();
     } catch {
-      // 标题是旁路工作，不能改变本轮结果。
+      // 제목은 부수 작업이므로 이번 턴 결과를 바꾸면 안 된다.
     }
     return undefined;
   };
@@ -301,8 +301,8 @@ function withInputAcceptanceHook(
 }
 
 /**
- * 记下本轮有没有插进来的消息：Pi 每次轮询拿到的消息都会随下一次模型调用进入本轮。
- * 输出被拦时据此判断能不能整轮撤回（见 `gateway-settlement.ts`）。
+ * 이번 턴에 끼어든 메시지가 있었는지 기록한다: Pi가 폴링할 때마다 받은 메시지는 다음 모델 호출과 함께 이번 턴에 들어간다.
+ * 출력이 차단되면 이에 따라 턴 전체를 철회할 수 있는지 판단한다(`gateway-settlement.ts` 참고).
  */
 function observeSteering(
   input: LocalRuntimeTurnRunnerInput,
@@ -319,12 +319,12 @@ function observeSteering(
   };
 }
 
-/** 受理时打的准备阶段时间点只交给计时的轮次，用于首字打点。 */
+/** 접수 때 찍은 준비 단계 시점은 시간을 재는 턴에만 넘겨 첫 글자 계측에 쓴다. */
 function turnTimingField(input: LocalRuntimeTurnRunnerInput): Pick<PiRunTurnInput, 'turnTiming'> {
   return input.turnTiming ? { turnTiming: input.turnTiming } : {};
 }
 
-/** Bunny 的 send_to_user 在展示侧改写成普通正文；writer 本身不送审，只负责下发。 */
+/** Bunny의 send_to_user는 표시 쪽에서 일반 본문으로 바꿔 쓴다. writer 자체는 심사에 보내지 않고 내려보내기만 한다. */
 function sendToUserDisplayWriter(
   input: LocalRuntimeTurnRunnerInput,
   writer: PiEventWriter,
@@ -335,8 +335,8 @@ function sendToUserDisplayWriter(
 }
 
 /**
- * 用户中止时压住 Pi 的终态帧：Pi 中止时不发最后一条 assistant 完成帧，由 runner 先把已显示的部分
- * 按原消息 id 落库，再写中止终态（见 `appendCancelledTurn`）。
+ * 사용자가 중단하면 Pi의 종료 상태 프레임을 눌러 둔다: Pi는 중단 시 마지막 assistant 완료 프레임을 보내지 않으며, runner가 먼저 표시된 부분을
+ * 원래 메시지 id로 DB에 저장한 뒤 중단 종료 상태를 쓴다(`appendCancelledTurn` 참고).
  */
 function gateTerminalOnAbort(input: LocalRuntimeTurnRunnerInput): PiEventWriter {
   const suppressTerminal = (): boolean => input.signal?.aborted === true;

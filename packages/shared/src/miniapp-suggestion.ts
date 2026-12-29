@@ -47,7 +47,7 @@ export function readMiniAppSuggestion(value: unknown): MiniAppSuggestionBrief | 
     if (
       length > 6000 ||
       !text.trim() ||
-      /^(?:[.\s…]+|tbd|todo|n\/a|待补充|待确认)$/iu.test(text.trim())
+      /^(?:[.\s…]+|tbd|todo|n\/a|待补充|待确认|추가 예정|확인 필요)$/iu.test(text.trim())
     )
       return undefined;
     brief[key] = text.trim();

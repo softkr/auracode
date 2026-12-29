@@ -28,6 +28,7 @@ import {
   parseMemory,
   serializeForgotten,
   serializeMemory,
+  upgradeLegacyMemory,
   validateFiles,
 } from './format.js';
 import {
@@ -63,7 +64,8 @@ function parseState(text: string): StoreState {
     Number.isSafeInteger(state.lastLintMs) &&
     ['undefined', 'string'].includes(typeof state.idleJobId);
   if (!valid) throw new Error('Invalid memory state shape');
-  return value as StoreState;
+  const stored = value as StoreState;
+  return { ...stored, baseline: upgradeLegacyMemory(stored.baseline) };
 }
 /**
  * Highest entry number used by the main memory, a forget rule or an evicted entry, so IDs are
@@ -91,7 +93,7 @@ export const fileDigest = (files: MemoryFiles) =>
 function validateRemember(
   input: RememberInput,
   hasEntry: boolean,
-): asserts input is RememberInput & { content: string; basis: '用户原话' | '用户确认' } {
+): asserts input is RememberInput & { content: string; basis: '사용자 원문' | '사용자 확인' } {
   if (!input.content?.trim() || (!hasEntry && !input.type) || !input.basis)
     throw new Error('content, type (add), and basis are required');
 }
@@ -177,7 +179,9 @@ export class BunnyMemoryFileStore {
     await this.initialize();
     const files: MemoryFiles = {};
     for (const disk of await this.memoryDiskFiles(''))
-      files[memoryLogicalName(disk)!] = await readFile(join(this.root, disk), 'utf8');
+      files[memoryLogicalName(disk)!] = upgradeLegacyMemory(
+        await readFile(join(this.root, disk), 'utf8'),
+      );
     validateFiles(files);
     return files;
   }
@@ -255,7 +259,7 @@ export class BunnyMemoryFileStore {
   /** The raw forget rules of an otherwise invalid memory, for the ID high-water mark only. */
   private async readForgottenText(): Promise<string> {
     try {
-      return await readFile(join(this.root, 'forgotten.md'), 'utf8');
+      return upgradeLegacyMemory(await readFile(join(this.root, 'forgotten.md'), 'utf8'));
     } catch {
       return '';
     }
@@ -324,12 +328,12 @@ export class BunnyMemoryFileStore {
   private labelEdit(entry: MemoryEntry, state: StoreState, origin: EditOrigin): void {
     entry.updated = dateKey(this.nowMs());
     if (origin === 'settings') {
-      entry.basis = '用户确认';
+      entry.basis = '사용자 확인';
       state.manualEdits += `\n${JSON.stringify(entry)}`;
     } else {
       // Unverified provenance: lint and the user decide, and it is not a manual edit to keep.
-      entry.basis = 'AI 推断';
-      entry.status = '待确认';
+      entry.basis = 'AI 추론';
+      entry.status = '확인 대기';
     }
   }
   /**
@@ -467,7 +471,7 @@ export class BunnyMemoryFileStore {
       throw error;
     }
     try {
-      validateFiles({ [name]: text });
+      validateFiles({ [name]: upgradeLegacyMemory(text) });
       return;
     } catch (error) {
       if (!(error instanceof BunnyMemoryFormatError)) throw error;
@@ -506,7 +510,7 @@ export class BunnyMemoryFileStore {
             content: '',
             basis: input.basis,
             sources: [],
-            status: '有效',
+            status: '유효',
             first: date,
             updated: date,
           };
@@ -516,7 +520,7 @@ export class BunnyMemoryFileStore {
         entry!.example = input.example === undefined ? entry!.example : oneLine(input.example);
         entry!.basis = input.basis;
         // The user's own words settle an entry that was waiting for confirmation.
-        entry!.status = '有效';
+        entry!.status = '유효';
         entry!.updated = date;
         entry!.sources = [...new Set([...entry!.sources, source])];
         const daily = files[`daily/${date}.md`] ?? '';
@@ -528,7 +532,7 @@ export class BunnyMemoryFileStore {
         appendDaily(
           files,
           date,
-          `- [d-${date.slice(5).replace('-', '')}-${String(nextId).padStart(2, '0')}] ${entry!.type} · ${entry!.basis} · 支持 ${entry!.id}\n  现象：${oneLine(input.quote ?? input.content)}\n  触发：用户在主对话明确要求记忆或纠正。\n  期待：${entry!.content}\n  出处：${source} · 记录于 ${date}`,
+          `- [d-${date.slice(5).replace('-', '')}-${String(nextId).padStart(2, '0')}] ${entry!.type} · ${entry!.basis} · 지지 ${entry!.id}\n  현상：${oneLine(input.quote ?? input.content)}\n  계기：사용자가 메인 대화에서 기억이나 정정을 명확히 요구함.\n  기대：${entry!.content}\n  출처：${source} · 기록 ${date}`,
         );
       }
       // An entry too large to fit alone is refused; anything else over the limit is evicted.

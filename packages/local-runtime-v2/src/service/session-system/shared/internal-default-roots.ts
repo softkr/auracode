@@ -4,7 +4,7 @@ import type { AppDb } from '../../../infra/db/client.js';
 import { sessions as s } from '../../../infra/db/schema/sessions.js';
 import { isAgentInternalDefaultWorkspaceDir } from './workspace.js';
 
-/** 侧栏与归档共用内部默认主会话识别，在计数与分页前排除。 */
+/** 사이드바와 보관함이 공유하는 내부 기본 메인 세션 식별. 개수 집계와 페이지 나누기 전에 제외한다. */
 export function listInternalDefaultRootIds(
   db: AppDb,
   agentInternalWorkspaceDir?: (agentName: string) => string,

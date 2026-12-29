@@ -14,7 +14,7 @@ interface CaptureHistoryState {
   stepAnswer?: unknown;
 }
 
-/** 在裁剪前判定资格，同时投影脱敏正文，供扫描与直接抽取共用。 */
+/** 잘라내기 전에 자격을 판정하고, 동시에 민감정보를 제거한 본문을 투영해 스캔과 직접 추출이 함께 쓴다. */
 export function prepareCaptureHistory(source: {
   readonly messages: readonly unknown[];
   readonly identityVector: readonly string[];
@@ -102,7 +102,7 @@ function advanceUserInput(
   const text = genuineUserText(message);
   if (text === undefined) return false;
   if (!text.trim()) {
-    // 后台结果通知可在问答中途到达；独立定时请求不继承未完成的用户问题。
+    // 백그라운드 결과 알림은 문답 도중에 도착할 수 있다. 독립된 예약 요청은 끝나지 않은 사용자 질문을 이어받지 않는다.
     if (isCronInput(stripGeneratedBlocks(visibleText(message.content)))) state.pendingUser = false;
     return true;
   }
@@ -165,7 +165,7 @@ function makeEvent(input: {
   readonly content: unknown;
 }): MemoryHistoryEventV1 {
   const text = visibleText(input.content);
-  // 换行统一为 LF 后再脱敏,保证相同输入产生相同字节(§2.4)。
+  // 줄바꿈을 LF로 통일한 뒤 민감정보를 제거해, 같은 입력이 같은 바이트를 만들도록 보장한다(§2.4).
   return {
     eventId: input.eventId,
     sequence: input.sequence,
@@ -176,8 +176,8 @@ function makeEvent(input: {
 }
 
 /**
- * 工具输出很少值得记，却最占抽取预算：只保留开头与结尾（错误常在末尾），
- * 让同样的预算容纳更多轮用户与助手正文。截断在脱敏之后，不会切开密钥替换标记。
+ * 도구 출력은 기억할 가치가 거의 없으면서 추출 예산을 가장 많이 차지한다. 처음과 끝만 남겨(오류는 주로 끝에 있다)
+ * 같은 예산에 더 많은 턴의 사용자와 어시스턴트 본문을 담는다. 잘라내기는 민감정보 제거 뒤에 하므로 비밀값 치환 마커가 잘리지 않는다.
  */
 const TOOL_RESULT_HEAD_CHARS = 1200;
 const TOOL_RESULT_TAIL_CHARS = 400;
@@ -187,16 +187,16 @@ function trimToolResult(content: string): string {
   const head = content.slice(0, codePointBoundary(content, TOOL_RESULT_HEAD_CHARS));
   const tail = content.slice(codePointBoundary(content, content.length - TOOL_RESULT_TAIL_CHARS));
   const omitted = content.length - head.length - tail.length;
-  return `${head}\n…[工具输出已截断，省略 ${omitted} 个字符]…\n${tail}`;
+  return `${head}\n…[도구 출력이 잘렸습니다. ${omitted}자를 생략했습니다]…\n${tail}`;
 }
 
-/** 截断点落在代理对中间时后移一位，保证结果仍是合法 UTF-16。 */
+/** 자르는 위치가 서러게이트 쌍 중간이면 한 칸 뒤로 옮겨, 결과가 여전히 올바른 UTF-16이 되게 한다. */
 function codePointBoundary(text: string, index: number): number {
   const code = text.charCodeAt(index);
   return code >= 0xdc00 && code <= 0xdfff ? index + 1 : index;
 }
 
-/** 用户消息开启一个 Turn group；裁剪保留完整问题、回答与工具结果。 */
+/** 사용자 메시지가 Turn group 하나를 연다. 잘라내기는 질문, 답변, 도구 결과를 온전히 남긴다. */
 export function truncateToTokenBudget(
   events: readonly MemoryHistoryEventV1[],
   maxInputTokens: number,
@@ -227,7 +227,7 @@ function visibleText(content: unknown): string {
     .join('\n');
 }
 
-/** 新格式明确标注用户正文；旧格式仅剥离已知系统注入协议。 */
+/** 새 형식은 사용자 본문을 명시적으로 표시한다. 이전 형식은 알려진 시스템 주입 프로토콜만 벗겨 낸다. */
 function genuineUserText(message: Record<string, unknown>): string | undefined {
   if (message.archonCompaction) return '';
   if (Object.hasOwn(message, 'genuineUserQueryText')) {

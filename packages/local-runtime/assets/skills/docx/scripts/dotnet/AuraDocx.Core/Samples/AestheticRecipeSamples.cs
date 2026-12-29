@@ -1165,62 +1165,62 @@ public static partial class AestheticRecipeSamples
             new ParagraphProperties(
                 new ParagraphStyleId { Val = "Heading1" }
             ),
-            new Run(new Text("关于加强文档排版规范化管理的通知"))
+            new Run(new Text("문서 서식 표준화 관리 강화에 관한 통지"))
         ));
 
         // Body text
         body.Append(new Paragraph(
-            new Run(new Text("各有关单位：") { Space = SpaceProcessingModeValues.Preserve })
+            new Run(new Text("각 관련 기관 귀중:") { Space = SpaceProcessingModeValues.Preserve })
         ));
 
         body.Append(new Paragraph(
             new ParagraphProperties(
                 new Indentation { FirstLine = "640" }   // 2 Chinese characters = 640 DXA at 16pt
             ),
-            new Run(new Text("为进一步规范公文格式，提高公文质量，根据《党政机关公文格式》"
-                + "（GB/T 9704-2012）的有关规定，现就加强文档排版规范化管理有关事项通知如下。"))
+            new Run(new Text("공문 형식을 더욱 표준화하고 공문 품질을 높이기 위해, 「당정기관 공문 형식」"
+                + "(GB/T 9704-2012)의 관련 규정에 따라 문서 서식 표준화 관리 강화에 관한 사항을 다음과 같이 통지합니다."))
         ));
 
         body.Append(new Paragraph(
             new ParagraphProperties(
                 new ParagraphStyleId { Val = "Heading2" }
             ),
-            new Run(new Text("一、总体要求"))
+            new Run(new Text("一、총괄 요구 사항"))
         ));
 
         body.Append(new Paragraph(
             new ParagraphProperties(
                 new Indentation { FirstLine = "640" }
             ),
-            new Run(new Text("各单位应严格按照国家标准规定的格式要求制作公文，"
-                + "确保公文格式统一、规范、美观。公文用纸统一采用A4型纸，"
-                + "正文使用仿宋体三号字，行间距为固定值28磅。"))
+            new Run(new Text("각 기관은 국가 표준이 정한 형식 요구에 따라 공문을 엄격히 작성하여 "
+                + "공문 형식이 통일되고 규범에 맞으며 보기 좋도록 해야 합니다. 공문 용지는 A4로 통일하고, "
+                + "본문은 FangSong 3호, 줄 간격은 고정값 28pt를 사용합니다."))
         ));
 
         body.Append(new Paragraph(
             new ParagraphProperties(
                 new ParagraphStyleId { Val = "Heading3" }
             ),
-            new Run(new Text("（一）字体要求"))
+            new Run(new Text("（一）글꼴 요구 사항"))
         ));
 
         body.Append(new Paragraph(
             new ParagraphProperties(
                 new Indentation { FirstLine = "640" }
             ),
-            new Run(new Text("标题使用小标宋体二号字，一级标题使用黑体三号字，"
-                + "二级标题使用楷体三号字，正文使用仿宋体三号字。"))
+            new Run(new Text("제목은 XiaoBiaoSong 2호, 1단계 제목은 SimHei 3호, "
+                + "2단계 제목은 KaiTi 3호, 본문은 FangSong 3호를 사용합니다."))
         ));
 
         // ── Three-line table (also used in Chinese government documents) ──
         body.Append(CreateThreeLineTable(
-            new[] { "项目", "要求", "字体", "字号" },
+            new[] { "항목", "요구 사항", "글꼴", "글자 호수" },
             new[]
             {
-                new[] { "标题", "居中", "小标宋体", "二号" },
-                new[] { "一级标题", "左对齐", "黑体", "三号" },
-                new[] { "二级标题", "左对齐", "楷体", "三号" },
-                new[] { "正文", "两端对齐", "仿宋体", "三号" }
+                new[] { "제목", "가운데", "XiaoBiaoSong", "2호" },
+                new[] { "1단계 제목", "왼쪽 정렬", "SimHei", "3호" },
+                new[] { "2단계 제목", "왼쪽 정렬", "KaiTi", "3호" },
+                new[] { "본문", "양쪽 정렬", "FangSong", "3호" }
             }
         ));
 

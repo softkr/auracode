@@ -121,7 +121,7 @@ function reportDocuments(
     const title = stringField(item, 'title') ?? '';
     const goal =
       typeof item?.goal === 'string' ? item.goal.trim() : readTaskReport(blocks[index] ?? '').goal;
-    const body = [title && `任务：${title}`, goal && `目标：${goal}`].filter(Boolean).join('\n');
+    const body = [title && `작업：${title}`, goal && `목표：${goal}`].filter(Boolean).join('\n');
     if (!body) return [];
     const spaceId = stringField(item, 'worklineId');
     return [

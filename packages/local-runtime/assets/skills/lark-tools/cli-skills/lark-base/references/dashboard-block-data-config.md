@@ -1,350 +1,350 @@
-# dashboard block data_config 参考
+# dashboard block data_config 참고
 
-Block 的 `data_config` 字段因 `type` 不同而变化。本文档描述所有共享结构。
+Block의 `data_config` 필드는 `type`에 따라 달라진다. 이 문서는 모든 공유 구조를 설명한다.
 
-## 支持的组件类型（`type` 枚举）
+## 지원하는 컴포넌트 유형(`type` 열거값)
 
-| type 值 | 说明 |
+| type 값 | 설명 |
 |---------|------|
-| `column` | 柱状图 |
-| `bar` | 条形图 |
-| `line` | 折线图 |
-| `pie` | 饼图 |
-| `ring` | 环形图 |
-| `area` | 面积图 |
-| `combo` | 组合图 |
-| `scatter` | 散点图 |
-| `funnel` | 漏斗图 |
-| `wordCloud` | 词云 |
-| `radar` | 雷达图 |
-| `statistics` | 指标卡 |
-| `text` | 文本（支持 Markdown） |
+| `column` | 세로 막대 차트 |
+| `bar` | 가로 막대 차트 |
+| `line` | 꺾은선 차트 |
+| `pie` | 원형 차트 |
+| `ring` | 도넛 차트 |
+| `area` | 영역 차트 |
+| `combo` | 혼합 차트 |
+| `scatter` | 분산형 차트 |
+| `funnel` | 깔때기 차트 |
+| `wordCloud` | 워드 클라우드 |
+| `radar` | 레이더 차트 |
+| `statistics` | 지표 카드 |
+| `text` | 텍스트(Markdown 지원) |
 
-## 字段类型与操作符速查（AI 决策用）
+## 필드 유형과 연산자 빠른 참조(AI 판단용)
 
-> `+field-list` 返回的 `type` 字段映射：number（数字）、text（文本）、select（单选）、multi_select（多选）、datetime（日期时间）、checkbox（复选框）、user（人员）
+> `+field-list`가 반환하는 `type` 필드 매핑: number(숫자), text(텍스트), select(단일 선택), multi_select(다중 선택), datetime(날짜/시간), checkbox(체크박스), user(사용자)
 
 ```
-文本/电话/URL/邮箱:  is, isNot, contains, doesNotContain, isEmpty, isNotEmpty
-数字/货币/进度:      is, isNot, isGreater, isGreaterEqual, isLess, isLessEqual, isEmpty, isNotEmpty
-单选:               is, isNot, isEmpty, isNotEmpty
-多选:               is, isNot, contains, doesNotContain, isEmpty, isNotEmpty
-日期/时间:          is, isGreater, isGreaterEqual, isLess, isLessEqual, isEmpty, isNotEmpty
-复选框:             is (value: true/false)
-人员/创建人/修改人:  is, isNot, isEmpty, isNotEmpty
+텍스트/전화/URL/이메일:  is, isNot, contains, doesNotContain, isEmpty, isNotEmpty
+숫자/통화/진행률:      is, isNot, isGreater, isGreaterEqual, isLess, isLessEqual, isEmpty, isNotEmpty
+단일 선택:          is, isNot, isEmpty, isNotEmpty
+다중 선택:          is, isNot, contains, doesNotContain, isEmpty, isNotEmpty
+날짜/시간:          is, isGreater, isGreaterEqual, isLess, isLessEqual, isEmpty, isNotEmpty
+체크박스:           is (value: true/false)
+사용자/생성자/수정자:  is, isNot, isEmpty, isNotEmpty
 ```
 
-## data_config 通用结构
+## data_config 공통 구조
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `table_name` | string | 关联数据表名称 |
-| `series` | `[{ "field_name": "xxx", "rollup": "SUM" }]` | 指标/Y 轴（与 `count_all` 二选一）。rollup 支持 `SUM` / `MAX` / `MIN` / `AVERAGE` |
-| `count_all` | boolean | COUNTA 聚合，统计所有记录数（与 `series` 二选一） |
-| `group_by` | `[{ "field_name": "xxx", "mode": "integrated", "sort": {...} }]` | X 轴分组维度。`mode` 必填，`sort` 可选，见下方说明 |
-| `filter` | object | 筛选条件 |
-| `filter.conjunction` | `"and"` / `"or"` | 筛选逻辑 |
-| `filter.conditions` | `[{ "field_name", "operator", "value" }]` | 筛选条件数组，value 类型因字段类型而异（见下方 filter 格式规则） |
+| `table_name` | string | 연결할 테이블 이름 |
+| `series` | `[{ "field_name": "xxx", "rollup": "SUM" }]` | 지표/Y축(`count_all`과 택일). rollup은 `SUM` / `MAX` / `MIN` / `AVERAGE` 지원 |
+| `count_all` | boolean | COUNTA 집계, 전체 레코드 수를 셈(`series`와 택일) |
+| `group_by` | `[{ "field_name": "xxx", "mode": "integrated", "sort": {...} }]` | X축 그룹 차원. `mode` 필수, `sort` 선택. 아래 설명 참고 |
+| `filter` | object | 필터 조건 |
+| `filter.conjunction` | `"and"` / `"or"` | 필터 논리 |
+| `filter.conditions` | `[{ "field_name", "operator", "value" }]` | 필터 조건 배열. value 유형은 필드 유형에 따라 다름(아래 filter 형식 규칙 참고) |
 
-### text 类型特殊结构
+### text 유형의 특수 구조
 
-`text` 类型组件用于展示富文本内容，**不需要数据源配置**（无 `table_name`、`series`、`group_by`、`filter`）。
+`text` 유형 컴포넌트는 서식 있는 텍스트를 표시하며 **데이터 소스 설정이 필요 없다**(`table_name`, `series`, `group_by`, `filter` 없음).
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `text` | string | **必填**。支持 Markdown 语法，详见下方说明 |
+| `text` | string | **필수**. Markdown 문법 지원. 아래 설명 참고 |
 
-**支持的 Markdown 语法：**
+**지원하는 Markdown 문법:**
 
-| 语法 | 示例 | 效果 |
+| 문법 | 예시 | 효과 |
 |------|------|------|
-| 一级标题 | `# 标题` | 大标题 |
-| 二级标题 | `## 标题` | 中标题 |
-| 三级标题 | `### 标题` | 小标题 |
-| 加粗 | `**文字**` | **文字** |
-| 斜体 | `*文字*` | *文字* |
-| 删除线 | `~~文字~~` | ~~文字~~ |
-| 有序列表 | `1. 项目` | 1. 项目 |
-| 无序列表 | `- 项目` | - 项目 |
+| 1단계 제목 | `# 제목` | 큰 제목 |
+| 2단계 제목 | `## 제목` | 중간 제목 |
+| 3단계 제목 | `### 제목` | 작은 제목 |
+| 굵게 | `**글자**` | **글자** |
+| 기울임 | `*글자*` | *글자* |
+| 취소선 | `~~글자~~` | ~~글자~~ |
+| 번호 목록 | `1. 항목` | 1. 항목 |
+| 글머리 목록 | `- 항목` | - 항목 |
 
-> **注意**：以上未提及的 Markdown 语法（如链接、图片、代码块、表格等）均不支持。
+> **주의**: 위에 없는 Markdown 문법(링크, 이미지, 코드 블록, 표 등)은 모두 지원하지 않는다.
 
-## group_by 详细说明
+## group_by 상세 설명
 
-### mode 枚举
+### mode 열거값
 
-| mode | 含义 | 适用场景 |
+| mode | 의미 | 적용 상황 |
 |------|------|----------|
-| `integrated` | 聚合分组（默认） | 绝大部分场景，按字段值分组统计 |
-| `enumerated` | 多值拆分统计 | 多选、人员等多值字段，将每个选项/人员拆开独立统计 |
+| `integrated` | 집계 그룹화(기본값) | 대부분의 상황. 필드 값별로 그룹화해 통계 |
+| `enumerated` | 다중 값 분리 통계 | 다중 선택, 사용자 등 다중 값 필드에서 각 선택지/사용자를 분리해 따로 통계 |
 
-> 多选、人员等多值字段默认用 `enumerated`；其他字段默认用 `integrated`。
+> 다중 선택, 사용자 등 다중 값 필드는 기본으로 `enumerated`를, 그 밖의 필드는 기본으로 `integrated`를 사용한다.
 
-### sort 排序
+### sort 정렬
 
-| sort.type | 含义 | 典型场景 |
+| sort.type | 의미 | 대표 상황 |
 |-----------|------|----------|
-| `group` | 按横轴值排序 | 按月份升序、按品类名字母序 |
-| `value` | 按纵轴值排序 | 按销售额从大到小 |
-| `view` | 按数据源记录顺序 | 保持原表行序（不常用） |
+| `group` | 가로축 값으로 정렬 | 월 오름차순, 품목 이름 가나다순 |
+| `value` | 세로축 값으로 정렬 | 매출액 큰 순 |
+| `view` | 데이터 소스의 레코드 순서 | 원본 테이블 행 순서 유지(드물게 사용) |
 
-`sort.order`：`asc`（升序）/ `desc`（降序）
+`sort.order`: `asc`(오름차순) / `desc`(내림차순)
 
-示例 — 柱状图按销售额降序：
-
-```json
-{
-  "table_name": "订单表",
-  "series": [{ "field_name": "金额", "rollup": "SUM" }],
-  "group_by": [{ "field_name": "类别", "mode": "integrated", "sort": {"type": "value", "order": "desc"} }]
-}
-```
-
-## filter 格式规则
-
-**基本结构：**
+예시 — 매출액 내림차순 세로 막대 차트:
 
 ```json
 {
-  "filter": {
-    "conjunction": "and",
-    "conditions": [
-      { "field_name": "字段名", "operator": "操作符", "value": "值" }
-    ]
-  }
+  "table_name": "주문 테이블",
+  "series": [{ "field_name": "금액", "rollup": "SUM" }],
+  "group_by": [{ "field_name": "카테고리", "mode": "integrated", "sort": {"type": "value", "order": "desc"} }]
 }
 ```
 
-**多条件示例（and/or）：**
+## filter 형식 규칙
+
+**기본 구조:**
 
 ```json
 {
   "filter": {
     "conjunction": "and",
     "conditions": [
-      { "field_name": "状态", "operator": "is", "value": "已完成" },
-      { "field_name": "金额", "operator": "isGreater", "value": 1000 }
+      { "field_name": "필드 이름", "operator": "연산자", "value": "값" }
     ]
   }
 }
 ```
 
-**操作符：**
+**다중 조건 예시(and/or):**
 
-| 操作符 | 含义 | 是否需要 value |
+```json
+{
+  "filter": {
+    "conjunction": "and",
+    "conditions": [
+      { "field_name": "상태", "operator": "is", "value": "완료" },
+      { "field_name": "금액", "operator": "isGreater", "value": 1000 }
+    ]
+  }
+}
+```
+
+**연산자:**
+
+| 연산자 | 의미 | value 필요 여부 |
 |--------|------|---------------|
-| `is` | 等于 | 是 |
-| `isNot` | 不等于 | 是 |
-| `contains` | 包含 | 是 |
-| `doesNotContain` | 不包含 | 是 |
-| `isEmpty` | 为空 | 否 |
-| `isNotEmpty` | 不为空 | 否 |
-| `isGreater` | 大于 | 是 |
-| `isGreaterEqual` | 大于等于 | 是 |
-| `isLess` | 小于 | 是 |
-| `isLessEqual` | 小于等于 | 是 |
+| `is` | 같음 | 필요 |
+| `isNot` | 같지 않음 | 필요 |
+| `contains` | 포함 | 필요 |
+| `doesNotContain` | 포함하지 않음 | 필요 |
+| `isEmpty` | 비어 있음 | 불필요 |
+| `isNotEmpty` | 비어 있지 않음 | 불필요 |
+| `isGreater` | 초과 | 필요 |
+| `isGreaterEqual` | 이상 | 필요 |
+| `isLess` | 미만 | 필요 |
+| `isLessEqual` | 이하 | 필요 |
 
-**各字段类型的 value 格式：**
+**필드 유형별 value 형식:**
 
-| 字段类型 | value 类型 | 适用操作符 | 示例 |
+| 필드 유형 | value 유형 | 사용 가능한 연산자 | 예시 |
 |----------|-----------|-----------|------|
-| 文本 / 电话 / URL | string | is, isNot, contains, doesNotContain, isEmpty, isNotEmpty | `{"field_name":"姓名","operator":"contains","value":"张"}` |
-| 数字 | number | is, isNot, isGreater, isGreaterEqual, isLess, isLessEqual, isEmpty, isNotEmpty | `{"field_name":"金额","operator":"isGreater","value":0}` |
-| 单选 | string（选项名） | is, isNot, isEmpty, isNotEmpty | `{"field_name":"状态","operator":"is","value":"已完成"}` |
-| 多选 | string[]（选多个）/ string（选单个） | is, isNot, contains, doesNotContain, isEmpty, isNotEmpty | 多选传数组如 `["标签1","标签2"]`；单选传单个字符串 |
-| 日期时间 / 创建时间 / 修改时间 | number（Unix 毫秒时间戳，13位） | is, isGreater, isGreaterEqual, isLess, isLessEqual, isEmpty, isNotEmpty | `{"field_name":"创建日期","operator":"isGreater","value":1704038400000}` |
-| 复选框 | boolean | is | `{"field_name":"已审核","operator":"is","value":true}` |
-| 人员 / 创建人 / 修改人 | string 或 string[]（用户 ID，格式 `ou_xxx`） | is, isNot, isEmpty, isNotEmpty | `{"field_name":"负责人","operator":"is","value":"ou_xxxxxxxxxxxxxxxx"}` |
-| 所有类型（为空/不为空） | 不需要 value | isEmpty, isNotEmpty | `{"field_name":"备注","operator":"isEmpty"}` |
+| 텍스트 / 전화 / URL | string | is, isNot, contains, doesNotContain, isEmpty, isNotEmpty | `{"field_name":"이름","operator":"contains","value":"김"}` |
+| 숫자 | number | is, isNot, isGreater, isGreaterEqual, isLess, isLessEqual, isEmpty, isNotEmpty | `{"field_name":"금액","operator":"isGreater","value":0}` |
+| 단일 선택 | string(선택지 이름) | is, isNot, isEmpty, isNotEmpty | `{"field_name":"상태","operator":"is","value":"완료"}` |
+| 다중 선택 | string[](여러 개 선택) / string(하나 선택) | is, isNot, contains, doesNotContain, isEmpty, isNotEmpty | 여러 개는 `["태그1","태그2"]`처럼 배열 전달, 하나는 문자열 하나 전달 |
+| 날짜/시간 / 생성 시각 / 수정 시각 | number(Unix 밀리초 타임스탬프, 13자리) | is, isGreater, isGreaterEqual, isLess, isLessEqual, isEmpty, isNotEmpty | `{"field_name":"생성 날짜","operator":"isGreater","value":1704038400000}` |
+| 체크박스 | boolean | is | `{"field_name":"검토 완료","operator":"is","value":true}` |
+| 사용자 / 생성자 / 수정자 | string 또는 string[](사용자 ID, 형식 `ou_xxx`) | is, isNot, isEmpty, isNotEmpty | `{"field_name":"담당자","operator":"is","value":"ou_xxxxxxxxxxxxxxxx"}` |
+| 모든 유형(비어 있음/비어 있지 않음) | value 불필요 | isEmpty, isNotEmpty | `{"field_name":"비고","operator":"isEmpty"}` |
 
-> `value` 类型为 `string | number | boolean | string[]`，需根据字段类型匹配正确格式
+> `value` 유형은 `string | number | boolean | string[]`이며, 필드 유형에 맞는 올바른 형식을 사용해야 한다
 
-## 约束与本地校验
+## 제약과 로컬 검사
 
-- 必填与互斥
-  - 图表类型必填：`table_name`
-  - text 类型必填：`text`
-  - 互斥：`series` 与 `count_all` 二选一，且至少提供其一（仅图表类型）
-  - text 类型**不支持**：`series`、`count_all`、`group_by`、`filter`
-- 长度/结构
-  - `group_by` 最多 2 个；每项 `field_name` 必填
-  - `group_by[].sort.type` 取值 `group|value|view`；`order` 取值 `asc|desc`
-- 规范化（CLI 自动处理）
-  - `series[].rollup` 自动转成大写（如 `sum` → `SUM`）
-  - `group_by[].sort.type/order` 自动转成小写
-- 本地校验（可通过 `--no-validate` 跳过）
-  - `+dashboard-block-create` 默认对 `data_config` 做轻量校验；失败会聚合错误并给出修复建议
-  - `+dashboard-block-update` 不做强类型校验，由后端验证具体字段
-  - 仅需传入合法 JSON；CLI 不会擅自改写你的业务含义
+- 필수와 상호 배타
+  - 차트 유형 필수: `table_name`
+  - text 유형 필수: `text`
+  - 상호 배타: `series`와 `count_all` 중 택일하며 최소 하나는 제공해야 함(차트 유형만)
+  - text 유형에서 **지원하지 않음**: `series`, `count_all`, `group_by`, `filter`
+- 길이/구조
+  - `group_by`는 최대 2개. 각 항목의 `field_name` 필수
+  - `group_by[].sort.type` 값은 `group|value|view`, `order` 값은 `asc|desc`
+- 정규화(CLI가 자동 처리)
+  - `series[].rollup`은 자동으로 대문자로 변환(예: `sum` → `SUM`)
+  - `group_by[].sort.type/order`는 자동으로 소문자로 변환
+- 로컬 검사(`--no-validate`로 건너뛸 수 있음)
+  - `+dashboard-block-create`는 기본으로 `data_config`를 가볍게 검사하며, 실패하면 오류를 모아 수정 제안을 준다
+  - `+dashboard-block-update`는 강한 타입 검사를 하지 않고 백엔드가 개별 필드를 검증한다
+  - 올바른 JSON만 전달하면 된다. CLI는 업무상 의미를 임의로 고쳐 쓰지 않는다
 
-## 可复制模板
+## 복사해 쓰는 템플릿
 
-**按意图选择模板：**
-- 比较不同类别数值 → 柱状图 / 条形图
-- 看趋势变化 → 折线图 / 面积图
-- 看占比分布 → 饼图 / 环形图 / 词云
-- 多指标对比 → 组合图
-- 看两变量关系 → 散点图
-- 看流程转化 → 漏斗图
-- 看多维度评分 → 雷达图
-- 显示单个指标 → 指标卡（统计数字或记录数）
+**의도별 템플릿 선택:**
+- 카테고리별 수치 비교 → 세로 막대 / 가로 막대 차트
+- 추세 변화 보기 → 꺾은선 / 영역 차트
+- 비중 분포 보기 → 원형 / 도넛 차트 / 워드 클라우드
+- 여러 지표 비교 → 혼합 차트
+- 두 변수의 관계 보기 → 분산형 차트
+- 단계별 전환 보기 → 깔때기 차트
+- 다차원 평점 보기 → 레이더 차트
+- 단일 지표 표시 → 지표 카드(숫자 통계 또는 레코드 수)
 
-最小柱状图：
+최소 세로 막대 차트:
 
 ```json
 {
-  "table_name": "表名",
-  "series": [{ "field_name": "数值字段", "rollup": "SUM" }],
-  "group_by": [{ "field_name": "分组字段", "mode": "integrated" }]
+  "table_name": "테이블 이름",
+  "series": [{ "field_name": "숫자 필드", "rollup": "SUM" }],
+  "group_by": [{ "field_name": "그룹 필드", "mode": "integrated" }]
 }
 ```
 
-最小饼图/环形图（按分类字段统计行数占比）：
+최소 원형/도넛 차트(분류 필드별 행 수 비중):
 
 ```json
 {
-  "table_name": "表名",
+  "table_name": "테이블 이름",
   "count_all": true,
-  "group_by": [{ "field_name": "分类字段", "mode": "integrated" }]
+  "group_by": [{ "field_name": "분류 필드", "mode": "integrated" }]
 }
 ```
 
-折线图（按月趋势）：
+꺾은선 차트(월별 추세):
 
 ```json
 {
-  "table_name": "表名",
-  "series": [{ "field_name": "金额", "rollup": "SUM" }],
-  "group_by": [{ "field_name": "月份", "mode": "integrated", "sort": {"type":"group","order":"asc"} }]
+  "table_name": "테이블 이름",
+  "series": [{ "field_name": "금액", "rollup": "SUM" }],
+  "group_by": [{ "field_name": "월", "mode": "integrated", "sort": {"type":"group","order":"asc"} }]
 }
 ```
 
-条形图（横向柱状图）：
+가로 막대 차트:
 
 ```json
 {
-  "table_name": "表名",
-  "series": [{ "field_name": "数值字段", "rollup": "SUM" }],
-  "group_by": [{ "field_name": "分组字段", "mode": "integrated" }]
+  "table_name": "테이블 이름",
+  "series": [{ "field_name": "숫자 필드", "rollup": "SUM" }],
+  "group_by": [{ "field_name": "그룹 필드", "mode": "integrated" }]
 }
 ```
 
-面积图（趋势填充）：
+영역 차트(추세 채움):
 
 ```json
 {
-  "table_name": "表名",
-  "series": [{ "field_name": "数值字段", "rollup": "SUM" }],
-  "group_by": [{ "field_name": "时间字段", "mode": "integrated", "sort": {"type":"group","order":"asc"} }]
+  "table_name": "테이블 이름",
+  "series": [{ "field_name": "숫자 필드", "rollup": "SUM" }],
+  "group_by": [{ "field_name": "시간 필드", "mode": "integrated", "sort": {"type":"group","order":"asc"} }]
 }
 ```
 
-组合图（柱+线等多指标对比）：
+혼합 차트(막대+선 등 여러 지표 비교):
 
 ```json
 {
-  "table_name": "表名",
+  "table_name": "테이블 이름",
   "series": [
-    { "field_name": "指标1", "rollup": "SUM" },
-    { "field_name": "指标2", "rollup": "SUM" }
+    { "field_name": "지표1", "rollup": "SUM" },
+    { "field_name": "지표2", "rollup": "SUM" }
   ],
-  "group_by": [{ "field_name": "分类字段", "mode": "integrated" }]
+  "group_by": [{ "field_name": "분류 필드", "mode": "integrated" }]
 }
 ```
 
-散点图（两变量相关性）：
+분산형 차트(두 변수의 상관관계):
 
 ```json
 {
-  "table_name": "表名",
-  "series": [{ "field_name": "Y轴字段（数值/指标）", "rollup": "SUM" }],
-  "group_by": [{ "field_name": "X轴字段（分类/维度）", "mode": "integrated" }]
+  "table_name": "테이블 이름",
+  "series": [{ "field_name": "Y축 필드(수치/지표)", "rollup": "SUM" }],
+  "group_by": [{ "field_name": "X축 필드(분류/차원)", "mode": "integrated" }]
 }
 ```
 
-漏斗图（流程转化）：
+깔때기 차트(단계별 전환):
 
 ```json
 {
-  "table_name": "表名",
-  "series": [{ "field_name": "数值字段", "rollup": "SUM" }],
-  "group_by": [{ "field_name": "阶段字段", "mode": "integrated" }]
+  "table_name": "테이블 이름",
+  "series": [{ "field_name": "숫자 필드", "rollup": "SUM" }],
+  "group_by": [{ "field_name": "단계 필드", "mode": "integrated" }]
 }
 ```
 
-词云（文本频率）：
+워드 클라우드(텍스트 빈도):
 
 ```json
 {
-  "table_name": "表名",
+  "table_name": "테이블 이름",
   "count_all": true,
-  "group_by": [{ "field_name": "文本字段", "mode": "integrated" }]
+  "group_by": [{ "field_name": "텍스트 필드", "mode": "integrated" }]
 }
 ```
 
-雷达图（多维度评分）：
+레이더 차트(다차원 평점):
 
 ```json
 {
-  "table_name": "表名",
+  "table_name": "테이블 이름",
   "series": [
-    { "field_name": "维度1", "rollup": "SUM" },
-    { "field_name": "维度2", "rollup": "SUM" },
-    { "field_name": "维度3", "rollup": "SUM" }
+    { "field_name": "차원1", "rollup": "SUM" },
+    { "field_name": "차원2", "rollup": "SUM" },
+    { "field_name": "차원3", "rollup": "SUM" }
   ],
-  "group_by": [{ "field_name": "分类字段", "mode": "integrated" }]
+  "group_by": [{ "field_name": "분류 필드", "mode": "integrated" }]
 }
 ```
 
-指标卡（统计数字）：
+지표 카드(숫자 통계):
 
 ```json
 {
-  "table_name": "数据表",
-  "series": [{ "field_name": "数字", "rollup": "SUM" }]
+  "table_name": "데이터 테이블",
+  "series": [{ "field_name": "숫자", "rollup": "SUM" }]
 }
 ```
 
-指标卡（统计记录数）：
+지표 카드(레코드 수 통계):
 
 ```json
 {
-  "table_name": "数据表",
+  "table_name": "데이터 테이블",
   "count_all": true
 }
 ```
 
-文本组件（Markdown 富文本）：
+텍스트 컴포넌트(Markdown 서식 텍스트):
 
 ```json
 {
-  "text": "# 🚀 一级标题\n这是一个 **加粗** *斜体* ~~删除线~~ 的示例。\n\n## 📌 二级标题\n1. 有序列表项 1\n2. 有序列表项 2\n\n### 📌 三级标题\n- 无序列表项 1\n- 无序列表项 2"
+  "text": "# 🚀 1단계 제목\n이것은 **굵게** *기울임* ~~취소선~~ 예시입니다.\n\n## 📌 2단계 제목\n1. 번호 목록 항목 1\n2. 번호 목록 항목 2\n\n### 📌 3단계 제목\n- 글머리 목록 항목 1\n- 글머리 목록 항목 2"
 }
 ```
 
-> **注意**：text 类型组件不需要 `table_name`、`series`、`group_by`、`filter` 等数据源相关字段。
+> **주의**: text 유형 컴포넌트는 `table_name`, `series`, `group_by`, `filter` 등 데이터 소스 관련 필드가 필요 없다.
 
-## 常见错误与修复
+## 흔한 오류와 수정
 
-- 同时存在 `series` 与 `count_all`
-  - 现象：后端/本地校验报互斥错误
-  - 修复：见「关键约束」章节的二选一规则
-- 缺少 `table_name`
-  - 现象：本地校验缺少必填字段
-  - 修复：指定数据源表名（使用表名，非表 ID）
-- `series[].rollup` 大小写/取值不合法
-  - 现象：本地校验提示枚举不支持
-  - 修复：改为 `SUM|MAX|MIN|AVERAGE` 中之一（不区分大小写，CLI 会统一为大写；计数请使用 `count_all:true`）
-- `group_by` 超出 2 个或字段名为空
-  - 修复：保留前 2 个，或补齐 `field_name`
-- 排序枚举不合法
-  - 修复：`group_by.sort.type` 仅能为 `group|value|view`；`order` 为 `asc|desc`
-- filter 写法不规范
-  - 修复：`conjunction` 取 `and|or`；`conditions[].operator` 必须在本页表格列举的范围内；除 `isEmpty/isNotEmpty` 外需提供 `value`
+- `series`와 `count_all`이 동시에 존재
+  - 현상: 백엔드/로컬 검사에서 상호 배타 오류 발생
+  - 수정: “핵심 제약” 절의 택일 규칙 참고
+- `table_name` 누락
+  - 현상: 로컬 검사에서 필수 필드 누락
+  - 수정: 데이터 소스 테이블 이름 지정(테이블 ID가 아니라 테이블 이름 사용)
+- `series[].rollup`의 대소문자/값이 올바르지 않음
+  - 현상: 로컬 검사에서 지원하지 않는 열거값이라고 안내
+  - 수정: `SUM|MAX|MIN|AVERAGE` 중 하나로 변경(대소문자 구분 없음, CLI가 대문자로 통일. 개수 세기는 `count_all:true` 사용)
+- `group_by`가 2개를 넘거나 필드 이름이 비어 있음
+  - 수정: 앞의 2개만 남기거나 `field_name`을 채움
+- 정렬 열거값이 올바르지 않음
+  - 수정: `group_by.sort.type`은 `group|value|view`만 가능, `order`는 `asc|desc`
+- filter 작성 방식이 규격에 맞지 않음
+  - 수정: `conjunction`은 `and|or`. `conditions[].operator`는 반드시 이 페이지 표에 나열된 범위 안이어야 함. `isEmpty/isNotEmpty` 외에는 `value` 제공 필요
 
-## 坑点
+## 함정
 
-- **`count_all` 与 `series` 二选一** — 两者不能同时使用
-- **filter `value` 类型因字段而异** — 文本/单选为 string，数字为 number，日期为毫秒时间戳，多选/人员可为 string[]，复选框为 boolean；`isEmpty`/`isNotEmpty` 不需要 value
-- **`data_config` 结构随 `type` 变化** — 不同组件类型的字段不同，创建前务必确认类型对应的字段
-- **表名用 name，不是 ID** — `table_name` 对应的是表名称（如「订单表」），不是 `table_id`
+- **`count_all`과 `series`는 택일** — 둘을 동시에 사용할 수 없다
+- **filter의 `value` 유형은 필드에 따라 다름** — 텍스트/단일 선택은 string, 숫자는 number, 날짜는 밀리초 타임스탬프, 다중 선택/사용자는 string[] 가능, 체크박스는 boolean. `isEmpty`/`isNotEmpty`는 value가 필요 없음
+- **`data_config` 구조는 `type`에 따라 달라짐** — 컴포넌트 유형마다 필드가 다르므로 생성 전에 유형에 맞는 필드를 반드시 확인
+- **테이블은 ID가 아니라 name 사용** — `table_name`은 테이블 이름(예: “주문 테이블”)에 해당하며 `table_id`가 아니다

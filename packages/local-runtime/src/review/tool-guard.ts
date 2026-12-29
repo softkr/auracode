@@ -55,18 +55,18 @@ function readSkillName(input: unknown): string | undefined {
 }
 
 function buildRepeatedCodeReviewSkillReason(prepared: ReviewTurnState['prepared']): string {
-  if (prepared?.responseLanguage === 'zh-CN') {
-    return '当前结构化 Review 已经激活，不要再读取 code-review Skill；请使用允许的只读工具继续审查。';
+  if (prepared?.responseLanguage === 'ko') {
+    return '현재 구조화된 Review가 이미 활성화되어 있습니다. code-review Skill을 다시 읽지 말고, 허용된 읽기 전용 도구로 리뷰를 계속하세요.';
   }
   return 'Structured Review is already active. Do not load the code-review Skill; continue with the allowed read-only tools.';
 }
 
 function buildRepeatedCodeReviewReason(prepared: ReviewTurnState['prepared']): string {
   const isSlash = prepared?.trigger === 'slash';
-  if (prepared?.responseLanguage === 'zh-CN') {
+  if (prepared?.responseLanguage === 'ko') {
     return isSlash
-      ? '当前 Review 已由 Slash 请求激活，不能再次调用 code_review。请直接使用允许的只读工具检查当前改动，并返回 Review 结果。'
-      : '当前 Turn 的 Review 已经激活，不能再次调用 code_review。请直接使用允许的只读工具继续检查，并返回 Review 结果。';
+      ? '현재 Review는 Slash 요청으로 이미 활성화되어 있어 code_review를 다시 호출할 수 없습니다. 허용된 읽기 전용 도구로 현재 변경 사항을 바로 검사하고 Review 결과를 반환하세요.'
+      : '현재 Turn의 Review가 이미 활성화되어 있어 code_review를 다시 호출할 수 없습니다. 허용된 읽기 전용 도구로 검사를 계속하고 Review 결과를 반환하세요.';
   }
   return isSlash
     ? 'Code Review is already active for this Slash request. Do not call code_review again. Inspect the current changes with the allowed read-only tools and return the Review result directly.'

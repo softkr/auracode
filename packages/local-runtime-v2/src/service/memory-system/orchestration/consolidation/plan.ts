@@ -4,7 +4,7 @@ import type { MemoryV2Config, ScopeKey, SessionStateRow } from '../../contracts.
 import { renderStateMirror } from '../memory-files.js';
 import { CONSOLIDATION_INPUT_CONTRACT, type SessionDocInput } from './artifacts.js';
 
-// 分词规则变化后重新整理既有摘要，避免沿用旧规则的完成标记。
+// 단어 분리 규칙이 바뀌면 기존 요약을 다시 정리해, 이전 규칙의 완료 표시를 계속 쓰지 않는다.
 const SUMMARY_TOKENIZER_CONTRACT = 'gpt-tokenizer@3.4.0/o200k_base:ordinary-text';
 
 export function buildSelectionInputs(
@@ -17,7 +17,7 @@ export function buildSelectionInputs(
   for (const state of selection) {
     if (!state.content) continue;
     const markdown = renderStateMirror(state);
-    // 与 contractId 绑定的固定估算口径(§5.6)。
+    // contractId에 묶인 고정 추정 기준(§5.6).
     const tokens = Math.ceil(Buffer.byteLength(markdown, 'utf8') / 4);
     if (inputTokens + tokens > maxTokens) break;
     inputTokens += tokens;
@@ -35,7 +35,7 @@ export function computeInputDigest(
     readonly contractId: string;
     readonly config: MemoryV2Config;
     readonly governanceRevision: number;
-    /** 准入集合；其中不在 selection 的会话只计 ID，退出准入集合时指纹随之变化。 */
+    /** 채택 집합. 그중 selection에 없는 세션은 ID만 세며, 채택 집합에서 빠지면 지문도 바뀐다. */
     readonly admitted?: readonly SessionStateRow[];
   },
 ): string {
@@ -58,10 +58,10 @@ export function computeInputDigest(
   for (const s of selection) {
     hash.update(JSON.stringify([s.sessionId, s.outputDigest, s.forgetRules ?? null]));
   }
-  // 本轮之外的会话不进材料，内容变化不影响本轮；它们退出准入集合时 removed 会变，必须重新整理。
-  // 准入集合全部进入本轮时不追加，已有完成标记保持有效。这里取准入集合减本轮选集，不按索引过滤，
-  // 与 artifacts.ts 的 keptSources 口径不同：没有条目的会话退出准入集合不影响产物，但多算一次
-  // 只会让整理多跑一轮。遗忘规则变化时 governanceRevision 已进入指纹。
+  // 이번 회차 밖의 세션은 자료에 들어가지 않으므로 내용 변화가 이번 회차에 영향을 주지 않는다. 채택 집합에서 빠지면 removed가 바뀌므로 다시 정리해야 한다.
+  // 채택 집합이 모두 이번 회차에 들어가면 덧붙이지 않아 기존 완료 표시가 계속 유효하다. 여기서는 채택 집합에서 이번 선택 집합을 뺀 값을 쓰고 색인으로 거르지 않으므로,
+  // artifacts.ts의 keptSources 기준과 다르다: 항목이 없는 세션이 채택 집합에서 빠져도 산출물에는 영향이 없지만, 한 번 더 계산해도
+  // 정리를 한 회차 더 돌릴 뿐이다. 망각 규칙이 바뀌면 governanceRevision이 이미 지문에 들어간다.
   const selectedIds = new Set(selection.map((s) => s.sessionId));
   const outside = (options?.admitted ?? [])
     .map((s) => s.sessionId)

@@ -27,14 +27,14 @@ export const SPACE_META_FILE = 'meta.json';
 /** Every task's files: `<sid8>-<slug>/` folders and `<sid8>-<slug>.link.json` pointers. */
 export const SPACE_ARTIFACTS_DIR = 'artifacts';
 /** Files the user imports into a space, under `artifacts/`. */
-export const SPACE_IMPORTS_DIR = '上下文';
+export const SPACE_IMPORTS_DIR = '컨텍스트';
 /** Where a new space directory is built before it is renamed into place. */
 export const SPACE_STAGING_PREFIX = '.staging-';
 export const BUNNY_DATABASE_DIR = 'data';
 export const BUNNY_TRASH_DIR = '.trash';
 /**
  * The ID of the space older versions created as Bunny's default. Since v13 of the Bunny store it is
- * an ordinary space (renamed 默认事项); the library's own root chats still deliver into it while it
+ * an ordinary space (renamed 기본 업무); the library's own root chats still deliver into it while it
  * exists, as they did before.
  */
 export const LEGACY_DEFAULT_SPACE_ID = 'default';

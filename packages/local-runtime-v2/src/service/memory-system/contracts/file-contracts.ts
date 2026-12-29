@@ -1,4 +1,4 @@
-/** 前台文件工具合同，规范见设计 §5.14。 */
+/** 전면 파일 도구 계약. 규격은 설계 §5.14 참고. */
 export interface MemoryFileSearchInput {
   readonly query: string;
   readonly path?: string;

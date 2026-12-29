@@ -1732,7 +1732,7 @@ describe('withLLMRetry request lifecycle', () => {
     const message = await result.result();
 
     expect(message.stopReason).toBe('error');
-    // 换成网关给的 message，不留带引导词的原始错误。
+    // 게이트웨이가 준 message로 바꾸고, 안내 문구가 섞인 원래 오류는 남기지 않는다.
     expect(message.errorMessage).toBe('content unavailable');
     expect(parseContentReviewError(message)).toMatchObject({
       code: 50201,
@@ -2164,8 +2164,8 @@ describe('oversized request retry regression', () => {
 });
 
 describe('gateway content_error retry regression', () => {
-  // 网关审核结论是确定的：通用重试只会重复同一结论、重复计费，还会把 action=4 的
-  // 单次重发、整轮撤回等处理推迟到整个退避窗口之后。重发由 runner 按 action 决定。
+  // 게이트웨이 심사 결론은 확정이다. 일반 재시도는 같은 결론과 과금을 반복할 뿐이고, action=4의
+  // 단일 재전송이나 턴 전체 철회 같은 처리를 백오프 구간이 끝난 뒤로 미룬다. 재전송은 runner가 action에 따라 정한다.
   const body = (error: Record<string, unknown>) =>
     JSON.stringify({
       type: 'error',

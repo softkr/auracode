@@ -27,8 +27,8 @@ export function composeStreamFn(resolved: LLMModelConfig, resume?: LLMStreamResu
   // the fully accumulated options in order to shrink them.
   const callerHeaders =
     resolved.headers && Object.keys(resolved.headers).length > 0 ? resolved.headers : undefined;
-  // 网关 content_error 的引导词只给模型看：紧贴 provider 换成中性文案，外层的重试、
-  // 指标、超时、事件和历史都看不到它。
+  // 게이트웨이 content_error의 유도 문구는 모델에게만 보인다: provider 바로 옆에서 중립 문구로 바꾸므로 바깥쪽의 재시도,
+  // 지표, 타임아웃, 이벤트, 기록에서는 보이지 않는다.
   // Innermost, next to the provider: every request leaves through this link, so
   // the system prompt and any message that bypassed the projection are masked too.
   const shielded = withContentReviewErrorShield(withOutboundSecretMask(resolved.streamFn));

@@ -288,6 +288,7 @@
       "packages/tui/test/unit/acp-improvements.test.ts",
       "packages/tui/test/unit/acp-model-catalog.test.ts",
       "packages/tui/test/unit/runtime-ptc-default.test.ts",
+      "packages/local-runtime-v2/src/service/bunny/legacy-chinese-data.test.ts",
       "packages/tui/test/unit/tui-bunny-library.test.ts",
       "packages/tui/test/unit/tui-bunny-space.test.ts",
       "packages/tui/test/unit/tui/controller/product/bunny-context-reset.test.ts",

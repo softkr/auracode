@@ -1,150 +1,150 @@
-# 鱼骨图（因果图）
+# 피시본 다이어그램(특성 요인도)
 
-> **必须写脚本生成 JSON。** 鱼骨图的分支角度、原因小骨坐标需要三角函数计算，直接手写 JSON 极易导致节点重叠和连线穿模。请用下方脚本模板。
+> **반드시 스크립트로 JSON을 생성해야 합니다.** 피시본 다이어그램의 가지 각도와 원인 잔뼈 좌표는 삼각 함수 계산이 필요하며, JSON을 직접 손으로 쓰면 노드가 겹치거나 연결선이 도형을 관통하기 쉽습니다. 아래 스크립트 템플릿을 사용하세요.
 
-## Content 约束
+## Content 제약
 
-- 分类 4-6 个
-- 每个分类的原因 ≤ 4
-- 总原因 ≤ 20（超过必须合并分类）
+- 분류 4-6개
+- 분류당 원인 ≤ 4
+- 전체 원인 ≤ 20(넘으면 반드시 분류를 합침)
 
-## Layout 选型
+## Layout 선택
 
-- **脚本生成坐标**（必须）：用 .js 脚本通过三角函数计算鱼骨坐标，脚本输出 JSON 文件后调用 `npx -y @larksuite/whiteboard-cli@^0.2.0` 渲染
+- **스크립트로 좌표 생성**(필수): .js 스크립트에서 삼각 함수로 피시본 좌표를 계산하고, 스크립트가 JSON 파일을 출력하면 `npx -y @larksuite/whiteboard-cli@^0.2.0`을 호출해 렌더링
 
-## Layout 规则
+## Layout 규칙
 
-- 主干水平居中，从左向右延伸
-- 分类节点按 spineX 从左到右排列，奇数（第 1、3、5...）在上方，偶数（第 2、4...）在下方
-- 每个分类的原因沿斜线（分支骨）等距排列
-- 鱼头（中心问题）在右侧，用 ellipse
-- 主干连线带箭头指向鱼头，分支骨和原因小骨连线 endArrow: "none"
-- 原因小骨水平延伸到原因框右侧，Y 坐标精准对齐
+- 주 뼈대는 수평 중앙에 두고 왼쪽에서 오른쪽으로 뻗음
+- 분류 노드는 spineX 순으로 왼쪽에서 오른쪽으로 배열, 홀수(1, 3, 5번째...)는 위, 짝수(2, 4번째...)는 아래
+- 분류별 원인은 사선(가지 뼈)을 따라 같은 간격으로 배열
+- 물고기 머리(중심 문제)는 오른쪽에 ellipse로
+- 주 뼈대 연결선은 물고기 머리를 향해 화살표를 두고, 가지 뼈와 원인 잔뼈 연결선은 endArrow: "none"
+- 원인 잔뼈는 원인 상자 오른쪽까지 수평으로 뻗으며, Y좌표를 정확히 맞춤
 
-## 骨架示例
+## 골격 예시
 
-**上下交替**：分类标签按 spineX 从左到右排列，奇数（第1、3、5...）在上方，偶数（第2、4...）在下方。
+**위아래 교차**: 분류 라벨은 spineX 순으로 왼쪽에서 오른쪽으로 배열하고, 홀수(1, 3, 5번째...)는 위, 짝수(2, 4번째...)는 아래.
 
-**视觉同色系**：同一个分支的分类标签、连线及其下的所有原因节点，必须使用同一个色系（如相同的背景色与边框色组合），以保持图形风格统一和逻辑连贯。可以预定义一组颜色数组，按分支轮询使用。
+**시각적 동일 색 계열**: 같은 가지의 분류 라벨, 연결선, 그 아래 모든 원인 노드는 반드시 같은 색 계열(예: 같은 배경색과 테두리색 조합)을 써서 그림 스타일의 통일과 논리의 연속성을 유지한다. 색 배열을 미리 정의해 가지마다 순환 사용하면 된다.
 
-### 坐标计算脚本模板（必须严格参照此算法生成）
+### 좌표 계산 스크립트 템플릿(반드시 이 알고리즘을 엄격히 따라 생성)
 
-以下 Node.js 脚本模板包含了完整的动态布局算法，能够自动适配任意数量的分类和原因，生成完美不重叠的鱼骨图：
+아래 Node.js 스크립트 템플릿은 완전한 동적 레이아웃 알고리즘을 담고 있어, 분류와 원인이 몇 개든 자동으로 맞춰 겹침 없는 피시본 다이어그램을 생성한다:
 
 ```javascript
 const fs = require('fs');
 
 const nodes = [];
 
-// 1. 数据定义 (根据用户需求填充)
+// 1. 데이터 정의 (사용자 요구에 따라 채움)
 const categories = [
-  { id: "c0", text: "前端代码", reasons: ["未压缩资源", "冗余请求", "超大图片未懒加载"] },
-  { id: "c1", text: "后端服务", reasons: ["数据库慢查询", "缓存失效", "并发量过大"] },
-  { id: "c2", text: "网络环境", reasons: ["CDN配置错误", "DNS解析缓慢", "带宽限制", "网络抖动"] }
+  { id: "c0", text: "프런트엔드 코드", reasons: ["압축되지 않은 리소스", "중복 요청", "큰 이미지 지연 로딩 없음"] },
+  { id: "c1", text: "백엔드 서비스", reasons: ["데이터베이스 느린 쿼리", "캐시 무효화", "동시 요청 과다"] },
+  { id: "c2", text: "네트워크 환경", reasons: ["CDN 설정 오류", "DNS 해석 지연", "대역폭 제한", "네트워크 지터"] }
 ];
 
-// 2. 动态布局计算
+// 2. 동적 레이아웃 계산
 const catWidth = 120;
 const catHeight = 40;
-const reasonWidth = 140; // 调整原因框宽度以适应长文本
+const reasonWidth = 140; // 긴 글에 맞게 원인 상자 너비 조정
 const reasonHeight = 32;
-const lineLength = 20; // 原因小骨连线的水平延伸长度
-const paddingX = 40; // 同侧节点间的水平安全间距
+const lineLength = 20; // 원인 잔뼈 연결선의 수평 연장 길이
+const paddingX = 40; // 같은 쪽 노드 사이의 수평 안전 간격
 
-// 预置的分支色系数组（分支骨分类和具体原因保持同一色系）
+// 미리 준비한 가지 색 계열 배열(가지 뼈 분류와 구체 원인은 같은 색 계열 유지)
 const branchColors = [
-  { fill: "#E8F3FF", stroke: "#1664FF" }, // 蓝色系
-  { fill: "#E6FFED", stroke: "#00B42A" }, // 绿色系
-  { fill: "#FFF7E8", stroke: "#FF7D00" }, // 橙色系
-  { fill: "#FFECE8", stroke: "#F5319D" }, // 粉色系
-  { fill: "#F2E8FF", stroke: "#722ED1" }, // 紫色系
-  { fill: "#E8FFFF", stroke: "#14C9C9" }  // 青色系
+  { fill: "#E8F3FF", stroke: "#1664FF" }, // 파란색 계열
+  { fill: "#E6FFED", stroke: "#00B42A" }, // 초록색 계열
+  { fill: "#FFF7E8", stroke: "#FF7D00" }, // 주황색 계열
+  { fill: "#FFECE8", stroke: "#F5319D" }, // 분홍색 계열
+  { fill: "#F2E8FF", stroke: "#722ED1" }, // 보라색 계열
+  { fill: "#E8FFFF", stroke: "#14C9C9" }  // 청록색 계열
 ];
 
 let maxSpineY_up = 0;
 let maxSpineY_down = 0;
 
-// 第一步：计算每个 category 的内部尺寸和相对包围盒
+// 1단계: 각 category의 내부 크기와 상대 경계 상자 계산
 categories.forEach((cat, index) => {
   const isTop = index % 2 === 0;
   const numReasons = cat.reasons.length;
 
-  // 动态计算分支高度，确保原因小骨不会垂直重叠
-  // 每个原因需要 reasonHeight + 上下间距(约 16)
+  // 원인 잔뼈가 세로로 겹치지 않도록 가지 높이를 동적으로 계산
+  // 원인마다 reasonHeight + 상하 간격(약 16) 필요
   const requiredY = (numReasons + 1) * (reasonHeight + 16);
   const branchDY = Math.max(160, requiredY);
-  const branchDX = -branchDY * 0.7; // 保持固定的倾斜角度向左延伸
+  const branchDX = -branchDY * 0.7; // 일정한 기울기를 유지하며 왼쪽으로 연장
 
   cat.isTop = isTop;
   cat.branchDX = branchDX;
   cat.branchDY = branchDY;
 
-  // 记录最大分支高度，用于计算背景高度和主骨 Y 坐标
+  // 배경 높이와 주 뼈대 Y좌표 계산에 쓸 최대 가지 높이 기록
   if (isTop) maxSpineY_up = Math.max(maxSpineY_up, branchDY + catHeight + 40);
   else maxSpineY_down = Math.max(maxSpineY_down, branchDY + catHeight + 40);
 
-  // 计算该分类的相对包围盒的极值（相对于 spineX 锚点）
-  // 最左侧可能由分类框或原因框决定
+  // 해당 분류의 상대 경계 상자 극값 계산(spineX 앵커 기준)
+  // 가장 왼쪽은 분류 상자나 원인 상자가 결정할 수 있음
   cat.minX = Math.min(branchDX - catWidth / 2, branchDX - lineLength - reasonWidth);
-  // 最右侧为主骨挂载点 0 或 分类框右侧
+  // 가장 오른쪽은 주 뼈대 부착점 0 또는 분류 상자의 오른쪽
   cat.maxX = Math.max(0, branchDX + catWidth / 2);
 });
 
-// 第二步：计算每个 category 在主骨上的绝对 X 坐标 (spineX)
-let currentSpineX = 100; // 初始偏移
+// 2단계: 주 뼈대 위 각 category의 절대 X좌표(spineX) 계산
+let currentSpineX = 100; // 초기 오프셋
 for (let i = 0; i < categories.length; i++) {
   const cat = categories[i];
   let startX = currentSpineX;
 
-  // 需要和上一个同侧的 category 保持距离，防止水平重叠
+  // 수평 겹침을 막기 위해 같은 쪽의 이전 category와 거리를 유지해야 함
   if (i >= 2) {
     const prevSameSideCat = categories[i - 2];
     const requiredX = prevSameSideCat.spineX + prevSameSideCat.maxX - cat.minX + paddingX;
     startX = Math.max(startX, requiredX);
   }
 
-  // 确保左侧最长分支不会超出画布左边界
+  // 왼쪽의 가장 긴 가지가 캔버스 왼쪽 경계를 넘지 않도록 함
   if (startX + cat.minX < 50) {
     startX = 50 - cat.minX;
   }
 
   cat.spineX = startX;
-  // 每次略微向前推进，确保异侧节点也能稍微错开
+  // 매번 조금씩 앞으로 밀어 반대쪽 노드도 약간 어긋나게 함
   currentSpineX = startX + 80;
 }
 
-// 第三步：计算全局画布尺寸
+// 3단계: 전체 캔버스 크기 계산
 const lastCat = categories[categories.length - 1];
-const spineY = maxSpineY_up + 50; // 动态推导主骨 Y 坐标
-const totalWidth = lastCat.spineX + 350; // 右侧留出鱼头的空间
+const spineY = maxSpineY_up + 50; // 주 뼈대 Y좌표를 동적으로 도출
+const totalWidth = lastCat.spineX + 350; // 오른쪽에 물고기 머리 공간 확보
 const totalHeight = spineY + maxSpineY_down + 50;
 
-// 4. 生成节点数据
-// 背景
+// 4. 노드 데이터 생성
+// 배경
 nodes.push({ type: "rect", x: 0, y: 0, width: totalWidth, height: totalHeight, fillColor: "#FFFFFF", borderWidth: 0 });
 
-// 鱼头
+// 물고기 머리
 const headWidth = 180;
 const headHeight = 80;
 const headX = totalWidth - headWidth - 40;
 const headY = spineY - headHeight / 2;
-nodes.push({ type: "ellipse", id: "head", x: headX, y: headY, width: headWidth, height: headHeight, text: "核心问题" });
+nodes.push({ type: "ellipse", id: "head", x: headX, y: headY, width: headWidth, height: headHeight, text: "핵심 문제" });
 
-// 主骨连线
+// 주 뼈대 연결선
 const firstSpineX = categories[0].spineX + categories[0].minX;
 nodes.push({
   type: "connector",
   connector: { from: { x: firstSpineX, y: spineY }, to: "head", toAnchor: "left", lineShape: "straight", endArrow: "arrow" }
 });
 
-// 遍历生成分类和原因小骨
+// 순회하며 분류와 원인 잔뼈 생성
 categories.forEach((cat, index) => {
   const isTop = cat.isTop;
   const branchDY = cat.branchDY;
   const branchDX = cat.branchDX;
   const color = branchColors[index % branchColors.length];
 
-  // 分类标签
+  // 분류 라벨
   const catX = cat.spineX + branchDX - catWidth / 2;
   const catY = spineY + (isTop ? -branchDY - catHeight : branchDY);
 
@@ -152,20 +152,20 @@ categories.forEach((cat, index) => {
     type: "rect", id: cat.id, x: catX, y: catY, width: catWidth, height: catHeight, text: cat.text,
     fillColor: color.fill, strokeColor: color.stroke
   });
-  // 分支骨连线
+  // 가지 뼈 연결선
   nodes.push({
     type: "connector",
     connector: { from: { x: cat.spineX, y: spineY }, to: cat.id, toAnchor: isTop ? "bottom" : "top", lineShape: "straight", endArrow: "none", lineColor: color.stroke }
   });
 
-  // 原因小骨
+  // 원인 잔뼈
   cat.reasons.forEach((reason, rIndex) => {
-    // 线性插值，均匀分布在分支骨上
+    // 선형 보간으로 가지 뼈 위에 균등 분포
     const t = (rIndex + 1) / (cat.reasons.length + 1);
     const attachX = cat.spineX + branchDX * t;
     const attachY = spineY + (isTop ? -branchDY : branchDY) * t;
 
-    // 关键对齐：确保原因盒子完全在连线左侧，并且 Y 坐标中心精准对齐
+    // 핵심 정렬: 원인 상자가 연결선 왼쪽에 완전히 놓이고 Y좌표 중심이 정확히 맞도록 함
     const boxX = attachX - lineLength - reasonWidth;
     const boxY = attachY - reasonHeight / 2;
 
@@ -174,7 +174,7 @@ categories.forEach((cat, index) => {
       type: "rect", id: rId, x: boxX, y: boxY, width: reasonWidth, height: reasonHeight, text: reason,
       fillColor: color.fill, strokeColor: color.stroke
     });
-    // 原因小骨连线
+    // 원인 잔뼈 연결선
     nodes.push({
       type: "connector",
       connector: { from: { x: attachX, y: attachY }, to: rId, toAnchor: "right", lineShape: "straight", endArrow: "none", lineColor: color.stroke }
@@ -185,12 +185,12 @@ categories.forEach((cat, index) => {
 fs.writeFileSync('diagram.json', JSON.stringify({ version: 2, nodes }, null, 2));
 ```
 
-## 连线格式与注意点
+## 연결선 형식과 주의점
 
-所有 connector 都用 `{ "type": "connector", "connector": { ... } }` 格式。
-**注意：除了主骨外，其他所有连线（分支骨、原因小骨）都必须设置 `"endArrow": "none"`，否则会默认带箭头，导致方向混乱。**
+모든 connector는 `{ "type": "connector", "connector": { ... } }` 형식을 사용한다.
+**주의: 주 뼈대를 제외한 다른 모든 연결선(가지 뼈, 원인 잔뼈)은 반드시 `"endArrow": "none"`을 설정해야 합니다. 그렇지 않으면 기본으로 화살표가 붙어 방향이 혼란스러워집니다.**
 
-分支骨：从主骨上的绝对坐标点 → 分类标签节点：
+가지 뼈: 주 뼈대 위의 절대 좌표 점 → 분류 라벨 노드:
 
 ```json
 {
@@ -199,7 +199,7 @@ fs.writeFileSync('diagram.json', JSON.stringify({ version: 2, nodes }, null, 2))
     { "type": "rect", "x": 0, "y": 0, "width": "__totalWidth__", "height": "__totalHeight__" },
 
     { "type": "ellipse", "id": "head", "x": "__headX__", "y": "__headY__",
-      "width": 180, "height": 80, "text": "[中心问题]" },
+      "width": 180, "height": 80, "text": "[중심 문제]" },
 
     { "type": "connector", "connector": {
       "from": { "x": "__spineStartX__", "y": "__spineY__" },
@@ -208,7 +208,7 @@ fs.writeFileSync('diagram.json', JSON.stringify({ version: 2, nodes }, null, 2))
     }},
 
     { "type": "rect", "id": "c0", "x": "__catX__", "y": "__catY__",
-      "width": 120, "height": 40, "text": "[分类A]" },
+      "width": 120, "height": 40, "text": "[분류A]" },
     { "type": "connector", "connector": {
       "from": { "x": "__spineX0__", "y": "__spineY__" },
       "to": "c0", "toAnchor": "bottom",
@@ -216,7 +216,7 @@ fs.writeFileSync('diagram.json', JSON.stringify({ version: 2, nodes }, null, 2))
     }},
 
     { "type": "rect", "id": "c0-r0", "x": "__reasonX__", "y": "__reasonY__",
-      "width": 140, "height": 32, "text": "[原因1]" },
+      "width": 140, "height": 32, "text": "[원인1]" },
     { "type": "connector", "connector": {
       "from": { "x": "__attachX__", "y": "__attachY__" },
       "to": "c0-r0", "toAnchor": "right",
@@ -226,13 +226,13 @@ fs.writeFileSync('diagram.json', JSON.stringify({ version: 2, nodes }, null, 2))
 }
 ```
 
-上述骨架展示一个分类（上方）+ 一条原因的模式。完整鱼骨图重复此模式，上下交替。每个分类下可有多条原因，均匀插值分布在分支骨上。
+위 골격은 분류 하나(위쪽) + 원인 하나의 패턴을 보여 준다. 전체 피시본 다이어그램은 이 패턴을 위아래 번갈아 반복한다. 분류마다 원인이 여러 개일 수 있으며, 가지 뼈 위에 균등 보간해 배치한다.
 
-## 陷阱
+## 함정
 
-- **代码生成**：必须使用带有动态防重叠算法的脚本来计算坐标并输出 JSON。
-- **分支骨防重叠**：同一侧的相邻分支骨和原因框必须没有任何交叉。
-- **自适应高度**：原因数量较多时，分支骨自动拉长以容纳所有小骨。
-- **原因小骨水平**：原因框右侧的附着点必须与连线起点 Y 坐标一致。
-- **无箭头**：所有分类的分支连线、小骨连线均必须关闭箭头。
-- **同色系**：同一个分支骨、分类标签节点以及原因小骨节点和连线，必须使用同色系的颜色以保持视觉连贯性。
+- **코드 생성**: 겹침 방지 동적 알고리즘이 있는 스크립트로 좌표를 계산해 JSON을 출력해야 한다.
+- **가지 뼈 겹침 방지**: 같은 쪽의 인접한 가지 뼈와 원인 상자는 어떤 교차도 없어야 한다.
+- **높이 자동 맞춤**: 원인이 많으면 모든 잔뼈를 담도록 가지 뼈가 자동으로 길어진다.
+- **원인 잔뼈 수평**: 원인 상자 오른쪽의 부착점은 연결선 시작점과 Y좌표가 같아야 한다.
+- **화살표 없음**: 모든 분류의 가지 연결선과 잔뼈 연결선은 화살표를 꺼야 한다.
+- **동일 색 계열**: 같은 가지 뼈, 분류 라벨 노드, 원인 잔뼈 노드와 연결선은 같은 색 계열을 써서 시각적 연속성을 유지해야 한다.

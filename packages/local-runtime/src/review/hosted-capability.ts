@@ -394,7 +394,7 @@ export class HostedReviewCapability {
       sessionType: 'branch',
       sessionKind: 'task',
       parentSessionId: parent.sessionId,
-      title: preparedRead.prepared.responseLanguage === 'zh-CN' ? '代码审查' : 'Code review',
+      title: preparedRead.prepared.responseLanguage === 'ko' ? '코드 리뷰' : 'Code review',
       visibility: 'hidden',
       purpose: `code-review:${preparedRead.prepared.context.reviewRunId}`,
       runLocation: parent.runLocation,

@@ -39,15 +39,15 @@ export const OUTPUT_SAFETY_CHUNK_THRESHOLD = 80;
 export const OUTPUT_SAFETY_LOCAL_ERROR_MAX_RETRIES = 3;
 export const OUTPUT_SAFETY_LOCAL_ERROR_RETRY_MAX_DELAY_MS = 5_000;
 /**
- * 送审等到这么久，多半是本机后台进程太忙、没及时读到回包，而不是网络问题：失败时网络停止
- * 提示改为引导用户检查电脑负荷；不管成功失败，都会通知界面在输入框上方提示。
+ * 심사가 이만큼 오래 걸리면 대개 네트워크 문제가 아니라 로컬 백그라운드 프로세스가 너무 바빠 응답을 제때 읽지 못한 것이다: 실패했을 때의 네트워크 중지
+ * 안내는 컴퓨터 부하를 확인하도록 유도하는 문구로 바꾸며, 성공 여부와 관계없이 화면의 입력란 위에 안내를 띄우도록 알린다.
  */
 export const SAFETY_REVIEW_SLOW_READ_MS = 15_000;
 
 /**
- * 统计单次送审在进程唤醒状态下的耗时：系统休眠（suspend）期间 `Date.now()` 继续累加而
- * `performance.now()` 暂停，取两者较小值避免把合盖休眠时间误判为慢送审。
- * 仅 mock `Date.now` 的单测沿用墙钟。
+ * 심사 한 번의 소요 시간을 프로세스가 깨어 있는 상태 기준으로 잰다: 시스템 절전(suspend) 동안 `Date.now()`는 계속 늘어나지만
+ * `performance.now()`는 멈추므로, 둘 중 작은 값을 써서 덮개를 닫은 절전 시간을 느린 심사로 오판하지 않는다.
+ * `Date.now`만 mock한 단위 테스트는 벽시계를 그대로 쓴다.
  */
 export function measureReviewElapsedMs(startMs: number, startPerfMs: number): number {
   const wallElapsedMs = Math.max(0, Date.now() - startMs);
@@ -77,9 +77,9 @@ export interface LocalOutputSafetyOptions {
     NonNullable<PiTurnRunnerOptions['metricsClient']>,
     'counter' | 'histogram'
   >;
-  /** 每次送审等了 `SAFETY_REVIEW_SLOW_READ_MS` 以上都会调用（通过、拦截、出错都算），去重由调用方负责。 */
+  /** 심사가 `SAFETY_REVIEW_SLOW_READ_MS` 이상 걸릴 때마다 호출한다(통과, 차단, 오류 모두 포함). 중복 제거는 호출자가 맡는다. */
   readonly onSlowReview?: () => void;
-  /** 当一次输出送审在 `SAFETY_REVIEW_SLOW_READ_MS` 内正常通过时调用，用于恢复并清除先前的慢送审提示。 */
+  /** 출력 심사 한 번이 `SAFETY_REVIEW_SLOW_READ_MS` 안에 정상 통과하면 호출해, 앞선 느린 심사 안내를 복구하고 지운다. */
   readonly onSlowReviewCleared?: () => void;
   /** Set only by the host's final authorized PTC catalog. */
   readonly ptcEnabled?: boolean;
@@ -101,7 +101,7 @@ export interface LocalOutputSafetyOptions {
 }
 
 /**
- * V2-owned 先审后发 writer. It preserves producer order in one queue and releases
+ * V2-owned 선심사 후전송 writer. It preserves producer order in one queue and releases
  * text only after threshold, phase-boundary, or final review. `finish` and the first
  * tool-call settle short text windows before their frames become releasable, so a
  * foreground tool cannot make the parent stream wait for the delayed final message.
@@ -114,7 +114,7 @@ export class LocalOutputSafetyEventWriter implements PiEventWriter {
   guidePrompt: string | undefined;
   networkStopped = false;
   reviewStopVariant: 'network' | 'auth' = 'network';
-  /** 结束 `network` 软停止的那次送审等了 `SAFETY_REVIEW_SLOW_READ_MS` 以上。 */
+  /** `network` 소프트 중지를 끝낸 그 심사가 `SAFETY_REVIEW_SLOW_READ_MS` 이상 걸렸다. */
   slowNetworkRead = false;
   terminalFailed = false;
 
@@ -463,7 +463,7 @@ export class LocalOutputSafetyEventWriter implements PiEventWriter {
 
   private async handleFinalMessage(event: IRuntimeEvent, message: AgentMessage): Promise<void> {
     if (!(await this.beginMessage(message.msg_id))) return;
-    // 系统错误只用于展示；模型正文及缓冲中的输出仍需审核。
+    // 시스템 오류는 표시에만 쓴다. 모델 본문과 버퍼의 출력은 여전히 심사해야 한다.
     const content = message.msg_content_source === 'system_error' ? undefined : message.msg_content;
     if (
       !(await this.reviewFinalWindow(
@@ -664,7 +664,7 @@ export class LocalOutputSafetyEventWriter implements PiEventWriter {
     return approved;
   }
 
-  /** 这次送审等了 `SAFETY_REVIEW_SLOW_READ_MS` 以上就通知一次，不看送审结果。 */
+  /** 이번 심사가 `SAFETY_REVIEW_SLOW_READ_MS` 이상 걸리면 심사 결과와 관계없이 한 번 알린다. */
   private noticeSlowReview(elapsedMs: number): void {
     if (elapsedMs >= SAFETY_REVIEW_SLOW_READ_MS) this.options.onSlowReview?.();
   }

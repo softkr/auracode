@@ -751,7 +751,7 @@ class DrizzleSessionRepository implements SessionRepository {
 
   async searchPage(options: SessionSearchOptions = {}): Promise<SessionPage> {
     const keyword = options.keyword?.trim();
-    // 传了项目 key 就以它为准，工作目录只给还不认项目 key 的旧调用方用。
+    // 프로젝트 key를 전달하면 그것을 따른다. 작업 디렉터리는 아직 프로젝트 key를 모르는 이전 호출자용이다.
     const workspaceDirs = options.projectKeys?.length ? undefined : options.workspaceDirs;
     if (!keyword) return this.recentSearchPage({ ...options, workspaceDirs });
     const search = {
@@ -764,7 +764,7 @@ class DrizzleSessionRepository implements SessionRepository {
     };
     const limit = normalizePageLimit(options.limit);
     const titlePage = searchSessionIds(this.options.db, { ...search, limit });
-    // 标题匹配用完后，接着用消息内容匹配把同一页填满。
+    // 제목 일치를 다 쓴 뒤에는 메시지 내용 일치로 같은 페이지를 채운다.
     const contentPage = titlePage.hasMore
       ? undefined
       : searchSessionContentIds(this.options.db, {
@@ -806,7 +806,7 @@ class DrizzleSessionRepository implements SessionRepository {
     };
   }
 
-  /** 没有关键词时就是会话列表的最近一页，同样按筛选条件收窄并带上项目 key。 */
+  /** 키워드가 없으면 세션 목록의 최근 한 페이지이며, 똑같이 필터 조건으로 좁히고 프로젝트 key를 담는다. */
   private async recentSearchPage(options: SessionSearchOptions): Promise<SessionPage> {
     const page = await this.listPage({
       agentName: options.agentName,

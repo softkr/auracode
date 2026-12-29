@@ -1,10 +1,10 @@
 # base +dashboard-get
 
-> **前置条件：** 先阅读 [lark-base-dashboard.md](lark-base-dashboard.md) 了解整体工作流。
+> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요.
 
-获取仪表盘详情（名称、主题配置、包含的所有组件列表）。常用于：1) 查看仪表盘有哪些组件；2) 获取组件 ID 用于后续编辑/删除。
+대시보드 상세(이름, 테마 설정, 포함된 모든 컴포넌트 목록)를 조회한다. 주로 1) 대시보드에 어떤 컴포넌트가 있는지 확인, 2) 이후 편집/삭제에 쓸 컴포넌트 ID 획득에 쓴다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +dashboard-get \
@@ -12,48 +12,48 @@ lark-cli base +dashboard-get \
   --dashboard-id blkxxxxxxx
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--dashboard-id <id>` | 是 | 仪表盘 ID |
-| `--format <fmt>` | 否 | 输出格式 |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base Token |
+| `--dashboard-id <id>` | 예 | 대시보드 ID |
+| `--format <fmt>` | 아니요 | 출력 형식 |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 返回示例
+## 반환 예시
 
 ```json
 {
   "dashboard_id": "blkxxxxxxxxxxxx",
-  "name": "数据分析仪表盘",
+  "name": "데이터 분석 대시보드",
   "theme": {
     "theme_style": "default"
   },
   "blocks": [
     {
       "block_id": "chtxxxxxxxx",
-      "block_name": "总净利润",
+      "block_name": "총순이익",
       "block_type": "statistics"
     },
     {
       "block_id": "chtxxxxxxxx",
-      "block_name": "品类占比",
+      "block_name": "품목 비중",
       "block_type": "pie"
     }
   ]
 }
 ```
 
-## 返回重点
+## 반환 핵심
 
-| 字段 | 类型 | 说明 |
+| 필드 | 유형 | 설명 |
 |------|------|------|
-| `dashboard_id` | string | 仪表盘 ID（如 `blkxxxxxxxxxxxx`）|
-| `name` | string | 仪表盘名称 |
-| `theme.theme_style` | string | 主题风格：`default` / `SimpleBlue` / `DarkGreen` / `summerBreeze` / `simplistic` / `energetic` / `deepDark` / `futuristic` |
-| `blocks` | []object | 组件列表，每项包含 `block_id`（组件ID）、`block_name`（名称）、`block_type`（类型，如 `column`/`line`/`pie`）|
+| `dashboard_id` | string | 대시보드 ID(예: `blkxxxxxxxxxxxx`)|
+| `name` | string | 대시보드 이름 |
+| `theme.theme_style` | string | 테마 스타일: `default` / `SimpleBlue` / `DarkGreen` / `summerBreeze` / `simplistic` / `energetic` / `deepDark` / `futuristic` |
+| `blocks` | []object | 컴포넌트 목록, 각 항목은 `block_id`(컴포넌트ID), `block_name`(이름), `block_type`(유형, 예: `column`/`line`/`pie`) 포함|
 
-## 参考
+## 참고
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 模块指引
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내

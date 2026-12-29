@@ -903,7 +903,7 @@ export class FeishuSender {
       const scheme = (schemeMatch[1] ?? '').toLowerCase();
       if (scheme === 'sandbox' || scheme === 'sandbox-job') {
         throw withStatus(
-          new Error('agent 引用 sandbox 文件但无解析器；请让 agent 调用图片生成工具返回 https URL'),
+          new Error('agent가 sandbox 파일을 참조했지만 리졸버가 없습니다. agent가 이미지 생성 도구를 호출해 https URL을 반환하게 하세요'),
           400,
         );
       }

@@ -1,6 +1,6 @@
 /**
- * 抽取预算的固定估算口径：按 UTF-8 字节数 / 4 估算 token，不随 tokenizer 实现漂移。
- * 历史裁剪、合同上限扣除提示词开销、重抽时为旧文档预留额度都用同一口径，保证各项可相加。
+ * 추출 예산의 고정 추정 기준: UTF-8 바이트 수 / 4로 token을 추정하며 tokenizer 구현에 따라 흔들리지 않는다.
+ * 기록 잘라내기, 계약 상한에서 프롬프트 비용 차감, 재추출 때 이전 문서 몫 예약이 모두 같은 기준을 써서 각 항목을 더할 수 있게 한다.
  */
 export function estimateCaptureTokens(value: string): number {
   return Math.ceil(Buffer.byteLength(value, 'utf8') / 4);

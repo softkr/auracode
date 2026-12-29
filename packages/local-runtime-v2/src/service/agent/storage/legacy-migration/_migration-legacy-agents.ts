@@ -146,7 +146,7 @@ export function importLegacyAgents(options: {
   );
 }
 
-/** 供读取接口复用的单个候选验证；旧库暂不可读时保留 pending 以便下次重试。 */
+/** 읽기 인터페이스가 재사용하는 단일 후보 검증. 이전 DB를 당장 읽을 수 없으면 다음 재시도를 위해 pending으로 둔다. */
 export async function resolveFrozenLegacyHistoryNotice(options: {
   readonly db: AppDb;
   readonly sourceDataDir: string;
@@ -199,7 +199,7 @@ function resolveFrozenLegacyHistoryNoticeLocally(input: {
   if (materialized === 'mismatched') {
     return { resolution: { status: 'ineligible' }, targetSessionId };
   }
-  // 已有迁移映射说明该历史曾物化；目标随后缺失时按删除处理，不能回退旧库复活它。
+  // 마이그레이션 매핑이 이미 있으면 그 기록은 물질화된 적이 있다는 뜻이다. 이후 대상이 없으면 삭제로 처리하며, 이전 DB로 되돌아가 되살려서는 안 된다.
   if (mapping && materialized === 'missing') {
     return { resolution: { status: 'ineligible' }, targetSessionId };
   }

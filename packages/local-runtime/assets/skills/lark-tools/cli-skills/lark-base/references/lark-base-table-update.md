@@ -1,49 +1,49 @@
 # base +table-update
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-重命名一张表。
+테이블 하나의 이름을 바꾼다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +table-update \
   --base-token app_xxx \
   --table-id tbl_xxx \
-  --name "重点客户名单"
+  --name "핵심 고객 명단"
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--name <name>` | 是 | 新表名 |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--name <name>` | 예 | 새 테이블 이름 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 PATCH /open-apis/base/v3/bases/:base_token/tables/:table_id
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回 `table` 和 `updated: true`。
-- 当前只支持更新名称。
+- `table`과 `updated: true`를 반환한다.
+- 현재는 이름 변경만 지원한다.
 
-## 工作流
+## 워크플로
 
 
-1. 建议先用 `+table-get` 确认目标表。
+1. 먼저 `+table-get`(으)로 대상 테이블을 확인하는 것을 권장한다.
 
-## 坑点
+## 함정
 
-- ⚠️ 这是写入操作，执行前必须确认。
+- ⚠️ 쓰기 작업이므로 실행 전에 반드시 확인해야 한다.
 
-## 参考
+## 참고
 
-- [lark-base-table.md](lark-base-table.md) — table 索引页
-- [lark-base-table-get.md](lark-base-table-get.md) — 查表详情
+- [lark-base-table.md](lark-base-table.md) — table 색인 페이지
+- [lark-base-table-get.md](lark-base-table-get.md) — 테이블 상세 조회

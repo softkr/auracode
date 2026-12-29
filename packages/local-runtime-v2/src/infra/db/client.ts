@@ -82,9 +82,9 @@ export interface DatabaseSpaceReclaimResult {
 
 export interface DatabaseClientOptions {
   readonly dataDir: string;
-  /** 数据库文件相对 dataDir 的路径；默认是桌面端大库 `v2/sqlite/runtime-state.sqlite`。 */
+  /** dataDir 기준 데이터베이스 파일의 상대 경로. 기본값은 데스크톱 메인 DB `v2/sqlite/runtime-state.sqlite`. */
   readonly relativePath?: string;
-  /** 查询已有数据库，不创建目录、文件或设置写入 PRAGMA。 */
+  /** 기존 데이터베이스를 조회한다. 디렉터리나 파일을 만들지 않고 쓰기 PRAGMA도 설정하지 않는다. */
   readonly readonly?: boolean;
 }
 
@@ -105,12 +105,12 @@ export class DatabaseClient {
     return this.drizzleDb;
   }
 
-  /** 数据库主文件路径（备份 campaign identity 与磁盘预检需要读取源文件元数据）。 */
+  /** 데이터베이스 메인 파일 경로(백업 campaign identity와 디스크 사전 점검이 원본 파일 메타데이터를 읽어야 함). */
   get databasePath(): string {
     return this.dbPath;
   }
 
-  /** 获取底层 SQLite 句柄（用于 raw SQL / migration） */
+  /** 저수준 SQLite 핸들을 가져온다(raw SQL / migration용) */
   get rawDb(): BetterSqlite3Instance {
     if (!this.rawDb_) this.open();
     const rawDb = this.rawDb_;
@@ -118,12 +118,12 @@ export class DatabaseClient {
     return rawDb;
   }
 
-  /** 使用 SQLite 在线备份 API 将当前连接保存到指定文件。 */
+  /** SQLite 온라인 백업 API로 현재 연결을 지정한 파일에 저장한다. */
   async backup(destinationPath: string): Promise<void> {
     await this.rawDb.backup(destinationPath);
   }
 
-  /** 使用独立只读连接检查备份；只有单行 `ok` 视为通过。 */
+  /** 독립된 읽기 전용 연결로 백업을 검사한다. 단일 행 `ok`만 통과로 본다. */
   hasValidIntegrity(databasePath: string): boolean {
     const Database = loadSqlite3Constructor();
     const verificationDb = new Database(databasePath, {
@@ -196,7 +196,7 @@ export class DatabaseClient {
     );
     try {
       sqlite.exec(CONNECTION_PRAGMAS);
-      // v1 和 v2 暂时通过独立 connection 访问同一数据库文件，PRAGMA 必须保持一致。
+      // v1과 v2는 당분간 별도 connection으로 같은 데이터베이스 파일에 접근하므로 PRAGMA가 반드시 일치해야 한다.
       if (!this.options.readonly) {
         if (isNewDatabaseFile) sqlite.exec(NEW_DATABASE_PRAGMAS);
         sqlite.exec(WRITABLE_CONNECTION_PRAGMAS);

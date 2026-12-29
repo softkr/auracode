@@ -1,27 +1,27 @@
 
 # drive +upload
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-上传本地文件到飞书云空间。
+로컬 파일을 Lark Drive에 업로드한다.
 
-## 命令
+## 명령
 
 ```bash
-# 推荐：使用 shortcut 一步上传
+# 권장: shortcut으로 한 번에 업로드
 lark-cli drive +upload --file ./report.pdf --folder-token fldbc_xxx
 
-# 自定义上传后的文件名
-lark-cli drive +upload --file ./report.pdf --name "季度总结.pdf"
+# 업로드 후 파일 이름 지정
+lark-cli drive +upload --file ./report.pdf --name "분기 결산.pdf"
 
-# 生成可用临时下载链接的上传方式（素材上传，适用于后续用 curl 下载）
-# 注意：需要可写 docx 文档 ID（用于挂载素材 block），且文件最大 20MB
+# 임시 다운로드 링크를 만들 수 있는 업로드 방식(소재 업로드. 이후 curl 다운로드에 적합)
+# 주의: 쓰기 가능한 docx 문서 ID가 필요하며(소재 block 마운트용) 파일은 최대 20MB
 lark-cli drive +upload --as-media --doc docx_xxx --file ./report.pdf
 
-# 取出 tmp_download_url 后可直接 curl 下载
+# tmp_download_url을 꺼낸 뒤 curl로 바로 다운로드 가능
 curl -L -o report.pdf "<TMP_DOWNLOAD_URL>"
 
-# 原生命令（高级/分片上传）：预上传 + 完成上传
+# 네이티브 명령(고급/분할 업로드): 사전 업로드 + 업로드 완료
 lark-cli drive files upload_prepare --data '{
   "file_name": "report.pdf",
   "parent_type": "explorer",
@@ -33,35 +33,35 @@ lark-cli drive files upload_finish --data '{
   "block_num": 1
 }'
 
-# 查看完整参数定义
+# 전체 파라미터 정의 확인
 lark-cli schema drive.files.upload_prepare
 ```
 
 > [!IMPORTANT]
-> 如果文件是**以应用身份（bot）上传**的，如 `lark-cli drive +upload --as bot` 在上传成功后，CLI 会**尝试为当前 CLI 用户自动授予该文件的 `full_access`（可管理权限）**。
+> `lark-cli drive +upload --as bot`처럼 파일을 **앱 신원(bot)으로 업로드한** 경우, 업로드 성공 후 CLI는 **현재 CLI 사용자에게 해당 파일의 `full_access`(관리 가능 권한)를 자동 부여하려고 시도한다**.
 >
-> 以应用身份上传时，结果里会额外返回 `permission_grant` 字段，明确说明授权结果：
-> - `status = granted`：当前 CLI 用户已获得该文件的可管理权限
-> - `status = skipped`：本地没有可用的当前用户 `open_id`，因此不会自动授权；可提示用户先完成 `lark-cli auth login`，再让 AI / agent 继续使用应用身份（bot）授予当前用户权限
-> - `status = failed`：文件已上传成功，但自动授权用户失败；会带上失败原因，并提示稍后重试或继续使用 bot 身份处理该文件
+> 앱 신원으로 업로드하면 결과에 `permission_grant` 필드가 추가로 반환되어 승인 결과를 명확히 알려 준다:
+> - `status = granted`: 현재 CLI 사용자가 해당 파일의 관리 가능 권한을 받았다
+> - `status = skipped`: 로컬에 사용할 수 있는 현재 사용자 `open_id`가 없어 자동 승인하지 않음. 사용자에게 먼저 `lark-cli auth login`을 완료하도록 안내한 뒤, AI / agent가 앱 신원(bot)으로 현재 사용자에게 계속 권한을 부여하게 할 수 있음
+> - `status = failed`: 파일 업로드는 성공했지만 사용자 자동 승인에 실패했다. 실패 원인이 함께 오며, 나중에 다시 시도하거나 bot 신원으로 해당 파일을 계속 처리하라고 안내한다
 >
-> `permission_grant.perm = full_access` 表示该资源已授予“可管理权限”。
+> `permission_grant.perm = full_access`는 해당 리소스에 "관리 권한"이 부여되었음을 뜻한다.
 >
-> **不要擅自执行 owner 转移。** 如果用户需要把 owner 转给自己，必须单独确认。
+> **owner 이전을 임의로 실행하지 마세요.** 사용자가 owner를 자신에게 이전해야 한다면 반드시 별도로 확인하세요.
 
-参数（预上传 `--data` JSON body）：
+파라미터(사전 업로드 `--data` JSON body):
 
-| 字段 | 必填 | 说明 |
+| 필드 | 필수 | 설명 |
 |------|------|------|
-| `file_name` | 是 | 文件名 |
-| `parent_type` | 是 | 父节点类型，如 `"explorer"` |
-| `parent_node` | 是 | 父节点 token（文件夹 token） |
-| `size` | 是 | 文件大小（字节） |
+| `file_name` | 예 | 파일 이름 |
+| `parent_type` | 예 | 상위 노드 유형. 예: `"explorer"` |
+| `parent_node` | 예 | 상위 노드 token(폴더 token) |
+| `size` | 예 | 파일 크기(바이트) |
 
 > [!CAUTION]
-> 这是**写入操作** —— 执行前必须确认用户意图。
+> 이것은 **쓰기 작업**이다 —— 실행 전에 반드시 사용자의 의도를 확인한다.
 
-## 参考
+## 참고
 
-- [lark-drive](../SKILL.md) -- 云空间全部命令
-- [lark-shared](../../lark-shared/SKILL.md) -- 认证和全局参数
+- [lark-drive](../SKILL.md) -- Drive 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) -- 인증과 전역 파라미터

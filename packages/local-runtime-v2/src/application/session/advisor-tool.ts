@@ -119,7 +119,7 @@ const OVERFLOW_TEXT =
 const UNAVAILABLE_TEXT =
   'The advisor model selected for this session is currently unavailable. Continue with your own judgement.';
 const CANCELLED_TEXT = 'Cancelled.';
-// 主模型会把这句转述给用户，所以不提打回的原因。
+// 메인 모델이 이 문장을 사용자에게 전달하므로 반려 이유는 말하지 않는다.
 const WITHHELD_TEXT =
   'The advisor could not answer this request. Continue with your own judgement.';
 const TIMED_OUT_TEXT =
@@ -404,7 +404,7 @@ async function consultAdvisor(
     seesImages:
       resolveRequestMediaSupport(resolved.llm.model).image && material.imagesKept !== false,
   });
-  // 托管顾问模型的请求和主模型一样经网关审核，客户端不在本地送审输入或建议。
+  // 관리형 어드바이저 모델 요청은 메인 모델처럼 게이트웨이 심사를 거치며, 클라이언트는 입력이나 조언을 로컬에서 심사에 보내지 않는다.
   const transcript = serializeAdvisorTranscript(material, {
     supportsImages: resolved.llm.model.input.includes('image'),
     budget: transcriptBudget(resolved.llm.model, systemPrompt),
@@ -529,7 +529,7 @@ function settleFinal(
     return { outcome: 'context_overflow', text: OVERFLOW_TEXT };
   }
   if (signal?.aborted) return abortedSettlement(signal);
-  // 网关打回了这次顾问请求（输入或建议没放行）：建议不交给主模型，也不带打回的细节。
+  // 게이트웨이가 이번 어드바이저 요청을 반려함(입력 또는 조언이 통과하지 못함): 조언을 메인 모델에 넘기지 않고 반려 세부 정보도 담지 않는다.
   if (parseContentReviewError(final)) return { outcome: 'withheld', text: WITHHELD_TEXT };
   if (final.stopReason === 'error' || final.stopReason === 'aborted') {
     return {

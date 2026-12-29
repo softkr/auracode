@@ -101,7 +101,7 @@ A program follows the tab control rules of this Skill, in program terms:
   it closes at that turn's end unless kept again) only when your work must continue from this page
   in a later turn. Keep no research, search, source or intermediate page. Decide each `keep` from
   this turn's request, not from the programs you wrote in earlier turns: when the user is done with
-  a page ("问完了", "就这样"), do not keep it again.
+  a page ("다 물어봤어", "이제 됐어"), do not keep it again.
 - `browser.tabs()` lists the session's pages; each page's `info` is its `list_tabs` row (`owner`,
   `retention`, `kind`, `current`, `visible`, `asleep`, `takenOverLastTurn`, `url`, `title`).
   `browser.panel()` tells whether the user sees this chat's Browser and which page it shows. Do not

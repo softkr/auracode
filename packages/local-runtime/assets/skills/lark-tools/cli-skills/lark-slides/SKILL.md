@@ -1,7 +1,7 @@
 ---
 name: lark-slides
 version: 1.0.0
-description: "飞书幻灯片：以 XML 格式读取和管理 PPT 页面。创建演示文稿优先用 `+create`；XML API 主要用于读取 PPT 全文信息、创建和删除幻灯片页面。当用户需要创建 PPT、读取 PPT 内容、管理幻灯片页面时使用。"
+description: "Lark 슬라이드: XML 형식으로 PPT 페이지를 읽고 관리합니다. 프레젠테이션을 만들 때는 `+create`를 우선 사용하며, XML API는 주로 PPT 전체 정보 읽기와 슬라이드 페이지 생성 및 삭제에 사용합니다. 사용자가 PPT를 만들거나, PPT 내용을 읽거나, 슬라이드 페이지를 관리해야 할 때 사용하세요."
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,116 +10,116 @@ metadata:
 
 # slides (v1)
 
-**CRITICAL — 开始前 MUST 先用 Read 工具读取 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)，其中包含认证、权限处理**
+**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
 
-**CRITICAL — 生成任何 XML 之前，MUST 先用 Read 工具读取 [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md)，禁止凭记忆猜测 XML 结构。**
+**CRITICAL — XML을 하나라도 생성하기 전에 MUST 먼저 Read 도구로 [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md)를 읽으세요. 기억에 의존해 XML 구조를 추측하는 것은 금지합니다.**
 
-## 身份选择
+## 신원 선택
 
-飞书幻灯片通常是用户自己的内容资源。**默认应优先显式使用 `--as user`（用户身份）执行 slides 相关操作**，始终显式指定身份。
+Lark 슬라이드는 보통 사용자 본인의 콘텐츠 리소스입니다. slides 관련 작업은 **기본적으로 `--as user`(사용자 신원)를 명시해 실행하는 것을 우선**하고, 항상 신원을 명시하세요.
 
-- **`--as user`（推荐）**：以当前登录用户身份创建、读取、管理演示文稿。执行前先完成用户授权：
+- **`--as user`(권장)**: 현재 로그인한 사용자 신원으로 프레젠테이션을 생성, 읽기, 관리합니다. 실행 전에 먼저 사용자 승인을 완료하세요.
 
 ```bash
-lark-cli auth login --recommend     # 一次性拿到推荐 scope 全集（含 slides 在内的常用 domain）
+lark-cli auth login --recommend     # 권장 scope 전체(slides를 포함한 자주 쓰는 domain)를 한 번에 받기
 ```
 
-- **`--as bot`**：仅在用户明确要求以应用身份操作，或需要让 bot 持有/创建资源时使用。使用 bot 身份时，要额外确认 bot 是否真的有目标演示文稿的访问权限。
+- **`--as bot`**: 사용자가 앱 신원으로 작업하라고 명확히 요청했거나 bot이 리소스를 보유/생성해야 할 때만 사용하세요. bot 신원을 사용할 때는 bot에 대상 프레젠테이션 접근 권한이 실제로 있는지 추가로 확인해야 합니다.
 
-**执行规则**：
+**실행 규칙**:
 
-1. 创建、读取、增删 slide、按用户给出的链接继续编辑已有 PPT，默认都先用 `--as user`。
-2. 如果出现权限不足，先检查当前是否误用了 bot 身份；不要默认回退到 bot。
-3. 只有在用户明确要求“用应用身份 / bot 身份操作”，或当前工作流就是 bot 创建资源后再做协作授权时，才切换到 `--as bot`。
+1. 생성, 읽기, slide 추가/삭제, 사용자가 준 링크로 기존 PPT를 이어서 편집하는 작업은 모두 기본적으로 먼저 `--as user`를 사용합니다.
+2. 권한 부족이 나타나면 먼저 bot 신원을 잘못 쓴 것은 아닌지 확인하고, 기본으로 bot으로 폴백하지 마세요.
+3. 사용자가 "앱 신원 / bot 신원으로 작업"을 명확히 요청했거나, 현재 워크플로가 bot이 리소스를 만든 뒤 협업 승인을 하는 경우에만 `--as bot`으로 전환하세요.
 
-## 快速开始
+## 빠른 시작
 
-一条命令创建包含页面内容的 PPT（推荐）：
+명령 하나로 페이지 내용이 있는 PPT 생성(권장):
 
 ```bash
-lark-cli slides +create --title "演示文稿标题" --slides '[
-  "<slide xmlns=\"http://www.larkoffice.com/sml/2.0\"><style><fill><fillColor color=\"rgb(245,245,245)\"/></fill></style><data><shape type=\"text\" topLeftX=\"80\" topLeftY=\"80\" width=\"800\" height=\"100\"><content textType=\"title\"><p>页面标题</p></content></shape><shape type=\"text\" topLeftX=\"80\" topLeftY=\"200\" width=\"800\" height=\"200\"><content textType=\"body\"><p>正文内容</p><ul><li><p>要点一</p></li><li><p>要点二</p></li></ul></content></shape></data></slide>"
+lark-cli slides +create --title "프레젠테이션 제목" --slides '[
+  "<slide xmlns=\"http://www.larkoffice.com/sml/2.0\"><style><fill><fillColor color=\"rgb(245,245,245)\"/></fill></style><data><shape type=\"text\" topLeftX=\"80\" topLeftY=\"80\" width=\"800\" height=\"100\"><content textType=\"title\"><p>페이지 제목</p></content></shape><shape type=\"text\" topLeftX=\"80\" topLeftY=\"200\" width=\"800\" height=\"200\"><content textType=\"body\"><p>본문 내용</p><ul><li><p>요점 1</p></li><li><p>요점 2</p></li></ul></content></shape></data></slide>"
 ]'
 ```
 
-也可以分两步（先创建空白 PPT，再逐页添加），详见 [+create 参考文档](references/lark-slides-create.md)。
+두 단계로 나눌 수도 있습니다(먼저 빈 PPT를 만든 뒤 페이지를 하나씩 추가). [+create 참조 문서](references/lark-slides-create.md)를 참고하세요.
 
-> 以上是最小可用示例。更丰富的页面效果（渐变背景、卡片、图表、表格等），参考下方 Workflow 和 XML 模板。
+> 위는 최소 동작 예시입니다. 더 풍부한 페이지 효과(그라데이션 배경, 카드, 차트, 표 등)는 아래 Workflow와 XML 템플릿을 참고하세요.
 
-## 执行前必做
+## 실행 전 필수 작업
 
-> **重要**：`references/slides_xml_schema_definition.xml` 是此 skill 唯一正确的 XML 协议来源；其他 md 仅是对它和 CLI schema 的摘要。
+> **중요**: `references/slides_xml_schema_definition.xml`이 이 skill의 유일하게 올바른 XML 프로토콜 출처입니다. 다른 md는 이 파일과 CLI schema를 요약한 것일 뿐입니다.
 
-### 必读（每次创建前）
+### 필독 (생성할 때마다 먼저)
 
-| 文档 | 说明 |
+| 문서 | 설명 |
 |------|------|
-| [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md) | **XML 元素和属性速查，必读** |
+| [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md) | **XML 요소와 속성 빠른 참조, 필독** |
 
-### 选读（需要时查阅）
+### 선택 읽기 (필요할 때 확인)
 
-| 场景 | 文档 |
+| 상황 | 문서 |
 |------|------|
-| 需要了解详细 XML 结构 | [xml-format-guide.md](references/xml-format-guide.md) |
-| 需要 CLI 调用示例 | [examples.md](references/examples.md) |
-| 需要参考真实 PPT 的 XML | [slides_demo.xml](references/slides_demo.xml) |
-| 需要用 table/chart 等复杂元素 | [slides_xml_schema_definition.xml](references/slides_xml_schema_definition.xml)（完整 Schema） |
-| 需要了解某个命令的详细参数 | 对应命令的 reference 文档（见下方参考文档章节） |
+| 상세 XML 구조를 알아야 할 때 | [xml-format-guide.md](references/xml-format-guide.md) |
+| CLI 호출 예시가 필요할 때 | [examples.md](references/examples.md) |
+| 실제 PPT의 XML을 참고해야 할 때 | [slides_demo.xml](references/slides_demo.xml) |
+| table/chart 같은 복잡한 요소를 써야 할 때 | [slides_xml_schema_definition.xml](references/slides_xml_schema_definition.xml)(전체 Schema) |
+| 특정 명령의 상세 파라미터를 알아야 할 때 | 해당 명령의 reference 문서(아래 참조 문서 장 참고) |
 
 ## Workflow
 
-> **这是演示文稿，不是文档。** 每页 slide 是独立的视觉画面，信息密度要低，排版要留白。
+> **이것은 문서가 아니라 프레젠테이션입니다.** slide 한 장은 독립된 시각 화면이므로 정보 밀도를 낮추고 여백을 두어 배치해야 합니다.
 
 ```text
-Step 1: 需求澄清 & 读取知识
-  - 澄清用户需求：主题、受众、页数、风格偏好
-  - 如果用户没有明确风格，根据主题推荐（见下方风格判断表）
-  - 读取 XML Schema 参考：
-    · xml-schema-quick-ref.md — 元素和属性速查
-    · xml-format-guide.md — 详细结构与示例
-    · slides_demo.xml — 真实 XML 示例
+Step 1: 요구 사항 명확화 & 지식 읽기
+  - 사용자 요구 명확화: 주제, 청중, 페이지 수, 스타일 선호
+  - 사용자에게 명확한 스타일이 없으면 주제에 따라 추천(아래 스타일 판단표 참고)
+  - XML Schema 참조 읽기:
+    · xml-schema-quick-ref.md — 요소와 속성 빠른 참조
+    · xml-format-guide.md — 상세 구조와 예시
+    · slides_demo.xml — 실제 XML 예시
 
-Step 2: 生成大纲 → 用户确认 → 创建
-  - 生成结构化大纲（每页标题 + 要点 + 布局描述），交给用户确认
-  - 10 页以内：用 slides +create --slides '[...]' 一步创建 PPT 并添加所有页面
-  - 超过 10 页：先 `slides +create` 创建空白 PPT，再用 `xml_presentation.slide.create` 逐页添加
-  - 含本地图片：
-    · 新建带图 PPT —— 在 slide XML 里写 <img src="@./pic.png" .../>，
-      +create 会自动上传并替换为 file_token（详见 lark-slides-create.md）
-    · 给已有 PPT 加带图新页 —— 先 `slides +media-upload --file ./pic.png --presentation $PID`
-      拿到 file_token，再用它写进 slide XML 调 xml_presentation.slide.create
-    · 给已有页加图 —— XML API 无元素级编辑，需要整页替换；必守规则和流程见下方「给已有 PPT 的已有页加图」章节
-    · 路径必须是 CWD 内的相对路径（如 ./pic.png 或 ./assets/x.png）；
-      绝对路径会被 CLI 拒绝，先 cd 到素材所在目录再执行
-  - 每页 slide 需要完整的 XML：背景、文本、图形、配色
-  - 复杂元素（table、chart）需参考 XSD 原文
+Step 2: 개요 생성 → 사용자 확인 → 생성
+  - 구조화된 개요(페이지별 제목 + 요점 + 레이아웃 설명)를 만들어 사용자에게 확인받기
+  - 10페이지 이하: slides +create --slides '[...]'로 PPT 생성과 전체 페이지 추가를 한 번에
+  - 10페이지 초과: 먼저 `slides +create`로 빈 PPT를 만든 뒤 `xml_presentation.slide.create`로 페이지를 하나씩 추가
+  - 로컬 이미지 포함:
+    · 이미지가 있는 PPT 새로 만들기 —— slide XML에 <img src="@./pic.png" .../> 작성,
+      +create가 자동으로 업로드하고 file_token으로 교체(lark-slides-create.md 참고)
+    · 기존 PPT에 이미지가 있는 새 페이지 추가 —— 먼저 `slides +media-upload --file ./pic.png --presentation $PID`
+      file_token을 받은 뒤 slide XML에 넣어 xml_presentation.slide.create 호출
+    · 기존 페이지에 이미지 추가 —— XML API에는 요소 단위 편집이 없어 페이지 전체를 교체해야 함. 필수 규칙과 절차는 아래 "기존 PPT의 기존 페이지에 이미지 추가" 장 참고
+    · 경로는 CWD 안의 상대 경로여야 함(예: ./pic.png 또는 ./assets/x.png).
+      절대 경로는 CLI가 거부하므로 먼저 소재가 있는 디렉터리로 cd한 뒤 실행
+  - slide마다 완전한 XML 필요: 배경, 텍스트, 도형, 배색
+  - 복잡한 요소(table, chart)는 XSD 원문 참고
 
-Step 3: 审查 & 交付
-  - 创建完成后，用 xml_presentations.get 读取全文 XML，确认：
-    · 页数是否正确？每页内容是否完整？
-    · 配色是否统一？字号层级是否合理？
-  - 有问题 → 用 xml_presentation.slide.delete 删除问题页，重新创建
-  - 没问题 → 交付：告知用户演示文稿 ID 和访问方式
+Step 3: 검토 & 전달
+  - 생성 후 xml_presentations.get으로 전체 XML을 읽어 확인:
+    · 페이지 수가 맞는가? 페이지마다 내용이 온전한가?
+    · 배색이 통일되었는가? 글자 크기 계층이 적절한가?
+  - 문제가 있으면 → xml_presentation.slide.delete로 문제 페이지를 삭제하고 다시 생성
+  - 문제가 없으면 → 전달: 사용자에게 프레젠테이션 ID와 접근 방법 안내
 ```
 
-### jq 命令模板（编辑已有 PPT 时使用）
+### jq 명령 템플릿 (기존 PPT 편집 시 사용)
 
-新建 PPT 推荐用 `+create --slides`。以下 jq 模板适用于向已有演示文稿追加页面的场景，可以避免手动转义双引号：
+PPT를 새로 만들 때는 `+create --slides`를 권장한다. 아래 jq 템플릿은 기존 프레젠테이션에 페이지를 추가하는 상황에 쓰며, 큰따옴표를 직접 이스케이프하지 않아도 된다.
 
 ```bash
-# 追加到末尾
+# 끝에 추가
 lark-cli slides xml_presentation.slide create \
   --as user \
   --params '{"xml_presentation_id":"YOUR_ID"}' \
   --data "$(jq -n --arg content '<slide xmlns="http://www.larkoffice.com/sml/2.0">
   <style><fill><fillColor color="BACKGROUND_COLOR"/></fill></style>
   <data>
-    在这里放置 shape、line、table、chart 等元素
+    여기에 shape, line, table, chart 등의 요소 배치
   </data>
 </slide>' '{slide:{content:$content}}')"
 
-# 插到指定页之前：before_slide_id 必须在 --data body 里，与 slide 同级
-# ⚠️ 不要把 before_slide_id 写进 --params —— CLI 会当未知 query 参数静默下发，服务端忽略，新页跑到末尾
+# 지정한 페이지 앞에 삽입: before_slide_id는 --data body 안에서 slide와 같은 수준이어야 함
+# ⚠️ before_slide_id를 --params에 쓰지 말 것 —— CLI가 알 수 없는 query 파라미터로 조용히 전송하고 서버가 무시해 새 페이지가 끝에 붙음
 lark-cli slides xml_presentation.slide create \
   --as user \
   --params '{"xml_presentation_id":"YOUR_ID"}' \
@@ -127,107 +127,107 @@ lark-cli slides xml_presentation.slide create \
     '{slide:{content:$content}, before_slide_id:$before}')"
 ```
 
-### 给已有 PPT 的已有页加图（整页替换）
+### 기존 PPT의 기존 페이지에 이미지 추가 (페이지 전체 교체)
 
-XML API 没有元素级编辑接口（见核心规则 7）。想给某一页加图，只能**整页替换**：读原 slide → 加 `<img>` → 原位 create 新页 → 删除旧页。
+XML API에는 요소 단위 편집 인터페이스가 없습니다(핵심 규칙 7 참고). 특정 페이지에 이미지를 추가하려면 **페이지 전체를 교체**하는 수밖에 없습니다: 기존 slide 읽기 → `<img>` 추가 → 같은 위치에 새 페이지 create → 이전 페이지 삭제.
 
-**必守 4 条**：
+**필수 4가지**:
 
-1. **先 create 后 delete** —— 顺序反了且 create 失败会丢页
-2. **原 slide 的所有元素必须原样搬到新 XML**（标题、正文、形状、原有 img）—— 只写新 `<img>` 会把原页其他内容全删掉
-3. **`before_slide_id=<旧 slide_id>` 必传，且必须放在 `--data` body 里**（与 `slide` 同级），**不能放在 `--params`** —— `--params` 只接 path/query 参数，body 字段塞进去会被 CLI 当未知 query 参数静默下发，服务端忽略，结果是新页追加到末尾、打乱页序。正确形状：`--data '{"slide":{"content":"..."},"before_slide_id":"<旧 slide_id>"}'`
-4. **新 `<img>` 坐标避开现有元素** —— 读原 `<data>` 里元素的 `topLeftX/Y/width/height` 挑空白区；空间不够就先缩小/挪动现有元素再放图
+1. **먼저 create, 그다음 delete** —— 순서를 바꿨다가 create가 실패하면 페이지가 사라집니다
+2. **기존 slide의 모든 요소를 새 XML에 그대로 옮겨야 합니다**(제목, 본문, 도형, 기존 img) —— 새 `<img>`만 쓰면 원래 페이지의 다른 내용이 모두 삭제됩니다
+3. **`before_slide_id=<이전 slide_id>`는 필수이며 반드시 `--data` body에 넣어야 합니다**(`slide`와 같은 수준). **`--params`에는 넣을 수 없습니다** —— `--params`는 path/query 파라미터만 받으므로 body 필드를 넣으면 CLI가 알 수 없는 query 파라미터로 조용히 전송하고 서버가 무시해, 새 페이지가 끝에 붙고 페이지 순서가 뒤섞입니다. 올바른 형태: `--data '{"slide":{"content":"..."},"before_slide_id":"<이전 slide_id>"}'`
+4. **새 `<img>` 좌표는 기존 요소를 피하세요** —— 원래 `<data>` 요소의 `topLeftX/Y/width/height`를 읽어 빈 영역을 고르고, 공간이 부족하면 먼저 기존 요소를 줄이거나 옮긴 뒤 이미지를 배치하세요
 
-完整 bash 模板和 `+media-upload` 参数见 [+media-upload 文档](references/lark-slides-media-upload.md)。
+전체 bash 템플릿과 `+media-upload` 파라미터는 [+media-upload 문서](references/lark-slides-media-upload.md)를 참고하세요.
 
-### 风格快速判断表
+### 스타일 빠른 판단표
 
-> **注意**：渐变色必须使用 `rgba()` 格式并带百分比停靠点，如 `linear-gradient(135deg,rgba(15,23,42,1) 0%,rgba(56,97,140,1) 100%)`。使用 `rgb()` 或省略停靠点会导致服务端回退为白色。
+> **주의**: 그라데이션 색은 반드시 `rgba()` 형식에 백분율 정지점을 붙여야 합니다. 예: `linear-gradient(135deg,rgba(15,23,42,1) 0%,rgba(56,97,140,1) 100%)`. `rgb()`를 쓰거나 정지점을 생략하면 서버가 흰색으로 폴백합니다.
 
-| 场景/主题 | 推荐风格 | 背景 | 主色 | 文字色 |
+| 상황/주제 | 권장 스타일 | 배경 | 주색 | 글자색 |
 |----------|---------|------|------|-------|
-| 科技/AI/产品 | 深色科技风 | 深蓝渐变 `linear-gradient(135deg,rgba(15,23,42,1) 0%,rgba(56,97,140,1) 100%)` | 蓝色系 `rgb(59,130,246)` | 白色 |
-| 商务汇报/季度总结 | 浅色商务风 | 浅灰 `rgb(248,250,252)` | 深蓝 `rgb(30,60,114)` | 深灰 `rgb(30,41,59)` |
-| 教育/培训 | 清新明亮风 | 白色 `rgb(255,255,255)` | 绿色系 `rgb(34,197,94)` | 深灰 `rgb(51,65,85)` |
-| 创意/设计 | 渐变活力风 | 紫粉渐变 `linear-gradient(135deg,rgba(88,28,135,1) 0%,rgba(190,24,93,1) 100%)` | 粉紫色系 | 白色 |
-| 周报/日常汇报 | 简约专业风 | 浅灰 `rgb(248,250,252)` + 顶部彩色渐变条 | 蓝色 `rgb(59,130,246)` | 深色 `rgb(15,23,42)` |
-| 用户未指定 | 默认简约专业风 | 同上 | 同上 | 同上 |
+| 기술/AI/제품 | 다크 테크 스타일 | 짙은 파랑 그라데이션 `linear-gradient(135deg,rgba(15,23,42,1) 0%,rgba(56,97,140,1) 100%)` | 파랑 계열 `rgb(59,130,246)` | 흰색 |
+| 비즈니스 보고/분기 결산 | 라이트 비즈니스 스타일 | 연회색 `rgb(248,250,252)` | 짙은 파랑 `rgb(30,60,114)` | 진회색 `rgb(30,41,59)` |
+| 교육/연수 | 산뜻하고 밝은 스타일 | 흰색 `rgb(255,255,255)` | 초록 계열 `rgb(34,197,94)` | 진회색 `rgb(51,65,85)` |
+| 크리에이티브/디자인 | 생동감 있는 그라데이션 스타일 | 보라-분홍 그라데이션 `linear-gradient(135deg,rgba(88,28,135,1) 0%,rgba(190,24,93,1) 100%)` | 분홍-보라 계열 | 흰색 |
+| 주간 보고/일상 보고 | 간결하고 전문적인 스타일 | 연회색 `rgb(248,250,252)` + 상단 컬러 그라데이션 띠 | 파랑 `rgb(59,130,246)` | 짙은 색 `rgb(15,23,42)` |
+| 사용자 미지정 | 기본은 간결하고 전문적인 스타일 | 위와 동일 | 위와 동일 | 위와 동일 |
 
-### 页面布局建议
+### 페이지 레이아웃 권장 사항
 
-| 页面类型 | 布局要点 |
+| 페이지 유형 | 레이아웃 요점 |
 |---------|---------|
-| 封面页 | 居中大标题 + 副标题 + 底部信息，背景用渐变或深色 |
-| 数据概览页 | 指标卡片横排（rect 背景 + 大号数字 + 小号说明），下方列表或图表 |
-| 内容页 | 左侧竖线装饰 + 标题，下方分栏或列表 |
-| 对比/表格页 | table 元素或并列卡片，表头深色背景白字 |
-| 图表页 | chart 元素（column/line/pie），配合文字说明 |
-| 结尾页 | 居中感谢语 + 装饰线，风格与封面呼应 |
+| 표지 | 가운데 큰 제목 + 부제목 + 하단 정보, 배경은 그라데이션 또는 짙은 색 |
+| 데이터 개요 | 지표 카드 가로 배열(rect 배경 + 큰 숫자 + 작은 설명), 아래에 목록 또는 차트 |
+| 내용 페이지 | 왼쪽 세로선 장식 + 제목, 아래에 다단 또는 목록 |
+| 비교/표 페이지 | table 요소 또는 나란한 카드, 머리글은 짙은 배경에 흰 글자 |
+| 차트 페이지 | chart 요소(column/line/pie)와 글 설명 |
+| 마무리 페이지 | 가운데 감사 문구 + 장식선, 스타일은 표지와 호응 |
 
-### 大纲模板
+### 개요 템플릿
 
-生成大纲时使用以下格式，交给用户确认：
+개요를 만들 때 다음 형식을 사용해 사용자에게 확인받으세요:
 
 ```text
-[PPT 标题] — [定位描述]，面向 [目标受众]
+[PPT 제목] — [포지셔닝 설명], 대상 [대상 청중]
 
-页面结构（N 页）：
-1. 封面页：[标题文案]
-2. [页面主题]：[要点1]、[要点2]、[要点3]
-3. [页面主题]：[要点描述]
+페이지 구성(N 페이지):
+1. 표지: [제목 문구]
+2. [페이지 주제]: [요점1], [요점2], [요점3]
+3. [페이지 주제]: [요점 설명]
 ...
-N. 结尾页：[结尾文案]
+N. 마무리 페이지: [마무리 문구]
 
-风格：[配色方案]，[排版风格]
+스타일: [배색 방안], [레이아웃 스타일]
 ```
 
-### 常用 Slide XML 模板
+### 자주 쓰는 Slide XML 템플릿
 
-可直接复制使用的模板（封面页、内容页、数据卡片页、结尾页）：[slide-templates.md](references/slide-templates.md)
+바로 복사해 쓸 수 있는 템플릿(표지, 내용 페이지, 데이터 카드 페이지, 마무리 페이지): [slide-templates.md](references/slide-templates.md)
 
 ---
 
-## 核心概念
+## 핵심 개념
 
-### URL 格式与 Token
+### URL 형식과 Token
 
-| URL 格式 | 示例 | Token 类型 | 处理方式 |
+| URL 형식 | 예시 | Token 유형 | 처리 방식 |
 |----------|------|-----------|----------|
-| `/slides/` | `https://example.larkoffice.com/slides/xxxxxxxxxxxxx` | `xml_presentation_id` | URL 路径中的 token 直接作为 `xml_presentation_id` 使用 |
-| `/wiki/` | `https://example.larkoffice.com/wiki/wikcnxxxxxxxxx` | `wiki_token` | ⚠️ **不能直接使用**，需要先查询获取真实的 `obj_token` |
+| `/slides/` | `https://example.larkoffice.com/slides/xxxxxxxxxxxxx` | `xml_presentation_id` | URL 경로의 token을 그대로 `xml_presentation_id`로 사용 |
+| `/wiki/` | `https://example.larkoffice.com/wiki/wikcnxxxxxxxxx` | `wiki_token` | ⚠️ **바로 사용할 수 없음**, 먼저 조회해 실제 `obj_token`을 가져와야 함 |
 
-### Wiki 链接特殊处理（关键！）
+### Wiki 링크 특별 처리 (핵심!)
 
-知识库链接（`/wiki/TOKEN`）背后可能是云文档、电子表格、幻灯片等不同类型的文档。**不能直接假设 URL 中的 token 就是 `xml_presentation_id`**，必须先查询实际类型和真实 token。
+위키 링크(`/wiki/TOKEN`) 뒤에는 클라우드 문서, 스프레드시트, 슬라이드 등 여러 유형의 문서가 있을 수 있습니다. **URL의 token이 곧 `xml_presentation_id`라고 가정해서는 안 되며**, 반드시 먼저 실제 유형과 실제 token을 조회하세요.
 
-#### 处理流程
+#### 처리 절차
 
-1. **使用 `wiki.spaces.get_node` 查询节点信息**
+1. **`wiki.spaces.get_node`(으)로 노드 정보 조회**
    ```bash
    lark-cli wiki spaces get_node --as user --params '{"token":"wiki_token"}'
    ```
 
-2. **从返回结果中提取关键信息**
-   - `node.obj_type`：文档类型，幻灯片对应 `slides`
-   - `node.obj_token`：**真实的演示文稿 token**（用于后续操作）
-   - `node.title`：文档标题
+2. **반환 결과에서 핵심 정보 추출**
+   - `node.obj_type`: 문서 유형, 슬라이드는 `slides`
+   - `node.obj_token`: **실제 프레젠테이션 token** (이후 작업에 사용)
+   - `node.title`: 문서 제목
 
-3. **确认 `obj_type` 为 `slides` 后，使用 `obj_token` 作为 `xml_presentation_id`**
+3. **`obj_type`이 `slides`임을 확인한 뒤 `obj_token`을 `xml_presentation_id`로 사용**
 
-#### 查询示例
+#### 조회 예시
 
 ```bash
-# 查询 wiki 节点
+# wiki 노드 조회
 lark-cli wiki spaces get_node --as user --params '{"token":"wikcnxxxxxxxxx"}'
 ```
 
-返回结果示例：
+반환 결과 예시:
 ```json
 {
    "node": {
       "obj_type": "slides",
       "obj_token": "xxxxxxxxxxxx",
-      "title": "2026 产品年度总结",
+      "title": "2026 제품 연간 결산",
       "node_type": "origin",
       "space_id": "1234567890"
    }
@@ -235,134 +235,134 @@ lark-cli wiki spaces get_node --as user --params '{"token":"wikcnxxxxxxxxx"}'
 ```
 
 ```bash
-# 用 obj_token 读取幻灯片内容
+# obj_token으로 슬라이드 내용 읽기
 lark-cli slides xml_presentations get --as user --params '{"xml_presentation_id":"xxxxxxxxxxxx"}'
 ```
 
-### 资源关系
+### 리소스 관계
 
 ```text
-Wiki Space (知识空间)
-└── Wiki Node (知识库节点, obj_type: slides)
+Wiki Space (지식 공간)
+└── Wiki Node (위키 노드, obj_type: slides)
     └── obj_token → xml_presentation_id
 
-Slides (演示文稿)
-├── xml_presentation_id (演示文稿唯一标识)
-├── revision_id (版本号)
-└── Slide (幻灯片页面)
-    └── slide_id (页面唯一标识)
+Slides (프레젠테이션)
+├── xml_presentation_id (프레젠테이션 고유 식별자)
+├── revision_id (버전 번호)
+└── Slide (슬라이드 페이지)
+    └── slide_id (페이지 고유 식별자)
 ```
 
-## Shortcuts（推荐优先使用）
+## Shortcuts(우선 사용 권장)
 
-Shortcut 是对常用操作的高级封装（`lark-cli slides +<verb> [flags]`）。有 Shortcut 的操作优先使用。
+Shortcut은 자주 쓰는 작업을 고수준으로 감싼 것입니다(`lark-cli slides +<verb> [flags]`). Shortcut이 있는 작업은 우선 사용하세요.
 
-| Shortcut | 说明 |
+| Shortcut | 설명 |
 |----------|------|
-| [`+create`](references/lark-slides-create.md) | 创建 PPT（可选 `--slides` 一步添加页面，支持 `<img src="@./local.png">` 占位符自动上传），bot 模式自动授权 |
-| [`+media-upload`](references/lark-slides-media-upload.md) | 上传本地图片到指定演示文稿，返回 `file_token`（用作 `<img src="...">`），最大 20 MB |
+| [`+create`](references/lark-slides-create.md) | PPT 생성(선택적 `--slides`로 페이지를 한 번에 추가, `<img src="@./local.png">` 자리표시자 자동 업로드 지원), bot 모드는 자동 승인 |
+| [`+media-upload`](references/lark-slides-media-upload.md) | 로컬 이미지를 지정한 프레젠테이션에 업로드하고 `file_token` 반환(`<img src="...">`로 사용), 최대 20 MB |
 
 ## API Resources
 
 ```bash
-lark-cli schema slides.<resource>.<method>    # 调用 API 前必须先查看参数结构
-lark-cli slides <resource> <method> [flags]  # 调用 API
+lark-cli schema slides.<resource>.<method>    # API 호출 전에 반드시 먼저 파라미터 구조 확인
+lark-cli slides <resource> <method> [flags]  # API 호출
 ```
 
-> **重要**：使用原生 API 时，必须先运行 `schema` 查看 `--data` / `--params` 参数结构，不要猜测字段格式。
+> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
 
 ### xml_presentations
 
-  - `get` — 读取ppt全文信息，xml格式返回
+  - `get` — ppt 전체 정보를 읽어 xml 형식으로 반환
 
 ### xml_presentation.slide
 
-  - `create` — 在指定 xml 演示文稿下创建页面
-  - `delete` — 删除指定 xml 演示文稿下的页面
+  - `create` — 지정한 xml 프레젠테이션에 페이지 생성
+  - `delete` — 지정한 xml 프레젠테이션의 페이지 삭제
 
-## 核心规则
+## 핵심 규칙
 
-1. **先出大纲再动手**：创建 PPT 前先生成大纲交给用户确认，避免返工
-2. **创建流程**：10 页以内推荐 `slides +create --slides '[...]'` 一步创建；超过 10 页先 `slides +create` 创建空白 PPT，再用 `xml_presentation.slide.create` 逐页添加
-3. **`<slide>` 直接子元素只有 `<style>`、`<data>`、`<note>`**：文本和图形必须放在 `<data>` 内
-4. **文本通过 `<content>` 表达**：必须用 `<content><p>...</p></content>`，不能把文字直接写在 shape 内
-5. **保存关键 ID**：后续操作需要 `xml_presentation_id`、`slide_id`、`revision_id`
-6. **删除谨慎**：删除操作不可逆，且至少保留一页幻灯片
-7. **没有元素级编辑能力**：飞书 slides XML API 只有 slide 级 `create` / `delete`，**没有更新单个 shape/img 坐标或尺寸的接口**。不要向用户承诺"微调坐标/尺寸"、"挪一下这个图"。要改只能整页重建（`xml_presentations.get` 读回 → 改 XML → `slide.delete` 旧页 + `slide.create` 新页），且 `slide_id` 会变、默认追加到末尾（要回原位需 `before_slide_id`）。整页重建前必须先告知用户代价并确认
-8. **`<img src>` 只能用上传到飞书 drive 的 `file_token`，禁止使用 http(s) 外链 URL**：飞书 slides 渲染端不会代理外链图片，外链 src 在 PPT 里通常不显示或显示破图。流程必须是「先把图存到本地 → 用 `slides +media-upload` 上传或 `+create --slides` 的 `@./path` 占位符自动上传 → 拿 `file_token` 写进 `<img src>`」。如果用户给了网图链接，先 `curl`/下载到 CWD 内再走上传流程，不要直接把外链 URL 塞进 `src`。**图片最大 20 MB**（slides upload API 不支持分片上传）。
+1. **개요 먼저, 작업은 그다음**: PPT를 만들기 전에 개요를 생성해 사용자에게 확인받아 재작업 방지
+2. **생성 절차**: 10페이지 이하는 `slides +create --slides '[...]'`로 한 번에 생성 권장. 10페이지를 넘으면 먼저 `slides +create`로 빈 PPT를 만든 뒤 `xml_presentation.slide.create`로 페이지를 하나씩 추가
+3. **`<slide>`의 직접 자식 요소는 `<style>`, `<data>`, `<note>`뿐**: 텍스트와 도형은 `<data>` 안에 넣어야 함
+4. **텍스트는 `<content>`로 표현**: 반드시 `<content><p>...</p></content>`를 사용하며, 글자를 shape 안에 직접 쓸 수 없음
+5. **핵심 ID 저장**: 이후 작업에 `xml_presentation_id`, `slide_id`, `revision_id` 필요
+6. **삭제는 신중히**: 삭제는 되돌릴 수 없으며 슬라이드를 최소 한 페이지는 남겨야 함
+7. **요소 단위 편집 기능 없음**: Lark slides XML API에는 slide 단위 `create` / `delete`만 있고 **개별 shape/img의 좌표나 크기를 업데이트하는 인터페이스가 없습니다**. 사용자에게 "좌표/크기 미세 조정", "이 그림 좀 옮기기"를 약속하지 마세요. 바꾸려면 페이지 전체를 다시 만들 수밖에 없고(`xml_presentations.get`으로 읽기 → XML 수정 → `slide.delete`로 이전 페이지 삭제 + `slide.create`로 새 페이지 생성), `slide_id`가 바뀌며 기본적으로 끝에 추가됩니다(원래 위치에 두려면 `before_slide_id` 필요). 페이지 전체를 다시 만들기 전에 반드시 사용자에게 대가를 알리고 확인받으세요
+8. **`<img src>`에는 Lark drive에 업로드한 `file_token`만 쓸 수 있고 http(s) 외부 링크 URL은 금지**: Lark slides 렌더링 쪽은 외부 이미지를 프록시하지 않으므로, 외부 src는 PPT에서 대개 표시되지 않거나 깨진 그림으로 보입니다. 절차는 반드시 「이미지를 로컬에 저장 → `slides +media-upload`로 업로드하거나 `+create --slides`의 `@./path` 자리표시자로 자동 업로드 → `file_token`을 받아 `<img src>`에 기입」이어야 합니다. 사용자가 웹 이미지 링크를 주면 먼저 `curl`/다운로드로 CWD 안에 저장한 뒤 업로드 절차를 밟고, 외부 URL을 `src`에 바로 넣지 마세요. **이미지는 최대 20 MB**(slides upload API는 분할 업로드 미지원).
 
-## 权限表
+## 권한 표
 
-| 方法 | 所需 scope |
+| 메서드 | 필요한 scope |
 |------|-----------|
-| `slides +create` | `slides:presentation:create`, `slides:presentation:write_only`（含 `@` 占位符时还需 `docs:document.media:upload`） |
-| `slides +media-upload` | `docs:document.media:upload`（wiki URL 解析还需 `wiki:node:read`） |
+| `slides +create` | `slides:presentation:create`, `slides:presentation:write_only`(`@` 자리표시자가 있으면 `docs:document.media:upload`도 필요) |
+| `slides +media-upload` | `docs:document.media:upload`(wiki URL 해석에는 `wiki:node:read`도 필요) |
 | `xml_presentations.get` | `slides:presentation:read` |
-| `xml_presentation.slide.create` | `slides:presentation:update` 或 `slides:presentation:write_only` |
-| `xml_presentation.slide.delete` | `slides:presentation:update` 或 `slides:presentation:write_only` |
+| `xml_presentation.slide.create` | `slides:presentation:update` 또는 `slides:presentation:write_only` |
+| `xml_presentation.slide.delete` | `slides:presentation:update` 또는 `slides:presentation:write_only` |
 
-## 常见错误速查
+## 자주 발생하는 오류 빠른 참조
 
-| 错误码 | 含义 | 解决方案 |
+| 오류 코드 | 의미 | 해결 방법 |
 |--------|------|----------|
-| 400 | XML 格式错误 | 检查 XML 语法，确保标签闭合 |
-| 400 | create 内容超出支持范围 | `xml_presentations.create` 仅用于创建空白 PPT，不要在这里传完整 slide 内容 |
-| 400 | 请求包装错误 | 检查 `--data` 是否按 schema 传入 `xml_presentation.content` 或 `slide.content` |
-| 404 | 演示文稿不存在 | 检查 `xml_presentation_id` 是否正确 |
-| 404 | 幻灯片不存在 | 检查 `slide_id` 是否正确 |
-| 403 | 权限不足 | 检查是否拥有对应的 scope |
-| 400 | 无法删除唯一幻灯片 | 演示文稿至少保留一页幻灯片 |
-| 1061002 | params error（媒体上传时） | 用 `slides +media-upload`，不要手拼原生 `medias/upload_all`；slides 唯一可用 `parent_type` 是 `slide_file` |
-| 1061004 | forbidden：当前身份对演示文稿无编辑权限 | 确认 user/bot 对目标 PPT 有编辑权限；bot 常见于 PPT 非该 bot 创建，需先授权或用 `+create --as bot` 新建 |
-| validation: unsafe file path | `--file` 给了绝对路径或上层路径 | `--file` 必须是 CWD 内相对路径；先 `cd` 到素材目录再执行 |
+| 400 | XML 형식 오류 | XML 문법을 확인하고 태그가 닫혔는지 확인 |
+| 400 | create 내용이 지원 범위 초과 | `xml_presentations.create`는 빈 PPT 생성 전용이므로 여기에 전체 slide 내용을 전달하지 말 것 |
+| 400 | 요청 감싸기 오류 | `--data`가 schema대로 `xml_presentation.content` 또는 `slide.content`를 전달하는지 확인 |
+| 404 | 프레젠테이션이 없음 | `xml_presentation_id`가 올바른지 확인 |
+| 404 | 슬라이드가 없음 | `slide_id`가 올바른지 확인 |
+| 403 | 권한 부족 | 해당 scope가 있는지 확인 |
+| 400 | 유일한 슬라이드는 삭제 불가 | 프레젠테이션에는 슬라이드를 최소 한 페이지 남겨야 함 |
+| 1061002 | params error(미디어 업로드 시) | `slides +media-upload`를 사용하고 원본 `medias/upload_all`을 직접 조립하지 말 것. slides에서 쓸 수 있는 `parent_type`은 `slide_file`뿐 |
+| 1061004 | forbidden: 현재 신원에 프레젠테이션 편집 권한이 없음 | user/bot에 대상 PPT 편집 권한이 있는지 확인. bot은 해당 bot이 만든 PPT가 아닌 경우가 흔하며, 먼저 승인받거나 `+create --as bot`으로 새로 생성 |
+| validation: unsafe file path | `--file`에 절대 경로나 상위 경로를 지정함 | `--file`은 CWD 안의 상대 경로여야 함. 먼저 소재 디렉터리로 `cd`한 뒤 실행 |
 
-## 创建前自查
+## 생성 전 자체 점검
 
-逐页生成 XML 前，快速检查：
+페이지별 XML을 생성하기 전에 빠르게 확인하세요:
 
-- [ ] 每页背景色/渐变是否设置？风格是否与整体一致？
-- [ ] 标题用大字号（28-48），正文用小字号（13-16），层级分明？
-- [ ] 同类元素配色一致？（如所有指标卡片同色系、所有正文同色）
-- [ ] 装饰元素（分割线、色块、竖线）颜色是否与主色协调？
-- [ ] 文本框尺寸是否足够容纳内容？（宽度 × 高度）
-- [ ] shape 的 `type` 是否正确？（文本框用 `text`，装饰用 `rect`）
-- [ ] XML 标签是否全部正确闭合？特殊字符（`&`、`<`、`>`）是否转义？
+- [ ] 페이지마다 배경색/그라데이션을 설정했는가? 스타일이 전체와 일관된가?
+- [ ] 제목은 큰 글자(28-48), 본문은 작은 글자(13-16)로 계층이 뚜렷한가?
+- [ ] 같은 종류의 요소 배색이 일관된가? (예: 모든 지표 카드는 같은 색 계열, 모든 본문은 같은 색)
+- [ ] 장식 요소(구분선, 색 블록, 세로선)의 색이 주색과 어울리는가?
+- [ ] 텍스트 상자 크기가 내용을 담기에 충분한가? (너비 × 높이)
+- [ ] shape의 `type`이 올바른가? (텍스트 상자는 `text`, 장식은 `rect`)
+- [ ] XML 태그가 모두 올바르게 닫혔는가? 특수 문자(`&`, `<`, `>`)를 이스케이프했는가?
 
-## 症状 → 修复表
+## 증상 → 해결표
 
-| 看到的问题 | 改什么 |
+| 보이는 문제 | 바꿀 것 |
 |-----------|--------|
-| 文字被截断/看不全 | 增大 shape 的 `width` 或 `height` |
-| 元素重叠 | 调整 `topLeftX`/`topLeftY`，拉开间距 |
-| 页面大面积空白 | 缩小元素间距，或增加内容填充 |
-| 文字和背景色太接近 | 深色背景用浅色文字，浅色背景用深色文字 |
-| 表格列宽不合理 | 调整 `colgroup` 中 `col` 的 `width` 值 |
-| 图表没有显示 | 检查 `chartPlotArea` 和 `chartData` 是否都包含，`dim1`/`dim2` 数据数量是否匹配 |
-| 图片被裁掉一部分 | `<img>` 的 `width`/`height` 是裁剪后尺寸，比例和原图不一致时会自动裁剪；要整图显示就让 `width:height` 对齐原图比例 |
-| 给已有页加图后，原页文字/形状消失了 | 替换整页时必须把原 slide 的 `<data>` 所有元素原样搬过来，不能只写新 `<img>` |
-| 渐变背景变成白色 | 渐变必须用 `rgba()` 格式 + 百分比停靠点，如 `linear-gradient(135deg,rgba(30,60,114,1) 0%,rgba(59,130,246,1) 100%)`；用 `rgb()` 或省略停靠点会被回退为白色 |
-| 渐变方向不对 | 调整 `linear-gradient` 的角度（`90deg` 水平、`180deg` 垂直、`135deg` 对角线） |
-| 整体风格不统一 | 封面页和结尾页用同一背景，内容页保持一致的配色和字号体系 |
-| API 返回 400 | 检查 XML 语法：标签闭合、属性引号、特殊字符转义 |
-| API 返回 3350001 | `xml_presentation_id` 不是通过 `xml_presentations.create` 创建的，或 token 不正确 |
-| 图片不显示 / `<img src>` 仍是 `@path` | `@` 占位符**只在 `+create --slides` 中替换**；直接调 `xml_presentation.slide.create` 必须先用 `+media-upload` 拿 `file_token` 写进 src |
-| 上传图片报 1061002 params error | `parent_type` 必须是 `slide_file`（slides 唯一接受值）；不要手拼，用 `slides +media-upload` |
+| 글자가 잘리거나 다 보이지 않음 | shape의 `width` 또는 `height` 키우기 |
+| 요소가 겹침 | `topLeftX`/`topLeftY`를 조정해 간격 벌리기 |
+| 페이지에 넓은 빈 영역 | 요소 간격을 줄이거나 내용을 더 채우기 |
+| 글자색과 배경색이 너무 비슷함 | 짙은 배경에는 옅은 글자, 옅은 배경에는 짙은 글자 |
+| 표 열 너비가 부적절 | `colgroup`의 `col` `width` 값 조정 |
+| 차트가 표시되지 않음 | `chartPlotArea`와 `chartData`가 모두 있는지, `dim1`/`dim2` 데이터 개수가 맞는지 확인 |
+| 이미지 일부가 잘림 | `<img>`의 `width`/`height`는 자른 뒤의 크기이며, 비율이 원본과 다르면 자동으로 잘림. 전체를 보이려면 `width:height`를 원본 비율에 맞추기 |
+| 기존 페이지에 이미지를 넣은 뒤 원래 글자/도형이 사라짐 | 페이지 전체를 교체할 때는 기존 slide의 `<data>` 요소를 모두 그대로 옮겨야 하며, 새 `<img>`만 써서는 안 됨 |
+| 그라데이션 배경이 흰색이 됨 | 그라데이션은 `rgba()` 형식 + 백분율 정지점 필수. 예: `linear-gradient(135deg,rgba(30,60,114,1) 0%,rgba(59,130,246,1) 100%)`. `rgb()`를 쓰거나 정지점을 생략하면 흰색으로 폴백 |
+| 그라데이션 방향이 틀림 | `linear-gradient`의 각도 조정(`90deg` 가로, `180deg` 세로, `135deg` 대각선) |
+| 전체 스타일이 통일되지 않음 | 표지와 마무리 페이지는 같은 배경을 쓰고, 내용 페이지는 배색과 글자 크기 체계를 일관되게 유지 |
+| API가 400 반환 | XML 문법 확인: 태그 닫기, 속성 따옴표, 특수 문자 이스케이프 |
+| API가 3350001 반환 | `xml_presentation_id`가 `xml_presentations.create`로 만든 것이 아니거나 token이 올바르지 않음 |
+| 이미지가 표시되지 않음 / `<img src>`가 여전히 `@path` | `@` 자리표시자는 **`+create --slides`에서만 교체됨**. `xml_presentation.slide.create`를 직접 호출할 때는 먼저 `+media-upload`로 `file_token`을 받아 src에 써야 함 |
+| 이미지 업로드 시 1061002 params error | `parent_type`은 `slide_file`이어야 함(slides가 받는 유일한 값). 직접 조립하지 말고 `slides +media-upload` 사용 |
 
-## 参考文档
+## 참조 문서
 
-| 文档 | 说明 |
+| 문서 | 설명 |
 |------|------|
-| [lark-slides-create.md](references/lark-slides-create.md) | **+create Shortcut：创建 PPT（支持 `--slides` 一步添加页面，含 `@` 占位符自动上传图片）** |
-| [lark-slides-media-upload.md](references/lark-slides-media-upload.md) | **+media-upload Shortcut：上传本地图片，返回 `file_token`** |
-| [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md) | **XML Schema 精简速查（必读）** |
-| [slide-templates.md](references/slide-templates.md) | 可复制的 Slide XML 模板 |
-| [xml-format-guide.md](references/xml-format-guide.md) | XML 详细结构与示例 |
-| [examples.md](references/examples.md) | CLI 调用示例 |
-| [slides_demo.xml](references/slides_demo.xml) | 真实 PPT 的完整 XML |
-| [slides_xml_schema_definition.xml](references/slides_xml_schema_definition.xml) | **完整 Schema 定义**（唯一协议依据） |
-| [lark-slides-xml-presentations-create.md](references/lark-slides-xml-presentations-create.md) | 创建空白 PPT 命令详情 |
-| [lark-slides-xml-presentations-get.md](references/lark-slides-xml-presentations-get.md) | 读取 PPT 命令详情 |
-| [lark-slides-xml-presentation-slide-create.md](references/lark-slides-xml-presentation-slide-create.md) | 添加幻灯片命令详情 |
-| [lark-slides-xml-presentation-slide-delete.md](references/lark-slides-xml-presentation-slide-delete.md) | 删除幻灯片命令详情 |
+| [lark-slides-create.md](references/lark-slides-create.md) | **+create Shortcut: PPT 생성(`--slides`로 페이지를 한 번에 추가, `@` 자리표시자 이미지 자동 업로드 지원)** |
+| [lark-slides-media-upload.md](references/lark-slides-media-upload.md) | **+media-upload Shortcut: 로컬 이미지를 업로드하고 `file_token` 반환** |
+| [xml-schema-quick-ref.md](references/xml-schema-quick-ref.md) | **XML Schema 요약 빠른 참조(필독)** |
+| [slide-templates.md](references/slide-templates.md) | 복사해 쓸 수 있는 Slide XML 템플릿 |
+| [xml-format-guide.md](references/xml-format-guide.md) | XML 상세 구조와 예시 |
+| [examples.md](references/examples.md) | CLI 호출 예시 |
+| [slides_demo.xml](references/slides_demo.xml) | 실제 PPT의 전체 XML |
+| [slides_xml_schema_definition.xml](references/slides_xml_schema_definition.xml) | **전체 Schema 정의**(유일한 프로토콜 근거) |
+| [lark-slides-xml-presentations-create.md](references/lark-slides-xml-presentations-create.md) | 빈 PPT 생성 명령 상세 |
+| [lark-slides-xml-presentations-get.md](references/lark-slides-xml-presentations-get.md) | PPT 읽기 명령 상세 |
+| [lark-slides-xml-presentation-slide-create.md](references/lark-slides-xml-presentation-slide-create.md) | 슬라이드 추가 명령 상세 |
+| [lark-slides-xml-presentation-slide-delete.md](references/lark-slides-xml-presentation-slide-delete.md) | 슬라이드 삭제 명령 상세 |
 
-> **注意**：如果 md 内容与 `slides_xml_schema_definition.xml` 或 `lark-cli schema slides.<resource>.<method>` 输出不一致，以后两者为准。
+> **주의**: md 내용이 `slides_xml_schema_definition.xml` 또는 `lark-cli schema slides.<resource>.<method>` 출력과 다르면 뒤의 두 가지를 기준으로 합니다.

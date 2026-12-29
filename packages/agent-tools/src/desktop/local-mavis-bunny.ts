@@ -79,11 +79,11 @@ const contextWriteSchema = z
   })
   .strict()
   .refine((value) => (value.summary === undefined) !== (value.sections === undefined), {
-    message: 'summary 和 sections 只给一个：整份改写用 summary，只改几节用 sections',
+    message: 'summary와 sections 중 하나만 전달하세요. 전체를 다시 쓰려면 summary, 일부 절만 바꾸려면 sections를 사용하세요',
   });
 
 function spaceContextSummaryTooLong(length: number): string {
-  return `当前 ${length} 个字符，上限 ${SPACE_CONTEXT_SUMMARY_MAX}，至少要删掉 ${length - SPACE_CONTEXT_SUMMARY_MAX} 个字符`;
+  return `현재 ${length}자, 상한 ${SPACE_CONTEXT_SUMMARY_MAX}자입니다. 최소 ${length - SPACE_CONTEXT_SUMMARY_MAX}자를 줄여야 합니다`;
 }
 const taskModelSetSchema = z.object({ model: idString }).strict();
 

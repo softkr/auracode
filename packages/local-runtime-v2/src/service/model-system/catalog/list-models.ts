@@ -223,7 +223,7 @@ function modelDisplayName(model: LocalModelConfig, modelId: string): string {
   return typeof model.name === 'string' ? model.name : modelId;
 }
 
-/** Usage hint delivered with the model, e.g. "用量翻倍"; absent models show none. */
+/** Usage hint delivered with the model, e.g. "사용량 2배"; absent models show none. */
 function modelHintField(model: LocalModelConfig): Partial<ModelProviderModelEntry> {
   const hint = typeof model.hint === 'string' ? model.hint.trim() : '';
   return hint ? { hint } : {};

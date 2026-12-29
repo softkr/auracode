@@ -10,7 +10,7 @@ from pathlib import Path
 
 def render(inp: Path, out: Path):
     css = out.with_suffix('.reference.css')
-    css.write_text('body{font-family:"PingFang SC","Songti SC","STSong",serif;} h1,h2,h3{color:#111;} table{border-collapse:collapse;} td,th{border:1px solid #333;} ', encoding='utf-8')
+    css.write_text('body{font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans CJK KR",sans-serif;} h1,h2,h3{color:#111;} table{border-collapse:collapse;} td,th{border:1px solid #333;} ', encoding='utf-8')
     cmd = ['pandoc', str(inp), '-f', 'markdown+pipe_tables+grid_tables+raw_html+yaml_metadata_block', '-t', 'docx', '--resource-path', str(inp.parent), '-o', str(out)]
     subprocess.run(cmd, check=True)
     print(f'rendered: {out}')

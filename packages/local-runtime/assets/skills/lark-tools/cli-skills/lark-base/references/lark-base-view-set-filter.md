@@ -1,10 +1,10 @@
 # base +view-set-filter
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-更新筛选配置。
+필터 구성을 업데이트한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
 lark-cli base +view-set-filter \
@@ -14,7 +14,7 @@ lark-cli base +view-set-filter \
   --json '{"logic":"and","conditions":[["fld_status","intersects",["Doing"]],["fld_owner","intersects",[{"id":"ou_xxx"}]],["fld_end","empty"]]}'
 ```
 
-## JSON 结构
+## JSON 구조
 
 ```json
 {
@@ -27,39 +27,39 @@ lark-cli base +view-set-filter \
 }
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--table-id <id_or_name>` | 是 | 表 ID 或表名 |
-| `--view-id <id_or_name>` | 是 | 视图 ID 或视图名 |
-| `--json <body>` | 是 | JSON 对象 |
+| `--base-token <token>` | 예 | Base Token |
+| `--table-id <id_or_name>` | 예 | 테이블 ID 또는 테이블 이름 |
+| `--view-id <id_or_name>` | 예 | 뷰 ID 또는 뷰 이름 |
+| `--json <body>` | 예 | JSON 객체 |
 
-## API 入参详情
+## API 입력 파라미터 상세
 
-**HTTP 方法和路径：**
+**HTTP 메서드와 경로:**
 
 ```
 PUT /open-apis/base/v3/bases/:base_token/tables/:table_id/views/:view_id/filter
 ```
 
-## 返回重点
+## 반환 핵심
 
-- 返回更新后的筛选配置。
+- 업데이트된 필터 구성을 반환한다.
 
-## 结构规则
+## 구조 규칙
 
-- `logic`：可选，`and` / `or`，默认 `and`
-- `conditions`：数组，可为空；每项必须是 `[field, operator, value?]`
-- `field`：字段 id 或字段名，长度 `1..100`
+- `logic`: 선택. `and` / `or`, 기본값 `and`
+- `conditions`: 배열. 비어 있어도 된다. 각 항목은 반드시 `[field, operator, value?]`
+- `field`: 필드 id 또는 필드 이름, 길이 `1..100`
 - `operator`：`== != > >= < <= intersects disjoint empty non_empty`
-- `value`：按字段类型填写；`empty` / `non_empty` 可省略 `value`
+- `value`: 필드 유형에 맞게 작성한다. `empty` / `non_empty`는 `value`를 생략할 수 있다
 
-### 典型 `value` 形状
+### 일반적인 `value` 형태
 
-- `text` / `location` / `formula`：字符串
-- `number` / `auto_number`：数字
+- `text` / `location` / `formula`: 문자열
+- `number` / `auto_number`: 숫자
 - `select`：`["Todo"]`
 - `user` / `created_by` / `updated_by`：`[{ "id": "ou_xxx" }]`
 - `link`：`[{ "id": "rec_xxx" }]`
@@ -67,26 +67,26 @@ PUT /open-apis/base/v3/bases/:base_token/tables/:table_id/views/:view_id/filter
 - `datetime` / `created_at` / `updated_at`：`"ExactDate(YYYY-MM-DD)"`、`"Today"`、`"Tomorrow"`、`"Yesterday"`
 
 
-## JSON Schema（原文）
+## JSON Schema(원문)
 
 ```json
 {"type":"object","properties":{"logic":{"type":"string","enum":["and","or"],"default":"and","description":"Filter Condition Logic"},"conditions":{"type":"array","items":{"type":"array","minItems":3,"maxItems":3,"items":[{"type":"string","minLength":1,"maxLength":100,"description":"Field id or name"},{"type":"string","enum":["==","!=",">",">=","<","<=","intersects","disjoint","empty","non_empty"],"description":"Condition operator"},{"anyOf":[{"not":{}},{"anyOf":[{"anyOf":[{"type":"string","description":"text & formula & location field support string as filter value"},{"type":"number","description":"number & auto_number(the underfly incremental_number) field support number as filter value"},{"type":"array","items":{"type":"string","description":"option name"},"description":"select field support one option: [\"option1\"] or multiple options: `[\"option1\", \"option2\"]` as filter value."},{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","description":"record id"}},"required":["id"],"additionalProperties":false},"description":"link field support record id list as filter value"},{"type":"string","description":"\ndatetime & create_at & updated_at field support relative and absolute filter value.\nabsolute:\n- \"ExactDate(yyyy-MM-dd)\"\nrelative:\n- Today\n- Tomorrow\n- Yesterday\n"},{"type":"array","items":{"type":"object","properties":{"id":{"type":"string","description":"user id"}},"required":["id"],"additionalProperties":false},"description":"user field support user id list as filter value"},{"type":"boolean","description":"checkbox field support boolean as filter value"}]},{"type":"null"}]}]}],"description":"one condition expression. shape: [field_id, filter_operator, value]. when operator is \"empty\" or \"non_empty\", the value is not required."},"default":[]}},"additionalProperties":false,"$schema":"http://json-schema.org/draft-07/schema#"}
 
 ```
 
-## 工作流
+## 워크플로
 
 
-1. 建议先用 `+view-get-filter` 拉现状，再做最小化修改。
+1. 먼저 `+view-get-filter`(으)로 현재 상태를 가져온 뒤 최소한으로 수정하는 것을 권장한다.
 
-## 坑点
+## 함정
 
-- ⚠️ 这是写入操作，执行前必须确认。
-- ⚠️ 条件必须用 tuple，不要再写旧的 `{"field_name":...,"operator":...}` 对象风格。
-- ⚠️ `empty` / `non_empty` 不要硬塞 value；`select` / `user` / `link` 也不要直接写单值。
-- ⚠️ 日期值要保留 `ExactDate(...)` 外壳，不要直接写裸日期字符串。
+- ⚠️ 쓰기 작업이므로 실행 전에 반드시 확인해야 한다.
+- ⚠️ 조건은 반드시 tuple을 사용한다. 구버전 `{"field_name":...,"operator":...}` 객체 스타일은 더 이상 쓰지 않는다.
+- ⚠️ `empty` / `non_empty`에는 value를 억지로 넣지 않는다. `select` / `user` / `link`에도 단일 값을 바로 쓰지 않는다.
+- ⚠️ 날짜 값은 `ExactDate(...)` 감싸기를 유지해야 하며 날짜 문자열을 그대로 쓰지 않는다.
 
-## 参考
+## 참고
 
-- [lark-base-view.md](lark-base-view.md) — view 索引页
-- [lark-base-view-get-filter.md](lark-base-view-get-filter.md) — 读取筛选
+- [lark-base-view.md](lark-base-view.md) — view 색인 페이지
+- [lark-base-view-get-filter.md](lark-base-view-get-filter.md) — 필터 읽기

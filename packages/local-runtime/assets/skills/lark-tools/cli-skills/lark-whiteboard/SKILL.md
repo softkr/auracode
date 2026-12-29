@@ -2,8 +2,8 @@
 name: lark-whiteboard
 version: 1.0.0
 description: >
-  飞书画板：查询和编辑飞书云文档中的画板。支持导出画板为预览图片、导出原始节点结构、使用 PlantUML/Mermaid 代码或 OpenAPI 原生格式更新画板内容。
-  当用户需要查看画板内容、导出画板图片、或编辑画板，或是需要可视化表达架构、流程、组织关系、时间线、因果、对比等结构化信息时使用此 skill，无论是否提及"画板"。
+  Lark 화이트보드: Lark 클라우드 문서 안의 화이트보드를 조회하고 편집합니다. 화이트보드를 미리보기 이미지로 내보내기, 원본 노드 구조 내보내기, PlantUML/Mermaid 코드 또는 OpenAPI 네이티브 형식으로 화이트보드 내용 업데이트를 지원합니다.
+  사용자가 화이트보드 내용을 보거나, 화이트보드 이미지를 내보내거나, 화이트보드를 편집해야 할 때, 또는 아키텍처, 흐름, 조직 관계, 타임라인, 인과, 비교 같은 구조화 정보를 시각적으로 표현해야 할 때 "화이트보드"를 언급했는지와 관계없이 이 skill을 사용하세요.
 metadata:
   requires:
     bins: [ "lark-cli" ]
@@ -12,107 +12,107 @@ metadata:
 
 # whiteboard (v1)
 
-**CRITICAL — 开始前 MUST 先用 Read 工具读取 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)，其中包含认证、权限处理**
+**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
 
-## 核心概念
+## 핵심 개념
 
-### 画板 Token
+### 화이트보드 Token
 
-画板 token 是画板的唯一标识符。飞书画板嵌入在云文档中，可以从云文档的 `docs +fetch` 结果中获取（`<whiteboard token="xxx"/>`
-标签），或从 `docs +update` 新建画板后的 `data.board_tokens` 字段中获取。
+화이트보드 token은 화이트보드의 고유 식별자입니다. Lark 화이트보드는 클라우드 문서에 삽입되어 있으며, 클라우드 문서의 `docs +fetch` 결과(`<whiteboard token="xxx"/>`
+태그)에서 가져오거나, `docs +update`로 화이트보드를 새로 만든 뒤의 `data.board_tokens` 필드에서 가져올 수 있습니다.
 
-## 快速决策
+## 빠른 판단
 
-当需要插入图表时：
+차트를 삽입해야 할 때:
 
-1. 能否使用飞书画板？
-    - 能 → 走画板路径（推荐！可编辑、可协作）
-    - 不能 → 走图片路径
+1. Lark 화이트보드를 사용할 수 있는가?
+    - 가능 → 화이트보드 경로(권장! 편집·협업 가능)
+    - 불가 → 이미지 경로
 
-| 用户需求                             | 推荐 Shortcut                                                                                                                                            |
+| 사용자 요구                             | 권장 Shortcut                                                                                                                                            |
 |----------------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------|
-| "查看这个画板的内容"                      | [`+query --output_as image`](references/lark-whiteboard-query.md)                                                                                      |
-| "导出画板为图片"                        | [`+query --output_as image`](references/lark-whiteboard-query.md)                                                                                      |
-| "获取画板的 PlantUML/Mermaid 代码"      | [`+query --output_as code`](references/lark-whiteboard-query.md)                                                                                       |
-| "检查画板是否由 PlantUML/Mermaid 代码块组成" | [`+query --output_as code`](references/lark-whiteboard-query.md)                                                                                       |
-| "修改画板某个节点的颜色或文字"                 | [`+query --output_as raw`](references/lark-whiteboard-query.md) 后 [`+update`](references/lark-whiteboard-update.md)                                    |
-| "用 PlantUML 绘制画板"                | [`+update --input_format plantuml`](references/lark-whiteboard-update.md)                                                                              |
-| "用 Mermaid 绘制画板"                 | [`+update --input_format mermaid`](references/lark-whiteboard-update.md)                                                                               |
-| "在画板绘制复杂图表"                      | [`+update --input_format raw`](references/lark-whiteboard-update.md), 需要使用 whiteboard-cli 工具，参见 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md) |
+| "이 화이트보드 내용 보기"                      | [`+query --output_as image`](references/lark-whiteboard-query.md)                                                                                      |
+| "화이트보드를 이미지로 내보내기"                        | [`+query --output_as image`](references/lark-whiteboard-query.md)                                                                                      |
+| "화이트보드의 PlantUML/Mermaid 코드 가져오기"      | [`+query --output_as code`](references/lark-whiteboard-query.md)                                                                                       |
+| "화이트보드가 PlantUML/Mermaid 코드 블록으로 구성됐는지 확인" | [`+query --output_as code`](references/lark-whiteboard-query.md)                                                                                       |
+| "화이트보드의 특정 노드 색상이나 글자 수정"                 | [`+query --output_as raw`](references/lark-whiteboard-query.md) 후 [`+update`](references/lark-whiteboard-update.md)                                    |
+| "PlantUML로 화이트보드 그리기"                | [`+update --input_format plantuml`](references/lark-whiteboard-update.md)                                                                              |
+| "Mermaid로 화이트보드 그리기"                 | [`+update --input_format mermaid`](references/lark-whiteboard-update.md)                                                                               |
+| "화이트보드에 복잡한 차트 그리기"                      | [`+update --input_format raw`](references/lark-whiteboard-update.md), whiteboard-cli 도구를 사용해야 하며 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md) 참조 |
 
 ## Shortcuts
 
-| Shortcut                                          | 说明                                          |
+| Shortcut                                          | 설명                                          |
 |---------------------------------------------------|---------------------------------------------|
-| [`+query`](references/lark-whiteboard-query.md)   | 查询画板，导出为预览图片、代码或原始节点结构                      |
-| [`+update`](references/lark-whiteboard-update.md) | 更新画板内容，支持 PlantUML、Mermaid 或 OpenAPI 原生格式输入 |
+| [`+query`](references/lark-whiteboard-query.md)   | 화이트보드를 조회해 미리보기 이미지, 코드 또는 원본 노드 구조로 내보내기                      |
+| [`+update`](references/lark-whiteboard-update.md) | 화이트보드 내용 업데이트, PlantUML, Mermaid 또는 OpenAPI 네이티브 형식 입력 지원 |
 
 ## Workflow
 
-### 场景 1: 创作一个画板
+### 장면 1: 화이트보드 만들기
 
-1. 确定需要创作的画板 Token（从用户请求或对应的文档中获取）与要创作的内容
-2. 参考 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md) 生成画板内容
-3. 使用 [`+update`](references/lark-whiteboard-update.md) shortcut 更新画板内容
+1. 작성할 화이트보드 Token(사용자 요청 또는 해당 문서에서 획득)과 작성할 내용을 확정하세요
+2. [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md)를 참조해 화이트보드 내용을 생성하세요
+3. [`+update`](references/lark-whiteboard-update.md) shortcut으로 화이트보드 내용을 업데이트하세요
 
-### 场景 2: 修改或优化一个画板
+### 장면 2: 화이트보드 수정 또는 개선
 
-1. 确定要修改的画板 Token （从用户请求或对应的文档中获取）
-2. 使用 [`+query --output_as code`](references/lark-whiteboard-query.md) shortcut 导出画板代码，确认画板是否由 Mermaid 或
-   PlantUML 绘制
-    1. 如果 +query --output_as code 返回了 Mermaid / PlantUML 代码块，则在这一代码的基础上优化修改
-    2. 如果没有返回代码块，则使用 [`+query --output_as image`](references/lark-whiteboard-query.md)
-       获取画板预览图片，根据图片内容参考 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md) 重绘优化
-    3. 如果用户只需要简单修改某个节点的文本内容/颜色，可以使用 [
-       `+query --output_as raw`](references/lark-whiteboard-query.md) shortcut 导出画板原生 OpenAPI 格式，并在此基础上修改。
-    4. 如果用户有明确要求，则以用户要求优先。
-3. 使用 [`+update`](references/lark-whiteboard-update.md) shortcut 创建新的画板内容。根据用户需求，你可能会需要使用 [
-   `docs +update`](../lark-doc/references/lark-doc-update.md) 创建新的画板，或使用 [
-   `+update --overwrite`](references/lark-whiteboard-update.md) 在原画板上覆盖式更新。
+1. 수정할 화이트보드 Token을 확정하세요 (사용자 요청 또는 해당 문서에서 획득)
+2. [`+query --output_as code`](references/lark-whiteboard-query.md) shortcut으로 화이트보드 코드를 내보내, 화이트보드가 Mermaid 또는
+   PlantUML로 그려졌는지 확인하세요
+    1. +query --output_as code가 Mermaid / PlantUML 코드 블록을 반환했으면, 이 코드를 바탕으로 개선·수정하세요
+    2. 코드 블록이 반환되지 않았으면 [`+query --output_as image`](references/lark-whiteboard-query.md)로
+       화이트보드 미리보기 이미지를 가져와, 이미지 내용을 바탕으로 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md)를 참조해 다시 그려 개선하세요
+    3. 사용자가 특정 노드의 텍스트 내용/색상만 간단히 수정하려는 경우에는 [
+       `+query --output_as raw`](references/lark-whiteboard-query.md) shortcut으로 화이트보드의 네이티브 OpenAPI 형식을 내보내 이를 바탕으로 수정할 수 있습니다.
+    4. 사용자의 명확한 요구가 있으면 사용자 요구를 우선하세요.
+3. [`+update`](references/lark-whiteboard-update.md) shortcut으로 새 화이트보드 내용을 만드세요. 사용자 요구에 따라 [
+   `docs +update`](../lark-doc/references/lark-doc-update.md)로 새 화이트보드를 만들거나, [
+   `+update --overwrite`](references/lark-whiteboard-update.md)로 기존 화이트보드를 덮어써 업데이트해야 할 수 있습니다.
 
-## 与 lark-doc 的配合使用
+## lark-doc과 함께 사용하기
 
-### 场景 1: 从文档中获取画板 token
+### 장면 1: 문서에서 화이트보드 token 가져오기
 
-1. 使用 `lark-doc` 的 [`+fetch`](../lark-doc/references/lark-doc-fetch.md) 获取文档内容
-2. 从返回的 markdown 中解析 `<whiteboard token="xxx"/>` 标签，记录画板 token
-3. 使用本 skill 的 `+query` 或 `+update` 读取或操作画板
+1. `lark-doc`의 [`+fetch`](../lark-doc/references/lark-doc-fetch.md)로 문서 내용을 가져오세요
+2. 반환된 markdown에서 `<whiteboard token="xxx"/>` 태그를 파싱해 화이트보드 token을 기록하세요
+3. 이 skill의 `+query` 또는 `+update`로 화이트보드를 읽거나 조작하세요
 
-### 场景 2: 新建画板并编辑（完整流程）
+### 장면 2: 화이트보드를 새로 만들어 편집하기(전체 절차)
 
-这是最常见的使用场景，**必须完整执行以下步骤**：
+가장 흔한 사용 장면이며, **아래 단계를 모두 빠짐없이 실행해야 합니다**:
 
-1. 使用 `lark-doc` 的 [`+update`](../lark-doc/references/lark-doc-update.md) 创建空白画板
-    - 在 markdown 中传入 `<whiteboard type="blank"></whiteboard>`
-    - **注意这一 XML 标签不要转义**
-    - 需要多个画板时，重复多个 whiteboard 标签
+1. `lark-doc`의 [`+update`](../lark-doc/references/lark-doc-update.md)로 빈 화이트보드를 만드세요
+    - markdown에 `<whiteboard type="blank"></whiteboard>`를 전달
+    - **이 XML 태그는 이스케이프하지 마세요**
+    - 화이트보드가 여러 개 필요하면 whiteboard 태그를 여러 번 반복
 
-2. 从响应的 `data.board_tokens` 中获取新建画板的 token 列表
-    - 记录每个 token 对应的图表类型和位置
+2. 응답의 `data.board_tokens`에서 새로 만든 화이트보드의 token 목록을 가져오세요
+    - 각 token에 대응하는 차트 유형과 위치를 기록
 
-3. 根据文档主题，为每个画板设计相应的内容
-    - 参考下方"常见图表模板与参考指南"选择合适的语法
-    - 使用 Mermaid（推荐）、PlantUML 或 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md) 生成内容
+3. 문서 주제에 맞춰 화이트보드마다 알맞은 내용을 설계하세요
+    - 아래 "자주 쓰는 차트 템플릿과 참조 가이드"를 보고 적절한 문법 선택
+    - Mermaid(권장), PlantUML 또는 [lark-whiteboard-cli](../lark-whiteboard-cli/SKILL.md)로 내용 생성
 
-4. **逐个更新画板**：使用本 skill 的 `+update` shortcut 编辑每个画板的内容
-    - 不要遗漏任何一个画板 token
-    - 确保每个画板都有实际内容，不是空白
+4. **화이트보드를 하나씩 업데이트**: 이 skill의 `+update` shortcut으로 각 화이트보드 내용을 편집하세요
+    - 화이트보드 token을 하나도 빠뜨리지 말 것
+    - 모든 화이트보드에 빈 상태가 아닌 실제 내용이 있는지 확인
 
-### 常见图表模板与参考指南
+### 자주 쓰는 차트 템플릿과 참조 가이드
 
-| 图表类型           | 推荐语法               | 详细参考指南                                                                                      |
+| 차트 유형           | 권장 문법               | 상세 참조 가이드                                                                                      |
 |----------------|--------------------|---------------------------------------------------------------------------------------------|
-| 架构图            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/architecture.md](../lark-whiteboard-cli/scenes/architecture.md) |
-| 流程图            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/flowchart.md](../lark-whiteboard-cli/scenes/flowchart.md)       |
-| 组织架构图          | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/organization.md](../lark-whiteboard-cli/scenes/organization.md) |
-| 里程碑/时间线        | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/milestone.md](../lark-whiteboard-cli/scenes/milestone.md)       |
-| 鱼骨图            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/fishbone.md](../lark-whiteboard-cli/scenes/fishbone.md)         |
-| 对比图            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/comparison.md](../lark-whiteboard-cli/scenes/comparison.md)     |
-| 飞轮图            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/flywheel.md](../lark-whiteboard-cli/scenes/flywheel.md)         |
-| 金字塔图           | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/pyramid.md](../lark-whiteboard-cli/scenes/pyramid.md)           |
-| 思维导图/饼图/时序图/类图 | Mermaid            | [lark-whiteboard-cli/scenes/mermaid.md](../lark-whiteboard-cli/scenes/mermaid.md)           |
-| 柱状图            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/bar-chart.md](../lark-whiteboard-cli/scenes/bar-chart.md)       |
-| 折线图            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/line-chart.md](../lark-whiteboard-cli/scenes/line-chart.md)     |
-| 树状图            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/treemap.md](../lark-whiteboard-cli/scenes/treemap.md)           |
-| 漏斗图            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/funnel.md](../lark-whiteboard-cli/scenes/funnel.md)             |
-| 泳道图            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/swimlane.md](../lark-whiteboard-cli/scenes/swimlane.md)         |
+| 아키텍처 다이어그램            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/architecture.md](../lark-whiteboard-cli/scenes/architecture.md) |
+| 순서도            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/flowchart.md](../lark-whiteboard-cli/scenes/flowchart.md)       |
+| 조직도          | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/organization.md](../lark-whiteboard-cli/scenes/organization.md) |
+| 마일스톤/타임라인        | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/milestone.md](../lark-whiteboard-cli/scenes/milestone.md)       |
+| 피시본 다이어그램            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/fishbone.md](../lark-whiteboard-cli/scenes/fishbone.md)         |
+| 비교도            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/comparison.md](../lark-whiteboard-cli/scenes/comparison.md)     |
+| 플라이휠 다이어그램            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/flywheel.md](../lark-whiteboard-cli/scenes/flywheel.md)         |
+| 피라미드 다이어그램           | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/pyramid.md](../lark-whiteboard-cli/scenes/pyramid.md)           |
+| 마인드맵/원형 차트/시퀀스 다이어그램/클래스 다이어그램 | Mermaid            | [lark-whiteboard-cli/scenes/mermaid.md](../lark-whiteboard-cli/scenes/mermaid.md)           |
+| 세로 막대 차트            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/bar-chart.md](../lark-whiteboard-cli/scenes/bar-chart.md)       |
+| 꺾은선 차트            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/line-chart.md](../lark-whiteboard-cli/scenes/line-chart.md)     |
+| 트리 차트            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/treemap.md](../lark-whiteboard-cli/scenes/treemap.md)           |
+| 퍼널 차트            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/funnel.md](../lark-whiteboard-cli/scenes/funnel.md)             |
+| 스윔레인 다이어그램            | whiteboard-cli DSL | [lark-whiteboard-cli/scenes/swimlane.md](../lark-whiteboard-cli/scenes/swimlane.md)         |

@@ -16,7 +16,7 @@ export interface ReviewTierSignals {
 
 /**
  * Heavy, the one tier whose review may read a sample instead of everything, starts at 200 KB of
- * delivered text: about 50–70k tokens of Chinese prose, more than one review turn reads whole
+ * delivered text: about 50–70k tokens of Korean prose, more than one review turn reads whole
  * without crowding out the rest of its context.
  */
 export const HEAVY_TIER_BYTES = 200_000;

@@ -1,7 +1,7 @@
 ---
 name: lark-calendar
 version: 1.0.0
-description: "飞书日历（calendar）：提供日历与日程（会议）的全面管理能力。核心场景包括：查看/搜索日程、创建/更新日程、管理参会人、查询忙闲状态及推荐空闲时段、查询/搜索与预定会议室。注意：涉及【预约日程/会议】或【查询/预定会议室】时，必须先读取 references/lark-calendar-schedule-meeting.md 工作流！高频操作请优先使用 Shortcuts：+agenda（快速概览今日/近期行程）、+create（创建日程并按需邀请参会人及预定会议室）、+freebusy（查询用户主日历的忙闲信息和rsvp的状态）、+rsvp（回复日程邀请）"
+description: "Lark 캘린더(calendar): 캘린더와 일정(회의)을 전반적으로 관리하는 기능을 제공한다. 핵심 시나리오: 일정 조회/검색, 일정 생성/수정, 참석자 관리, 바쁨/한가함 상태 조회와 빈 시간대 추천, 회의실 조회/검색과 예약. 주의: [일정/회의 예약] 또는 [회의실 조회/예약]이 관련되면 반드시 references/lark-calendar-schedule-meeting.md 워크플로를 먼저 읽어야 한다! 자주 쓰는 작업은 Shortcuts를 우선 사용한다: +agenda(오늘/가까운 일정 빠른 개요), +create(일정 생성 및 필요 시 참석자 초대와 회의실 예약), +freebusy(사용자 기본 캘린더의 바쁨/한가함 정보와 rsvp 상태 조회), +rsvp(일정 초대에 응답)"
 metadata:
   requires:
     bins: ["lark-cli"]
@@ -10,116 +10,116 @@ metadata:
 
 # calendar (v4)
 
-**CRITICAL — 开始前 MUST 先用 Read 工具读取 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)，其中包含认证、权限处理**
-**CRITICAL — 所有的 Shortcuts 在执行之前，务必先使用 Read 工具读取其对应的说明文档，禁止直接盲目调用命令。**
-**CRITICAL — 凡涉及【预约日程/会议】或【查询/搜索会议室】，第一步 MUST 强制使用 Read 工具读取 [`references/lark-calendar-schedule-meeting.md`](references/lark-calendar-schedule-meeting.md)。禁止跳过此步直接调用 API 或 Shortcut！**
-**CRITICAL — 术语约束：用户日常表达中常说的“帮我约个日历”、“查一下今天的日历”等，其实际意图通常是针对 日程（Event） 的创建或查询，而非操作 日历（Calendar） 容器本身。请自动将口语化的“日历”意图映射为“日程”操作（如 `+create`, `+agenda`）。**
-**CRITICAL — 会议与日程的意图路由：**
-- **查询过去时间的会议**：如果用户明确查询过去时间的会议（如“昨天的会议”、“上周的会议”），**优先使用 [`../lark-vc/SKILL.md`](../lark-vc/SKILL.md) 搜索会议记录**。因为会议数据不仅包含从日程发起的视频会议，还包含即时会议，仅查询日程数据会导致结果不全。
-- **查询日历/日程或未来时间的会议**：如果用户明确表达的是“日历”、“日程”，或者涉及**未来时间**的安排，则属于本技能（lark-calendar）的业务域，请继续使用本技能处理。
+**CRITICAL — 시작하기 전에 MUST 먼저 Read 도구로 [`../lark-shared/SKILL.md`](../lark-shared/SKILL.md)를 읽으세요. 인증과 권한 처리가 담겨 있습니다**
+**CRITICAL — 모든 Shortcuts는 실행하기 전에 반드시 Read 도구로 해당 설명 문서를 먼저 읽으세요. 곧바로 무턱대고 명령을 호출하지 마세요.**
+**CRITICAL — [일정/회의 예약] 또는 [회의실 조회/검색]이 관련되면 첫 단계에서 MUST Read 도구로 [`references/lark-calendar-schedule-meeting.md`](references/lark-calendar-schedule-meeting.md)를 읽으세요. 이 단계를 건너뛰고 API나 Shortcut을 직접 호출하지 마세요!**
+**CRITICAL — 용어 제약: 사용자가 일상에서 흔히 말하는 "캘린더 하나 잡아 줘", "오늘 캘린더 확인해 줘" 등은 실제로는 대개 일정(Event)을 만들거나 조회하려는 의도이며, 캘린더(Calendar) 컨테이너 자체를 다루려는 것이 아닙니다. 구어의 "캘린더" 의도는 자동으로 "일정" 작업(예: `+create`, `+agenda`)에 매핑하세요.**
+**CRITICAL — 회의와 일정의 의도 라우팅:**
+- **과거 시점의 회의 조회**: 사용자가 과거 시점의 회의를 명확히 조회하는 경우(예: "어제 회의", "지난주 회의"), **[`../lark-vc/SKILL.md`](../lark-vc/SKILL.md)로 회의 기록을 검색하는 것을 우선하세요**. 회의 데이터에는 일정에서 시작한 화상 회의뿐 아니라 즉석 회의도 포함되므로, 일정 데이터만 조회하면 결과가 불완전해집니다.
+- **캘린더/일정 또는 미래 시점 회의 조회**: 사용자가 "캘린더", "일정"이라고 명확히 표현하거나 **미래 시점**의 계획과 관련되면 이 스킬(lark-calendar)의 업무 영역이므로 계속 이 스킬로 처리하세요.
 
 
-**时间与日期推断规范：**
-为确保准确性，在涉及时间推断时，请严格遵循以下规则：
-- **星期的定义**：周一是一周的第一天，周日是一周的最后一天。计算`下周一`等相对日期时，务必基于当前真实日期和星期基准进行推算，避免算错日期。
-- **一天的范围**：当用户提到`明天`、`今天`等泛指某一天时，时间范围应默认覆盖整天时间范围。**切勿**自行缩减查询范围，以免遗漏晚上的时间安排。
-- **历史时间约束**：不能预约已经完全过去的时间。唯一的例外情况是“跨越当前时间”的日程，即日程的开始时间在过去，但结束时间在未来。
+**시간과 날짜 추론 규칙:**
+정확성을 위해 시간 추론이 필요할 때는 다음 규칙을 엄격히 따르세요:
+- **요일의 정의**: 월요일이 한 주의 첫날이고 일요일이 마지막 날입니다. `다음 주 월요일` 같은 상대 날짜를 계산할 때는 반드시 현재의 실제 날짜와 요일을 기준으로 계산해 날짜를 틀리지 마세요.
+- **하루의 범위**: 사용자가 `내일`, `오늘`처럼 어느 하루를 막연히 말하면, 시간 범위는 기본적으로 하루 전체를 포함해야 합니다. 저녁 일정을 빠뜨리지 않도록 조회 범위를 **절대** 임의로 줄이지 마세요.
+- **과거 시간 제약**: 완전히 지나간 시간은 예약할 수 없습니다. 유일한 예외는 "현재 시각에 걸쳐 있는" 일정, 즉 시작 시간은 과거이지만 종료 시간은 미래인 일정입니다.
 
-## 核心场景
+## 핵심 시나리오
 
-### 1. 预约日程/会议、查询/搜索可用会议室
-**BLOCKING REQUIREMENT (阻塞性要求): 只要用户的意图包含“预约日程/会议”或“查询/搜索可用会议室”，你必须立即停止其他思考，优先使用 Read 工具完整读取 [`references/lark-calendar-schedule-meeting.md`](references/lark-calendar-schedule-meeting.md)！未读取该文件前，绝对禁止执行任何日程创建或会议室查询操作。**
-**CRITICAL: 必须严格按照上述文档中定义的工作流（Workflow）执行后续操作。处理该场景时，默认做“智能助理”，不要做“表单填写机”。能补全的默认值先补全，只有在时间冲突、结果无法唯一确定、时间语义存在歧义时才主动追问。**
-**CRITICAL: 执行顺序必须固定为：先补默认值，再判断时间是否明确，再进入“明确时间”或“模糊时间/无时间信息”分支。不要跳步。**
-**CRITICAL: 明确时间且需要会议室时，先 `+room-find`，再 `+freebusy`；模糊时间或无时间信息时，先 `+suggestion`，如需会议室再批量 `+room-find`。**
-**CRITICAL: 当用户说“查会议室”“找会议室”“搜可用会议室”或“推荐常用会议室”时，默认是查会议室可用性，不是查会议室资源名录，更严禁拉取历史日程做统计分析。完整规则以 [lark-calendar-schedule-meeting.md](references/lark-calendar-schedule-meeting.md) 为准。**
-**BLOCKING REQUIREMENT: 即使用户的核心诉求是“查会议室”，只要【没有提供明确的起止时间】，绝对禁止直接调用 `+room-find`！必须先进入【无时间/模糊时间】分支，调用 `+suggestion` 拿到候选时间块后，再将时间块传给 `+room-find`。**
-**BLOCKING REQUIREMENT: 只要面临时间方案或会议室方案的选择（如模糊时间、无时间或需要会议室），在调用 `+create` 创建日程之前，必须先向用户展示候选方案并等待用户明确确认。绝对禁止擅自替用户做决定。**
+### 1. 일정/회의 예약, 사용 가능한 회의실 조회/검색
+**BLOCKING REQUIREMENT (차단 요구 사항): 사용자의 의도에 "일정/회의 예약" 또는 "사용 가능한 회의실 조회/검색"이 포함되면 즉시 다른 판단을 멈추고, 먼저 Read 도구로 [`references/lark-calendar-schedule-meeting.md`](references/lark-calendar-schedule-meeting.md)를 끝까지 읽으세요! 이 파일을 읽기 전에는 어떤 일정 생성이나 회의실 조회 작업도 절대 실행하지 마세요.**
+**CRITICAL: 이후 작업은 반드시 위 문서에 정의된 워크플로(Workflow)를 엄격히 따라 실행하세요. 이 시나리오를 처리할 때는 기본적으로 "똑똑한 비서"처럼 행동하고 "양식 입력기"가 되지 마세요. 채울 수 있는 기본값은 먼저 채우고, 시간이 충돌하거나 결과를 하나로 확정할 수 없거나 시간 표현이 모호할 때만 먼저 되물으세요.**
+**CRITICAL: 실행 순서는 반드시 고정합니다: 먼저 기본값을 채우고, 그다음 시간이 명확한지 판단한 뒤, "명확한 시간" 또는 "모호한 시간/시간 정보 없음" 분기로 들어가세요. 단계를 건너뛰지 마세요.**
+**CRITICAL: 시간이 명확하고 회의실이 필요하면 먼저 `+room-find`, 그다음 `+freebusy`를 실행하세요. 시간이 모호하거나 시간 정보가 없으면 먼저 `+suggestion`을 실행하고, 회의실이 필요하면 이어서 `+room-find`를 일괄 실행하세요.**
+**CRITICAL: 사용자가 "회의실 조회해 줘", "회의실 찾아 줘", "빈 회의실 검색해 줘", "자주 쓰는 회의실 추천해 줘"라고 하면 기본적으로 회의실 사용 가능 여부를 조회하라는 뜻입니다. 회의실 리소스 목록을 조회하라는 뜻이 아니며, 과거 일정을 가져와 통계 분석하는 것은 더욱 엄금합니다. 전체 규칙은 [lark-calendar-schedule-meeting.md](references/lark-calendar-schedule-meeting.md)를 기준으로 합니다.**
+**BLOCKING REQUIREMENT: 사용자의 핵심 요청이 "회의실 조회"라도 [명확한 시작/종료 시간이 제공되지 않았다면] `+room-find`를 직접 호출하는 것은 절대 금지입니다! 반드시 먼저 [시간 없음/모호한 시간] 분기로 들어가 `+suggestion`을 호출해 후보 시간 블록을 얻은 뒤, 그 시간 블록을 `+room-find`에 전달하세요.**
+**BLOCKING REQUIREMENT: 시간안이나 회의실안을 골라야 하는 상황(모호한 시간, 시간 없음, 회의실 필요 등)이면, `+create`로 일정을 만들기 전에 반드시 사용자에게 후보안을 보여 주고 명확한 확인을 기다리세요. 사용자 대신 임의로 결정하는 것은 절대 금지입니다.**
 
-## 核心概念
+## 핵심 개념
 
-- **日历（Calendar）**：日程的容器。每个用户有一个主日历（primary calendar），也可以创建或订阅共享日历。
-- **日程（Event）**：日历中的单个日程，包含起止时间、地点、标题、参与人等属性。支持单次日程和重复日程，遵循RFC5545 iCalendar国际标准。
-- ***全天日程（All-day Event）***: 只按日期占用、没有具体起止时刻的日程，结束日期是包含在日程时间内的。
-- **日程实例（Instance）**：日程的具体时间实例，本质是对日程的展开。普通日程和例外日程对应1个Instance，重复性日程对应N个Instance。在按时间段查询时，可通过实例视图将重复日程展开为独立的实例返回，以便在时间线上准确展示和管理。
-- **重复规则（Rrule/Recurrence Rule）**：定义重复性日程的重复规则，比如`FREQ=DAILY;UNTIL=20230307T155959Z;INTERVAL=14`表示每14天重复一次。
-- **例外日程（Exception）**：重复性日程中与原重复性日程不一致的日程。
-- **参会人（Attendee）**：日程的参与者，可以是用户、群、会议室资源、外部邮箱地址等。每个参与人有独立的RSVP状态。
-- **响应状态（RSVP）**：参与人对日程邀请的回复状态（接受/拒绝/待定）。
-- **忙闲时间（FreeBusy）**：查询用户在指定时间段的忙闲状态，用于会议时间协调。
-- **会议室（Room）**：“room”不是“房间”，是“会议室”。请在理解和处理意图时将“room”和“房间”准确映射为“会议室”及其相关操作。
-- **时间块（Time Slot / Time Block）**：指一个**具体且确定**的连续时间段（如 `14:00~15:00`）。在文档中，它与泛指的“时间范围/区间”（如“今天下午”、“下周”）有严格区别。在调用预定、查询可用会议室等确切操作时，必须基于确定的“时间块”而非模糊的“时间范围”。
+- **캘린더(Calendar)**: 일정을 담는 컨테이너. 사용자마다 기본 캘린더(primary calendar)가 하나 있으며, 공유 캘린더를 만들거나 구독할 수도 있다.
+- **일정(Event)**: 캘린더의 개별 일정. 시작/종료 시간, 장소, 제목, 참석자 등의 속성을 가진다. 단일 일정과 반복 일정을 지원하며, RFC5545 iCalendar 국제 표준을 따른다.
+- ***종일 일정(All-day Event)***: 날짜 단위로만 점유하고 구체적인 시작/종료 시각이 없는 일정. 종료 날짜는 일정 기간에 포함된다.
+- **일정 인스턴스(Instance)**: 일정의 구체적인 시간 인스턴스로, 본질적으로 일정을 펼친 것이다. 일반 일정과 예외 일정은 Instance 1개에, 반복 일정은 Instance N개에 대응한다. 시간 구간으로 조회할 때는 인스턴스 뷰로 반복 일정을 독립 인스턴스로 펼쳐 반환받아, 타임라인에 정확히 표시하고 관리할 수 있다.
+- **반복 규칙(Rrule/Recurrence Rule)**: 반복 일정의 반복 규칙을 정의한다. 예를 들어 `FREQ=DAILY;UNTIL=20230307T155959Z;INTERVAL=14`는 14일마다 한 번 반복을 뜻한다.
+- **예외 일정(Exception)**: 반복 일정 중 원래 반복 일정과 내용이 다른 일정.
+- **참석자(Attendee)**: 일정의 참여자. 사용자, 그룹, 회의실 리소스, 외부 이메일 주소 등이 될 수 있다. 참석자마다 독립된 RSVP 상태를 가진다.
+- **응답 상태(RSVP)**: 일정 초대에 대한 참석자의 응답 상태(수락/거절/미정).
+- **바쁨/한가함 시간(FreeBusy)**: 지정한 시간 구간의 사용자 바쁨/한가함 상태 조회. 회의 시간 조율에 쓴다.
+- **회의실(Room)**: "room"은 "방"이 아니라 "회의실"입니다. 의도를 이해하고 처리할 때 "room"과 "방"은 "회의실" 및 관련 작업에 정확히 매핑하세요.
+- **시간 블록(Time Slot / Time Block)**: **구체적이고 확정된** 연속 시간 구간(예: `14:00~15:00`). 문서에서는 "오늘 오후", "다음 주"처럼 막연한 "시간 범위/구간"과 엄격히 구별한다. 예약이나 사용 가능한 회의실 조회처럼 확정적인 작업을 호출할 때는 모호한 "시간 범위"가 아니라 확정된 "시간 블록"을 기준으로 해야 한다.
 
-## 资源关系
+## 리소스 관계
 
 ```
-Calendar (日历)
-└── Event (日程)
-    ├── Attendee (参会人)
-    └── Reminder (提醒)
+Calendar (캘린더)
+└── Event (일정)
+    ├── Attendee (참석자)
+    └── Reminder (알림)
 ```
 
-## Shortcuts（推荐优先使用）
+## Shortcuts(우선 사용 권장)
 
-Shortcut 是对常用操作的高级封装（`lark-cli calendar +<verb> [flags]`）。有 Shortcut 的操作优先使用。
+Shortcut은 자주 쓰는 작업을 상위 수준으로 감싼 것이다(`lark-cli calendar +<verb> [flags]`). Shortcut이 있는 작업은 Shortcut을 우선 사용한다.
 
-| Shortcut | 说明 |
+| Shortcut | 설명 |
 |----------|------|
-| [`+agenda`](references/lark-calendar-agenda.md) | 查看日程安排（默认今天） |
-| [`+create`](references/lark-calendar-create.md) | 创建日程并邀请参会人（ISO 8601 时间） |
-| [`+freebusy`](references/lark-calendar-freebusy.md) | 查询用户主日历的忙闲信息和rsvp的状态 |
-| [`+room-find`](references/lark-calendar-room-find.md) | 针对一个或多个**明确的**时间块查找可用会议室（**无明确时间时禁止直接调用，需先走 +suggestion**） |
-| [`+rsvp`](references/lark-calendar-rsvp.md) | 回复日程（接受/拒绝/待定） |
-| [`+suggestion`](references/lark-calendar-suggestion.md) | 根据非明确时间或一段时间范围，推荐多个可用时间块方案 |
+| [`+agenda`](references/lark-calendar-agenda.md) | 일정 확인(기본값 오늘) |
+| [`+create`](references/lark-calendar-create.md) | 일정 생성 및 참석자 초대(ISO 8601 시간) |
+| [`+freebusy`](references/lark-calendar-freebusy.md) | 사용자 기본 캘린더의 바쁨/한가함 정보와 rsvp 상태 조회 |
+| [`+room-find`](references/lark-calendar-room-find.md) | 하나 이상의 **명확한** 시간 블록에서 사용 가능한 회의실 검색(**명확한 시간이 없으면 직접 호출 금지, 먼저 +suggestion 필요**) |
+| [`+rsvp`](references/lark-calendar-rsvp.md) | 일정에 응답(수락/거절/미정) |
+| [`+suggestion`](references/lark-calendar-suggestion.md) | 불명확한 시간이나 일정 기간을 바탕으로 사용 가능한 시간 블록안을 여러 개 추천 |
 
-## 会议室相关规则
+## 회의실 관련 규칙
 
-- **会议室是日程的一种参与人（resource attendee），不能脱离日程单独存在或单独预定。**
-- **凡是用户意图是“预定/查询/搜索可用会议室”时，都必须进入 `references/lark-calendar-schedule-meeting.md` 工作流处理。**
-- `+room-find` 的时间输入必须是**确定时间块**，不能是时间区间搜索。
-- **强制约束：如果用户仅要求“查询会议室”但未提供明确时间，必须先调用 `+suggestion` 获取可用时间块，然后再将时间块交给 `+room-find` 批量查询。严禁直接猜测时间并盲目调用 `+room-find`。**
+- **회의실은 일정 참석자의 한 종류(resource attendee)이며, 일정 없이 단독으로 존재하거나 단독으로 예약할 수 없습니다.**
+- **사용자의 의도가 "사용 가능한 회의실 예약/조회/검색"이면 모두 `references/lark-calendar-schedule-meeting.md` 워크플로로 처리해야 합니다.**
+- `+room-find`의 시간 입력은 반드시 **확정된 시간 블록**이어야 하며, 시간 구간 검색은 할 수 없습니다.
+- **강제 제약: 사용자가 "회의실 조회"만 요청하고 명확한 시간을 주지 않았다면, 반드시 먼저 `+suggestion`을 호출해 사용 가능한 시간 블록을 얻은 뒤 그 시간 블록을 `+room-find`에 넘겨 일괄 조회하세요. 시간을 추측해 무턱대고 `+room-find`를 호출하는 것은 엄금합니다.**
 
 ## API Resources
 
 ```bash
-lark-cli schema calendar.<resource>.<method>   # 调用 API 前必须先查看参数结构
-lark-cli calendar <resource> <method> [flags] # 调用 API
+lark-cli schema calendar.<resource>.<method>   # API 호출 전에 반드시 파라미터 구조를 먼저 확인
+lark-cli calendar <resource> <method> [flags] # API 호출
 ```
 
-> **重要**：使用原生 API 时，必须先运行 `schema` 查看 `--data` / `--params` 参数结构，不要猜测字段格式。
+> **중요**: 네이티브 API를 사용할 때는 반드시 먼저 `schema`를 실행해 `--data` / `--params` 파라미터 구조를 확인하고, 필드 형식을 추측하지 마세요.
 
 ### calendars
 
-  - `create` — 创建共享日历
-  - `delete` — 删除共享日历
-  - `get` — 查询日历信息
-  - `list` — 查询日历列表
-  - `patch` — 更新日历信息
-  - `primary` — 查询用户主日历
-  - `search` — 搜索日历
+  - `create` — 공유 캘린더 생성
+  - `delete` — 공유 캘린더 삭제
+  - `get` — 캘린더 정보 조회
+  - `list` — 캘린더 목록 조회
+  - `patch` — 캘린더 정보 수정
+  - `primary` — 사용자 기본 캘린더 조회
+  - `search` — 캘린더 검색
 
 ### event.attendees
 
-  - `batch_delete` — 删除日程参与人
-  - `create` — 添加日程参与人
-  - `list` — 获取日程参与人列表
+  - `batch_delete` — 일정 참석자 삭제
+  - `create` — 일정 참석자 추가
+  - `list` — 일정 참석자 목록 조회
 
 ### events
 
-  - `create` — 创建日程
-  - `delete` — 删除日程
-  - `get` — 获取日程
-  - `instance_view` — 查询日程视图
-  - `patch` — 更新日程
-  - `search` — 搜索日程
+  - `create` — 일정 생성
+  - `delete` — 일정 삭제
+  - `get` — 일정 조회
+  - `instance_view` — 일정 뷰 조회
+  - `patch` — 일정 수정
+  - `search` — 일정 검색
 
 ### freebusys
 
-  - `list` — 查询主日历日程忙闲信息
+  - `list` — 기본 캘린더의 일정 바쁨/한가함 정보 조회
 
-## 权限表
+## 권한 표
 
-| 方法 | 所需 scope |
+| 메서드 | 필요한 scope |
 |------|-----------|
 | `calendars.create` | `calendar:calendar:create` |
 | `calendars.delete` | `calendar:calendar:delete` |
@@ -139,5 +139,5 @@ lark-cli calendar <resource> <method> [flags] # 调用 API
 | `events.search` | `calendar:calendar.event:read` |
 | `freebusys.list` | `calendar:calendar.free_busy:read` |
 
-**注意（强制性）：**
-- 涉及日期（时间）字符串与时间戳的相互转换时，务必调用系统命令或脚本代码等外部工具进行处理，以确保转换的绝对准确。违者将导致严重的逻辑错误！
+**주의(필수):**
+- 날짜(시간) 문자열과 타임스탬프를 서로 변환할 때는 반드시 시스템 명령이나 스크립트 코드 같은 외부 도구로 처리해 변환의 정확성을 확보하세요. 어기면 심각한 논리 오류가 발생합니다!

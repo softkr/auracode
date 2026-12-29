@@ -1,73 +1,73 @@
 # base +dashboard-create
 
-> **前置条件：** 先阅读 [lark-base-dashboard.md](lark-base-dashboard.md) 了解整体工作流。
+> **전제 조건:** 먼저 [lark-base-dashboard.md](lark-base-dashboard.md)를 읽고 전체 워크플로를 파악하세요.
 
-创建空白仪表盘。创建成功后务必记录返回的 `dashboard_id`，后续添加组件和管理仪表盘都需要用到。
+빈 대시보드를 생성한다. 생성에 성공하면 반환된 `dashboard_id`를 반드시 기록한다. 이후 컴포넌트 추가와 대시보드 관리에 필요하다.
 
-## 关键约束
+## 핵심 제약
 
-- **dashboard_id** 在 create 返回中取得，后续 get/update/delete 使用。
+- **dashboard_id**는 create 반환값에서 얻으며, 이후 get/update/delete에 사용한다.
 
-## 推荐命令
+## 권장 명령
 
 ```bash
-# 创建仪表盘
+# 대시보드 생성
 lark-cli base +dashboard-create \
   --base-token VwGhb**************fMnod \
-  --name "销售报表"
+  --name "매출 리포트"
 
-# 创建仪表盘（指定主题）
+# 대시보드 생성(테마 지정)
 lark-cli base +dashboard-create \
   --base-token VwGhb**************fMnod \
-  --name "销售报表" \
+  --name "매출 리포트" \
   --theme-style default
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | Base Token |
-| `--name <name>` | 是 | 仪表盘名称 |
-| `--theme-style <style>` | 否 | 主题风格（见下方枚举） |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base Token |
+| `--name <name>` | 예 | 대시보드 이름 |
+| `--theme-style <style>` | 아니요 | 테마 스타일(아래 열거값 참고) |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-### theme-style 枚举
+### theme-style 열거값
 
-| 值 | 说明 |
+| 값 | 설명 |
 |------|------|
-| `default` | 默认主题 |
-| `SimpleBlue` | 简约蓝 |
-| `DarkGreen` | 深绿 |
-| `summerBreeze` | 夏日微风 |
-| `simplistic` | 简洁 |
-| `energetic` | 活力 |
-| `deepDark` | 深色 |
-| `futuristic` | 未来感 |
+| `default` | 기본 테마 |
+| `SimpleBlue` | 심플 블루 |
+| `DarkGreen` | 진녹색 |
+| `summerBreeze` | 여름 산들바람 |
+| `simplistic` | 간결 |
+| `energetic` | 활기 |
+| `deepDark` | 어두운 색 |
+| `futuristic` | 미래적 |
 
-## 返回示例
+## 반환 예시
 
 ```json
 {
   "dashboard_id": "blkxxxxxxxxxxxx",
-  "name": "数据分析仪表盘",
+  "name": "데이터 분석 대시보드",
   "theme": {
     "theme_style": "default"
   }
 }
 ```
 
-## 返回重点
+## 반환 핵심
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `dashboard_id` | 仪表盘 ID（如 `blkxxxxxxxxxxxx`），后续操作都需要用到，务必记录 |
-| `name` | 仪表盘名称 |
-| `theme.theme_style` | 主题风格 |
+| `dashboard_id` | 대시보드 ID(예: `blkxxxxxxxxxxxx`). 이후 작업에 모두 필요하므로 반드시 기록 |
+| `name` | 대시보드 이름 |
+| `theme.theme_style` | 테마 스타일 |
 
 > [!CAUTION]
-> 这是**写入操作** — 执行前必须向用户确认。
+> 이는 **쓰기 작업**이다 — 실행 전에 반드시 사용자에게 확인해야 한다.
 
-## 参考
+## 참고
 
-- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 模块指引
+- [lark-base-dashboard.md](lark-base-dashboard.md) — dashboard 모듈 안내

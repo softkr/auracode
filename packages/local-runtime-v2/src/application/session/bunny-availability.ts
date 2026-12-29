@@ -72,6 +72,6 @@ export function bunnyCompositionOptions<
 }
 
 /**
- * The replay engine, 「先看第一步」 and 影子 Bunny with the gate of their routes. The runtime config
- * is read for production parity, which closes 影子 Bunny like a production build.
+ * The replay engine, 「첫 단계 먼저 보기」 and 섀도 Bunny with the gate of their routes. The runtime config
+ * is read for production parity, which closes 섀도 Bunny like a production build.
  */

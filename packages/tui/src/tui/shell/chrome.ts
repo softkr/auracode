@@ -365,8 +365,8 @@ function fitStatusSegments(
 }
 
 function lightweightModeLabels(locale = Intl.DateTimeFormat().resolvedOptions().locale): string[] {
-  return getRuntimeLocaleLanguage(locale) === 'zh'
-    ? ['轻量模式', '轻量', '轻']
+  return getRuntimeLocaleLanguage(locale) === 'ko'
+    ? ['경량 모드', '경량', '경']
     : ['Lightweight', 'Light', 'Lite'];
 }
 

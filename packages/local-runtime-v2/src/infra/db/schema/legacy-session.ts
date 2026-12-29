@@ -52,7 +52,7 @@ export const legacyMigrations = sqliteTable(
 );
 
 /**
- * 旧 owner ledger 仅用于诊断已发布版本，不能参与新的全局 migration 顺序判定。
+ * 이전 owner ledger는 이미 배포된 버전의 진단에만 쓰며, 새 전역 migration 순서 판정에 참여할 수 없다.
  */
 export const legacyOwnerMigrations = sqliteTable(
   'local_runtime_owner_migrations',

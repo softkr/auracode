@@ -258,5 +258,5 @@ function restrictTaskToHelperAgents(
 }
 
 function helperAgentRefusal(helperAgents: readonly string[]): string {
-  return `子 Agent 只能用 ${helperAgents.join(' 或 ')}。要产出东西，请用 assignment_create 调度任务。`;
+  return `하위 Agent는 ${helperAgents.join(' 또는 ')}만 사용할 수 있습니다. 산출물을 만들려면 assignment_create로 작업을 배정하세요.`;
 }

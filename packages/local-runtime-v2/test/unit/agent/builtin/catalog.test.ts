@@ -144,7 +144,7 @@ const BUNNY_PROMPT_FORBIDDEN_TEXT = [
   'mavis 工具',
   'mavis_session',
   'session messages 命令',
-  // 最新进展 is its own section now; 进展 is Bunny's log and its first line is nothing special.
+  // 최신 진행 상황 is its own section now; 진행 상황 is Bunny's log and its first line is nothing special.
   '“进展”的第一条',
   '“进展”第一条',
   // The closed ask_user whitelist is gone. It listed five system-triggered cases and then said
@@ -190,7 +190,7 @@ describe('BuiltinAgentCatalog Bunny prompt', () => {
       surface: 'interactive' as const,
       promptProfile: 'desktop' as const,
       appMode: 'coding' as const,
-      locale: 'zh-CN',
+      locale: 'ko-KR',
       promptChannel: 'online' as const,
       capabilities: resolveAgentCapabilities(),
       // The full prompt, memory paragraphs included; the switch itself is covered below.
@@ -233,18 +233,18 @@ describe('BuiltinAgentCatalog Bunny prompt', () => {
       'Space names and assignment names are labels, not sentences.',
       'Placing an assignment that advances a different object in a space merely because that space is open in the panel or was recently active is an error',
       'Put small tasks in the space for the object they belong to',
-      'clear “推进建议”, except for existing suggestions that remain valid.',
+      'clear “추진 제안”, except for existing suggestions that remain valid.',
       'A round awakened by a system event may also create a space.',
       'When the scope of a space has clearly changed and its original name would be misleading, rename it with bunny_task_space_update',
-      'The “我的事项” view shows only the “最新进展” and “推进建议” sections; the other sections are for you and tasks only.',
+      'The “내 업무” view shows only the “최신 진행 상황” and “추진 제안” sections; the other sections are for you and tasks only.',
       'Do not include session IDs, file paths, tool names, a task’s English identifier, or internal steps.',
       'Leave this section empty when a task is still running and the user has nothing to do.',
       'Do not suggest actions involving things that have not yet been produced',
-      'put session IDs, file paths, and work performed in “进展”',
-      'When assigning a task: write in “最新进展” what is being done and what will be available when it finishes; clear “推进建议”, except for existing suggestions that remain valid.',
-      'When verification passes: write the result and what is awaited next in “最新进展”; write in “推进建议” what the user can do with the result.',
-      'When the user changes a decision that affects the entire item: rewrite “最新进展” according to the new decision and remove invalidated suggestions.',
-      'write in “最新进展” where it stopped and why.',
+      'put session IDs, file paths, and work performed in “진행 상황”',
+      'When assigning a task: write in “최신 진행 상황” what is being done and what will be available when it finishes; clear “추진 제안”, except for existing suggestions that remain valid.',
+      'When verification passes: write the result and what is awaited next in “최신 진행 상황”; write in “추진 제안” what the user can do with the result.',
+      'When the user changes a decision that affects the entire item: rewrite “최신 진행 상황” according to the new decision and remove invalidated suggestions.',
+      'write in “최신 진행 상황” where it stopped and why.',
       'Execution skills such as page creation, document generation, browser operation, and coding are loaded by the task itself; do not pre-read them in the main conversation.',
       'Execution steps, phase divisions, save cadence, or self-check methods that you have prescribed on the task\'s behalf, or implementation values that you have calculated in advance for it.',
       // The main conversation hands investigation to the task instead of pre-locating it.
@@ -267,11 +267,11 @@ describe('BuiltinAgentCatalog Bunny prompt', () => {
       // while a review the user stopped is still not Bunny's to redo.
       'If verification passes according to <verification>, record the conclusion with assignment_summary and close the task',
       'this conclusion will be recorded as your re-verification result.',
-      'The other is when verification is stopped (the reason says “核对被停止” or “核对任务被停止”)',
+      'The other is when verification is stopped (the reason says “검증이 중지됨” or “검증 작업이 중지됨”)',
       // Transient 429 retry first, then user model choice card.
       'When a task is stuck because the model is at capacity (429, rate limiting, or exhausted quota), do not switch models yourself: task dispatch has no model-selection parameter, so every new task must use the task model the user selected in settings. Do not name another model as a recommendation either.',
       'On the first 429 or transient rate-limit error, follow the same procedure as for a temporary failure: use assignment_send to automatically resend the task for one retry.',
-      'Always include the two fixed options “等一会儿自动续上” and “我自己去设置里改任务模型”.',
+      'Always include the two fixed options “잠시 기다렸다가 자동으로 이어서 하기” and “내가 직접 설정에서 작업 모델 바꾸기”.',
       'Do not record temporary conditions such as the model being at capacity or a temporary model switch in context.md, the ledger, or memory.',
       // Red lines, worktree, context.md & continuity invariants.
       // session_messages is an on-demand tool: a PTC Turn reaches it from run_code,
@@ -295,7 +295,7 @@ describe('BuiltinAgentCatalog Bunny prompt', () => {
       'Create a worktree only when the task explicitly requires modifying tracked product code in the project\'s repository',
       'Before closing the case, use ask_user once to ask whether to merge them into the main working directory, switch to that branch, or leave them in the worktree for now',
       'Context compression does not end a task.',
-      'When the matter to answer is not present in the handoff instructions, the ledger, or the current conversation, use conversation_search; there is no need to wait for the user to say “之前” or “上次”.',
+      'When the matter to answer is not present in the handoff instructions, the ledger, or the current conversation, use conversation_search; there is no need to wait for the user to say “전에” or “지난번”.',
       'if an excerpt appears to be an answer, use conversation_read to read the original text before replying; do not quote the original wording without reading it.',
     ])
       expect(rendered.corePrompt).toContain(text);
@@ -339,7 +339,7 @@ describe('BuiltinAgentCatalog Bunny prompt', () => {
       surface: 'interactive' as const,
       promptProfile: 'desktop' as const,
       appMode: 'coding' as const,
-      locale: 'zh-CN',
+      locale: 'ko-KR',
       promptChannel: 'online' as const,
       capabilities: resolveAgentCapabilities(),
       ...(on ? { bunnyHelperAgents: true } : {}),
@@ -371,7 +371,7 @@ describe('BuiltinAgentCatalog Bunny memory switch', () => {
       surface: 'interactive' as const,
       promptProfile: 'desktop' as const,
       appMode: 'coding' as const,
-      locale: 'zh-CN',
+      locale: 'ko-KR',
       promptChannel: 'online' as const,
       capabilities: resolveAgentCapabilities(),
       ...(on ? { bunnyMemory: true } : {}),
@@ -410,7 +410,7 @@ describe('BuiltinAgentCatalog Bunny quote consumption', () => {
       surface: 'interactive' as const,
       promptProfile: 'desktop' as const,
       appMode: 'coding' as const,
-      locale: 'zh-CN',
+      locale: 'ko-KR',
       promptChannel: 'online' as const,
       capabilities: resolveAgentCapabilities(),
     });
@@ -710,7 +710,7 @@ describe('BuiltinAgentCatalog composition', () => {
       surface: 'interactive',
       promptMode: 'work',
       appMode: 'work',
-      locale: 'zh-CN',
+      locale: 'ko-KR',
       promptChannel: 'online',
       capabilities: resolveAgentCapabilities({ features: { webSearch: true } }),
     });
@@ -822,7 +822,7 @@ describe('BuiltinAgentCatalog localized assets', () => {
       join(root, 'explore', 'PERSONA.md'),
       '---\ndisplay_name: Explore\ndescription: Explore agent\navatar: explore.png\n---\nExplore EN',
     );
-    await writeFile(join(root, 'explore', 'PERSONA-zh.md'), '---\ndisplay_name: 探索\n---\n探索');
+    await writeFile(join(root, 'explore', 'PERSONA-ko.md'), '---\ndisplay_name: 탐색\n---\n탐색');
     await writeFile(join(root, 'explore', 'system-prompt.md.hbs'), 'System {{features.mavis}}');
     await writeFile(
       join(root, 'explore', 'agent.md'),
@@ -842,7 +842,7 @@ describe('BuiltinAgentCatalog localized assets', () => {
     );
     await writeFile(join(root, '_default', 'prompt-base-all.md'), 'shared base');
     await writeFile(join(root, '_default', 'prompt-base-worker.md'), 'worker base');
-    await writeFile(join(root, 'greeting-zh.md'), '你好');
+    await writeFile(join(root, 'greeting-ko.md'), '안녕하세요');
     await writeFile(join(root, 'greeting.md'), 'Hello');
 
     const catalog = new BuiltinAgentCatalog({ assetsDir: root });
@@ -871,7 +871,7 @@ describe('BuiltinAgentCatalog localized assets', () => {
       agentName: 'EXPLORE',
       surface: 'interactive',
       appMode: 'coding',
-      locale: 'zh-CN',
+      locale: 'ko-KR',
       promptChannel: 'online',
       capabilities: resolveAgentCapabilities(),
       memoryEnabled: false,
@@ -889,7 +889,7 @@ describe('BuiltinAgentCatalog localized assets', () => {
         agentName: 'EXPLORE',
         surface: 'interactive',
         appMode: 'coding',
-        locale: 'zh-CN',
+        locale: 'ko-KR',
         promptChannel: 'online',
         capabilities: resolveAgentCapabilities(),
         memoryEnabled: false,
@@ -909,7 +909,7 @@ describe('BuiltinAgentCatalog localized assets', () => {
         capabilities: resolveAgentCapabilities(),
       }),
     ).resolves.toMatchObject({ surfacePrompt: 'Branch true' });
-    await expect(catalog.readGreetingTemplate('zh-CN')).resolves.toBe('你好');
+    await expect(catalog.readGreetingTemplate('ko-KR')).resolves.toBe('안녕하세요');
     await expect(catalog.readGreetingTemplate('en-US')).resolves.toBe('Hello');
   });
 });
@@ -975,7 +975,7 @@ describe('BuiltinAgentCatalog validation and fallback rendering', () => {
       corePrompt: 'shared base\n\nworker base',
       surfacePrompt: 'fallback root',
     });
-    await expect(catalog.readGreetingTemplate('zh-CN')).resolves.toBe('generic greeting');
+    await expect(catalog.readGreetingTemplate('ko-KR')).resolves.toBe('generic greeting');
     await expect(catalog.readGreetingTemplate('en-US')).resolves.toBe('generic greeting');
   });
 
@@ -987,7 +987,7 @@ describe('BuiltinAgentCatalog validation and fallback rendering', () => {
     await writeFile(join(root, 'builtin-agents.json'), '["mavis"]');
     await writeFile(join(root, 'mavis', 'modes', 'coding', 'online', 'SYSTEM.md.hbs'), 'online');
     await writeFile(join(root, 'mavis', 'modes', 'coding', 'online', 'PERSONA.md'), 'Aura');
-    await writeFile(join(root, 'mavis', 'modes', 'coding', 'online', 'PERSONA-zh.md'), '马维斯');
+    await writeFile(join(root, 'mavis', 'modes', 'coding', 'online', 'PERSONA-ko.md'), '마비스');
     await writeFile(join(root, '_default', 'prompt-base-all.md'), 'shared base');
     await writeFile(join(root, '_default', 'prompt-session-root.md'), 'root');
     const catalog = new BuiltinAgentCatalog({ assetsDir: root });
@@ -997,7 +997,7 @@ describe('BuiltinAgentCatalog validation and fallback rendering', () => {
         agentName: 'mavis',
         surface: 'interactive',
         appMode: 'coding',
-        locale: 'zh-CN',
+        locale: 'ko-KR',
         promptChannel: 'internal',
         capabilities: resolveAgentCapabilities({
           tools: [],
@@ -1167,9 +1167,9 @@ describe('BuiltinAgentCatalog session surfaces', () => {
 
     const [coding, codingZh, cli, cliZh, cliWithoutDelegation] = await Promise.all([
       catalog.render({ ...common, surface: 'interactive', locale: 'en' }),
-      catalog.render({ ...common, surface: 'interactive', locale: 'zh' }),
+      catalog.render({ ...common, surface: 'interactive', locale: 'ko' }),
       catalog.render({ ...common, surface: 'cli', locale: 'en' }),
-      catalog.render({ ...common, surface: 'cli', locale: 'zh' }),
+      catalog.render({ ...common, surface: 'cli', locale: 'ko' }),
       catalog.render({
         ...common,
         surface: 'cli',
@@ -1357,7 +1357,7 @@ describe('BuiltinAgentCatalog TUI prompt profile', () => {
         surface: 'cli' as const,
         promptProfile: 'tui' as const,
         appMode,
-        locale: 'zh-CN',
+        locale: 'ko-KR',
         promptChannel: 'internal' as const,
         capabilities: resolveAgentCapabilities(),
         memoryEnabled: false,
@@ -1535,7 +1535,7 @@ describe('BuiltinAgentCatalog citation surfaces', () => {
       const common = {
         agentName: 'mavis',
         surface: 'interactive' as const,
-        locale: 'zh-CN',
+        locale: 'ko-KR',
         promptChannel: 'online' as const,
         capabilities: resolveAgentCapabilities(),
         memoryEnabled,
@@ -1967,7 +1967,7 @@ describe('Bash prompt contract across product surfaces', () => {
       const rendered = await catalog.render({
         ...profile,
         appMode: 'coding',
-        locale: 'zh-CN',
+        locale: 'ko-KR',
         promptChannel: 'online',
         capabilities: resolveAgentCapabilities({ tools: ['bash'] }),
       });
@@ -2021,7 +2021,7 @@ describe('BuiltinAgentCatalog Bunny verdict gate switch', () => {
     surface: 'interactive' as const,
     promptProfile: 'desktop' as const,
     appMode: 'coding' as const,
-    locale: 'zh-CN',
+    locale: 'ko-KR',
     promptChannel: 'online' as const,
     capabilities: resolveAgentCapabilities(),
   };

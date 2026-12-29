@@ -826,7 +826,7 @@ public static class DocumentCreationSamples
         body.Append(
             new Paragraph(
                 new ParagraphProperties(new ParagraphStyleId { Val = "Heading1" }),
-                new Run(new Text("Section 4: A4 Portrait, 公文 Margins (GB/T 9704)"))
+                new Run(new Text("Section 4: A4 Portrait, 공문 Margins (GB/T 9704)"))
             )
         );
         body.Append(

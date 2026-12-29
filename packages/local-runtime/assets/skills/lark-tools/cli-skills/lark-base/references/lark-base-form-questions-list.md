@@ -1,26 +1,26 @@
 # base +form-questions-list
 
-> **前置条件：** 先阅读 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md) 了解认证、全局参数和安全规则。
+> **전제 조건:** 먼저 [`../lark-shared/SKILL.md`](../../lark-shared/SKILL.md)를 읽고 인증, 전역 파라미터, 보안 규칙을 파악하세요.
 
-列出多维表格表单/问卷中的所有问题。只读操作，不修改任何数据。
+Base 양식/설문의 모든 질문을 나열한다. 읽기 전용 작업이며 데이터를 수정하지 않는다.
 
-## 命令
+## 명령
 
 ```bash
-# 列出表单所有问题
+# 양식의 모든 질문 나열
 lark-cli base +form-questions-list \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id>
 
-# 以表格形式展示
+# 표 형식으로 표시
 lark-cli base +form-questions-list \
   --base-token <base_token> \
   --table-id <table_id> \
   --form-id <form_id> \
   --format table
 
-# 使用应用身份（bot）
+# 앱 신원(bot) 사용
 lark-cli base +form-questions-list \
   --base-token <base_token> \
   --table-id <table_id> \
@@ -28,27 +28,27 @@ lark-cli base +form-questions-list \
   --as bot
 ```
 
-## 参数
+## 파라미터
 
-| 参数 | 必填 | 说明 |
+| 파라미터 | 필수 | 설명 |
 |------|------|------|
-| `--base-token <token>` | 是 | 多维表格 App token（base_token） |
-| `--table-id <id>` | 是 | 数据表 ID |
-| `--form-id <id>` | 是 | 表单 ID |
-| `--format` | 否 | 输出格式：json（默认）\| pretty \| table \| ndjson \| csv |
-| `--as` | 否 | 身份：user（默认）\| bot |
-| `--dry-run` | 否 | 预览 API 调用，不执行 |
+| `--base-token <token>` | 예 | Base App token(base_token) |
+| `--table-id <id>` | 예 | 테이블 ID |
+| `--form-id <id>` | 예 | 양식 ID |
+| `--format` | 아니요 | 출력 형식: json(기본)\| pretty \| table \| ndjson \| csv |
+| `--as` | 아니요 | 신원: user(기본)\| bot |
+| `--dry-run` | 아니요 | API 호출 미리보기, 실행하지 않음 |
 
-## 输出格式
+## 출력 형식
 
-每条问题包含以下字段：
+각 질문은 다음 필드를 포함한다:
 
-| 字段 | 说明 |
+| 필드 | 설명 |
 |------|------|
-| `id` | 问题 ID（即数据表的 field_id） |
-| `title` | 问题标题 |
-| `description` | 问题描述 |
-| `required` | 是否必填 |
+| `id` | 질문 ID(테이블의 field_id) |
+| `title` | 질문 제목 |
+| `description` | 질문 설명 |
+| `required` | 필수 여부 |
 
 ```json
 {
@@ -57,14 +57,14 @@ lark-cli base +form-questions-list \
     "questions": [
       {
         "id": "q_001",
-        "title": "您的姓名是？",
-        "description": "请填写真实姓名",
+        "title": "이름이 무엇인가요?",
+        "description": "실명을 입력하세요",
         "required": true
       },
       {
         "id": "q_002",
-        "title": "您的联系方式是？",
-        "description": "手机号或邮箱",
+        "title": "연락처가 무엇인가요?",
+        "description": "휴대전화 번호 또는 이메일",
         "required": false
       }
     ],
@@ -73,12 +73,12 @@ lark-cli base +form-questions-list \
 }
 ```
 
-## 提示
+## 안내
 
-- 问题 `id` 与数据表的 `field_id` 相同
-- 返回的问题列表已按顺序排列
+- 질문 `id`는 테이블의 `field_id`와 같다
+- 반환되는 질문 목록은 순서대로 정렬되어 있다
 
-## 参考
+## 참고
 
-- [lark-base](../SKILL.md) — 多维表格全部命令
-- [lark-shared](../../lark-shared/SKILL.md) — 认证和全局参数
+- [lark-base](../SKILL.md) — Base 전체 명령
+- [lark-shared](../../lark-shared/SKILL.md) — 인증과 전역 파라미터

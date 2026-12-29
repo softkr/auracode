@@ -801,7 +801,7 @@ public static class StyleSystemSamples
             StyleId = "GongWenTitle",
             CustomStyle = true
         };
-        titleStyle.Append(new StyleName { Val = "公文标题" });
+        titleStyle.Append(new StyleName { Val = "공문 제목" });
         titleStyle.Append(new BasedOn { Val = "Normal" });
         titleStyle.Append(new NextParagraphStyle { Val = "GongWenBody" });
         titleStyle.Append(new UIPriority { Val = 1 });
@@ -846,7 +846,7 @@ public static class StyleSystemSamples
             StyleId = "GongWenBody",
             CustomStyle = true
         };
-        bodyStyle.Append(new StyleName { Val = "公文正文" });
+        bodyStyle.Append(new StyleName { Val = "공문 본문" });
         bodyStyle.Append(new BasedOn { Val = "Normal" });
         bodyStyle.Append(new UIPriority { Val = 2 });
         bodyStyle.Append(new PrimaryStyle());
@@ -890,7 +890,7 @@ public static class StyleSystemSamples
             StyleId = "L1Heading",
             CustomStyle = true
         };
-        l1Style.Append(new StyleName { Val = "一级标题" });
+        l1Style.Append(new StyleName { Val = "1단계 제목" });
         l1Style.Append(new BasedOn { Val = "GongWenBody" });
         l1Style.Append(new NextParagraphStyle { Val = "GongWenBody" });
         l1Style.Append(new UIPriority { Val = 3 });
@@ -927,7 +927,7 @@ public static class StyleSystemSamples
             StyleId = "L2Heading",
             CustomStyle = true
         };
-        l2Style.Append(new StyleName { Val = "二级标题" });
+        l2Style.Append(new StyleName { Val = "2단계 제목" });
         l2Style.Append(new BasedOn { Val = "GongWenBody" });
         l2Style.Append(new NextParagraphStyle { Val = "GongWenBody" });
         l2Style.Append(new UIPriority { Val = 4 });

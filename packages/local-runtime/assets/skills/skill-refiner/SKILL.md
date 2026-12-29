@@ -6,7 +6,7 @@ description: |
   missing edge case) backed by evidence. Do not use for creating new skills
   (use skill-creator), or for stylistic preferences without evidence.
 descriptions:
-  zh-Hans: '基于证据对已有 Aura skill 做最小修补，修正错误说明、过期步骤或缺失边界。'
+  ko: '근거를 바탕으로 기존 Aura skill을 최소한으로 수정해 잘못된 설명, 오래된 단계, 빠진 경계를 바로잡습니다.'
 ---
 
 # Skill Refiner
