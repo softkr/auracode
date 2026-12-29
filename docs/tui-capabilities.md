@@ -34,6 +34,11 @@ Terminals narrower than 48 columns or shorter than 12 rows keep the plain fullsc
 layout. Git data is read locally and refreshed after each turn and every 10 seconds,
 less often when a repository is slow to scan.
 
+These reads run nothing that a repository configures. The changed-files row is therefore
+hidden in partial clones and in repositories whose own Git config defines content filters
+(for example `git lfs install --local`), and edits inside submodules are not counted. A
+filter in your global Git config, such as a normal Git LFS setup, works as usual.
+
 ## Terminal titles and notifications
 
 The interactive TUI also reports [OSC 7501 program status](https://www.superlogical.com/rex/docs/build/program-status)

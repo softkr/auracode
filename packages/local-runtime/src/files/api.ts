@@ -204,7 +204,11 @@ export interface LocalWorkspaceGitFacade {
    * only the status line asks for.
    */
   getReviewLink(workspace: string, branch: string): Promise<Record<string, unknown> | undefined>;
-  /** Uncommitted files with their line counts, read fresh on every call. */
+  /**
+   * Uncommitted files with their line counts, read fresh on every call. Callers may
+   * poll it without a user action: it runs nothing the repository configures, and
+   * reports no files for repositories where Git could not avoid that.
+   */
   getChanges(workspace: string): Promise<Record<string, unknown>>;
 }
 
@@ -220,9 +224,10 @@ export function createLocalWorkspaceGitFacade(
       // rather than trusting a structural cast across the seam.
       return entry ? { ...entry } : undefined;
     },
-    getChanges: async (workspace) => ({
-      ...(await defaultGitChangesCoordinator.getChanges(workspace, 'full')),
-    }),
+    getChanges: async (workspace) =>
+      (await repositoryConfiguresCommands(workspace))
+        ? { ...emptyChanges(true) }
+        : { ...(await passiveGitChangesCoordinator.getChanges(workspace, 'full')) },
   };
 }
 
@@ -256,6 +261,10 @@ export function createLocalFileApiGitChangesCoordinator(): WorkspaceGitChangesCo
   return new WorkspaceGitChangesCoordinator(captureGitChangesBase, enrichGitChanges);
 }
 const defaultGitChangesCoordinator = createLocalFileApiGitChangesCoordinator();
+const passiveGitChangesCoordinator = new WorkspaceGitChangesCoordinator(
+  (workspace: string) => captureGitChangesBase(workspace, passiveGit),
+  (workspace: string, base: GitChangesBase) => enrichGitChanges(workspace, base, passiveGit),
+);
 
 export function __setLocalFileApiIdeLauncherForTests(nextLauncher?: LocalFileApiIdeLauncher): void {
   ideLauncher = nextLauncher ?? new IdeLauncher();
@@ -264,6 +273,7 @@ export function __setLocalFileApiIdeLauncherForTests(nextLauncher?: LocalFileApi
 export function __setLocalFileApiGitCommandRunnerForTests(nextRunner?: GitCommandRunner): void {
   gitCommandRunner = nextRunner ?? runGitProcess;
   defaultGitChangesCoordinator.clear();
+  passiveGitChangesCoordinator.clear();
 }
 
 export function __resetFileThumbnailCacheForTests(): void {
@@ -1259,11 +1269,14 @@ async function getGitChanges(
     : await gitChangesCoordinator.getChanges(workspace, 'full');
 }
 
-async function captureGitChangesBase(workspace: string): Promise<GitChangesBase> {
+async function captureGitChangesBase(
+  workspace: string,
+  run: GitCommandRunner = git,
+): Promise<GitChangesBase> {
   const repo = await isGitRepo(workspace);
   if (!repo) return { changes: emptyChanges(false), untrackedPaths: new Set() };
-  const hasHead = (await git(['rev-parse', '--verify', 'HEAD'], workspace)).code === 0;
-  const status = await git(['status', '--porcelain=v1', '-z', '--untracked-files=all'], workspace);
+  const hasHead = (await run(['rev-parse', '--verify', 'HEAD'], workspace)).code === 0;
+  const status = await run(['status', '--porcelain=v1', '-z', '--untracked-files=all'], workspace);
   if (status.code !== 0) {
     return {
       changes: {
@@ -1292,7 +1305,11 @@ async function captureGitChangesBase(workspace: string): Promise<GitChangesBase>
   };
 }
 
-async function enrichGitChanges(workspace: string, base: GitChangesBase): Promise<GitChangesInfo> {
+async function enrichGitChanges(
+  workspace: string,
+  base: GitChangesBase,
+  run: GitCommandRunner = git,
+): Promise<GitChangesInfo> {
   if (!base.changes.isGitRepo || base.changes.error) return base.changes;
 
   const files = base.changes.files.map((file) => ({ ...file }));
@@ -1303,7 +1320,7 @@ async function enrichGitChanges(workspace: string, base: GitChangesBase): Promis
   let lineStatsComplete = true;
   await Promise.all(
     gitDiffScopes('all').map(async (scope) => {
-      const numstat = await git(gitNumstatArgs(scope, base.changes.hasHead), workspace);
+      const numstat = await run(gitNumstatArgs(scope, base.changes.hasHead), workspace);
       const parsedNumstat = parseNumstat(numstat.stdout);
       if (numstat.code !== 0 || !parsedNumstat.complete) lineStatsComplete = false;
       statsByScope.set(scope, parsedNumstat.stats);
@@ -1650,6 +1667,46 @@ async function validateGitBranch(workspace: string, branch: string): Promise<Res
 
 async function git(args: string[], workspace: string): Promise<GitRunResult> {
   return await gitCommandRunner(args, workspace);
+}
+
+/**
+ * `status` and `diff` without the commands a repository can attach to them: the
+ * fsmonitor, the index hook (no index is written), and submodules with their own config.
+ */
+async function passiveGit(args: string[], workspace: string): Promise<GitRunResult> {
+  const [command = '', ...rest] = args;
+  const readsWorktree = command === 'status' || command === 'diff';
+  return await git(
+    [
+      '--no-optional-locks',
+      '-c',
+      'core.fsmonitor=false',
+      '-c',
+      // `diff` writes a refreshed index despite --no-optional-locks.
+      'diff.autoRefreshIndex=false',
+      command,
+      ...(readsWorktree ? ['--ignore-submodules=dirty'] : []),
+      ...rest,
+    ],
+    workspace,
+  );
+}
+
+/** Settings that make `status` or `diff` run a command or contact a remote, with no off switch. */
+const REPOSITORY_COMMAND_SETTINGS =
+  '^(filter\\.|lfs\\.extension\\.|extensions\\.partialclone$|remote\\..*\\.(promisor|partialclonefilter)$)';
+
+/** Settings from the user's own global or system config are trusted; the repository's are not. */
+async function repositoryConfiguresCommands(workspace: string): Promise<boolean> {
+  const result = await git(
+    ['config', '--includes', '--show-scope', '--name-only', '--get-regexp', REPOSITORY_COMMAND_SETTINGS],
+    workspace,
+  );
+  // Exit code 1 means that nothing matched; any other failure leaves the answer unknown.
+  if (result.code !== 0) return result.code !== 1;
+  return result.stdout
+    .split('\n')
+    .some((line) => line !== '' && !/^(?:system|global|command)\t/u.test(line));
 }
 function gitDiffScopes(scope: GitChangeScope): ScopedGitChangeScope[] {
   return scope === 'staged' || scope === 'unstaged' ? [scope] : ['staged', 'unstaged'];
