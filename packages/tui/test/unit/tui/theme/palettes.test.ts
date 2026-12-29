@@ -1,3 +1,4 @@
+import { Chalk } from 'chalk';
 import { describe, expect, it } from 'vitest';
 import {
   BUILT_IN_THEMES,
@@ -13,6 +14,17 @@ import {
   AURA_CODE_THEME_CONTRAST_POLICY,
   contrastRatio,
 } from '../../../helpers/theme-contrast.js';
+
+/** Dominant hue after Chalk maps a color to the xterm 256-color palette. */
+function xterm256(color: string): string {
+  const code = Number(/48;5;(\d+)m/u.exec(new Chalk({ level: 2 }).bgHex(color)(' '))?.[1]);
+  if (code >= 232) return 'grey';
+  const cube = code - 16;
+  const [red = 0, green = 0, blue = 0] = [Math.floor(cube / 36), Math.floor(cube / 6) % 6, cube % 6];
+  if (green > red && red === blue) return 'green';
+  if (red > green && green === blue) return 'red';
+  return `cube ${red}/${green}/${blue}`;
+}
 
 /** Every palette in both appearances of every built-in theme. */
 const ALL_PALETTES = BUILT_IN_THEMES.flatMap((theme) => [
@@ -33,6 +45,19 @@ describe('built-in TUI themes', () => {
     expect(AURA_CODE_DARK_THEME.colors.brand).toBe('#3FEF7F');
     expect(DEFAULT_THEME_ID).toBe('aura');
   });
+
+  // Many terminals only offer the 256-color cube, whose dark steps are so coarse that a
+  // tinted near-black can come out as saturated teal or purple.
+  it.each(ALL_PALETTES)(
+    'keeps background hues on 256-color terminals for $palette.appearance',
+    ({ palette }) => {
+      const { colors } = palette;
+      expect(xterm256(colors.userMessageBg)).toBe('grey');
+      expect(xterm256(colors.surfaceBg)).toBe('grey');
+      expect(xterm256(colors.diffAddedBg)).toBe('green');
+      expect(xterm256(colors.diffRemovedBg)).toBe('red');
+    },
+  );
 
   it.each(ALL_PALETTES)(
     'enforces readable semantic colors for $theme.id $palette.appearance',
