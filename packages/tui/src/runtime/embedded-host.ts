@@ -49,7 +49,6 @@ export function projectEmbeddedRuntimeConfig(
     },
     beta: {
       ...config.beta,
-      codexOAuth: buildIdentity.isInternalBuild,
       advisor: isAuraAdvisorAvailable(config.beta?.advisor, buildIdentity),
     },
     memory: {

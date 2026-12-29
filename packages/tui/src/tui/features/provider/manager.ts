@@ -274,7 +274,7 @@ export class TuiProviderManager implements Component, Focusable {
     const provider = this.selectedProvider();
     if (!provider) return;
     if (provider.kind === 'codex-oauth') {
-      this.setStatus('Use Enter or Space on the Codex row to start sign-in.', 'info');
+      this.setStatus('Use Enter or Space on the ChatGPT row to start sign-in.', 'info');
       return;
     }
     if (provider.readOnly || !this.options.onSaveCustom) {
@@ -365,11 +365,11 @@ export class TuiProviderManager implements Component, Focusable {
   private async connectCodex(provider: AuraProviderView): Promise<void> {
     const state = provider.status?.state;
     if (state === 'connected') {
-      this.setStatus('OpenAI Codex is already connected.', 'info');
+      this.setStatus('ChatGPT is already connected.', 'info');
       return;
     }
     if (!this.options.onConnectCodex) {
-      this.setStatus('Codex sign-in is unavailable in this host.', 'error');
+      this.setStatus('ChatGPT sign-in is unavailable in this host.', 'error');
       return;
     }
     this.options.onConnectCodex();
@@ -379,7 +379,7 @@ export class TuiProviderManager implements Component, Focusable {
     const provider = this.selectedProvider();
     if (!provider) return;
     if (provider.kind === 'codex-oauth') {
-      this.setStatus('Codex OAuth connectivity is managed by its sign-in flow.', 'info');
+      this.setStatus('The ChatGPT connection is managed by its sign-in flow.', 'info');
       return;
     }
     await this.perform(async () => {

@@ -25,6 +25,7 @@ function createReadinessCommandFlow(options: {
   showAccountStatus?: () => void | Promise<void>;
   copyLastAssistantReply?: () => void | Promise<void>;
   exportCurrentTranscript?: (args: string) => void | Promise<void>;
+  showCodexLogin?: (returnTo: "provider" | "model") => void;
   hasSession?: boolean;
   setHint?: (message: string | undefined) => void;
   surface?: {
@@ -58,6 +59,7 @@ function createReadinessCommandFlow(options: {
       showChangelog: options.showChangelog ?? vi.fn(),
       copyLastAssistantReply: options.copyLastAssistantReply ?? vi.fn(),
       exportCurrentTranscript: options.exportCurrentTranscript ?? vi.fn(),
+      showCodexLogin: options.showCodexLogin ?? vi.fn(),
     } as never,
     interactionFlow: {
       handleCommand: vi.fn(async () => false),
@@ -100,6 +102,15 @@ describe("TuiCommandFlow", () => {
     await expect(flow.submit("/statusline")).resolves.toBe("consumed");
     expect(showStatusLine).toHaveBeenCalledOnce();
     expect(whenReady).not.toHaveBeenCalled();
+  });
+  it("opens ChatGPT sign-in with /login and continues to the model picker", async () => {
+    const showCodexLogin = vi.fn();
+    const flow = createReadinessCommandFlow({
+      whenReady: async () => undefined,
+      showCodexLogin,
+    });
+    await expect(flow.submit("/login")).resolves.toBe("consumed");
+    expect(showCodexLogin).toHaveBeenCalledExactlyOnceWith("model");
   });
   it("opens local help without waiting for application hydration", async () => {
     let releaseReady: (() => void) | undefined;

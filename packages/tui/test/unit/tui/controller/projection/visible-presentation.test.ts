@@ -644,7 +644,7 @@ describe("visible presentation selector", () => {
           account: { status: "needs-provider", warnings: [] },
         },
       }).shell.accountStatus,
-    ).toBe("Connect a model with /provider");
+    ).toBe("Connect a model with /login or /provider");
   });
 
   it.each([
@@ -692,7 +692,7 @@ describe("visible presentation selector", () => {
       for (const width of [50, 80, 120]) {
         const rendered = stripAnsi(new TuiWelcome(shell).render(width).join("\n"));
         expect(rendered).toContain(activity);
-        expect(rendered.includes("Connect a model with /provider")).toBe(providerRequired);
+        expect(rendered.includes("Connect a model with /login or /provider")).toBe(providerRequired);
         expect(rendered.includes("Provider required")).toBe(providerRequired);
         if (warnings.length && !providerRequired) {
           expect(rendered).not.toContain("● Ready");
@@ -715,7 +715,7 @@ describe("visible presentation selector", () => {
       expect(rendered).toContain(account ? "Provider unavailable" : "Checking provider");
       expect(rendered).not.toContain("● Ready");
       expect(rendered).not.toContain("Provider required");
-      expect(rendered).not.toContain("Connect a model with /provider");
+      expect(rendered).not.toContain("Connect a model with /login or /provider");
     }
   });
 

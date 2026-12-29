@@ -122,7 +122,7 @@ export class AuraProviderApplication {
 function normalizeCodexOAuthProvider(status: AuraCodexOAuthStatus): AuraProviderView {
   return {
     providerId: status.providerId,
-    name: 'OpenAI Codex',
+    name: 'ChatGPT (Codex)',
     kind: 'codex-oauth',
     active: false,
     enabled: true,

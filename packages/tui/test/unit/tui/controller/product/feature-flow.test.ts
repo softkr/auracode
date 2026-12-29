@@ -654,7 +654,7 @@ describe("TuiFeatureFlow", () => {
       render(width: number): string[];
     };
     expect(stripAnsi(picker.render(90).join("\n"))).toContain(
-      "Connect OpenAI Codex",
+      "Sign in with ChatGPT",
     );
     picker.handleInput("\u001b[B");
     picker.handleInput("\u001b[B");
@@ -697,7 +697,7 @@ describe("TuiFeatureFlow", () => {
     const picker = harness.shown[0] as { render(width: number): string[] };
     const rendered = picker.render(90).join("\n");
     expect(rendered).toContain("Add provider…");
-    expect(rendered).not.toContain("OpenAI Codex");
+    expect(rendered).not.toContain("ChatGPT");
     expect(harness.append).not.toHaveBeenCalledWith(
       expect.stringContaining("No models are available"),
       expect.anything(),

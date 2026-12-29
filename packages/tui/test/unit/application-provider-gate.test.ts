@@ -32,7 +32,7 @@ describe('model provider gate', () => {
     const onAccount = vi.fn();
     await expect(
       requireTuiInteractiveAgentAccess({ getAccountStatus }, undefined, onAccount),
-    ).rejects.toThrow('Add a provider with /model');
+    ).rejects.toThrow('Sign in with /login or add a provider with /model');
     expect(onAccount).toHaveBeenCalledWith(account);
   });
 });

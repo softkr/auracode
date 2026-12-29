@@ -979,7 +979,7 @@ export class TuiFeatureFlow {
   }
 
 
-  private showCodexLogin(returnTo: 'provider' | 'model'): void {
+  showCodexLogin(returnTo: 'provider' | 'model'): void {
     if (this.isStopped()) return;
     const panel = new TuiCodexLogin({
       application: this.providerApplication,
@@ -1003,14 +1003,14 @@ export class TuiFeatureFlow {
       await this.modelState.refresh();
       if (this.isStopped()) return;
       this.options.controller.refreshStatusMetricsNow();
-      this.options.append('OpenAI Codex connected.');
+      this.options.append('ChatGPT connected.');
       if (returnTo === 'model') await this.showModelPicker('');
       else await this.showProviderManager();
     } catch (error) {
       if (!this.isStopped())
         this.options.append(
           formatTuiActionFailure(error, {
-            summary: "Couldn't refresh Codex models.",
+            summary: "Couldn't refresh ChatGPT models.",
             nextStep: 'Reopen /model to retry.',
           }),
           'error',

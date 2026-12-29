@@ -58,7 +58,7 @@ describe('AuraProviderApplication', () => {
 
     expect(snapshot.providers[0]).toMatchObject({
       providerId: 'openai-codex',
-      name: 'OpenAI Codex',
+      name: 'ChatGPT (Codex)',
       kind: 'codex-oauth',
       active: false,
       enabled: true,
