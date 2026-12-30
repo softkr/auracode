@@ -113,11 +113,14 @@ export interface TuiRuntimeAdapterOptions {
    * Runtime only sees the overridden value. Required with `ptcLaunchOverride`.
    */
   readSavedPtc?: () => boolean;
-  /**
-   * Applies a permission mode change inside this process instead of writing the
-   * profile config. Set only for Runtimes whose permission mode is process-scoped.
-   */
-  writeProcessPermissionMode?: (mode: TuiPermissionMode) => Promise<TuiPermissionMode>;
+  /** The permission mode this process uses in place of the one saved in the profile config. */
+  processPermissionMode?: {
+    set(mode: TuiPermissionMode): void;
+    /** Goes back to the saved mode; the returned function undoes that. */
+    clear(): () => void;
+  };
+  /** `process` keeps every permission mode change out of the profile config. */
+  permissionModeScope?: 'profile' | 'process';
 }
 
 export class TuiRuntimeAdapter implements TuiRuntime {
@@ -135,7 +138,8 @@ export class TuiRuntimeAdapter implements TuiRuntime {
   private readonly contextMode: AuraContextMode;
   private readonly ptcLaunchOverride: boolean;
   private readonly readSavedPtc: (() => boolean) | undefined;
-  private readonly writeProcessPermissionMode: TuiRuntimeAdapterOptions['writeProcessPermissionMode'];
+  private readonly processPermissionMode: TuiRuntimeAdapterOptions['processPermissionMode'];
+  private readonly permissionModeScope: TuiRuntimeAdapterOptions['permissionModeScope'];
   private readonly defaultAgentName: string;
 
   constructor(cliService: CliService, options: TuiRuntimeAdapterOptions = {}) {
@@ -145,7 +149,8 @@ export class TuiRuntimeAdapter implements TuiRuntime {
     this.contextMode = options.contextMode ?? "standard";
     this.ptcLaunchOverride = options.ptcLaunchOverride === true;
     this.readSavedPtc = options.readSavedPtc;
-    this.writeProcessPermissionMode = options.writeProcessPermissionMode;
+    this.processPermissionMode = options.processPermissionMode;
+    this.permissionModeScope = options.permissionModeScope;
     this.conversationAccess = new TuiConversationAccess(cliService);
     this.pluginAccess = new TuiPluginAccess(cliService);
     this.context = new TuiRuntimeAccessContext({
@@ -459,9 +464,24 @@ export class TuiRuntimeAdapter implements TuiRuntime {
   getPermissionMode(): Promise<TuiPermissionMode | undefined> {
     return this.productAccess.getPermissionMode();
   }
-  setPermissionMode(mode: TuiPermissionMode): Promise<TuiPermissionMode> {
-    if (this.writeProcessPermissionMode) return this.writeProcessPermissionMode(mode);
-    return this.productAccess.setPermissionMode(mode);
+  async setPermissionMode(
+    mode: TuiPermissionMode,
+    options: { readonly scope?: 'process' } = {},
+  ): Promise<TuiPermissionMode> {
+    if ((options.scope ?? this.permissionModeScope) === 'process') {
+      if (!this.processPermissionMode) {
+        throw new Error('This host cannot change the permission mode for one process.');
+      }
+      this.processPermissionMode.set(mode);
+      return mode;
+    }
+    const restore = this.processPermissionMode?.clear();
+    try {
+      return await this.productAccess.setPermissionMode(mode);
+    } catch (error) {
+      restore?.();
+      throw error;
+    }
   }
 
   getPromptSuggestionEnabled(): Promise<boolean | undefined> {

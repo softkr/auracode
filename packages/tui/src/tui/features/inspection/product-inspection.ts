@@ -14,7 +14,7 @@ import type {
 import {
   formatTuiPermissionMode,
   isDangerousTuiPermissionMode,
-  type TuiPermissionMode,
+  type TuiPermissionChoice,
 } from '../../../application/permission-mode.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
 import { sanitizeTuiUrl } from '../../rendering/url.js';
@@ -37,7 +37,7 @@ export interface TuiStatusPresentationOptions {
   /** Session-scoped think effort; falls back to the configured default level. */
   readonly effort?: string;
   readonly workspaceDir?: string;
-  readonly permissionMode?: TuiPermissionMode;
+  readonly permissionMode?: TuiPermissionChoice;
   readonly session?: TuiSession;
   readonly workspaceGit?: TuiWorkspaceGitMetadata;
   readonly instructionSources?: readonly TuiInstructionSource[];

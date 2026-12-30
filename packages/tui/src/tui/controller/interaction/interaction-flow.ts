@@ -13,6 +13,7 @@ import {
   formatQuestionnaireAnswerSummary,
   isQuestionnaireComplete,
   parseQuestionAnswer,
+  recordAutonomousAnswers,
   recordQuestionnaireAnswer,
   type ActiveTuiQuestionnaire,
 } from '../../interaction/questionnaire.js';
@@ -83,13 +84,21 @@ export interface TuiInteractionFlowOptions {
   readonly permissionSessionScope?: (activeSessionId: string) => ReadonlySet<string>;
   readonly permissionOwnerTurnId?: (ownerSessionId: string) => string | undefined;
   readonly stopTurn: () => void;
+  /** Questions and Plans are answered here instead of waiting for the user. */
+  readonly isAutonomous?: () => boolean;
   readonly keybindings?: TuiKeybindingRegistry;
 }
+
+/** Automatic answers in a row, with no work between them, before the user is asked after all. */
+const MAX_IDLE_AUTOMATIC_ANSWERS = 3;
 
 export class TuiInteractionFlow {
   private readonly defaultAgentName: string;
   private readonly continuation: QuestionnaireContinuation;
   private readonly questionnaireDismissals = new Set<string>();
+  /** Requests answered in Autonomous mode, once each; `false` once the attempt has ended. */
+  private readonly automaticAnswers = new Map<string, boolean>();
+  private idleAutomaticAnswers = { sessionId: '', count: 0, lastAtMs: 0 };
   private panel: Component | undefined;
   private planViewRevision = 0;
   private submittingRequestId?: string;
@@ -296,7 +305,9 @@ export class TuiInteractionFlow {
     if (showPanel && !this.continuation.isActive(state.request.id)) {
       this.showQuestionnairePicker();
     }
-    this.notifyPendingInteraction('question-required', `question:${state.request.id}`);
+    if (!this.isAnsweringAutomatically(state.request.id)) {
+      this.notifyPendingInteraction('question-required', `question:${state.request.id}`);
+    }
   }
 
   private planReviewBodyId(requestId: string): string {
@@ -727,6 +738,7 @@ export class TuiInteractionFlow {
     if (this.isStopped()) return;
     const state = this.questionnaire();
     if (!state || this.permission()) return;
+    if (this.answerAutomatically(state)) return;
     if (isTuiPlanReview(state)) {
       this.showPlanReview(state);
       return;
@@ -806,6 +818,84 @@ export class TuiInteractionFlow {
     this.options.surface.show(picker);
   }
 
+  private isAnsweringAutomatically(requestId: string): boolean {
+    return this.automaticAnswers.get(requestId) === true;
+  }
+
+  /** True when Autonomous mode takes this question, so no panel should open for it. */
+  private answerAutomatically(state: ActiveTuiQuestionnaire): boolean {
+    const requestId = state.request.id;
+    const attempt = this.automaticAnswers.get(requestId);
+    if (attempt !== undefined) return attempt;
+    if (!this.options.isAutonomous?.() || !this.allowAutomaticAnswer(state)) return false;
+    this.automaticAnswers.set(requestId, true);
+    this.hidePanel();
+    void this.sendAutomaticAnswer(state)
+      .catch((error: unknown) => {
+        if (this.isStopped()) return;
+        this.options.append(
+          formatTuiActionFailure(error, {
+            summary: "Couldn't answer this automatically.",
+            nextStep: 'Answer it yourself.',
+            preservation: 'It remains open.',
+          }),
+          'error',
+        );
+      })
+      .finally(() => {
+        this.automaticAnswers.set(requestId, false);
+        if (this.isStopped() || this.questionnaire()?.request.id !== requestId) return;
+        this.showQuestionnairePicker();
+        this.notifyPendingInteraction('question-required', `question:${requestId}`);
+      });
+    return true;
+  }
+
+  private async sendAutomaticAnswer(state: ActiveTuiQuestionnaire): Promise<void> {
+    if (isTuiPlanReview(state)) {
+      await this.withAgentSubmission(state.request.id, () =>
+        this.submitPlanReview(state, { kind: 'approve' }),
+      );
+      return;
+    }
+    if (isTuiPlanEntry(state)) {
+      await this.withAgentSubmission(state.request.id, () => this.submitPlanEntry(state, 'confirm'));
+      return;
+    }
+    const answered = recordAutonomousAnswers(state);
+    try {
+      await this.submitQuestionnaire(state, true);
+    } finally {
+      // Still open means the answer was not taken: the user starts from an empty form.
+      if (this.questionnaire()?.request.id === state.request.id) {
+        for (const stepId of answered) state.answers.delete(stepId);
+      }
+    }
+  }
+
+  /** Stops an unattended exchange of questions and automatic answers that does no work. */
+  private allowAutomaticAnswer(state: ActiveTuiQuestionnaire): boolean {
+    const sessionId = state.sessionId ?? '';
+    const previous = this.idleAutomaticAnswers;
+    const worked = this.options.transcript
+      .snapshot()
+      .some(
+        (cell) =>
+          (cell.kind === 'tool' || cell.kind === 'user') && cell.createdAtMs > previous.lastAtMs,
+      );
+    const count = previous.sessionId === sessionId && !worked ? previous.count : 0;
+    if (count >= MAX_IDLE_AUTOMATIC_ANSWERS) {
+      this.automaticAnswers.set(state.request.id, false);
+      this.options.append(
+        `Aura Code asked again after ${MAX_IDLE_AUTOMATIC_ANSWERS} automatic answers without doing any work, so this one waits for you.`,
+        'warning',
+      );
+      return false;
+    }
+    this.idleAutomaticAnswers = { sessionId, count: count + 1, lastAtMs: Date.now() };
+    return true;
+  }
+
   private showPlanEntry(state: ActiveTuiQuestionnaire): void {
     this.hidePanel();
     const step = state.request.steps.find((candidate) => candidate.id === 'plan-enter');
@@ -861,7 +951,11 @@ export class TuiInteractionFlow {
     });
     const ok = await this.submitPlanQuestionnaire(
       state,
-      action === 'confirm' ? 'Plan Mode decision sent.' : 'Default Mode decision sent.',
+      this.isAnsweringAutomatically(state.request.id)
+        ? 'Plan Mode started automatically.'
+        : action === 'confirm'
+          ? 'Plan Mode decision sent.'
+          : 'Default Mode decision sent.',
     );
     if (!ok) throw new Error('Runtime did not accept the Plan Mode decision.');
   }
@@ -913,7 +1007,7 @@ export class TuiInteractionFlow {
     });
     const detail =
       action.kind === 'approve'
-        ? 'Approved · implementation queued'
+        ? `Approved${this.isAnsweringAutomatically(state.request.id) ? ' automatically' : ''} · implementation queued`
         : 'Plan skipped · remaining in Plan Mode';
     let ok: boolean;
     try {
@@ -1204,7 +1298,9 @@ export class TuiInteractionFlow {
   ): Promise<void> {
     const ownerSessionId = state.sessionId ?? this.options.controller.snapshot().session?.sessionId;
     this.updateQuestionTranscript(state.request.id, {
-      title: 'Answers sent',
+      title: this.isAnsweringAutomatically(state.request.id)
+        ? 'Answered automatically'
+        : 'Answers sent',
       content: formatQuestionnaireAnswerSummary(state),
       ephemeral: true,
       updatedAtMs: Date.now(),

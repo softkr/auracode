@@ -2,17 +2,27 @@ export const AURA_CODE_PERMISSION_MODES = ['default', 'auto', 'bypassPermissions
 
 export type TuiPermissionMode = (typeof AURA_CODE_PERMISSION_MODES)[number] | 'off';
 
-const PERMISSION_MODE_LABELS: Record<TuiPermissionMode, string> = {
+/**
+ * What the terminal offers. `autonomous` is Full access plus automatic answers
+ * to questions and Plans; the Runtime only ever sees the Full access half.
+ */
+export const TUI_PERMISSION_CHOICES = [...AURA_CODE_PERMISSION_MODES, 'autonomous'] as const;
+
+export type TuiPermissionChoice = TuiPermissionMode | 'autonomous';
+
+const PERMISSION_MODE_LABELS: Record<TuiPermissionChoice, string> = {
   default: 'Ask',
   auto: 'Auto',
   bypassPermissions: 'Full access',
+  autonomous: 'Autonomous',
   off: 'Off',
 };
 
-const PERMISSION_MODE_COMPACT_LABELS: Record<TuiPermissionMode, string> = {
+const PERMISSION_MODE_COMPACT_LABELS: Record<TuiPermissionChoice, string> = {
   default: 'ASK',
   auto: 'AUTO',
   bypassPermissions: 'FULL',
+  autonomous: 'AUTONOMOUS',
   off: 'OFF',
 };
 
@@ -20,20 +30,21 @@ export function normalizeTuiPermissionMode(value: unknown): TuiPermissionMode | 
   return AURA_CODE_PERMISSION_MODES.find((mode) => mode === value);
 }
 
-export function formatTuiPermissionMode(mode: TuiPermissionMode): string {
+export function formatTuiPermissionMode(mode: TuiPermissionChoice): string {
   return PERMISSION_MODE_LABELS[mode];
 }
 
-export function formatTuiPermissionModeCompact(mode: TuiPermissionMode): string {
+export function formatTuiPermissionModeCompact(mode: TuiPermissionChoice): string {
   return PERMISSION_MODE_COMPACT_LABELS[mode];
 }
 
-export function isDangerousTuiPermissionMode(mode: TuiPermissionMode): boolean {
-  return mode === 'bypassPermissions';
+export function isDangerousTuiPermissionMode(mode: TuiPermissionChoice): boolean {
+  return mode === 'bypassPermissions' || mode === 'autonomous';
 }
 
-export function nextTuiPermissionMode(current: TuiPermissionMode): TuiPermissionMode {
-  if (current === 'off') return 'default';
+/** The shortcut never lands on `autonomous`: cycling back to Ask must not answer for the user. */
+export function nextTuiPermissionMode(current: TuiPermissionChoice): TuiPermissionMode {
+  if (current === 'off' || current === 'autonomous') return 'default';
   const currentIndex = AURA_CODE_PERMISSION_MODES.indexOf(current);
   return AURA_CODE_PERMISSION_MODES[
     (currentIndex + 1) % AURA_CODE_PERMISSION_MODES.length

@@ -313,6 +313,7 @@ export function createTuiApp(options: CreateTuiAppOptions): TuiApp {
     (effect) => runtimeStateCoordinator.reconcile(effect),
     (action) => stateStore.dispatch(action),
   );
+  const isAutonomous = () => permissionModeFlow.snapshot().mode === 'autonomous';
   const interactionFlow = new TuiInteractionFlow({
     runtime: options.runtime,
     controller,
@@ -345,12 +346,14 @@ export function createTuiApp(options: CreateTuiAppOptions): TuiApp {
     stopTurn: () => {
       void abortLiveTurn();
     },
+    isAutonomous,
     keybindings: options.keybindings,
   });
   const featureFlow = new TuiFeatureFlow({
     runtime: options.runtime,
     version: options.version,
     planMode: () => planModeFlow.snapshot(),
+    isAutonomous,
     controller,
     surface: interactionSurface,
     surfaceHost,
@@ -650,6 +653,9 @@ export function createTuiApp(options: CreateTuiAppOptions): TuiApp {
     onChanged: () => {
       updateChrome(controller.snapshot());
       tui.requestRender();
+    },
+    onAutonomous: () => {
+      if (interactionFlow.hasPending()) interactionFlow.showPending();
     },
     isStopped: () => stopped,
   });

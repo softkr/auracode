@@ -230,14 +230,19 @@ export async function createTuiRuntime(
             }
           : {}),
         ...(options.contextMode ? { contextMode: options.contextMode } : {}),
-        ...(options.permissionModeScope === 'process'
-          ? {
-              writeProcessPermissionMode: async (mode: TuiPermissionMode) => {
-                processPermissionMode = mode;
-                return mode;
-              },
-            }
-          : {}),
+        ...(options.permissionModeScope ? { permissionModeScope: options.permissionModeScope } : {}),
+        processPermissionMode: {
+          set: (mode: TuiPermissionMode) => {
+            processPermissionMode = mode;
+          },
+          clear: () => {
+            const previous = processPermissionMode;
+            processPermissionMode = undefined;
+            return () => {
+              processPermissionMode = previous;
+            };
+          },
+        },
         onSessionDeleted: browserProvider?.disposeSession
           ? browserProvider.disposeSession.bind(browserProvider)
           : (sessionId) => disposeTuiBrowserSessionStorage(options.dataDir, sessionId),

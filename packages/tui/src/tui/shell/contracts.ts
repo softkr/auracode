@@ -1,4 +1,4 @@
-import type { TuiPermissionMode } from '../../application/permission-mode.js';
+import type { TuiPermissionChoice } from '../../application/permission-mode.js';
 import type { TuiWorkspaceGitMetadata } from '../../runtime/port.js';
 import type { TuiAgentStatus } from './status-protocol.js';
 import type { TuiStatusLineItem } from './status-line-items.js';
@@ -51,7 +51,7 @@ export interface TuiShellState {
   /** Aggregate cache-read share of prompt tokens for the active Session. */
   sessionCacheReadRatio?: number;
   busy?: boolean;
-  permissionMode?: TuiPermissionMode;
+  permissionMode?: TuiPermissionChoice;
   permissionModeUpdating?: boolean;
   planMode?: 'default' | 'plan';
   planModeTransition?: 'next-message' | 'submitting';

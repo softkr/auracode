@@ -204,6 +204,56 @@ describe("TuiRuntimeAdapter process-local facades", () => {
     },
   );
 
+  it("applies a process-only permission mode without saving it, then returns to the saved one", async () => {
+    let saved = "auto";
+    let override: string | undefined;
+    const setPermissionMode = vi.fn(async ({ mode }: { mode: string }) => {
+      if (mode === "default") throw new Error("config is read-only");
+      saved = mode;
+      return override ?? saved;
+    });
+    const adapter = new TuiRuntimeAdapter({ setPermissionMode } as never, {
+      processPermissionMode: {
+        set: (mode) => {
+          override = mode;
+        },
+        clear: () => {
+          const previous = override;
+          override = undefined;
+          return () => {
+            override = previous;
+          };
+        },
+      },
+    });
+
+    await expect(
+      adapter.setPermissionMode("bypassPermissions", { scope: "process" }),
+    ).resolves.toBe("bypassPermissions");
+    expect(setPermissionMode).not.toHaveBeenCalled();
+    expect([saved, override]).toEqual(["auto", "bypassPermissions"]);
+
+    await expect(adapter.setPermissionMode("default")).rejects.toThrow(
+      "config is read-only",
+    );
+    expect([saved, override]).toEqual(["auto", "bypassPermissions"]);
+
+    await expect(adapter.setPermissionMode("auto")).resolves.toBe("auto");
+    expect([saved, override]).toEqual(["auto", undefined]);
+  });
+
+  it("keeps every permission mode change out of the profile in a process-scoped Runtime", async () => {
+    const setPermissionMode = vi.fn();
+    const set = vi.fn();
+    const adapter = new TuiRuntimeAdapter({ setPermissionMode } as never, {
+      permissionModeScope: "process",
+      processPermissionMode: { set, clear: () => () => undefined },
+    });
+    await expect(adapter.setPermissionMode("default")).resolves.toBe("default");
+    expect(set).toHaveBeenCalledExactlyOnceWith("default");
+    expect(setPermissionMode).not.toHaveBeenCalled();
+  });
+
   it("reattaches a foreground Turn without asking resumeSession to drain the Queue", async () => {
     const cliService = {
       resumeSession: vi.fn(async () => ({

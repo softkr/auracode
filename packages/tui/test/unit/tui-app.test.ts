@@ -4762,6 +4762,307 @@ describe("createTuiApp", () => {
     await app.stop();
   });
 
+  it("selects Autonomous mode for this process only and says what it does", async () => {
+    const runtime = createRuntime();
+    const terminal = new FakeTerminal();
+    const app = createTuiApp({
+      runtime,
+      terminal,
+      version: "0.1.0",
+      workspaceDir: "/workspace",
+    });
+
+    app.start();
+    await app.ready;
+    await app.submit("/permission");
+    expect(app.interaction.current()?.render?.(100).join("\n")).toContain(
+      "AUTONOMOUS  Never stop to ask, until you quit",
+    );
+    terminal.input?.("4");
+    await vi.waitFor(() =>
+      expect(app.tui.render(100).join("\n")).toContain("Autonomous"),
+    );
+    expect(runtime.setPermissionMode).toHaveBeenCalledExactlyOnceWith(
+      "bypassPermissions",
+      { scope: "process" },
+    );
+    expect(app.transcript.snapshot().at(-1)).toMatchObject({
+      kind: "warning",
+      content: expect.stringContaining("Autonomous mode is on until you quit."),
+    });
+
+    await app.submit("/permission status");
+    expect(app.transcript.snapshot().at(-1)?.content).toBe(
+      "Permission mode: Autonomous.",
+    );
+
+    // The shortcut leaves Autonomous mode, and a full cycle never re-enters it.
+    for (const mode of ["default", "auto", "bypassPermissions", "default"]) {
+      terminal.input?.("\x1bm");
+      await vi.waitFor(() =>
+        expect(runtime.setPermissionMode).toHaveBeenLastCalledWith(mode),
+      );
+      await vi.waitFor(() =>
+        expect(app.tui.render(100).join("\n")).not.toContain("…"),
+      );
+    }
+    await app.stop();
+  });
+
+  describe("Autonomous mode answers in the user's place", () => {
+    const question = (id: string, overrides: Record<string, unknown> = {}) => ({
+      id,
+      title: "Release setup",
+      steps: [
+        {
+          id: "channel",
+          header: "Channel",
+          question: "Choose a channel",
+          selectionMode: "single",
+          options: [
+            { id: "preview", label: "Preview" },
+            { id: "stable", label: "Stable" },
+          ],
+          allowOther: true,
+        },
+      ],
+      ...overrides,
+    });
+    const setup = async (options: { autonomous?: boolean } = {}) => {
+      const runtime = createRuntime();
+      const terminal = new FakeTerminal();
+      vi.mocked(runtime.listSessions).mockResolvedValue([
+        {
+          sessionId: "session-auto",
+          title: "Autonomous work",
+          workspaceDir: "/workspace",
+        },
+      ]);
+      const emitters: Array<(event: TuiRuntimeEvent) => void> = [];
+      vi.mocked(runtime.watchEvents).mockImplementation(
+        async function* watchEvents(signal) {
+          while (!signal.aborted) {
+            const event = await new Promise<TuiRuntimeEvent | undefined>(
+              (resolve) => {
+                emitters.push(resolve);
+                signal.addEventListener("abort", () => resolve(undefined), {
+                  once: true,
+                });
+              },
+            );
+            if (event) yield event;
+          }
+        },
+      );
+      const app = createTuiApp({
+        runtime,
+        terminal,
+        version: "0.1.0",
+        workspaceDir: "/workspace",
+        terminalCapabilities: TERMINAL_CAPABILITIES,
+        notifications: { when: "always", method: "osc9" },
+      });
+      app.start();
+      await app.ready;
+      if (options.autonomous !== false) await app.submit("/permission autonomous");
+      const ask = async (request: unknown) => {
+        await vi.waitFor(() => expect(emitters.length).toBeGreaterThan(0));
+        emitters.pop()?.(
+          runtimeEvent({
+            type: "questionnaire.ask",
+            timestamp: Date.now(),
+            source: "runtime",
+            payload: { sessionId: "session-auto", agentName: "mavis", request },
+          }),
+        );
+      };
+      const open = () => app.submit("/resume session-auto");
+      return { app, ask, open, runtime, terminal };
+    };
+
+    it("leaves a question to the model without presenting it as the user's choice", async () => {
+      const { app, ask, open, runtime, terminal } = await setup();
+      await open();
+      await ask(question("question-auto"));
+
+      await vi.waitFor(() =>
+        expect(runtime.replyQuestionnaire).toHaveBeenCalledOnce(),
+      );
+      const answers = vi.mocked(runtime.replyQuestionnaire).mock.calls[0]?.[2];
+      expect(answers).toEqual([
+        {
+          stepId: "channel",
+          selectedOptionIds: [],
+          selectedOther: true,
+          otherText: expect.stringMatching(
+            /Go with the option you recommend.*not the user's choice or approval.*irreversible/u,
+          ),
+        },
+      ]);
+      // The Runtime escapes Markdown in the readable copy of the answer.
+      expect(answers?.[0]?.otherText).not.toMatch(/[\\`*_[~]/u);
+      await vi.waitFor(() =>
+        expect(app.transcript.get("question:question-auto")).toMatchObject({
+          status: "resolved",
+          title: "Answered automatically",
+          content: "Channel  Aura Code decides",
+        }),
+      );
+      expect(app.interaction.isActive()).toBe(false);
+      expect(
+        terminal.writes.filter((value) => value.startsWith("\u001b]9;")),
+      ).toEqual([]);
+      await app.stop();
+    });
+
+    it("keeps asking the user in Full access", async () => {
+      const { app, ask, open, runtime, terminal } = await setup({
+        autonomous: false,
+      });
+      await app.submit("/permission full");
+      await open();
+      await ask(question("question-full"));
+      await vi.waitFor(() => expect(app.interaction.isActive()).toBe(true));
+      expect(
+        terminal.writes.filter((value) => value.startsWith("\u001b]9;")),
+      ).toHaveLength(1);
+      expect(runtime.replyQuestionnaire).not.toHaveBeenCalled();
+      await app.stop();
+    });
+
+    it("answers a question that a resumed Session was waiting on", async () => {
+      const { app, open, runtime } = await setup();
+      vi.mocked(runtime.getPendingQuestionnaire).mockResolvedValue(
+        question("question-recovered") as never,
+      );
+      await open();
+      await vi.waitFor(() =>
+        expect(runtime.replyQuestionnaire).toHaveBeenCalledOnce(),
+      );
+      await vi.waitFor(() => expect(app.interaction.isActive()).toBe(false));
+      await app.stop();
+    });
+
+    it("enters Plan mode and approves the Plan", async () => {
+      const { app, ask, open, runtime } = await setup();
+      await open();
+      await ask(planEntryEventRequest("plan-entry-auto"));
+      await vi.waitFor(() =>
+        expect(runtime.replyQuestionnaire).toHaveBeenLastCalledWith(
+          "mavis",
+          "plan-entry-auto",
+          [
+            {
+              stepId: "plan-enter",
+              selectedOptionIds: ["confirm"],
+              selectedOther: false,
+            },
+          ],
+        ),
+      );
+      await ask(planReviewEventRequest("plan-review-auto"));
+      await vi.waitFor(() =>
+        expect(runtime.replyQuestionnaire).toHaveBeenLastCalledWith(
+          "mavis",
+          "plan-review-auto",
+          [
+            {
+              stepId: "plan-review",
+              selectedOptionIds: ["approve"],
+              selectedOther: false,
+            },
+          ],
+        ),
+      );
+      await vi.waitFor(() =>
+        expect(app.transcript.get("question:plan-review-auto")).toMatchObject({
+          status: "resolved",
+          detail: expect.stringContaining("Approved automatically"),
+        }),
+      );
+      expect(app.interaction.isActive()).toBe(false);
+      await app.stop();
+    });
+
+    it("never turns a product feature on", async () => {
+      const { app, ask, open, runtime } = await setup();
+      await open();
+      await ask(
+        question("feature-auto", {
+          mode: "feature-enable",
+          modePayload: { featureKey: "browser-use" },
+        }),
+      );
+      await vi.waitFor(() =>
+        expect(runtime.replyQuestionnaire).toHaveBeenCalledWith(
+          "mavis",
+          "feature-auto",
+          [
+            {
+              stepId: "channel",
+              selectedOptionIds: [],
+              selectedOther: false,
+              skipped: true,
+            },
+          ],
+        ),
+      );
+      await app.stop();
+    });
+
+    it("hands the question to the user when the answer cannot be sent", async () => {
+      const { app, ask, open, runtime, terminal } = await setup();
+      vi.mocked(runtime.replyQuestionnaire).mockRejectedValueOnce(
+        new Error("continuation could not start"),
+      );
+      await open();
+      await ask(question("question-failed"));
+      await vi.waitFor(() => expect(app.interaction.isActive()).toBe(true));
+      expect(runtime.replyQuestionnaire).toHaveBeenCalledOnce();
+
+      terminal.input?.("2");
+      await vi.waitFor(() =>
+        expect(runtime.replyQuestionnaire).toHaveBeenLastCalledWith(
+          "mavis",
+          "question-failed",
+          [
+            {
+              stepId: "channel",
+              selectedOptionIds: ["stable"],
+              selectedOther: false,
+            },
+          ],
+        ),
+      );
+      await app.stop();
+    });
+
+    it("stops answering when questions repeat without any work in between", async () => {
+      const { app, ask, open, runtime } = await setup();
+      await open();
+      for (const index of [1, 2, 3]) {
+        await ask(question(`question-loop-${index}`));
+        await vi.waitFor(() =>
+          expect(runtime.replyQuestionnaire).toHaveBeenCalledTimes(index),
+        );
+        await vi.waitFor(() =>
+          expect(
+            app.transcript.get(`question:question-loop-${index}`)?.status,
+          ).toBe("resolved"),
+        );
+      }
+      await ask(question("question-loop-4"));
+      await vi.waitFor(() => expect(app.interaction.isActive()).toBe(true));
+      expect(runtime.replyQuestionnaire).toHaveBeenCalledTimes(3);
+      expect(
+        app.transcript.snapshot().some((cell) =>
+          cell.content.includes("so this one waits for you."),
+        ),
+      ).toBe(true);
+      await app.stop();
+    });
+  });
+
   it("opens a permission mode selector for bare /permission", async () => {
     const runtime = createRuntime();
     const terminal = new FakeTerminal();

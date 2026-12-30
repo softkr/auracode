@@ -164,6 +164,35 @@ including the uploads in the table. Allow one with a rule such as `git push:*`.
 Ask mode and Auto mode are not a sandbox. Scripts in the workspace (`npm run`, `make`,
 `bash x.sh`) run without a prompt, and a script can send data anywhere.
 
+## Autonomous mode
+
+Full access still stops when the agent asks a question or presents a Plan. Autonomous mode
+does not stop there either. Choose it in the `/permission` picker or run
+`/permission autonomous`; the footer then shows `Autonomous`.
+
+| Where Aura Code would stop | What happens instead |
+| --- | --- |
+| Tool approval | The tool runs, as in Full access |
+| A question from the agent | The agent is told to go with the option it recommends |
+| "Use Plan mode?" | Plan mode starts |
+| Plan review | The Plan is approved and work begins; `/plan view` shows it again |
+| A request to turn a product feature on | Skipped; the feature stays off |
+
+- It lasts until you quit or choose another mode, and `config.yaml` is unchanged. The next
+  start uses your saved mode.
+- `Alt+M` leaves Autonomous mode but never enters it.
+- Deny rules and catastrophic commands such as `rm -rf /` are still refused, and `Esc` stops
+  the work at any time.
+- An automatic answer is never reported to the agent as your choice. It also asks the agent
+  to leave irreversible or publicly visible steps undone unless you already asked for them.
+  That is an instruction, not a lock: use Autonomous mode only in a project you trust or an
+  isolated environment.
+- If the agent keeps asking without doing any work, the fourth question in a row waits for you.
+  So does any question whose automatic answer could not be sent.
+
+The agent still ends its turn when it considers the work finished. For work that spans many
+turns, combine this mode with `/goal`.
+
 ## Start without permission prompts
 
 `aura --dangerously-skip-permissions` starts in Full access: tools run without asking,

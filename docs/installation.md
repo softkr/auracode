@@ -88,7 +88,7 @@ For tests, set `AURA_DATA_DIR` to a temporary directory to keep normal sessions 
 
 ## macOS terminal shortcuts: Ghostty Option+M
 
-In the composer, `Alt+M` (`Option+M` on macOS) cycles permission modes through Ask, Auto, and Full access. Its binding ID is `composer.cycle-permission`. `Shift+Tab` toggles **Plan mode**, a separate setting. You can also use `/permission` to choose a permission mode and `/permission status` to inspect it without an Option shortcut.
+In the composer, `Alt+M` (`Option+M` on macOS) cycles permission modes through Ask, Auto, and Full access. Its binding ID is `composer.cycle-permission`. `Shift+Tab` toggles **Plan mode**, a separate setting. You can also use `/permission` to choose a permission mode, including [Autonomous mode](tui-capabilities.md#autonomous-mode), which the shortcut skips, and `/permission status` to inspect it without an Option shortcut.
 
 If `Option+M` inserts `µ` instead, the terminal is sending text rather than the expected Alt shortcut. Aura Code preserves literal `µ` as text; it cannot safely infer a permission change from that character. The terminal must forward the modifier, or you can choose another binding.
 

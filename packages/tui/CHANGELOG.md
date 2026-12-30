@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- New Autonomous mode: `/permission autonomous` keeps working through tool approvals, questions, and Plan reviews until you quit.
 - The first screen appears at once: Aura Code draws it before the app has loaded, and keeps what you type meanwhile.
 - New look: the Aura logo, drawn in fine dots, on the welcome screen, and the colors of Korean ceramics in place of bright green.
 - Steps line up as a quiet table: what was done, to what, and the numbers.

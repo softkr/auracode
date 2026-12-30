@@ -221,6 +221,7 @@ aura "실패하는 테스트를 찾아 구현을 수정하고 관련 테스트�
 | 작업 공간의 파일이나 디렉터리 참조 | `@` |
 | Plan Mode 전환 / 전체 계획 보기 | `Shift+Tab`(Plan Review에서 `Ctrl+O`) |
 | 권한 모드 전환(`ask`, `auto`, `full`) | `Alt+M`(또는 `/permission`) |
+| 종료할 때까지 묻지 않고 끝까지 진행([완전 자율 모드](docs/tui-capabilities.md#autonomous-mode)) | `/permission autonomous` |
 | 시작 시 권한 확인 건너뛰기(이번 실행에만 적용) | `aura --dangerously-skip-permissions` |
 | 로컬 변경 리뷰 / 자율 목표와 백그라운드 작업 관리 | `/review` · `/goal` · `/tasks` |
 | 컨텍스트 사용량 확인, 압축, 분기, 기록 되돌리기 | `/context` · `/compact` · `/fork` · `/rewind` |

@@ -221,6 +221,7 @@ Run `aura init .` to analyze the codebase and generate project guidance in `AGEN
 | Reference a workspace file or directory | `@` |
 | Toggle Plan Mode / review full plan | `Shift+Tab` (`Ctrl+O` in Plan Review) |
 | Switch permission modes (`ask`, `auto`, `full`) | `Alt+M` (or `/permission`) |
+| Work without stopping to ask, until you quit ([Autonomous mode](docs/tui-capabilities.md#autonomous-mode)) | `/permission autonomous` |
 | Start without permission prompts, for this run only | `aura --dangerously-skip-permissions` |
 | Review local git changes / manage Goal or Tasks | `/review` · `/goal` · `/tasks` |
 | Inspect context, compact, fork, or rewind history | `/context` · `/compact` · `/fork` · `/rewind` |

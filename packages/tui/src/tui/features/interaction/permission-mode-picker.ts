@@ -1,8 +1,9 @@
 import {
   formatTuiPermissionMode,
   formatTuiPermissionModeCompact,
-  AURA_CODE_PERMISSION_MODES,
-  type TuiPermissionMode,
+  isDangerousTuiPermissionMode,
+  TUI_PERMISSION_CHOICES,
+  type TuiPermissionChoice,
 } from '../../../application/permission-mode.js';
 import { getKeybindings, matchesKey } from '../../engine/public.js';
 import type { Component } from '../../rendering/component.js';
@@ -10,24 +11,29 @@ import { truncateToWidth, visibleWidth } from '../../rendering/text.js';
 import { tuiChalk as chalk, tuiColors as colors } from '../../theme/runtime.js';
 import { questionnaireFrameContentWidth, renderQuestionnaireFrame } from './decision-frame.js';
 
-type VisiblePermissionMode = (typeof AURA_CODE_PERMISSION_MODES)[number];
+type VisiblePermissionMode = (typeof TUI_PERMISSION_CHOICES)[number];
 
 const PERMISSION_MODE_DESCRIPTIONS: Record<VisiblePermissionMode, string> = {
   default: 'Confirm sensitive actions',
   auto: 'Ask only when risk is high',
   bypassPermissions: 'Run without confirmation',
+  autonomous: 'Never stop to ask, until you quit',
 };
+
+const LABEL_WIDTH = Math.max(
+  ...TUI_PERMISSION_CHOICES.map((mode) => formatTuiPermissionModeCompact(mode).length),
+);
 
 export class TuiPermissionModePicker implements Component {
   private selectedIndex: number;
 
   constructor(
-    private readonly currentMode: TuiPermissionMode,
-    private readonly onSelect: (mode: TuiPermissionMode) => void,
+    private readonly currentMode: TuiPermissionChoice,
+    private readonly onSelect: (mode: TuiPermissionChoice) => void,
     private readonly onCancel: () => void,
     private readonly requestRender: () => void = () => undefined,
   ) {
-    const currentIndex = AURA_CODE_PERMISSION_MODES.indexOf(
+    const currentIndex = TUI_PERMISSION_CHOICES.indexOf(
       currentMode as VisiblePermissionMode,
     );
     this.selectedIndex = currentIndex >= 0 ? currentIndex : 0;
@@ -37,23 +43,23 @@ export class TuiPermissionModePicker implements Component {
     if (matchesKey(data, 'up')) {
       this.selectedIndex =
         this.selectedIndex === 0
-          ? AURA_CODE_PERMISSION_MODES.length - 1
+          ? TUI_PERMISSION_CHOICES.length - 1
           : this.selectedIndex - 1;
       this.requestRender();
       return;
     }
     if (matchesKey(data, 'down')) {
-      this.selectedIndex = (this.selectedIndex + 1) % AURA_CODE_PERMISSION_MODES.length;
+      this.selectedIndex = (this.selectedIndex + 1) % TUI_PERMISSION_CHOICES.length;
       this.requestRender();
       return;
     }
-    if (/^[1-3]$/u.test(data)) {
-      const mode = AURA_CODE_PERMISSION_MODES[Number(data) - 1];
+    if (/^[1-4]$/u.test(data)) {
+      const mode = TUI_PERMISSION_CHOICES[Number(data) - 1];
       if (mode) this.onSelect(mode);
       return;
     }
     if (matchesKey(data, 'enter')) {
-      const mode = AURA_CODE_PERMISSION_MODES[this.selectedIndex];
+      const mode = TUI_PERMISSION_CHOICES[this.selectedIndex];
       if (mode) this.onSelect(mode);
       return;
     }
@@ -77,7 +83,7 @@ export class TuiPermissionModePicker implements Component {
             compact ? 'Choose a tool access policy.' : 'Choose how Aura Code handles tool access.',
           ),
           '',
-          ...AURA_CODE_PERMISSION_MODES.flatMap((mode, index) =>
+          ...TUI_PERMISSION_CHOICES.flatMap((mode, index) =>
             renderMode(mode, {
               active: mode === this.currentMode,
               focused: index === this.selectedIndex,
@@ -107,14 +113,14 @@ function renderMode(
   const prefix = options.focused ? chalk.bold.hex(colors.signal)('›') : ' ';
   const labelColor = options.focused
     ? colors.signal
-    : mode === 'bypassPermissions'
+    : isDangerousTuiPermissionMode(mode)
       ? colors.error
       : colors.text;
   const label = (options.focused ? chalk.bold : chalk).hex(labelColor)(
-    formatTuiPermissionModeCompact(mode).padEnd(4),
+    formatTuiPermissionModeCompact(mode).padEnd(LABEL_WIDTH),
   );
   const status = [
-    mode === 'bypassPermissions' ? chalk.hex(colors.error)('⚠') : '',
+    isDangerousTuiPermissionMode(mode) ? chalk.hex(colors.error)('⚠') : '',
     options.active ? chalk.hex(colors.signal)('● active') : '',
   ]
     .filter(Boolean)

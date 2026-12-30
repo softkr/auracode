@@ -315,7 +315,11 @@ export interface TuiConfigurationPort extends AuraProviderRuntimePort {
     options?: TuiAccountStatusOptions,
   ): Promise<TuiAccountStatus>;
   getPermissionMode(): Promise<TuiPermissionMode | undefined>;
-  setPermissionMode(mode: TuiPermissionMode): Promise<TuiPermissionMode>;
+  /** `scope: 'process'` applies the mode to this process only and never saves it. */
+  setPermissionMode(
+    mode: TuiPermissionMode,
+    options?: { readonly scope?: 'process' },
+  ): Promise<TuiPermissionMode>;
   /** Effective next-message suggestion switch; undefined when the Runtime has none. */
   getPromptSuggestionEnabled?(): Promise<boolean | undefined>;
   /**

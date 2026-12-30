@@ -137,6 +137,7 @@ export interface TuiFeatureFlowOptions {
   readonly workspaceDir: string;
   readonly version?: string;
   readonly planMode?: () => TuiPlanModeSnapshot;
+  readonly isAutonomous?: () => boolean;
   readonly defaultAgentName: string;
   readonly terminalRows: () => number;
   readonly append: AppendLocalCell;
@@ -1152,7 +1153,7 @@ export class TuiFeatureFlow {
           model: this.selectedModel(),
           effort: this.selectedEffort(),
           workspaceDir,
-          permissionMode,
+          permissionMode: this.options.isAutonomous?.() ? ('autonomous' as const) : permissionMode,
           session,
           workspaceGit,
           instructionSources,

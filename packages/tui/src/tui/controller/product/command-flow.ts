@@ -1331,10 +1331,14 @@ export class TuiCommandFlow {
           ask: 'default',
           auto: 'auto',
           full: 'bypassPermissions',
+          autonomous: 'autonomous',
         } as const;
         const mode = modes[action as keyof typeof modes];
         if (!mode) {
-          this.options.append('Usage: /permission [status | ask | auto | full]', 'warning');
+          this.options.append(
+            'Usage: /permission [status | ask | auto | full | autonomous]',
+            'warning',
+          );
           return 'retained';
         }
         await this.options.permissionModeFlow.set(mode);

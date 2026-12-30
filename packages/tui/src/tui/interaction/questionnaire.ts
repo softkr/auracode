@@ -14,6 +14,20 @@ export interface ActiveTuiQuestionnaire {
   answers: Map<string, QuestionnaireAnswerDraft>;
 }
 
+const AUTONOMOUS_ANSWER_LEAD = 'Autonomous mode is on and the user has not seen this question.';
+
+/**
+ * Sent in the user's place in Autonomous mode. The model decides because it
+ * knows which option it recommends; the Runtime drops that mark outside Goals.
+ * Keep it free of Markdown characters: the Runtime escapes them on the way back.
+ */
+export const AUTONOMOUS_ANSWER =
+  `${AUTONOMOUS_ANSWER_LEAD} Go with the option you recommend, or your best judgment, and keep working without asking again. ` +
+  "This is not the user's choice or approval, so never report it as one. " +
+  'Unless the user already asked for it, leave anything irreversible or visible to others undone and mention it at the end.';
+
+const AUTONOMOUS_ANSWER_SUMMARY = 'Aura Code decides';
+
 export interface ParsedQuestionAnswer {
   index: number;
   text: string;
@@ -70,6 +84,33 @@ export function recordQuestionnaireAnswer(
   return { ok: true, label: `q${questionIndex + 1}` };
 }
 
+/** Answers every open question for the user; returns the step ids it filled in. */
+export function recordAutonomousAnswers(state: ActiveTuiQuestionnaire): string[] {
+  // Turning a product feature on is a consent, not a work decision: leave it off.
+  if (state.request.mode === 'feature-enable') return [];
+  const answered: string[] = [];
+  for (const step of state.request.steps) {
+    if (state.answers.has(step.id)) continue;
+    const fallback = step.options?.find((option) => option.recommended) ?? step.options?.[0];
+    if (step.allowOther !== true && !fallback) continue;
+    state.answers.set(step.id, {
+      stepId: step.id,
+      rawText: AUTONOMOUS_ANSWER,
+      answer:
+        step.allowOther === true || !fallback
+          ? {
+              stepId: step.id,
+              selectedOptionIds: [],
+              selectedOther: true,
+              otherText: AUTONOMOUS_ANSWER,
+            }
+          : { stepId: step.id, selectedOptionIds: [fallback.id], selectedOther: false },
+    });
+    answered.push(step.id);
+  }
+  return answered;
+}
+
 export function isQuestionnaireComplete(state: ActiveTuiQuestionnaire): boolean {
   return state.request.steps.every((step) => state.answers.has(step.id));
 }
@@ -106,7 +147,7 @@ export function formatQuestionnaireAnswerSummary(state: ActiveTuiQuestionnaire):
       .map((answer) => sanitizeTerminalText(answer).trim())
       .filter(Boolean);
     if (draft.answer.selectedOther && draft.answer.otherText) {
-      answers.push(sanitizeTerminalText(draft.answer.otherText).trim());
+      answers.push(summarizeAnswer(sanitizeTerminalText(draft.answer.otherText).trim()));
     }
     lines.push(`${label}  ${answers.join(', ') || 'No answer'}`);
   }
@@ -138,7 +179,7 @@ export function extractQuestionnaireResponseSummary(content: string): string | u
     if (!question) continue;
     const answer = /^A:\s*(.*)$/u.exec(lines[index + 1] ?? '')?.[1]?.trim();
     if (answer === undefined) continue;
-    answers.push(`${question}  ${answer || 'No answer'}`);
+    answers.push(`${question}  ${summarizeAnswer(answer) || 'No answer'}`);
     index += 1;
   }
   return answers.join('\n');
@@ -150,6 +191,10 @@ export function extractQuestionnaireResponseRequestId(content: string): string |
     sanitized,
   )?.[1];
   return response ? /<requestId>([^<]+)<\/requestId>/u.exec(response)?.[1]?.trim() : undefined;
+}
+
+function summarizeAnswer(answer: string): string {
+  return answer.includes(AUTONOMOUS_ANSWER_LEAD) ? AUTONOMOUS_ANSWER_SUMMARY : answer;
 }
 
 function answerTextToReply(

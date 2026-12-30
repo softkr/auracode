@@ -2,12 +2,12 @@ import type { TuiConfigurationPort } from '../../../runtime/port.js';
 import {
   formatTuiPermissionMode,
   nextTuiPermissionMode,
-  type TuiPermissionMode,
+  type TuiPermissionChoice,
 } from '../../../application/permission-mode.js';
 import { formatTuiActionFailure } from '../../../user-facing-failure.js';
 
 export interface TuiPermissionModeSnapshot {
-  readonly mode: TuiPermissionMode | undefined;
+  readonly mode: TuiPermissionChoice | undefined;
   readonly updating: boolean;
 }
 
@@ -16,11 +16,17 @@ export interface TuiPermissionModeFlowOptions {
   readonly append: (content: string, kind?: 'final-summary' | 'warning' | 'error') => void;
   readonly setHint: (message: string | undefined) => void;
   readonly onChanged: () => void;
+  /** Autonomous mode is now in effect: whatever already waits for the user can go on. */
+  readonly onAutonomous?: () => void;
   readonly isStopped?: () => boolean;
 }
 
+const AUTONOMOUS_NOTICE =
+  'Autonomous mode is on until you quit. Tools run without asking, and questions and Plans are answered for you. ' +
+  'Deny rules still apply. Press Esc to stop the work, or use /permission ask to turn this off.';
+
 export class TuiPermissionModeFlow {
-  private modeValue: TuiPermissionMode | undefined;
+  private modeValue: TuiPermissionChoice | undefined;
   private updatingValue = false;
   private refreshSequence = 0;
   private mutationSequence = 0;
@@ -44,7 +50,7 @@ export class TuiPermissionModeFlow {
     ) {
       return;
     }
-    this.modeValue = mode;
+    if (this.modeValue !== 'autonomous' || mode !== 'bypassPermissions') this.modeValue = mode;
     this.options.onChanged();
   }
 
@@ -59,7 +65,7 @@ export class TuiPermissionModeFlow {
     await this.set(nextTuiPermissionMode(this.modeValue));
   }
 
-  async set(nextMode: TuiPermissionMode): Promise<void> {
+  async set(nextMode: TuiPermissionChoice): Promise<void> {
     if (this.isStopped() || this.updatingValue) return;
     if (!this.modeValue) {
       this.options.setHint('Permission mode is managed by Desktop');
@@ -77,10 +83,17 @@ export class TuiPermissionModeFlow {
     this.options.setHint(`Switching to ${formatTuiPermissionMode(nextMode)}…`);
     this.options.onChanged();
     try {
-      const mode = await this.options.runtime.setPermissionMode(nextMode);
+      const autonomous = nextMode === 'autonomous';
+      const mode = autonomous
+        ? await this.options.runtime.setPermissionMode('bypassPermissions', { scope: 'process' })
+        : await this.options.runtime.setPermissionMode(nextMode);
       if (this.isStopped() || mutationSequence !== this.mutationSequence) return;
-      this.modeValue = mode;
+      this.modeValue = autonomous ? 'autonomous' : mode;
       this.options.setHint(undefined);
+      if (autonomous) {
+        this.options.append(AUTONOMOUS_NOTICE, 'warning');
+        this.options.onAutonomous?.();
+      }
     } catch (error) {
       if (this.isStopped() || mutationSequence !== this.mutationSequence) return;
       this.options.append(
