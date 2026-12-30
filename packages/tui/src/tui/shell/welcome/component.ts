@@ -16,11 +16,11 @@ import {
 } from './design.js';
 import {
   composeWelcomeFrame,
-  welcomeShowsJar,
+  welcomeShowsLogo,
   type WelcomeFrame,
   type WelcomePaint,
 } from './frame.js';
-import { renderMoonJar } from './moon-jar.js';
+import { renderLogo } from './logo.js';
 
 export interface TuiWelcomeContent {
   readonly tips?: readonly TuiWelcomeTip[];
@@ -42,7 +42,7 @@ const PAINT: WelcomePaint = {
 
 export class TuiWelcome implements Component {
   /** What the banner said when the conversation began; native scrollback cannot follow changes. */
-  private banner: { readonly state: TuiShellState; readonly jar: boolean } | undefined;
+  private banner: { readonly state: TuiShellState; readonly logo: boolean } | undefined;
 
   constructor(
     private state: TuiShellState,
@@ -68,7 +68,7 @@ export class TuiWelcome implements Component {
 
   renderViewport(width: number, height: number): string[] {
     this.banner = undefined;
-    return this.renderFrame(this.state, width, height, this.showsJar(width));
+    return this.renderFrame(this.state, width, height, this.showsLogo(width));
   }
 
   /**
@@ -77,13 +77,13 @@ export class TuiWelcome implements Component {
    * began; the conversation footer shows live notices through renderPreludeNotice().
    */
   renderPrelude(width: number): string[] {
-    this.banner ??= { state: this.state, jar: this.showsJar(width) };
-    const { state, jar } = this.banner;
+    this.banner ??= { state: this.state, logo: this.showsLogo(width) };
+    const { state, logo } = this.banner;
     return this.renderFrame(
       { ...state, accountStatus: undefined, runtimeStatus: 'ready' },
       width,
       Number.POSITIVE_INFINITY,
-      jar && welcomeShowsJar(width, Number.POSITIVE_INFINITY),
+      logo && welcomeShowsLogo(width, Number.POSITIVE_INFINITY),
     );
   }
 
@@ -95,15 +95,15 @@ export class TuiWelcome implements Component {
     return [fitLine(`  ${chalk.hex(colors.warning)(message)}`, safeWidth)];
   }
 
-  private showsJar(width: number): boolean {
-    return welcomeShowsJar(normalizeWidth(width), this.content.rows?.() ?? 40);
+  private showsLogo(width: number): boolean {
+    return welcomeShowsLogo(normalizeWidth(width), this.content.rows?.() ?? 40);
   }
 
   private renderFrame(
     state: TuiShellState,
     width: number,
     height: number,
-    jar: boolean,
+    logo: boolean,
   ): string[] {
     const { appearance, colorLevel } = getTuiThemeSnapshot();
     const model = state.model
@@ -116,15 +116,7 @@ export class TuiWelcome implements Component {
     const frame: WelcomeFrame = {
       width: normalizeWidth(width),
       height,
-      ...(jar && colorLevel === 3
-        ? {
-            jar: renderMoonJar({
-              appearance,
-              highlight: colors.wordmarkHighlight,
-              shadow: colors.wordmarkShadow,
-            }),
-          }
-        : {}),
+      ...(logo && colorLevel === 3 ? { logo: renderLogo(appearance) } : {}),
       ...(model ? { model: sanitizeTerminalText(model.model) } : {}),
       ...(model?.effort ? { effort: sanitizeTerminalText(model.effort) } : {}),
       folder: sanitizeTerminalText(shortenHome(state.workspace, state.homeDir)),

@@ -10,7 +10,7 @@ const FILES_TIP: TuiWelcomeTip = { key: '@', text: 'Point at files, folders or i
 const INIT_TIP: TuiWelcomeTip = { key: '/init', text: 'Teach Aura Code this repository' };
 const PROVIDER_TIP: TuiWelcomeTip = { key: '/provider', text: 'Connect a model' };
 
-/** Welcome copy. The drawing has its own measures in `moon-jar.ts`. */
+/** Welcome copy. The drawing has its own measures in `logo.ts`. */
 export const AURA_CODE_WELCOME_DESIGN: {
   readonly tipCount: number;
   readonly defaultTips: readonly TuiWelcomeTip[];

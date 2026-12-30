@@ -128,7 +128,7 @@ export const DEFAULT_THEME_ID = 'aura';
 export const DEFAULT_THEME: TuiThemeDefinition = Object.freeze({
   id: AURA_CODE_DARK_THEME.id,
   label: 'Aura Code',
-  description: 'Moon-jar porcelain, celadon, ochre and iron',
+  description: 'Porcelain, celadon, ochre and iron',
   source: 'builtin',
   dark: AURA_CODE_DARK_THEME,
   light: AURA_CODE_LIGHT_THEME,

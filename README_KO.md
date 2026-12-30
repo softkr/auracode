@@ -1,9 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.svg">
-    <source media="(prefers-color-scheme: light)" srcset="docs/assets/wordmark-light.svg">
-    <img src="docs/assets/wordmark-light.svg" alt="Aura Code" width="180">
-  </picture>
+  <img src="docs/assets/logo.png" alt="Aura Code" width="180">
 </p>
 
 <h1 align="center">Aura Code</h1>

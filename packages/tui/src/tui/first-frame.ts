@@ -20,8 +20,8 @@ import {
   AURA_CODE_WELCOME_PASTE_IMAGE_SHORTCUT,
   type TuiWelcomeTip,
 } from './shell/welcome/design.js';
-import { composeWelcomeFrame, welcomeShowsJar } from './shell/welcome/frame.js';
-import { renderMoonJar } from './shell/welcome/moon-jar.js';
+import { composeWelcomeFrame, welcomeShowsLogo } from './shell/welcome/frame.js';
+import { renderLogo } from './shell/welcome/logo.js';
 import { parseHex, trueColor } from './theme/tone.js';
 
 const RECORD_FILE = 'first-frame.json';
@@ -193,15 +193,7 @@ function composeFirstFrame(
     {
       width,
       height: Number.POSITIVE_INFINITY,
-      ...(welcomeShowsJar(width, rows)
-        ? {
-            jar: renderMoonJar({
-              appearance: record.appearance,
-              highlight: colors.wordmarkHighlight,
-              shadow: colors.wordmarkShadow,
-            }),
-          }
-        : {}),
+      ...(welcomeShowsLogo(width, rows) ? { logo: renderLogo(record.appearance) } : {}),
       ...(record.model ? { model: record.model } : {}),
       ...(record.effort ? { effort: record.effort } : {}),
       folder: plainText(

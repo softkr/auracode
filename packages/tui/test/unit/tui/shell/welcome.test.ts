@@ -6,19 +6,13 @@ import {
   workingLight,
 } from '../../../../src/tui/shell/horizon.js';
 import { TuiWelcome, type TuiWelcomeContent } from '../../../../src/tui/shell/welcome/component.js';
-import {
-  MOON_JAR_COLUMNS,
-  MOON_JAR_ROWS,
-  renderMoonJar,
-} from '../../../../src/tui/shell/welcome/moon-jar.js';
+import { LOGO_COLUMNS, LOGO_ROWS, renderLogo } from '../../../../src/tui/shell/welcome/logo.js';
 import type { TuiShellState } from '../../../../src/tui/shell/contracts.js';
 import {
   AURA_CODE_DARK_THEME,
   AURA_CODE_LIGHT_THEME,
 } from '../../../../src/tui/theme/palettes.js';
 import { applyTuiRenderTheme, getTuiThemeSnapshot } from '../../../../src/tui/theme/runtime.js';
-
-const TONE = { highlight: '#E4DDCF', shadow: '#7F8D8B' } as const;
 
 /** Foreground colors in the order they are switched on. */
 function penColors(line: string): number[][] {
@@ -36,35 +30,31 @@ afterEach(() =>
   ),
 );
 
-describe('moon jar', () => {
-  it.each(['dark', 'light'] as const)('fills a fixed box with thin lines on %s', (appearance) => {
-    const rows = renderMoonJar({ appearance, ...TONE });
-    expect(rows).toHaveLength(MOON_JAR_ROWS);
+describe('logo', () => {
+  it.each(['dark', 'light'] as const)('fills a fixed box with fine dots on %s', (appearance) => {
+    const rows = renderLogo(appearance);
+    expect(rows).toHaveLength(LOGO_ROWS);
     for (const row of rows) {
-      expect(visibleWidth(row)).toBe(MOON_JAR_COLUMNS);
-      expect(stripAnsi(row)).toMatch(/^[ ─]+$/u);
+      expect(visibleWidth(row)).toBe(LOGO_COLUMNS);
+      expect(stripAnsi(row)).toMatch(/^[ \u2801-\u28ff]+$/u);
       expect(row).not.toMatch(/\x1b\[48;/u);
     }
   });
 
-  it('is widest at the waist and never quite symmetrical, like the real jars', () => {
-    const outline = renderMoonJar({ appearance: 'light', ...TONE }).map((row) => {
-      const plain = stripAnsi(row);
-      return [plain.indexOf('─'), plain.length - 1 - plain.lastIndexOf('─')] as const;
-    });
-    const widths = outline.map(([left, right]) => MOON_JAR_COLUMNS - left - right);
-    const widest = widths.indexOf(Math.max(...widths));
-    expect(widest).toBeGreaterThanOrEqual(3);
-    expect(widest).toBeLessThanOrEqual(8);
-    expect(widths[0]).toBeLessThan(widths[widest]! / 1.8);
-    expect(widths.at(-1)).toBeLessThan(widths[widest]! / 1.8);
-    expect(outline.some(([left, right]) => left !== right)).toBe(true);
+  it('gives every drawn cell a color of its own set', () => {
+    for (const appearance of ['dark', 'light'] as const) {
+      const inks = renderLogo(appearance).flatMap(penColors);
+      expect(new Set(inks.map(String)).size).toBeGreaterThan(20);
+      expect(inks.flat().every(Number.isFinite)).toBe(true);
+    }
   });
 
-  it('leaves the shade empty on dark instead of drawing lines too dark to see', () => {
-    const reds = renderMoonJar({ appearance: 'dark', ...TONE }).flatMap(penColors).map(([r]) => r!);
-    expect(Math.min(...reds)).toBeGreaterThanOrEqual(58);
-    expect(Math.max(...reds)).toBeLessThanOrEqual(0xe4);
+  it('stays visible on a dark grey terminal without glaring', () => {
+    const lightness = renderLogo('dark')
+      .flatMap(penColors)
+      .map(([r, g, b]) => 0.2126 * r! + 0.7152 * g! + 0.0722 * b!);
+    expect(Math.min(...lightness)).toBeGreaterThan(90);
+    expect(Math.max(...lightness)).toBeLessThan(200);
   });
 });
 
@@ -112,12 +102,12 @@ describe('welcome', () => {
   const welcome = (content: TuiWelcomeContent = {}, overrides: Partial<TuiShellState> = {}) =>
     new TuiWelcome({ ...state, ...overrides }, undefined, { rows: () => 40, ...content });
   const plain = (lines: readonly string[]) => lines.map((line) => stripAnsi(line).trimEnd());
-  const drawsJar = (lines: readonly string[]) => plain(lines).some((line) => line.includes('──'));
+  const drawsLogo = (lines: readonly string[]) => plain(lines).some((line) => /[\u2801-\u28ff]/u.test(line));
 
-  it('sets the name, model, folder and three tips beside the jar', () => {
+  it('sets the name, model, folder and three tips beside the logo', () => {
     const lines = plain(welcome().render(120));
     const beside = lines.map((line) => line.slice(36)).filter(Boolean);
-    expect(drawsJar(lines)).toBe(true);
+    expect(drawsLogo(lines)).toBe(true);
     expect(beside.slice(0, 3)).toEqual(['A u r a   C o d e', 'Acme M3  high', '~/my-shop']);
     expect(beside).toHaveLength(6);
   });
@@ -127,13 +117,13 @@ describe('welcome', () => {
     ['a low terminal', 120, 20],
   ])('keeps only the words on %s', (_name, width, rows) => {
     const lines = welcome({ rows: () => rows }).render(width);
-    expect(drawsJar(lines)).toBe(false);
+    expect(drawsLogo(lines)).toBe(false);
     expect(plain(lines).join('\n')).toContain('A u r a   C o d e');
   });
 
-  it('drops the jar where its shades cannot be shown', () => {
+  it('drops the logo where its shades cannot be shown', () => {
     applyTuiRenderTheme(AURA_CODE_DARK_THEME, 2);
-    expect(drawsJar(welcome().render(120))).toBe(false);
+    expect(drawsLogo(welcome().render(120))).toBe(false);
   });
 
   it('fits any size', () => {
@@ -162,7 +152,7 @@ describe('welcome', () => {
   });
 
   it('prefers a problem over news and stays silent when all is well', () => {
-    const news = 'New in 1.0.0  Moon jar';
+    const news = 'New in 1.0.0  New logo';
     expect(plain(welcome({ news }).render(120)).join('\n')).toContain(news);
     const failing = plain(welcome({ news }, { runtimeStatus: 'error' }).render(120)).join('\n');
     expect(failing).toContain('Aura Code hit an error. Check /status for details.');

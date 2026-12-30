@@ -1,8 +1,8 @@
 /**
- * Arranges the welcome: the jar on the left and the words beside it. The app and the first frame
+ * Arranges the welcome: the logo on the left and the words beside it. The app and the first frame
  * both use it, so what appears while the app loads is already in its final place.
  */
-import { MOON_JAR_COLUMNS, MOON_JAR_ROWS } from './moon-jar.js';
+import { LOGO_COLUMNS, LOGO_ROWS } from './logo.js';
 import type { TuiWelcomeTip } from './design.js';
 
 export type WelcomeRole = 'text' | 'muted' | 'dim' | 'brand' | 'warning' | 'error';
@@ -17,8 +17,8 @@ export interface WelcomePaint {
 export interface WelcomeFrame {
   readonly width: number;
   readonly height: number;
-  /** Drawn rows; omitted when the terminal cannot show the jar's colors. */
-  readonly jar?: readonly string[];
+  /** Drawn rows; omitted when the terminal cannot show the logo's colors. */
+  readonly logo?: readonly string[];
   readonly model?: string;
   readonly effort?: string;
   readonly folder: string;
@@ -27,25 +27,25 @@ export interface WelcomeFrame {
   readonly news?: string;
 }
 
-const JAR_MIN_COLUMNS = 72;
-const JAR_MIN_ROWS = 24;
-const JAR_INDENT = 2;
-const JAR_GAP = 6;
+const LOGO_MIN_COLUMNS = 72;
+const LOGO_MIN_ROWS = 24;
+const LOGO_INDENT = 2;
+const LOGO_GAP = 6;
 const TEXT_INDENT = 2;
 const KEY_COLUMNS = 14;
 const NAMES = ['A u r a   C o d e', 'Aura Code', 'Aura', 'A'] as const;
 
-/** Whether the jar fits a terminal of this size, borders included. */
-export function welcomeShowsJar(columns: number, rows: number): boolean {
-  return columns >= JAR_MIN_COLUMNS && rows >= JAR_MIN_ROWS;
+/** Whether the logo fits a terminal of this size, borders included. */
+export function welcomeShowsLogo(columns: number, rows: number): boolean {
+  return columns >= LOGO_MIN_COLUMNS && rows >= LOGO_MIN_ROWS;
 }
 
 export function composeWelcomeFrame(frame: WelcomeFrame, paint: WelcomePaint): string[] {
   const width = Math.max(0, Math.floor(frame.width));
   if (width === 0) return [];
-  const { jar } = frame;
-  if (jar && jar.length + 2 <= frame.height) {
-    const left = JAR_INDENT + MOON_JAR_COLUMNS + JAR_GAP;
+  const { logo } = frame;
+  if (logo && logo.length + 2 <= frame.height) {
+    const left = LOGO_INDENT + LOGO_COLUMNS + LOGO_GAP;
     const words = wordRows(frame, width - left, paint);
     const beside: readonly string[] = [
       '',
@@ -61,10 +61,10 @@ export function composeWelcomeFrame(frame: WelcomeFrame, paint: WelcomePaint): s
     ];
     return [
       '',
-      ...Array.from({ length: MOON_JAR_ROWS }, (_, row) => {
+      ...Array.from({ length: LOGO_ROWS }, (_, row) => {
         const text = beside[row] ?? '';
-        const drawn = `${' '.repeat(JAR_INDENT)}${jar[row] ?? ''}`;
-        return text ? `${drawn}${' '.repeat(JAR_GAP)}${text}` : drawn;
+        const drawn = `${' '.repeat(LOGO_INDENT)}${logo[row] ?? ''}`;
+        return text ? `${drawn}${' '.repeat(LOGO_GAP)}${text}` : drawn;
       }),
       '',
     ];
