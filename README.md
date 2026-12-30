@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/wordmark-light.svg">
-    <img src="docs/assets/wordmark-light.svg" alt="Aura Code" width="760">
+    <img src="docs/assets/wordmark-light.svg" alt="Aura Code" width="180">
   </picture>
 </p>
 
@@ -23,7 +23,11 @@
   <a href="LICENSE-STATUS.md"><img src="docs/assets/license.svg" alt="First-party default license: MIT"></a>
 </p>
 
-**Aura Code (`aura`, v0.8.5)** pairs an interactive terminal coding agent with an in-process agentic runtime. Bring your own API key across OpenAI, Anthropic, and Google Gemini protocols—from an interactive terminal, CI pipelines, TypeScript and Python applications, or Agent Client Protocol (ACP) editors. It runs on [Bun](https://bun.sh).
+<p align="center">
+  <img src="docs/assets/tui.svg" alt="Aura Code at work: finished steps in a table, the reply, a task list, and the prompt" width="840">
+</p>
+
+**Aura Code (`aura`, v0.9.0)** pairs an interactive terminal coding agent with an in-process agentic runtime. Bring your own API key across OpenAI, Anthropic, and Google Gemini protocols—from an interactive terminal, CI pipelines, TypeScript and Python applications, or Agent Client Protocol (ACP) editors. It runs on [Bun](https://bun.sh).
 
 Aura Code needs no vendor account and sends no telemetry. Models come from the API-key providers you configure or from ChatGPT (Codex) sign-in, web search works without an account, and [MCP servers and GitHub plugins](docs/examples.md#6-add-more-services) add the rest. Third-party origins and licenses are listed in [Third-party notices](THIRD_PARTY_NOTICES.md).
 
@@ -34,9 +38,15 @@ Aura Code needs no vendor account and sends no telemetry. Models come from the A
 | **Multi-Surface Runtime** | Interactive terminal TUI (`aura`), headless CI runner (`aura exec` & `exec review`), [TypeScript](packages/code-sdk/README.md) & [Python](packages/code-sdk-python/README.md) SDKs, and an ACP editor server (`aura acp`). |
 | **Open Models, MCP & Sandbox** | 4-protocol BYOK (OpenAI, Anthropic, Gemini), multimodal media budgeting, remote MCP OAuth + `tool_search`, Plugin V1 + Hooks, headless Chrome `run_script`, and OS sandboxing. |
 
-<p align="center"><a href="docs/architecture.md">Explore the runtime architecture →</a> · <a href="packages/tui/CHANGELOG.md">What's new in 0.8.5 →</a></p>
+<p align="center"><a href="docs/architecture.md">Explore the runtime architecture →</a> · <a href="packages/tui/CHANGELOG.md">What's new →</a></p>
 
 ## Core capabilities
+
+### A calm terminal
+
+- **Quick to appear**: `aura` draws its welcome screen before the app has finished loading, from the second start on. Keys typed meanwhile go to the prompt. This needs a terminal with true color.
+- **Easy on the eyes**: The default colors come from Korean ceramics: porcelain, celadon, ochre, and cobalt, with no neon and no pure white. Each tool step is one row with what was done, to what, and the numbers.
+- **Little motion**: Instead of a spinner, a soft light moves slowly along the line above the prompt while a turn runs. `tui.motion: off` in `config.yaml` keeps it still. See [First screen, colors and motion](docs/tui-capabilities.md#first-screen-colors-and-motion).
 
 ### Agentic harness & Programmatic Tool Calling (PTC)
 
@@ -70,7 +80,7 @@ Every surface drives the same local runtime and persisted session store (`~/.aur
 | **Headless CLI** | `aura exec [prompt]` | CI pipelines, shell automation, structured `--output-schema` runs, and batch evaluations. |
 | **Headless Diff Review** | `aura exec review` | Automated code review of staged, unstaged, and untracked local changes. |
 | **TypeScript SDK** | [packages/code-sdk](packages/code-sdk/README.md) | Embed `aura` in Node.js or Bun services, CI bots, or orchestrators with zero runtime dependencies. |
-| **Python SDK** | [packages/code-sdk-python](packages/code-sdk-python/README.md) | Drive multi-turn async (`Aura Code`) or blocking (`SyncAura`) threads from Python 3.10+ workflows. |
+| **Python SDK** | [packages/code-sdk-python](packages/code-sdk-python/README.md) | Drive multi-turn async (`Aura`) or blocking (`SyncAura`) threads from Python 3.10+ workflows. |
 | **ACP Server** | `aura acp` | Connect editors and clients supporting Agent Client Protocol (Zed, JetBrains, Neovim, and others). |
 
 The SDKs are not published to npm or PyPI yet; install them from your checkout as described in their READMEs.
@@ -79,9 +89,9 @@ The SDKs are not published to npm or PyPI yet; install them from your checkout a
 <summary><strong>TypeScript SDK example</strong></summary>
 
 ```ts
-import { Aura Code } from "@softkr/auracode-sdk";
+import { Aura } from "@softkr/auracode-sdk";
 
-const aura = new Aura Code();
+const aura = new Aura();
 const thread = aura.startThread({
   cwd: "/path/to/repo",
   permission: "smart",
@@ -103,11 +113,11 @@ See [packages/code-sdk/README.md](packages/code-sdk/README.md) for streaming (`r
 
 ```python
 import asyncio
-from auracode import Aura Code, ThreadOptions
+from auracode import Aura, ThreadOptions
 
 
 async def main() -> None:
-    client = Aura Code()
+    client = Aura()
     thread = client.start_thread(ThreadOptions(cwd=".", permission="smart"))
 
     turn = await thread.run("Summarize this repository in one sentence.")
@@ -163,6 +173,8 @@ bun run build
 aura --version
 aura --help
 ```
+
+On macOS, `bun run deploy:mac` instead installs a standalone copy that does not depend on the checkout. [GitHub Releases](https://github.com/softkr/auracode/releases) also carry a prebuilt archive.
 
 There is no published npm package or installer. Do not install `aura-code` from npm: that name belongs to an unrelated project. See the [installation guide](docs/installation.md) for details.
 
@@ -241,7 +253,7 @@ Open `http://127.0.0.1:4173` (or preview the finished app directly from this che
 
 ## Bunny coordinator (Preview)
 
-Version `0.8.5` open-sources **Bunny**, Aura Code's long-horizon coordinator agent ("AI Chief") inside `packages/local-runtime-v2/src/service/bunny` and `packages/tui/src/tui/features/bunny`. Rather than scattering context across isolated chat threads, Bunny maintains one continuous main conversation backed by:
+This repository includes the source of **Bunny**, Aura Code's long-horizon coordinator agent ("AI Chief"), in `packages/local-runtime-v2/src/service/bunny` and `packages/tui/src/tui/features/bunny`. Rather than scattering context across isolated chat threads, Bunny maintains one continuous main conversation backed by:
 
 - **Working-state ledger & segment compaction**: Persists spaces, active objectives, and task state in a dedicated SQLite store (`bunny-store`) while compacting older conversation segments in place.
 - **Spaces & delegated Assignments**: Organizes parallel workstreams into Spaces, dispatches long-running implementation tasks in the background, and verifies deliverables with read-only helper subagents (`explore` and `verifier`).
@@ -280,7 +292,7 @@ bun run aura
 
 On Windows, keep the checkout on a local NTFS volume outside cloud-synced folders and run `bun scripts/check-windows-source-location.mjs` before `bun install`.
 
-This repository tracks **0.8.5** (`package.json` and `packages/tui/package.json`). See [architecture boundaries](docs/architecture.md).
+This repository tracks **0.9.0** (`package.json` and `packages/tui/package.json`). See [architecture boundaries](docs/architecture.md).
 
 ## Uninstall
 

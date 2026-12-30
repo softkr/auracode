@@ -2,7 +2,7 @@
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.svg">
     <source media="(prefers-color-scheme: light)" srcset="docs/assets/wordmark-light.svg">
-    <img src="docs/assets/wordmark-light.svg" alt="Aura Code" width="760">
+    <img src="docs/assets/wordmark-light.svg" alt="Aura Code" width="180">
   </picture>
 </p>
 
@@ -23,7 +23,11 @@
   <a href="LICENSE-STATUS.md"><img src="docs/assets/license.svg" alt="First-party default license: MIT"></a>
 </p>
 
-**Aura Code(`aura`, v0.8.5)**는 대화형 터미널 코딩 Agent와 프로세스 내장 Agentic Runtime을 하나로 합쳤습니다. BYOK로 OpenAI, Anthropic, 네이티브 Google Gemini 프로토콜 호환 모델을 연결할 수 있습니다. 터미널에서 대화형으로 개발하든, CI 파이프라인에서 일괄 처리하든, TypeScript와 Python 코드에서 호출하든, Agent Client Protocol(ACP)을 지원하는 에디터에서 쓰든, 모두 같은 세션과 도구 런타임을 공유합니다. Aura Code는 [Bun](https://bun.sh)에서 실행됩니다.
+<p align="center">
+  <img src="docs/assets/tui.svg" alt="작업 중인 Aura Code 화면: 표로 정리된 작업 단계, 답변, 할 일 목록, 입력창" width="840">
+</p>
+
+**Aura Code(`aura`, v0.9.0)**는 대화형 터미널 코딩 Agent와 프로세스 내장 Agentic Runtime을 하나로 합쳤습니다. BYOK로 OpenAI, Anthropic, 네이티브 Google Gemini 프로토콜 호환 모델을 연결할 수 있습니다. 터미널에서 대화형으로 개발하든, CI 파이프라인에서 일괄 처리하든, TypeScript와 Python 코드에서 호출하든, Agent Client Protocol(ACP)을 지원하는 에디터에서 쓰든, 모두 같은 세션과 도구 런타임을 공유합니다. Aura Code는 [Bun](https://bun.sh)에서 실행됩니다.
 
 Aura Code는 어떤 벤더 계정도 요구하지 않고 텔레메트리 데이터를 보내지 않습니다. 모델은 직접 설정한 API Key 제공자 또는 ChatGPT(Codex) 로그인으로 사용합니다. 웹 검색은 계정 없이 사용할 수 있고, 그 밖의 기능은 [MCP 서버와 GitHub 플러그인](docs/examples.md#6-add-more-services)으로 추가할 수 있습니다. 서드파티 출처와 라이선스는 [서드파티 고지](THIRD_PARTY_NOTICES.md)를 참고하세요.
 
@@ -34,9 +38,15 @@ Aura Code는 어떤 벤더 계정도 요구하지 않고 텔레메트리 데이�
 | **여러 진입점의 통합 런타임** | 대화형 터미널 TUI(`aura`), Headless CI 실행과 코드 리뷰(`aura exec` / `exec review`), [TypeScript](packages/code-sdk/README.md) 및 [Python](packages/code-sdk-python/README.md) SDK, ACP 에디터 서버(`aura acp`). |
 | **개방형 모델, MCP, 샌드박스** | 네 가지 프로토콜 BYOK(OpenAI, Anthropic, Gemini), 멀티모달 용량 예산, 원격 MCP OAuth + `tool_search` 필요 시 공개, Plugin V1 + Hooks, 헤드리스 브라우저 `run_script`, 네이티브 시스템 샌드박스를 지원합니다. |
 
-<p align="center"><a href="docs/architecture.md">런타임 아키텍처 경계 알아보기 →</a> · <a href="packages/tui/CHANGELOG.ko.md">0.8.5 변경 이력 보기 →</a></p>
+<p align="center"><a href="docs/architecture.md">런타임 아키텍처 경계 알아보기 →</a> · <a href="packages/tui/CHANGELOG.ko.md">변경 이력 보기 →</a></p>
 
 ## 핵심 기능
+
+### 눈이 편한 터미널
+
+- **바로 뜨는 첫 화면**: 두 번째 실행부터 `aura`는 앱이 다 로딩되기 전에 시작 화면을 먼저 그립니다. 그동안 입력한 글자는 입력창에 그대로 들어갑니다. 트루컬러를 지원하는 터미널이 필요합니다.
+- **눈에 편한 색**: 기본 색은 한국 도자기의 백자, 청자, 황토, 청화에서 가져왔으며 형광색과 순백색을 쓰지 않습니다. 작업 단계는 한 일, 대상, 숫자를 한 줄에 표처럼 보여 줍니다.
+- **적은 움직임**: 실행 중에는 스피너 대신 입력창 위의 선에서 부드러운 빛이 천천히 움직입니다. `config.yaml`의 `tui.motion: off`로 멈출 수 있습니다. [첫 화면, 색, 움직임](docs/tui-capabilities.md#first-screen-colors-and-motion)(영어)을 참고하세요.
 
 ### Agentic Harness와 프로그래밍 방식 도구 오케스트레이션(PTC)
 
@@ -70,7 +80,7 @@ Aura Code는 어떤 벤더 계정도 요구하지 않고 텔레메트리 데이�
 | **Headless CLI** | `aura exec [prompt]` | CI/CD 파이프라인, Shell 스크립트 일괄 처리, `--output-schema` 구조화 출력, 자동 평가. |
 | **Headless 코드 리뷰** | `aura exec review` | 작업 공간의 스테이징됨, 스테이징 안 됨, 추적 안 됨 상태의 로컬 코드 변경을 자동 리뷰. |
 | **TypeScript SDK** | [packages/code-sdk](packages/code-sdk/README.md) | 런타임 의존성 없음. Node.js 또는 Bun 서비스, CI 봇, 오케스트레이터에서 여러 턴의 세션을 코드로 구동. |
-| **Python SDK** | [packages/code-sdk-python](packages/code-sdk-python/README.md) | Python 3.10+ 대상. 비동기(`Aura Code`)와 동기 블로킹(`SyncAura`) 여러 턴 세션 및 스트리밍 이벤트 인터페이스 제공. |
+| **Python SDK** | [packages/code-sdk-python](packages/code-sdk-python/README.md) | Python 3.10+ 대상. 비동기(`Aura`)와 동기 블로킹(`SyncAura`) 여러 턴 세션 및 스트리밍 이벤트 인터페이스 제공. |
 | **ACP 서버** | `aura acp` | Agent Client Protocol을 지원하는 에디터와 클라이언트(Zed, JetBrains, Neovim 등)에 연결. |
 
 SDK는 아직 npm이나 PyPI에 게시되지 않았으니, 각 README의 안내에 따라 로컬 저장소에서 설치하세요.
@@ -79,9 +89,9 @@ SDK는 아직 npm이나 PyPI에 게시되지 않았으니, 각 README의 안내�
 <summary><strong>TypeScript SDK 예시</strong></summary>
 
 ```ts
-import { Aura Code } from "@softkr/auracode-sdk";
+import { Aura } from "@softkr/auracode-sdk";
 
-const aura = new Aura Code();
+const aura = new Aura();
 const thread = aura.startThread({
   cwd: "/path/to/repo",
   permission: "smart",
@@ -103,11 +113,11 @@ console.log(thread.id, turn.finalResponse, turn.usage);
 
 ```python
 import asyncio
-from auracode import Aura Code, ThreadOptions
+from auracode import Aura, ThreadOptions
 
 
 async def main() -> None:
-    client = Aura Code()
+    client = Aura()
     thread = client.start_thread(ThreadOptions(cwd=".", permission="smart"))
 
     turn = await thread.run("이 저장소의 아키텍처를 한 문장으로 요약해 줘.")
@@ -164,11 +174,13 @@ aura --version
 aura --help
 ```
 
+macOS에서는 대신 `bun run deploy:mac`으로 저장소와 독립된 사본을 설치할 수 있습니다. [GitHub Releases](https://github.com/softkr/auracode/releases)에는 미리 빌드한 압축 파일도 있습니다.
+
 현재 게시된 npm 패키지나 설치 프로그램은 없습니다. npm에서 `aura-code`를 설치하지 마세요. 이 이름은 관련 없는 프로젝트의 것입니다. 자세한 내용은 [설치 가이드](docs/installation.md)를 참고하세요.
 
 ### 2. API Key 추가
 
-`aura`를 실행하고 `/provider`를 여세요. 알려진 제공자를 고르거나, 직접 엔드포인트를 추가하거나, ChatGPT(Codex)로 로그인합니다. 모델이나 사고 강도는 `/model`로 바꿉니다. shell에서 제공자를 추가하려면 아래를 참고하세요.
+`aura`를 실행하고 `/provider`를 여세요. 알려진 제공자를 고르거나 직접 엔드포인트를 추가합니다. API Key 대신 ChatGPT(Codex)로 로그인하려면 `/login`을 사용하세요. 이때 계정에서 쓸 수 있는 가장 새로운 GPT 버전만 추가됩니다. 모델이나 사고 강도는 `/model`로 바꿉니다. shell에서 제공자를 추가하려면 아래를 참고하세요.
 
 사용자 데이터는 `~/.aura`에 저장됩니다(`--profile <profile>` 또는 `AURA_PROFILE`로 프로필을 선택하면 `~/.aura-<profile>`). `AURA_DATA_DIR` 또는 `MAVIS_DATA_DIR`로 이 디렉터리를 바꿀 수 있습니다. 설정과 세션을 찾거나 정리하기 전에 [설정과 데이터](docs/installation.md#configuration-and-data)를 확인하세요.
 
@@ -241,7 +253,7 @@ cd ../my-pocket-pet && node serve.mjs
 
 ## Bunny 코디네이터 미리보기
 
-`0.8.5` 버전은 `packages/local-runtime-v2/src/service/bunny`와 `packages/tui/src/tui/features/bunny`에 **Bunny**를 전부 공개했습니다. Bunny는 병렬 장기 작업을 위한 Aura Code의 코디네이터 Agent(“AI Chief”)입니다. 서로 고립된 여러 세션에서 배경을 반복해 설명하는 대신, Bunny는 오래 이어지는 하나의 메인 대화를 중심으로 작업을 구성합니다.
+이 저장소에는 **Bunny**의 소스가 `packages/local-runtime-v2/src/service/bunny`와 `packages/tui/src/tui/features/bunny`에 포함되어 있습니다. Bunny는 병렬 장기 작업을 위한 Aura Code의 코디네이터 Agent(“AI Chief”)입니다. 서로 고립된 여러 세션에서 배경을 반복해 설명하는 대신, Bunny는 오래 이어지는 하나의 메인 대화를 중심으로 작업을 구성합니다.
 
 - **작업 상태 장부와 구간 압축**: 독립 SQLite 저장소(`bunny-store`)에 업무 공간, 목표 컨텍스트, 작업 상태를 영속화하고, 이전 대화를 제자리에서 구간별로 압축합니다.
 - **업무 작업 흐름(Spaces)과 백그라운드 위임(Assignments)**: 업무별로 여러 작업 흐름을 병렬 구성하고, 시간이 걸리는 코딩과 실행은 백그라운드 작업 세션에 위임하며, 읽기 전용 보조 하위 에이전트(`explore`, `verifier`)로 결과물을 독립적으로 검증합니다.
@@ -280,7 +292,7 @@ bun run aura
 
 Windows에서는 소스를 로컬 NTFS 볼륨에 두고 클라우드 동기화 디렉터리를 피하며, `bun install` 전에 `bun scripts/check-windows-source-location.mjs`를 실행하세요.
 
-이 저장소의 현재 소스 버전은 **0.8.5**입니다(`package.json`과 `packages/tui/package.json`). 자세한 내용은 [소스 경계 설명](docs/architecture.md)을 참고하세요.
+이 저장소의 현재 소스 버전은 **0.9.0**입니다(`package.json`과 `packages/tui/package.json`). 자세한 내용은 [소스 경계 설명](docs/architecture.md)을 참고하세요.
 
 ## 제거
 
