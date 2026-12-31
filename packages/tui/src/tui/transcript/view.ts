@@ -25,6 +25,7 @@ import {
   normalizeToolName,
   resolveTranscriptToolDefinition,
 } from './tool-definitions.js';
+import { compactProgramOutput } from './program-output.js';
 import { isBackgroundBashTranscriptCell, presentTranscriptToolEvidence } from './tool-evidence.js';
 import { formatTuiToolSummary } from './presentation/tool-summary.js';
 import { highlightSyntaxLines } from './presentation/syntax-highlight.js';
@@ -1088,8 +1089,16 @@ function renderPtcGroup(
       rows.push(renderPtcNote(`… ${more} more ${more === 1 ? 'call' : 'calls'}`, width));
   }
   lines.push(...rows);
-  if (!running && program.detail?.trim()) {
-    const output = readableProgramOutput(program.detail);
+  const output =
+    running || !program.detail
+      ? ''
+      : readableProgramOutput(
+          compactProgramOutput(
+            program.detail,
+            entries.some(({ state }) => state === 'failed'),
+          ),
+        );
+  if (output.trim()) {
     const limit = previewLineLimit(program);
     // The result of a program that only read files repeats their content; its rows name them.
     const repeatsFiles =
@@ -1232,13 +1241,18 @@ function renderPtcChildRow(
     group.length === 1
       ? formatTuiToolSummary(cell.content)
       : [...new Set(group.map(shortToolTarget))].filter(Boolean).join(', ');
-  const error = state === 'failed' && inlineError ? firstVisibleLine(cell.detail) : '';
+  const reason = state === 'failed' && inlineError ? firstVisibleLine(cell.detail) : '';
+  const error = reason.startsWith('Permission denied by user') ? 'Denied by you' : reason;
   return renderStepRow(
     {
       // An interrupted call never finished, so it keeps its in-progress verb.
       action: formatToolAction(
         cell.title,
-        state === 'running' || state === 'interrupted' ? 'running' : 'succeeded',
+        state === 'running' || state === 'interrupted'
+          ? 'running'
+          : state === 'failed'
+            ? 'failed'
+            : 'succeeded',
         cell.content,
       ),
       color: state === 'failed' ? colors.error : colors.muted,
@@ -1569,11 +1583,12 @@ function renderToolStepRow(
   const isShell = definition?.family === 'shell';
   const failed = cell.status === 'failed';
   const running = isMutableCell(cell);
-  // The verb keeps its place when a step fails; the outcome is said beside the target.
+  // The verb keeps its place when a step fails; the outcome is said beside the target. A change
+  // that did not happen is neither in the past tense nor counted in lines.
   const action = background
     ? formatBackgroundBashAction(cell.status)
     : definition
-      ? formatToolAction(cell.title, failed ? 'succeeded' : cell.status, cell.content)
+      ? formatToolAction(cell.title, cell.status, cell.content)
       : `${running ? 'Using' : 'Used'} ${formatToolAction(cell.title, cell.status)}`;
   const rawSummary = cell.toolSummary
     ? sanitizeTerminalText(cell.toolSummary)
@@ -1581,7 +1596,7 @@ function renderToolStepRow(
   const summary = isShell ? evidence.summary : rawSummary || evidence.summary;
   const { subject, note } = splitStepNote(summary ?? '');
   const count = note || splitStepNote(evidence.summary ?? '').note;
-  const changes = timelineChangeCounts(cell);
+  const changes = failed ? undefined : timelineChangeCounts(cell);
   const styleTarget =
     isShell && !background && evidence.summaryKind !== 'description'
       ? highlightTuiShellCommand
@@ -2103,7 +2118,11 @@ function formatToolAction(
     if (definition.family === 'read' && isImageReadContent(content)) {
       return running ? 'Reading Image' : 'Read Image';
     }
-    const action = running ? definition.runningAction : definition.completedAction;
+    const action = running
+      ? definition.runningAction
+      : status === 'failed'
+        ? (definition.attemptedAction ?? definition.completedAction)
+        : definition.completedAction;
     const identity = formatTranscriptToolIdentity(normalized, definition);
     return identity ? `${action} ${identity}` : action;
   }

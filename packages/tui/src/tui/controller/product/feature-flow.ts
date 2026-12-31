@@ -1,3 +1,4 @@
+import { formatTuiModelName } from '../../../application/model-name.js';
 import { formatContextWindow } from '../../features/model/context-window.js';
 import type {
   TuiAdvisor,
@@ -706,7 +707,7 @@ export class TuiFeatureFlow {
             this.pendingSessionModelSelection =
               parked && chosenEffort ? { model: result.model, effort: chosenEffort } : undefined;
             this.options.append(
-              `Model selected: ${model.providerId}/${model.modelId}${variant}${thinkingLabel}${effortLabel}${contextLabel}${
+              `Model selected: ${formatTuiModelName(model.providerId, model.modelId)}${variant}${thinkingLabel}${effortLabel}${contextLabel}${
                 sessionId ? ' for this session and saved as the default' : ' as the default'
               }.${parked ? ' Think effort applies before the first message is sent.' : ''}`,
             );
@@ -882,7 +883,7 @@ export class TuiFeatureFlow {
     if (this.providerOnboarding === onboarding) this.closeProviderOnboarding();
     const providerName = sanitizeTerminalText(result.providerName);
     const modelRef = sanitizeTerminalText(
-      result.providerId ? `${result.providerId}/${result.modelId}` : result.modelId,
+      result.providerId ? formatTuiModelName(result.providerId, result.modelId) : result.modelId,
     );
     this.options.append(
       `Provider ${result.reused ? 'updated' : 'added'}: ${providerName} · ${modelRef}.`,

@@ -81,6 +81,22 @@ export function renderTranscriptInspection(
   );
 }
 
+/** The same report inside a panel, which already gives it a title, a state and a margin. */
+export function renderEmbeddedInspection(
+  report: TranscriptInspectionReport,
+  rawWidth: number,
+): string[] {
+  const width = Math.max(0, Math.floor(rawWidth));
+  if (width === 0) return [];
+  if (report.visualization?.kind === 'context') {
+    return new ContextVisualization(report.visualization, true).render(width);
+  }
+  if (report.visualization?.kind === 'usage') {
+    return new UsageVisualization(report.visualization, true).render(width);
+  }
+  return new StatusVisualization(report, true).render(width);
+}
+
 function applyHorizontalInset(
   lines: readonly string[],
   inset: number,

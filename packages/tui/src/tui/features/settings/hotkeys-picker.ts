@@ -10,6 +10,7 @@ import {
 import { SelectList, type SelectItem } from '../../widgets/select-list.js';
 import type {
   TuiKeybindingConflict,
+  TuiKeybindingDefinition,
   TuiKeybindingOverride,
   TuiKeybindingRegistry,
 } from '../../shell/keybindings.js';
@@ -74,8 +75,6 @@ export class TuiHotkeysPicker implements Component {
   }
 
   renderViewport(width: number, height: number): string[] {
-    const selected = this.selectedDefinition();
-    const keys = selected ? this.formatKeys(selected.id) : 'Unbound';
     const layout = panelLayout(
       width,
       height,
@@ -84,9 +83,6 @@ export class TuiHotkeysPicker implements Component {
         : keyHints(KEY_HINT.select, 'Enter modify', 'r reset', KEY_HINT.close),
     );
     const details = [
-      ...(selected && layout.bodyHeight >= 6
-        ? [chalk.hex(colors.muted)(`${selected.id} · ${selected.when} · ${keys}`)]
-        : []),
       ...(this.editing ? this.renderCapture() : []),
       ...(this.error ? [chalk.hex(colors.warning)(this.error)] : []),
       ...(this.status ? [chalk.hex(colors.signal)(this.status)] : []),
@@ -111,7 +107,7 @@ export class TuiHotkeysPicker implements Component {
     const items: SelectItem[] = definitions.map((definition) => ({
       value: definition.id,
       label: this.formatKeys(definition.id),
-      description: `${definition.id} · ${definition.description}`,
+      description: definition.description ?? '',
     }));
     const list = new SelectList(items, Math.min(Math.max(items.length, 1), 12), theme, {
       minPrimaryColumnWidth: 14,
@@ -137,6 +133,14 @@ export class TuiHotkeysPicker implements Component {
     return keys.length > 0
       ? keys.map((key) => this.options.registry.format(key)).join(' / ')
       : 'Unbound';
+  }
+
+  private formatConflict(conflict: TuiKeybindingConflict): string {
+    const uses = conflict.ids.map((id) => {
+      const definition = this.options.registry.get(id);
+      return `“${definition ? describeShortcut(definition) : id}”`;
+    });
+    return `${this.options.registry.format(conflict.key)} is already used: ${uses.join(' and ')}.`;
   }
 
   private beginCapture(): void {
@@ -191,7 +195,7 @@ export class TuiHotkeysPicker implements Component {
     const relevant = conflicts.filter((conflict) => conflict.ids.includes(selected.id));
     const conflict = relevant[0];
     if (conflict) {
-      this.error = formatConflict(conflict);
+      this.error = this.formatConflict(conflict);
       this.options.requestRender?.();
       return;
     }
@@ -204,7 +208,7 @@ export class TuiHotkeysPicker implements Component {
       this.editing = false;
       this.pendingKey = undefined;
       this.clearPending = false;
-      this.status = `Saved ${selected.id}.`;
+      this.status = `Saved. ${describeShortcut(selected)}`;
       this.list = this.createList();
     } catch (error) {
       this.error = error instanceof Error ? error.message : String(error);
@@ -225,7 +229,7 @@ export class TuiHotkeysPicker implements Component {
     this.options.requestRender?.();
     try {
       await this.options.saveUserOverrides(next);
-      this.status = `Reset ${selected.id} to default.`;
+      this.status = `Back to the default key. ${describeShortcut(selected)}`;
       this.list = this.createList();
     } catch (error) {
       this.error = error instanceof Error ? error.message : String(error);
@@ -248,6 +252,6 @@ export class TuiHotkeysPicker implements Component {
   }
 }
 
-function formatConflict(conflict: TuiKeybindingConflict): string {
-  return `Conflict: ${conflict.key} is used by ${conflict.ids.join(' and ')}.`;
+function describeShortcut(definition: TuiKeybindingDefinition): string {
+  return definition.description ?? definition.id;
 }

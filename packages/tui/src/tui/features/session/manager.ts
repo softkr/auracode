@@ -1,3 +1,4 @@
+import { formatTuiProviderName } from '../../../application/model-name.js';
 import { GLYPH } from '../../theme/glyphs.js';
 import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import {
@@ -1059,7 +1060,9 @@ function formatSessionKind(session: TuiSession): string | undefined {
 }
 
 function formatSessionModel(session: TuiSession): string | undefined {
-  const model = [session.model?.providerId, session.model?.modelId].filter(Boolean).join('/');
+  const model = [formatTuiProviderName(session.model?.providerId ?? ''), session.model?.modelId]
+    .filter(Boolean)
+    .join('/');
   const effort = session.model?.thinking?.effort?.trim();
   return [model || undefined, effort].filter(Boolean).join(' · ') || undefined;
 }

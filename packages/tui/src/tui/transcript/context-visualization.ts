@@ -47,7 +47,11 @@ interface ContextGridCell {
 
 /** Transcript-native, width-safe visualization of Runtime-owned context tokens. */
 export class ContextVisualization implements Component {
-  constructor(private readonly data: TranscriptContextVisualization) {}
+  constructor(
+    private readonly data: TranscriptContextVisualization,
+    /** The panel around it already shows the title. */
+    private readonly untitled = false,
+  ) {}
 
   invalidate(): void {}
 
@@ -80,7 +84,9 @@ export class ContextVisualization implements Component {
     )} · ${chalk.hex(colors.dim)(safeInline(this.data.model))} · ${chalk.hex(colors.dim)(
       formatBasis(this.data.basis),
     )}`;
-    return [heading, metadata];
+    return this.untitled
+      ? [`${healthLabel}${chalk.hex(colors.dim)(' · ')}${metadata}`]
+      : [heading, metadata];
   }
 
   private contextMap(components: readonly TranscriptContextComponent[], width: number): string[] {

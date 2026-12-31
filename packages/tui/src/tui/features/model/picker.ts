@@ -1,3 +1,4 @@
+import { formatTuiModelName } from '../../../application/model-name.js';
 import { GLYPH } from '../../theme/glyphs.js';
 import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { panelLayout } from '../../widgets/panel-frame.js';
@@ -201,7 +202,6 @@ export class TuiModelPicker implements Component, Focusable {
       this.searchInput.render(Math.max(1, layout.contentWidth - visibleWidth(searchPrompt)))[0] ??
       '';
     const header = [
-      ...(layout.bodyHeight >= 10 ? [chalk.hex(colors.muted)('Available models')] : []),
       ...(layout.bodyHeight >= 3 && this.favoriteStatus
         ? [chalk.hex(colors.warning)(this.favoriteStatus)]
         : []),
@@ -629,7 +629,7 @@ function groupModels(models: readonly TuiModel[]): ModelGroup[] {
 function formatModelDescription(model: TuiModel): string {
   const efforts = normalizeTuiEffortOptions(model.effortOptions);
   return [
-    sanitizeTerminalText(`${model.providerId}/${model.modelId}`),
+    sanitizeTerminalText(formatTuiModelName(model.providerId, model.modelId)),
     model.variant && model.variant !== 'thinking' ? sanitizeTerminalText(model.variant) : undefined,
     efforts.length > 0 ? `${String(efforts.length)} efforts` : undefined,
     model.contextLimit ? `${formatContextWindow(model.contextLimit)} ctx` : undefined,

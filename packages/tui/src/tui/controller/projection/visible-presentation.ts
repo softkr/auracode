@@ -1,3 +1,4 @@
+import { formatTuiModelName } from '../../../application/model-name.js';
 import type { TuiChatSnapshot } from '../chat-controller.js';
 import type { TuiActivityControl, TuiActivityLineState } from '../../shell/activity-line.js';
 import type { TuiComposerState, TuiShellState, TuiSurface } from '../../shell/index.js';
@@ -432,7 +433,8 @@ function resolveAccountShellState(
   selectedEffort: string | undefined,
 ): Partial<TuiShellState> {
   const selectedModelLabel = selectedModel
-    ? selectedModel.displayName?.trim() || `${selectedModel.providerId}/${selectedModel.modelId}`
+    ? selectedModel.displayName?.trim() ||
+      formatTuiModelName(selectedModel.providerId, selectedModel.modelId)
     : undefined;
   const effort = selectedModel ? resolveTuiEffortChoice(selectedModel, selectedEffort) : undefined;
   const thinking = selectedModel && !effort ? resolveTuiThinkingChoice(selectedModel) : undefined;
@@ -452,7 +454,7 @@ function resolveAccountShellState(
 
 function resolveAdvisorShellState(advisor: TuiAdvisor | undefined): Partial<TuiShellState> {
   if (!advisor?.enabled || !advisor.providerId || !advisor.modelId) return {};
-  return { advisor: `${advisor.providerId}/${advisor.modelId}` };
+  return { advisor: formatTuiModelName(advisor.providerId, advisor.modelId) };
 }
 
 function resolveWelcomeAccountStatus(account: TuiAccountStatus | undefined): string {

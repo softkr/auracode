@@ -1143,6 +1143,8 @@ describe('TranscriptView', () => {
 
     const successView = new TranscriptView(() => [succeeded]);
     const failureView = new TranscriptView(() => [failed]);
+    const failedRow = stripVTControlCharacters(failureView.render(64)[0] ?? '');
+    expect(failedRow).toMatch(/Edit {6}src\/greeting\.ts {2,}Failed$/u);
     successView.toggleDetailMode();
     failureView.toggleDetailMode();
     const successOutput = stripVTControlCharacters(successView.render(64).join('\n'));
@@ -2440,6 +2442,55 @@ describe('TranscriptView PTC programs', () => {
     const rows = plain(view).split('\n').map((line) => line.trim());
 
     expect(rows.slice(-expected.length)).toEqual(expected);
+  });
+
+  it('shows the text of a tool result, not its envelope or the ids around it', () => {
+    const id = 'c2f9116f-e6df-48c6-8e24-bec003e83082';
+    const result = JSON.stringify({
+      status: 'complete',
+      isError: false,
+      output: 'npm error code ENOENT\nnpm error path package.json\n',
+      data: { exitCode: 254 },
+    });
+    const view = new TranscriptView(() => [
+      program('succeeded', {
+        detail: `PTC Bash child ${id} completed with exit code 254.\n${result}`,
+      }),
+      child(1, 'succeeded', { title: 'bash', content: JSON.stringify({ command: 'npm i' }) }),
+    ]);
+
+    const compact = plain(view);
+    expect(compact).toContain('Exit code 254');
+    expect(compact).toContain('npm error code ENOENT');
+    expect(compact).not.toContain(id);
+    expect(compact).not.toContain('isError');
+
+    view.toggleDetailMode();
+    expect(plain(view)).toContain(id);
+  });
+
+  it('says once that a call was denied', () => {
+    const id = 'a1e2e6c8-07d5-4f2b-9100-5c655e8b6b02';
+    const view = new TranscriptView(() => [
+      program('succeeded', {
+        detail: [
+          `PTC child bash (${id}) finished with failed; do not assume its side effect completed.`,
+          `PTC child bash (${id}) failed with PTC_PERMISSION_DENIED; tool message: "Permission denied by user for bash: \\"x\\"".`,
+          JSON.stringify({ status: 'failed', isError: true, output: 'Permission denied by user for bash' }),
+          'done',
+        ].join('\n'),
+      }),
+      child(1, 'failed', {
+        title: 'bash',
+        content: JSON.stringify({ command: 'curl example.test' }),
+        detail: 'Permission denied by user for bash: Needs confirmation: No matching rule',
+      }),
+    ]);
+
+    expect(table(plain(view)).split('\n').slice(1)).toEqual([
+      'Ran | curl example.test | Denied by you | Failed',
+      'done',
+    ]);
   });
 
   it('labels a failed program and keeps its error output', () => {

@@ -16,7 +16,11 @@ const INLINE_METRICS_MIN_WIDTH = 48;
 
 /** Product-owned, width-safe visualization for session usage. */
 export class UsageVisualization implements Component {
-  constructor(private readonly data: TranscriptUsageVisualization) {}
+  constructor(
+    private readonly data: TranscriptUsageVisualization,
+    /** The panel around it already shows the title. */
+    private readonly untitled = false,
+  ) {}
 
   invalidate(): void {}
 
@@ -25,7 +29,10 @@ export class UsageVisualization implements Component {
     if (width === 0) return [];
     if (width < 8) return [truncateToWidth('Usage', width, '…')];
 
-    const lines = [this.header(width), chalk.hex(colors.dim)(safeInline(this.data.model)), ''];
+    const model = chalk.hex(colors.dim)(safeInline(this.data.model));
+    const lines = this.untitled
+      ? [this.header(width, model), '']
+      : [this.header(width), model, ''];
     lines.push(...this.sessionSummary(width));
     if (this.data.cacheMetrics) {
       lines.push('', ...renderCacheSummary(this.data.cacheMetrics, width));
@@ -34,8 +41,7 @@ export class UsageVisualization implements Component {
     return lines.map((line) => truncateToWidth(line, width, chalk.hex(colors.dim)('…')));
   }
 
-  private header(width: number): string {
-    const title = chalk.bold.hex(colors.text)('Usage');
+  private header(width: number, title = chalk.bold.hex(colors.text)('Usage')): string {
     const summary = chalk.bold.hex(colors.signal)(`${formatCompact(this.data.totalTokens)} total`);
     return composeEdges(title, summary, width);
   }

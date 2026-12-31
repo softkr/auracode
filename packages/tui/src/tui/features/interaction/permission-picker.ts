@@ -22,6 +22,12 @@ import {
   renderQuestionnaireFrame,
   type TuiDecisionTone,
 } from './decision-frame.js';
+import {
+  describePermissionReason,
+  describePermissionTool,
+  formatPermissionRule,
+  parseArgvRule,
+} from './permission-text.js';
 import { highlightTuiShellCommand, resolveTuiShellCommand } from '../../theme/shell-command.js';
 
 const DEFAULT_PERMISSION_CONTEXT_LINES = 6;
@@ -41,6 +47,8 @@ interface PermissionContextPresentation {
   readonly totalLines: number;
   readonly expandable: boolean;
   readonly expanded: boolean;
+  /** Every line fits; only the runtime's own wording of the reason is still behind Ctrl+E. */
+  readonly onlyReasonShortened: boolean;
 }
 
 interface PermissionViewportRange {
@@ -358,7 +366,9 @@ export class TuiPermissionPicker implements Component, Focusable {
 
     const context = renderPermissionContext(this.request, contentWidth, this.detailsExpanded);
     this.detailsExpandable = context.expandable;
-    const inlineScope = this.renderInlineAlwaysScope(contentWidth);
+    const namedRule = this.fitNamedAlwaysRule(contentWidth);
+    const inlineScope = namedRule ? [] : this.renderInlineAlwaysScope(contentWidth);
+    if (namedRule) this.inlineScopeRows = [namedRule];
     return {
       title: 'Approval required',
       meta: toolLabel,
@@ -367,10 +377,16 @@ export class TuiPermissionPicker implements Component, Focusable {
       evidence: context.lines,
       trailing: [
         '',
-        ...this.renderDecisionOptions(contentWidth, inlineScope.length === 0),
+        ...this.renderDecisionOptions(
+          contentWidth,
+          namedRule ??
+            (inlineScope.length === 0
+              ? 'Review the saved scope next'
+              : 'Stop asking for the scope below'),
+        ),
         ...inlineScope,
       ],
-      footer: buildPermissionFooter(contentWidth),
+      footer: buildPermissionFooter(contentWidth, context.onlyReasonShortened),
       statusLine: createPermissionContextStatusLine(context, contentWidth),
     };
   }
@@ -379,20 +395,12 @@ export class TuiPermissionPicker implements Component, Focusable {
    * One row per decision with a fixed two-column gutter, a fixed label column and every
    * consequence always visible: moving the focus only recolors rows, it never shifts text.
    */
-  private renderDecisionOptions(width: number, alwaysNeedsReview: boolean): string[] {
+  private renderDecisionOptions(width: number, alwaysDetail: string): string[] {
     const selected = this.list.getSelectedItem()?.value as TuiPermissionDecision | undefined;
-    const labelBudget = Math.max(
-      1,
-      Math.min(DECISION_LABEL_MAX_WIDTH, width - DECISION_GUTTER.length),
-    );
-    const labels = this.decisions.map((decision, index) =>
-      fitPermissionDecisionLabel(decision, index + 1, labelBudget),
-    );
-    const labelColumn = Math.max(...labels.map((label) => visibleWidth(label)));
+    const { labels, labelColumn, detailWidth } = this.decisionColumns(width);
     const details = this.decisions.map((decision) =>
-      permissionDecisionDetail(decision, alwaysNeedsReview),
+      permissionDecisionDetail(decision, alwaysDetail),
     );
-    const detailWidth = width - DECISION_GUTTER.length - labelColumn - DECISION_DETAIL_GAP;
     // A clipped consequence reads worse than none, so the column shows in full or not at all.
     const showDetails = details.every((detail) => visibleWidth(detail) <= detailWidth);
 
@@ -410,13 +418,46 @@ export class TuiPermissionPicker implements Component, Focusable {
     });
   }
 
+  private decisionColumns(width: number): {
+    readonly labels: readonly string[];
+    readonly labelColumn: number;
+    readonly detailWidth: number;
+  } {
+    const labelBudget = Math.max(
+      1,
+      Math.min(DECISION_LABEL_MAX_WIDTH, width - DECISION_GUTTER.length),
+    );
+    const labels = this.decisions.map((decision, index) =>
+      fitPermissionDecisionLabel(decision, index + 1, labelBudget),
+    );
+    const labelColumn = Math.max(...labels.map((label) => visibleWidth(label)));
+    return {
+      labels,
+      labelColumn,
+      detailWidth: width - DECISION_GUTTER.length - labelColumn - DECISION_DETAIL_GAP,
+    };
+  }
+
+  /** A single rule that fits whole beside its decision is named there and needs no row below. */
+  private fitNamedAlwaysRule(width: number): string | undefined {
+    if (!this.decisions.includes('allowAlways') || this.alwaysNeedsReview) return undefined;
+    const rules = this.request.ruleContents ?? [];
+    if (rules.length !== 1) return undefined;
+    const detail = `Stop asking for ${sanitizeTerminalText(formatPermissionRule(rules[0] ?? ''))}`;
+    const { detailWidth } = this.decisionColumns(width);
+    const fits = this.decisions.every(
+      (decision) => visibleWidth(permissionDecisionDetail(decision, detail)) <= detailWidth,
+    );
+    return fits ? detail : undefined;
+  }
+
   /**
    * The rule "Always allow" saves, shown up front so choosing it needs no second step. Empty when
    * the rule needs its review step or would take more than MAX_INLINE_SCOPE_ROWS rows.
    */
   private renderInlineAlwaysScope(width: number): string[] {
     if (!this.decisions.includes('allowAlways') || this.alwaysNeedsReview) return [];
-    const rules = this.request.ruleContents ?? [];
+    const rules = (this.request.ruleContents ?? []).map(formatPermissionRule);
     const rows = renderPermissionRows(
       'Always',
       rules.length === 1 ? rules : rules.map((rule) => `- ${rule}`),
@@ -509,23 +550,28 @@ function renderPermissionContext(
     previewLines.push(...renderPermissionPreview(request, width));
   }
   const noteLines: string[] = [];
+  let fullReasonLines: readonly string[] = [];
   if (
     request.toolDescription &&
     request.toolDescription !== request.toolName &&
     request.toolDescription !== request.toolInput
   ) {
-    noteLines.push(...renderPermissionNote(request.toolDescription, width));
+    noteLines.push(...renderPermissionNote(describePermissionTool(request.toolDescription), width));
   }
   if (
     request.reason &&
     request.reason !== request.toolDescription &&
     request.reason !== request.toolInput
   ) {
-    noteLines.push(...renderPermissionNote(`Why · ${request.reason}`, width));
+    const reason = describePermissionReason(request.reason);
+    noteLines.push(...renderPermissionNote(reason, width));
+    if (reason !== request.reason) fullReasonLines = renderPermissionNote(request.reason, width);
   }
 
-  const allLines = [...previewLines, ...noteLines];
-  const expandable = allLines.length > DEFAULT_PERMISSION_CONTEXT_LINES;
+  const shownLines = [...previewLines, ...noteLines];
+  const allLines = [...shownLines, ...fullReasonLines];
+  const overflows = shownLines.length > DEFAULT_PERMISSION_CONTEXT_LINES;
+  const expandable = overflows || fullReasonLines.length > 0;
   const isExpanded = expanded && expandable;
   const previewBudget = Math.min(
     previewLines.length,
@@ -540,6 +586,7 @@ function renderPermissionContext(
     totalLines: allLines.length,
     expandable,
     expanded: isExpanded,
+    onlyReasonShortened: expandable && !overflows,
   };
 }
 
@@ -571,13 +618,8 @@ function formatPendingPermissionDecision(decision: TuiPermissionDecision): strin
   return 'Allowing for this conversation…';
 }
 
-function permissionDecisionDetail(
-  decision: TuiPermissionDecision,
-  alwaysNeedsReview: boolean,
-): string {
-  if (decision === 'allowAlways') {
-    return alwaysNeedsReview ? 'Review the saved scope next' : 'Stop asking for the scope below';
-  }
+function permissionDecisionDetail(decision: TuiPermissionDecision, alwaysDetail: string): string {
+  if (decision === 'allowAlways') return alwaysDetail;
   if (decision === 'deny') return 'Add guidance for Aura Code';
   return 'Ask again in a new conversation';
 }
@@ -607,18 +649,6 @@ function isBroadPermissionRule(rule: string, toolName: string | undefined): bool
   const argv = parseArgvRule(trimmed);
   if (argv && argv.length <= 1) return true;
   return isBroadPathRule(trimmed);
-}
-
-function parseArgvRule(rule: string): readonly string[] | undefined {
-  if (!rule.startsWith('[')) return undefined;
-  try {
-    const parsed: unknown = JSON.parse(rule);
-    return Array.isArray(parsed) && parsed.every((item) => typeof item === 'string')
-      ? (parsed as string[])
-      : undefined;
-  } catch {
-    return undefined;
-  }
 }
 
 /** `<dir>/**` covering the home directory or an absolute directory at most two levels deep. */
@@ -670,8 +700,11 @@ function fitPermissionDecisionLabel(
   );
 }
 
-function buildPermissionFooter(width: number): string {
+function buildPermissionFooter(width: number, moreReason: boolean): string {
   const candidates = [
+    ...(moreReason
+      ? [keyHints(KEY_HINT.select, KEY_HINT.confirm, 'Esc deny', 'Ctrl+E details', KEY_HINT.stop)]
+      : []),
     keyHints(KEY_HINT.select, KEY_HINT.confirm, 'Esc deny', KEY_HINT.stop),
     keyHints('↑↓', KEY_HINT.confirm, 'Esc deny', KEY_HINT.stop),
     keyHints(KEY_HINT.confirm, 'Esc deny', KEY_HINT.stop),
@@ -704,6 +737,8 @@ function createPermissionContextStatusLine(
 ): (range?: PermissionViewportRange) => string | undefined {
   return (range) => {
     if (!range && !context.expandable) return undefined;
+    // The key hints already offer the full reason; a row counting lines would only repeat them.
+    if (!range && context.onlyReasonShortened && !context.expanded) return undefined;
     const detailAction = context.expanded ? 'Ctrl+E collapse' : 'Ctrl+E review all';
     if (!range) {
       const visible = context.lines.length;
@@ -794,7 +829,7 @@ function renderPermissionRules(request: TuiPendingPermission, width: number): st
       : ['Exact saved scope is unavailable.'];
   return renderPermissionRows(
     'Scope',
-    rules.map((rule) => `- ${rule}`),
+    rules.map((rule) => `- ${formatPermissionRule(rule)}`),
     width,
   );
 }

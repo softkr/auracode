@@ -7,7 +7,7 @@ import { formatTuiAccountStatus } from "../../src/tui/features/inspection/produc
 describe("Aura Code /status provider presentation", () => {
   it.each([
     { needsProvider: true, expected: "Provider: No API key · run /provider" },
-    { needsProvider: false, expected: "Provider: custom_provider:acme" },
+    { needsProvider: false, expected: "Provider: acme" },
   ])("reports whether a provider is configured: %s", ({ needsProvider, expected }) => {
     const output = formatTuiAccountStatus(
       normalizeAccountStatus({

@@ -190,7 +190,7 @@ export class TuiKeybindingRegistry {
   helpRows(queueEnabled = true): readonly TuiKeybindingHelpRow[] {
     const rows = new Map<
       string,
-      { ids: string[]; keys: string[]; description: string; order: number }
+      { ids: string[]; keys: string[]; descriptions: string[]; order: number }
     >();
     for (const binding of this.help(queueEnabled)) {
       const group = binding.helpGroup ?? binding.id;
@@ -198,13 +198,16 @@ export class TuiKeybindingRegistry {
       if (existing) {
         existing.ids.push(binding.id);
         existing.keys.push(...this.keys(binding.id).map((key) => this.format(key)));
+        if (binding.description && !existing.descriptions.includes(binding.description)) {
+          existing.descriptions.push(binding.description);
+        }
         existing.order = Math.min(existing.order, binding.helpOrder ?? 0);
         continue;
       }
       rows.set(group, {
         ids: [binding.id],
         keys: this.keys(binding.id).map((key) => this.format(key)),
-        description: binding.description ?? '',
+        descriptions: binding.description ? [binding.description] : [],
         order: binding.helpOrder ?? 0,
       });
     }
@@ -213,7 +216,7 @@ export class TuiKeybindingRegistry {
       .map((row) => ({
         ids: row.ids,
         keys: row.keys.length > 0 ? row.keys.join(' / ') : 'Unbound',
-        description: row.description,
+        description: row.descriptions.join(' / '),
       }));
   }
 
@@ -314,7 +317,7 @@ const DEFAULT_TUI_KEYBINDINGS: readonly TuiKeybindingDefinition[] = [
     key: 'ctrl+v',
     action: 'paste-image',
     when: 'composer',
-    description: 'Paste an image or a copied video, audio, or PDF file from the clipboard',
+    description: 'Paste an image, video, audio, or PDF from the clipboard',
     helpOrder: 70,
   },
   {
@@ -328,7 +331,7 @@ const DEFAULT_TUI_KEYBINDINGS: readonly TuiKeybindingDefinition[] = [
     key: 'super+v',
     action: 'paste-image',
     when: 'composer',
-    description: 'Paste an image or a copied video, audio, or PDF file from the clipboard',
+    description: 'Paste an image, video, audio, or PDF from the clipboard',
     helpOrder: 70,
   },
   {
@@ -336,7 +339,7 @@ const DEFAULT_TUI_KEYBINDINGS: readonly TuiKeybindingDefinition[] = [
     key: 'ctrl+g',
     action: 'open-external-editor',
     when: 'composer',
-    description: 'Search prompt history / edit in an external editor',
+    description: 'Edit the draft in an external editor',
     helpOrder: 50,
     helpGroup: 'composer.prompt-tools',
   },
@@ -345,7 +348,7 @@ const DEFAULT_TUI_KEYBINDINGS: readonly TuiKeybindingDefinition[] = [
     key: 'ctrl+r',
     action: 'search-history',
     when: 'composer',
-    description: 'Search prompt history / edit in an external editor',
+    description: 'Search prompt history',
     helpOrder: 40,
     helpGroup: 'composer.prompt-tools',
   },
@@ -399,7 +402,7 @@ const DEFAULT_TUI_KEYBINDINGS: readonly TuiKeybindingDefinition[] = [
     key: 'ctrl+o',
     action: 'toggle-details',
     when: 'composer',
-    description: 'Show or hide Thinking, Tool output, and diffs',
+    description: 'Show or hide Thinking, output, and diffs',
     helpOrder: 20,
   },
   {
@@ -449,7 +452,7 @@ const DEFAULT_TUI_KEYBINDINGS: readonly TuiKeybindingDefinition[] = [
     key: 'ctrl+o',
     action: 'view-plan',
     when: 'interaction',
-    description: 'Show or hide the full Plan during Plan Review',
+    description: 'Plan Review: full Plan',
     helpOrder: 82,
   },
 ];
@@ -525,7 +528,7 @@ function resolveTuiHostKeybindingDefinitions(
         {
           ...definition,
           key: 'ctrl+v' as const,
-          description: 'Paste an image or a copied video, audio, or PDF file from the clipboard',
+          description: 'Paste an image, video, audio, or PDF from the clipboard',
           helpOrder: 70,
           helpGroup: pasteHelpGroup,
         },
@@ -535,7 +538,7 @@ function resolveTuiHostKeybindingDefinitions(
       return [
         {
           ...definition,
-          description: 'Paste an image or a copied video, audio, or PDF file from the clipboard',
+          description: 'Paste an image, video, audio, or PDF from the clipboard',
           helpOrder: 70,
           helpGroup: pasteHelpGroup,
         },

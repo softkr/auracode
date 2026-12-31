@@ -1,3 +1,4 @@
+import { formatTuiModelName } from '../../../application/model-name.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
 import type { TranscriptCell } from '../../transcript/model.js';
 
@@ -43,7 +44,7 @@ function readModelReference(value: unknown): string | undefined {
   const providerId = readText(record.providerId);
   const modelId = readText(record.modelId);
   if (!providerId || !modelId) return undefined;
-  return `${providerId}/${modelId}`;
+  return formatTuiModelName(providerId, modelId);
 }
 
 function readText(value: unknown): string | undefined {

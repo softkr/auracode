@@ -371,7 +371,7 @@ describe("TuiModelPicker", () => {
 
     expect(picker.render(90).join("\n")).toContain("Models");
     expect(picker.render(90).join("\n")).toContain("Acme M2.7");
-    expect(picker.render(90).join("\n")).toContain("Available models");
+    expect(picker.render(90).join("\n")).not.toContain("Available models");
     picker.handleInput("\r");
 
     expect(onSelect).toHaveBeenCalledWith(

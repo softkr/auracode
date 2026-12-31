@@ -14,30 +14,24 @@ const MAX_CONTENT_WIDTH = 128;
 
 /** A compact configuration summary of the current Session. */
 export class StatusVisualization implements Component {
-  constructor(private readonly report: TranscriptInspectionReport) {}
+  constructor(
+    private readonly report: TranscriptInspectionReport,
+    /** The panel around it already shows the title and the state. */
+    private readonly untitled = false,
+  ) {}
 
   invalidate(): void {}
 
   render(rawWidth: number): string[] {
     const width = Math.min(MAX_CONTENT_WIDTH, Math.max(0, Math.floor(rawWidth)));
     if (width === 0) return [];
-    const title = chalk.bold.hex(colors.text)(`▌ ${flatten(this.report.title)}`);
-    const badge = this.report.badge;
-    const badgeLabel = badge
-      ? paintTone(`${badgeMarker(badge.tone)} ${humanBadge(badge.label)}`, badge.tone)
-      : '';
-    const lines =
-      badgeLabel && visibleWidth(title) + 2 + visibleWidth(badgeLabel) <= width
-        ? [
-            `${title}${' '.repeat(width - visibleWidth(title) - visibleWidth(badgeLabel))}${badgeLabel}`,
-          ]
-        : [
-            ...wrapTextWithAnsi(title, width),
-            ...(badgeLabel ? wrapTextWithAnsi(badgeLabel, width) : []),
-          ];
+    const lines = this.untitled ? [] : this.header(width);
     const rows = statusRows(this.report.sections);
     const labelWidth = Math.min(18, Math.max(0, ...rows.map((row) => visibleWidth(row.label))));
-    if (rows.length) lines.push('', ...rows.flatMap((row) => renderRow(row, width, labelWidth)));
+    if (rows.length) {
+      if (lines.length) lines.push('');
+      lines.push(...rows.flatMap((row) => renderRow(row, width, labelWidth)));
+    }
 
     const warnings = (this.report.warnings ?? []).map(flatten).filter(Boolean);
     if (warnings.length) {
@@ -57,6 +51,34 @@ export class StatusVisualization implements Component {
     }
     return lines;
   }
+
+  private header(width: number): string[] {
+    const title = chalk.bold.hex(colors.text)(`▌ ${flatten(this.report.title)}`);
+    const badge = this.report.badge;
+    const badgeLabel = badge
+      ? paintTone(`${badgeMarker(badge.tone)} ${humanBadge(badge.label)}`, badge.tone)
+      : '';
+    return badgeLabel && visibleWidth(title) + 2 + visibleWidth(badgeLabel) <= width
+      ? [
+          `${title}${' '.repeat(width - visibleWidth(title) - visibleWidth(badgeLabel))}${badgeLabel}`,
+        ]
+      : [
+          ...wrapTextWithAnsi(title, width),
+          ...(badgeLabel ? wrapTextWithAnsi(badgeLabel, width) : []),
+        ];
+  }
+}
+
+/** What a panel shows beside its own title instead: the version and the state. */
+export function inspectionPanelMeta(report: TranscriptInspectionReport): string | undefined {
+  if (report.visualization?.kind === 'context' || report.visualization?.kind === 'usage') {
+    return undefined;
+  }
+  const version = / · (v\S+)$/u.exec(flatten(report.title))?.[1];
+  const badge = report.badge
+    ? `${badgeMarker(report.badge.tone)} ${humanBadge(report.badge.label)}`
+    : undefined;
+  return [version, badge].filter(Boolean).join('   ') || undefined;
 }
 
 function statusRows(sections: readonly TranscriptInspectionSection[]): TranscriptInspectionRow[] {

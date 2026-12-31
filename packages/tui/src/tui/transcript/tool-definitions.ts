@@ -14,6 +14,8 @@ export interface TranscriptToolDefinition {
   readonly succeededMarker?: 'check';
   readonly runningAction: string;
   readonly completedAction: string;
+  /** Named instead of the completed action when a failure means nothing was changed. */
+  readonly attemptedAction?: string;
   readonly failedAction?: string;
   readonly failedActionsByCode?: Readonly<Record<string, string>>;
   readonly previewLines?: {
@@ -37,6 +39,7 @@ const BUILTIN_TOOL_DEFINITIONS: readonly TranscriptToolDefinition[] = [
     family: 'edit',
     runningAction: 'Editing',
     completedAction: 'Edited',
+    attemptedAction: 'Edit',
     failedAction: 'Edit failed',
     previewLines: { running: 3, completed: 3, failed: 8 },
   },
@@ -81,6 +84,7 @@ const BUILTIN_TOOL_DEFINITIONS: readonly TranscriptToolDefinition[] = [
     family: 'write',
     runningAction: 'Writing',
     completedAction: 'Wrote',
+    attemptedAction: 'Write',
     failedAction: 'Write failed',
     previewLines: { running: 3, completed: 3, failed: 8 },
   },

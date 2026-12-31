@@ -116,7 +116,7 @@ describe('TuiAdvisorFlow', () => {
     );
     await waitFor(() =>
       expect(harness.append).toHaveBeenCalledWith(
-        'Advisor on: custom_provider:acme/critic · Effort medium for this session and saved as the default. The full conversation, including tool results and images, is sent to this model.',
+        'Advisor on: acme/critic · Effort medium for this session and saved as the default. The full conversation, including tool results and images, is sent to this model.',
       ),
     );
     expect(harness.flow.selected()).toMatchObject({ enabled: true, modelId: 'critic' });
@@ -145,7 +145,7 @@ describe('TuiAdvisorFlow', () => {
     expect(harness.runtime.setAdvisorEnabled).toHaveBeenLastCalledWith(true);
     expect(harness.runtime.selectAdvisor).not.toHaveBeenCalled();
     expect(harness.append).toHaveBeenCalledWith(
-      'Advisor turned on for all sessions. This one uses custom_provider:acme/critic.',
+      'Advisor turned on for all sessions. This one uses acme/critic.',
     );
     expect(harness.flow.selected()).toMatchObject({ enabled: true, modelId: 'critic' });
   });
@@ -178,7 +178,7 @@ describe('TuiAdvisorFlow', () => {
     );
     expect(pickedFromOff.append).toHaveBeenCalledWith('Advisor turned on for all sessions.');
     expect(pickedFromOff.append).toHaveBeenCalledWith(
-      'Advisor on: custom_provider:acme/critic · Effort medium for this session and saved as the default. The full conversation, including tool results and images, is sent to this model.',
+      'Advisor on: acme/critic · Effort medium for this session and saved as the default. The full conversation, including tool results and images, is sent to this model.',
     );
 
     const canceledWhenAlreadyOn = createHarness({ switchOn: true });

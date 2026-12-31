@@ -1,3 +1,4 @@
+import { formatTuiModelName } from '../../../application/model-name.js';
 import type {
   TuiAdvisor,
   TuiAdvisorSelection,
@@ -448,7 +449,7 @@ function describeSwitchChange(enabled: boolean, advisor: TuiAdvisor | undefined)
     return 'Advisor turned off for all sessions. Their advisor choices are kept for /advisor on.';
   }
   if (advisor?.enabled && advisor.providerId && advisor.modelId) {
-    return `Advisor turned on for all sessions. This one uses ${advisor.providerId}/${advisor.modelId}.`;
+    return `Advisor turned on for all sessions. This one uses ${formatTuiModelName(advisor.providerId, advisor.modelId)}.`;
   }
   return 'Advisor turned on for all sessions. Run /advisor to choose a model for this one.';
 }
@@ -461,5 +462,5 @@ function describeAdvisorChange(advisor: TuiAdvisor, sessionId: string | undefine
     ? ` · Context ${formatContextWindow(advisor.contextLimit)}`
     : '';
   // Said on every enable: the advisor receives what the main model sees, not a summary.
-  return `Advisor on: ${advisor.providerId}/${advisor.modelId}${effort}${context}${scope}.${ADVISOR_SENDS_CONVERSATION}`;
+  return `Advisor on: ${formatTuiModelName(advisor.providerId, advisor.modelId)}${effort}${context}${scope}.${ADVISOR_SENDS_CONVERSATION}`;
 }

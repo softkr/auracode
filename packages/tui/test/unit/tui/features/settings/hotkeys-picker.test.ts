@@ -40,7 +40,13 @@ describe("TuiHotkeysPicker", () => {
     expect(saveUserOverrides).toHaveBeenCalledWith({
       "composer.toggle-plan": "ctrl+k",
     });
+    await vi.waitFor(() =>
+      expect(picker.render(120).join("\n")).toContain(
+        "Saved. Plan Mode: Default or Plan",
+      ),
+    );
     expect(picker.render(120).join("\n")).toContain("Ctrl+K");
+    expect(picker.render(120).join("\n")).not.toContain("composer.");
     expect(
       keybindings.registry.resolve("\x0b", {
         interactionActive: false,
@@ -58,7 +64,7 @@ describe("TuiHotkeysPicker", () => {
 
     await Promise.resolve();
     expect(saveUserOverrides).not.toHaveBeenCalled();
-    expect(picker.render(120).join("\n")).toContain("Conflict: ctrl+o");
+    expect(picker.render(120).join("\n")).toContain("Ctrl+O is already used: ");
   });
 
   it("supports clearing and restoring the selected action", async () => {
@@ -72,7 +78,7 @@ describe("TuiHotkeysPicker", () => {
     await vi.waitFor(() => expect(saveUserOverrides).toHaveBeenCalledWith({}));
     await vi.waitFor(() =>
       expect(picker.render(120).join("\n")).toContain(
-        "Reset composer.toggle-plan to default.",
+        "Back to the default key. Plan Mode: Default or Plan",
       ),
     );
 

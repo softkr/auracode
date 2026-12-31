@@ -5,7 +5,8 @@ import type { Component, Focusable } from '../../rendering/component.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
 import { wrapTextWithAnsi } from '../../rendering/text.js';
 import { tuiChalk as chalk, tuiColors as colors } from '../../theme/runtime.js';
-import { renderTranscriptInspection } from '../../transcript/inspection.js';
+import { renderEmbeddedInspection } from '../../transcript/inspection.js';
+import { inspectionPanelMeta } from '../../transcript/status-visualization.js';
 import type { TranscriptInspectionReport } from '../../transcript/model.js';
 
 type InspectionPanelState =
@@ -138,13 +139,16 @@ export class TuiReportInspectionPanel implements Component, Focusable {
         : KEY_HINT.close,
     ).render({
       title: cleanInline(this.options.title),
+      ...(this.state.kind === 'ready' && this.state.inspection
+        ? { meta: inspectionPanelMeta(this.state.inspection) }
+        : {}),
       body: body.slice(this.scrollOffset, this.scrollOffset + pageSize),
     });
   }
 
   private renderBody(width: number): string[] {
     if (this.state.kind === 'ready' && this.state.inspection) {
-      return renderTranscriptInspection(this.state.inspection, width);
+      return renderEmbeddedInspection(this.state.inspection, width);
     }
 
     const message =

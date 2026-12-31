@@ -240,6 +240,8 @@
       "packages/config/test/conversation-config.test.ts",
       "packages/local-runtime/test/unit/local-background-task-admission-stop.test.ts",
       "packages/local-runtime/test/unit/local-background-task-delivery-user-stop-admission.test.ts",
+      "packages/tui/test/unit/tui/features/help-panel.test.ts",
+      "packages/tui/test/unit/tui/features/interaction/permission-picker.test.ts",
       "packages/tui/test/unit/tui/features/interaction/plan-path.test.ts",
       "packages/shared/test/unit/turn-message-kind.test.ts",
       "packages/shared/test/unit/sqlite-driver.test.ts",

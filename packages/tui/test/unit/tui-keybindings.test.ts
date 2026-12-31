@@ -212,7 +212,7 @@ describe('TUI shell keybindings', () => {
     expect(registry.helpRows()).toContainEqual({
       ids: ['interaction.view-plan'],
       keys: formatTuiKeybinding('interaction.view-plan', registry),
-      description: 'Show or hide the full Plan during Plan Review',
+      description: 'Plan Review: full Plan',
     });
   });
 
@@ -223,7 +223,7 @@ describe('TUI shell keybindings', () => {
     expect(rows).toContainEqual({
       ids: ['composer.search-history', 'composer.external-editor'],
       keys: `${formatTuiKeybinding('composer.search-history', registry)} / ${formatTuiKeybinding('composer.external-editor', registry)}`,
-      description: 'Search prompt history / edit in an external editor',
+      description: 'Search prompt history / Edit the draft in an external editor',
     });
     expect(
       rows.find((row) => row.ids.includes('interaction.scroll-up'))?.ids,
@@ -240,7 +240,7 @@ describe('TUI shell keybindings', () => {
     expect(rows).toContainEqual({
       ids: ['composer.toggle-details'],
       keys: formatTuiKeybinding('composer.toggle-details', registry),
-      description: 'Show or hide Thinking, Tool output, and diffs',
+      description: 'Show or hide Thinking, output, and diffs',
     });
     expect(rows).toContainEqual({
       ids: ['run.restore-waiting-option', 'run.restore-waiting-shift-left'],

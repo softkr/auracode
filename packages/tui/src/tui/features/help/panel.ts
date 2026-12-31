@@ -110,16 +110,16 @@ export class TuiHelpPanel implements Component {
   private renderContent(width: number): string[] {
     const queueEnabled = this.options.queueEnabled ?? true;
     const keybindings = this.options.keybindings ?? getDefaultTuiKeybindingRegistry();
-    const shortcuts = [
-      ...keybindings.helpRows(queueEnabled).map((row) => ({
-        keys: row.keys,
-        description: row.description,
-      })),
+    const shortcuts = mergeShortcuts([
       {
         keys: 'Enter',
         description: queueEnabled ? 'Send; while Aura Code works it sends next' : 'Send while idle',
       },
-    ];
+      // With its usual key, guiding the response is what the row above says.
+      ...keybindings
+        .helpRows(queueEnabled)
+        .filter((row) => !(row.keys === 'Enter' && row.ids.includes('run.submit-guidance'))),
+    ]);
     const commandLabelWidth = columnWidth(this.commands.map(formatTuiCommandUsage), width, 12);
     const shortcutLabelWidth = columnWidth(
       shortcuts.map((shortcut) => shortcut.keys),
@@ -166,6 +166,24 @@ export class TuiHelpPanel implements Component {
       typeof this.options.maxRows === 'function' ? this.options.maxRows() : this.options.maxRows;
     return maxRows === undefined ? undefined : Math.max(4, Math.floor(maxRows));
   }
+}
+
+interface Shortcut {
+  readonly keys: string;
+  readonly description: string;
+}
+
+/** One row per key: a key that does something else elsewhere says so in the same row. */
+function mergeShortcuts(rows: readonly Shortcut[]): Shortcut[] {
+  const merged = new Map<string, Shortcut>();
+  for (const { keys, description } of rows) {
+    const earlier = keys === 'Unbound' ? undefined : merged.get(keys);
+    merged.set(keys === 'Unbound' ? `${keys} ${description}` : keys, {
+      keys,
+      description: earlier ? `${earlier.description} / ${description}` : description,
+    });
+  }
+  return [...merged.values()];
 }
 
 function columnWidth(labels: readonly string[], width: number, minimum: number): number {

@@ -1,3 +1,4 @@
+import { formatTuiModelName, formatTuiProviderName } from '../../../application/model-name.js';
 import type {
   TuiAccountStatus,
   TuiContextSnapshotResponse,
@@ -65,10 +66,13 @@ export function createTuiAccountStatusInspection(
     ? resolveTuiEffortChoice(sessionModel, options.effort)
     : undefined;
   const model = sessionModel
-    ? `${safeInline(sessionModel.providerId)}/${safeInline(sessionModel.modelId)}${
-        sessionModel.variant && !sessionEffort ? `#${safeInline(sessionModel.variant)}` : ''
+    ? `${safeInline(formatTuiModelName(sessionModel.providerId, sessionModel.modelId))}${
+        // The row says "Thinking on" already.
+        sessionModel.variant && sessionModel.variant !== 'thinking' && !sessionEffort
+          ? `#${safeInline(sessionModel.variant)}`
+          : ''
       }`
-    : safe(account?.defaultModel ?? 'not selected');
+    : safe(formatTuiProviderName(account?.defaultModel ?? 'not selected'));
   const sections: Array<TranscriptInspectionReport['sections'][number]> = [
     {
       title: 'Provider',
@@ -79,7 +83,7 @@ export function createTuiAccountStatusInspection(
             ? 'Loading…'
             : needsProvider
               ? 'No API key · run /provider'
-              : safe(account?.providerId ?? 'not configured'),
+              : safe(formatTuiProviderName(account?.providerId ?? 'not configured')),
           tone: options.accountLoading ? 'neutral' : accountStatusTone(status),
         },
         { label: 'Auth', value: safe(account?.authMode ?? 'unknown') },
@@ -381,7 +385,7 @@ function resolveTuiUsagePresentation(
         }
       : null;
   const model = options.model
-    ? `${safeInline(options.model.providerId)}/${safeInline(options.model.modelId)}`
+    ? safeInline(formatTuiModelName(options.model.providerId, options.model.modelId))
     : 'Model unavailable';
   const cacheMetrics = resolveTuiSessionCacheMetrics(summary);
   return {
@@ -416,7 +420,7 @@ export function formatTuiContextSnapshot(
   const model = response.model
     ? `${safeInline(response.model.provider)}/${safeInline(response.model.id)}`
     : fallbackModel
-      ? `${safeInline(fallbackModel.providerId)}/${safeInline(fallbackModel.modelId)}`
+      ? safeInline(formatTuiModelName(fallbackModel.providerId, fallbackModel.modelId))
       : 'not selected';
   return [
     `Context · ${response.status === 'stale' ? 'stale snapshot' : 'live snapshot'}`,

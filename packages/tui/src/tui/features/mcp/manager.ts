@@ -274,7 +274,7 @@ export class TuiMcpManager implements Component, Focusable {
   private subtitle(): string {
     const filter = this.options.filter.trim();
     return [
-      'MCP servers · OAuth for user, project, and local Plugin servers',
+      'OAuth for user, project, and local Plugin servers',
       filter ? `Matching “${sanitizeTerminalText(filter)}”` : undefined,
     ]
       .filter(Boolean)
