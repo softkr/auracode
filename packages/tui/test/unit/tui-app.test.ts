@@ -2592,7 +2592,11 @@ describe("createTuiApp", () => {
       app.surfaceHost.setChatMode("fullscreen");
       expect(runtime.getWorkspaceChanges).toHaveBeenCalledTimes(1);
       app.surfaceHost.setChatMode("regular");
-      expect(app.tui.render(80).join("\n")).toMatch(/ {3}\/workspace\s*$/u);
+      const rows = app.tui.render(80).map((row) => stripAnsi(row).trimEnd());
+      // The status row is back, in line with the draft, and leaves the folder to the welcome.
+      expect(rows.at(-1)).toMatch(/^ {4}Auto(?: |$)/u);
+      expect(rows.join("\n").match(/\/workspace/gu)).toHaveLength(1);
+      expect(rows.join("\n").match(/M2\.7/gu)).toHaveLength(1);
     } finally {
       await app.stop();
     }
@@ -2845,7 +2849,7 @@ describe("createTuiApp", () => {
     await vi.waitFor(() => {
       const rendered = app.tui.render(80).join("\n");
       expect(rendered).toContain("Reading   src/cart/price.ts");
-      expect(rendered).toMatch(/^ {2}Reading {3}/mu);
+      expect(rendered).toMatch(/^ {4}Reading {3}/mu);
       expect(rendered).not.toMatch(/[\u2800-\u28FF]/u);
       expect(rendered).not.toContain("Reading  0s");
       expect(rendered).not.toContain("Aura Code · Reading");
@@ -2899,7 +2903,7 @@ describe("createTuiApp", () => {
     try {
       await vi.waitFor(() => {
         const rendered = stripAnsi(app.tui.render(100).join("\n"));
-        expect(rendered).toMatch(/^ {2}Thinking {2,}/mu);
+        expect(rendered).toMatch(/^ {4}Thinking {2,}/mu);
         expect(rendered).toContain("Ctrl+Enter queue");
         expect(rendered).not.toContain("Alt+Enter queue");
         expect(
@@ -2960,7 +2964,7 @@ describe("createTuiApp", () => {
         expect(thinking?.content).toBe("Inspecting the repository");
         expect(thinking?.expanded).toBeUndefined();
         const rendered = app.tui.render(80).join("\n");
-        expect(rendered).toMatch(/^ {2}Thinking {2,}/mu);
+        expect(rendered).toMatch(/^ {4}Thinking {2,}/mu);
         expect(rendered).not.toContain("Thinking  0s");
         expect(rendered).toContain(`${formatTuiShortcut("alt+enter")} queue`);
         expect(rendered).toContain("Enter steer");
@@ -4504,7 +4508,7 @@ describe("createTuiApp", () => {
         message: { content: "include rollback checks" },
       }),
     );
-    expect(app.tui.render(100).join("\n")).toContain("DEFAULT next");
+    expect(app.tui.render(110).join("\n")).toContain("DEFAULT next");
 
     finishTurn?.();
     await planTurn;

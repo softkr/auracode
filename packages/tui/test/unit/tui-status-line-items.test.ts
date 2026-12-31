@@ -34,6 +34,42 @@ function render(state: TuiShellState, width = 200): string {
   return new TuiStatusLine(state).render(width).join('\n');
 }
 
+describe('status line below the welcome', () => {
+  const below = (state: TuiShellState) =>
+    stripAnsi(new TuiStatusLine(state).renderViewport(200, 40, true).join('\n'));
+  const state: TuiShellState = {
+    ...BASE_STATE,
+    thinking: undefined,
+    effort: 'high',
+    contextWindowTokens: 272_000,
+  };
+
+  it('leaves the model and the folder to the welcome and keeps the rest', () => {
+    const line = below(state);
+    expect(line).not.toMatch(/m2|high|repo/u);
+    for (const part of ['Auto', 'feat/status-line', '272K context']) expect(line).toContain(part);
+    expect(stripAnsi(render(state))).toMatch(/m2 {2}high.*~\/repo/u);
+  });
+
+  it('keeps model details that the welcome does not show', () => {
+    const advised = below({ ...state, advisor: 'acme/oracle' });
+    const thinking = below({ ...state, effort: undefined, thinking: 'on' });
+    expect(advised).toContain('advisor oracle');
+    expect(thinking).toContain('Thinking On');
+    for (const line of [advised, thinking]) expect(line).not.toMatch(/m2|high/u);
+  });
+
+  it('never drops an item the user configured', () => {
+    const line = below({ ...state, statusLineItems: ['current-dir', 'model'] });
+    expect(line).toContain('~/repo');
+    expect(line).toContain('m2');
+  });
+
+  it('shows no permission label before the mode is known', () => {
+    expect(below({ ...state, permissionMode: undefined })).not.toContain('Permissions');
+  });
+});
+
 describe('status line item parsing', () => {
   it('resolves canonical ids and known aliases', () => {
     expect(parseTuiStatusLineItem('current-dir')).toBe('current-dir');

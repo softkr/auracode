@@ -153,8 +153,8 @@ export class TuiWorkspaceStatusLine extends TuiStatusLine {
     return this.statusLineItems !== undefined || this.singlePane?.active() !== true;
   }
 
-  override renderViewport(width: number, height: number): string[] {
-    return this.hasOwnRow() ? super.renderViewport(width, height) : [];
+  override renderViewport(width: number, height: number, belowWelcome = false): string[] {
+    return this.hasOwnRow() ? super.renderViewport(width, height, belowWelcome) : [];
   }
 
   /** Starts or stops background sources; call again after the terminal mode changes. */

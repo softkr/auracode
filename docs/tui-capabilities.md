@@ -54,6 +54,10 @@ no color is neon, and the red is kept for failures, removed lines and destructiv
 screen needs true color, 72 columns and 24 rows; smaller terminals show the words only.
 The name beside it is drawn in the same dots from 79 columns, and written as text below that.
 
+In the regular mode, the line below the prompt leaves the model and the folder to the welcome
+until the conversation starts. A configured `tui.statusLine` always shows its own items.
+A session that takes longer than a second to load says so there.
+
 While a turn runs, a soft light travels slowly along the line above the prompt. It moves
 four times a second at most and stops with the turn. To keep it still, set this in
 `config.yaml` in the data directory and restart:

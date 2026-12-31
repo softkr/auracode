@@ -77,6 +77,9 @@ const GAP = '   ';
 /** Elapsed time is noise before the user's natural patience starts to drain. */
 const ELAPSED_REVEAL_AFTER_MS = 1_500;
 
+/** A session that loads sooner than this needs no word; the prompt already takes input. */
+const LOADING_REVEAL_AFTER_MS = 1_000;
+
 /** Widest-first render order; interrupt is the last control to survive a narrow terminal. */
 const CONTROL_ORDER = [
   'guide',
@@ -158,14 +161,22 @@ export class TuiActivityLine implements Component {
   /** How long the light has been moving, or `undefined` while it rests. */
   lightElapsedMs(): number | undefined {
     if (!this.animate || !this.motion || !isTimedPhase(this.state.phase)) return undefined;
+    if (this.isBriefLoad()) return undefined;
     return this.lightStartedAtMs === undefined ? undefined : this.now() - this.lightStartedAtMs;
+  }
+
+  /** Whether a session is loading but has not yet taken long enough to mention. */
+  private isBriefLoad(): boolean {
+    if (this.state.phase !== 'loading' || this.state.loadingTarget !== 'session') return false;
+    const now = this.now();
+    return now - (this.activeStartedAtMs ?? now) < LOADING_REVEAL_AFTER_MS;
   }
 
   invalidate(): void {}
 
   render(width: number): string[] {
     const safeWidth = normalizeWidth(width);
-    if (safeWidth === 0 || this.state.phase === 'idle') return [];
+    if (safeWidth === 0 || this.state.phase === 'idle' || this.isBriefLoad()) return [];
     // Avoid repeating a failure already shown in the transcript.
     if (this.state.phase === 'error' && this.state.errorSettled && !this.state.message?.trim()) {
       return [];

@@ -13,6 +13,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { Terminal, TuiMode } from './engine/public.js';
 import { detectTerminalCapabilities } from './platform/terminal-capabilities.js';
+import { COMPOSER_COPY } from './features/composer/copy.en.js';
 import { renderHorizon, WELCOME_LIGHT } from './shell/horizon.js';
 import { resolveTuiLayoutPolicy } from './shell/layout-policy.js';
 import {
@@ -21,7 +22,7 @@ import {
   type TuiWelcomeTip,
 } from './shell/welcome/design.js';
 import { composeWelcomeFrame, welcomeShowsLogo } from './shell/welcome/frame.js';
-import { renderLogo } from './shell/welcome/logo.js';
+import { LOGO_SWEEP, renderLogo } from './shell/welcome/logo.js';
 import { renderWordmark } from './shell/welcome/wordmark.js';
 import { parseHex, trueColor } from './theme/tone.js';
 
@@ -225,11 +226,15 @@ function composeFirstFrame(
       },
     },
   );
-  const lit = record.appearance === 'light' ? colors.wordmarkShadow : colors.wordmarkHighlight;
+  // Every language shares this line, so the localized copy need not load.
+  const [first = ' ', ...rest] = COMPOSER_COPY.placeholder;
   return [
     ...welcome,
-    renderHorizon(width, WELCOME_LIGHT, { base: colors.border, lit }),
-    `${pen(colors.brand, '› ')}\x1b[7m \x1b[27m`,
+    renderHorizon(width, WELCOME_LIGHT, {
+      base: colors.border,
+      lit: LOGO_SWEEP[record.appearance],
+    }),
+    `${pen(colors.brand, '› ')}\x1b[7m${pen(colors.dim, first)}\x1b[27m${pen(colors.dim, rest.join(''))}`,
   ].map((line) => (line ? `${inset}${line}` : line));
 }
 

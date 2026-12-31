@@ -7,6 +7,7 @@
 - New look: the Aura logo and name, drawn in fine dots, on the welcome screen, and the colors of Korean ceramics in place of bright green.
 - Steps line up as a quiet table: what was done, to what, and the numbers.
 - One slow light above the prompt replaces the spinner; `tui.motion: off` keeps it still.
+- A calmer foot of the screen: the welcome no longer repeats the model and folder below the prompt, the rows there line up with your text, and starting up no longer flickers.
 
 ## 0.8.5 · 2026-12-28
 

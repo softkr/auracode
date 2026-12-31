@@ -28,6 +28,25 @@ describe('TuiActivityLine', () => {
     ).toContain('Retrying model request · 2/5');
   });
 
+  it('mentions a loading session, and moves the light, only once it takes a second', () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(10_000);
+      const line = new TuiActivityLine({ phase: 'loading', loadingTarget: 'session' });
+      vi.setSystemTime(10_999);
+      expect(line.render(80)).toEqual([]);
+      expect(line.lightElapsedMs()).toBeUndefined();
+      vi.setSystemTime(11_000);
+      expect(line.render(80).join('')).toContain('Loading session');
+      expect(line.lightElapsedMs()).toBe(1_000);
+      line.setState({ phase: 'loading', runId: 'turn-1' });
+      expect(line.render(80).join('')).toContain('Thinking');
+      line.dispose();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('stays out of the message stream while idle', () => {
     expect(render({ phase: 'idle' })).toBe('');
   });

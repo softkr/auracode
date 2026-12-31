@@ -22,6 +22,7 @@ import {
   getDefaultTuiKeybindingRegistry,
   type TuiKeybindingRegistry,
 } from './keybindings.js';
+import { LOGO_SWEEP } from './welcome/logo.js';
 import { TUI_TIPS, selectTuiTipAt, type TuiTip } from './tips.js';
 
 export type TuiComposerMode = 'message' | 'goal' | 'working' | 'follow-up' | 'blocked';
@@ -198,18 +199,20 @@ export class TuiComposer implements Component {
       return `${chalk.hex(resolveTuiComposerBorderColor(this.state))('─'.repeat(ruleWidth))}${tail}`;
     }
     const elapsedMs = this.options.lightElapsedMs?.();
+    const underLogo = elapsedMs === undefined && this.state.surface === 'welcome';
     const light =
       elapsedMs !== undefined
         ? workingLight(elapsedMs)
-        : this.state.surface === 'welcome'
+        : underLogo
           ? WELCOME_LIGHT
           : RESTING_LIGHT;
     const plain = !intent || intent === 'empty' || intent === 'prompt';
-    const lit = plain
-      ? appearance === 'light'
-        ? colors.wordmarkShadow
-        : colors.wordmarkHighlight
-      : resolveTuiComposerColor(this.state);
+    const resting = appearance === 'light' ? colors.wordmarkShadow : colors.wordmarkHighlight;
+    const lit = !plain
+      ? resolveTuiComposerColor(this.state)
+      : underLogo
+        ? LOGO_SWEEP[appearance]
+        : resting;
     return `${renderHorizon(ruleWidth, light, { base: colors.border, lit })}${tail}`;
   }
 

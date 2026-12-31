@@ -14,7 +14,9 @@ The logo appears from 72 columns and 24 rows on true-color terminals; everywhere
 
 ## The early first frame
 
-`src/tui/first-frame.ts` draws the same welcome before the app has loaded, from colors and model names that the previous run stored in `first-frame.json` in the data directory. Nothing is drawn early with arguments, a profile, fullscreen mode, Windows, or a terminal without true color. Do not import app modules from `first-frame.ts`, `frame.ts`, `logo.ts`, `wordmark.ts`, `design.ts`, `shell/horizon.ts` or `theme/tone.ts`: each one would delay the first screen.
+`src/tui/first-frame.ts` draws the same welcome before the app has loaded, from colors and model names that the previous run stored in `first-frame.json` in the data directory. Nothing is drawn early with arguments, a profile, fullscreen mode, Windows, or a terminal without true color. Do not import app modules from `first-frame.ts`, `frame.ts`, `logo.ts`, `wordmark.ts`, `design.ts`, `shell/horizon.ts`, `features/composer/copy.en.ts` or `theme/tone.ts`: each one would delay the first screen.
+
+The line above the prompt picks up the logo's colors (`LOGO_SWEEP` in `logo.ts`) only on the welcome; in a conversation it stays plain. The status line leaves out what the welcome says itself (`resolveItemsBelowWelcome` in `shell/chrome.ts`).
 
 Shared colors live in `src/tui/theme/palettes.ts`; the line above the prompt lives in `src/tui/shell/horizon.ts`. Initial theme detection and rendering gates belong to infrastructure in `src/tui/theme/render-binding.ts` and `src/tui/renderer/interactive-renderer.ts`. Do not add startup sequencing to `component.ts`.
 

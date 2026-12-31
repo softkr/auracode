@@ -24,7 +24,7 @@ import { renderCustomStatusLines } from './custom-status-text.js';
 export { type TuiRuntimeStatus, type TuiShellState } from './contracts.js';
 export { TuiWelcome } from './welcome/component.js';
 
-type ResolvedStatusLineItem = TuiStatusLineItem | 'lightweight-mode';
+type ResolvedStatusLineItem = TuiStatusLineItem | 'lightweight-mode' | 'model-details';
 
 const SEPARATOR = '   ';
 /** In the default line, where you are and what is left stand at the right edge. */
@@ -59,12 +59,18 @@ export class TuiStatusLine implements Component {
     return this.renderViewport(width, Number.POSITIVE_INFINITY);
   }
 
-  /** Only custom block rows yield to the viewport; the original line keeps its contract. */
-  renderViewport(width: number, height: number): string[] {
+  /**
+   * Only custom block rows yield to the viewport; the original line keeps its contract.
+   * `belowWelcome` leaves out what the welcome above already says.
+   */
+  renderViewport(width: number, height: number, belowWelcome = false): string[] {
     const safeWidth = normalizeWidth(width);
     if (safeWidth === 0) return [];
 
-    const items = resolveStatusLineItems(this.state);
+    const items =
+      belowWelcome && this.state.statusLineItems === undefined
+        ? resolveItemsBelowWelcome(this.state)
+        : resolveStatusLineItems(this.state);
     // A deliberately blanked status line (`tui.statusLine: []`) renders nothing at all — not a
     // pair of empty strings. Returning zero lines lets the frame reclaim the row instead of
     // reserving a blank one.
@@ -111,6 +117,17 @@ export class TuiStatusLine implements Component {
   }
 }
 
+/**
+ * The welcome names the folder, the model and its effort a few rows above. A permission mode that
+ * has not arrived yet is left out as well, since its bare label would only flash by at startup.
+ */
+function resolveItemsBelowWelcome(state: TuiShellState): readonly ResolvedStatusLineItem[] {
+  return resolveStatusLineItems(state)
+    .filter((item) => item !== 'current-dir')
+    .filter((item) => item !== 'approval-mode' || state.permissionMode !== undefined)
+    .map((item) => (item === 'model-with-reasoning' ? 'model-details' : item));
+}
+
 /** Fits the chosen default items on one row, for surfaces other than the status line. */
 export function renderTuiStatusItems(
   items: readonly TuiStatusLineItem[],
@@ -119,7 +136,7 @@ export function renderTuiStatusItems(
   separator: string,
 ): string {
   const shown = resolveStatusLineItems({ ...state, statusLineItems: undefined }).filter(
-    (item) => item === 'lightweight-mode' || items.includes(item),
+    (item) => item === 'lightweight-mode' || items.some((chosen) => chosen === item),
   );
   return fitStatusSegments(buildStatusSegments(shown, state), normalizeWidth(width), separator);
 }
@@ -252,6 +269,16 @@ function buildStatusSegment(
           renderStatusIdentity(state, 'full'),
           renderStatusIdentity(state, 'compact'),
           renderStatusIdentity(state, 'minimal'),
+        ],
+        { shrinkPriority: 30, dropPriority: 65 },
+      );
+    case 'model-details':
+      return createStatusSegment(
+        [
+          renderModelDetails({
+            ...(state.effort ? {} : { thinking: state.thinking }),
+            advisor: state.advisor,
+          }),
         ],
         { shrinkPriority: 30, dropPriority: 65 },
       );
@@ -448,27 +475,28 @@ function renderStatusIdentity(
   state: TuiShellState,
   density: 'full' | 'compact' | 'minimal',
 ): string {
-  const model = formatStatusContextLabel(state.model ?? 'no model');
-  const thinking =
-    density === 'minimal' || !state.thinking || state.effort
-      ? undefined
-      : density === 'compact'
-        ? `Think ${state.thinking === 'on' ? 'On' : 'Off'}`
-        : `Thinking ${state.thinking === 'on' ? 'On' : 'Off'}`;
-  const effort =
-    density === 'minimal' || !state.effort
-      ? undefined
-      : state.effort;
+  const model = chalk.hex(colors.muted)(formatStatusContextLabel(state.model ?? 'no model'));
   // The advisor yields with the other details: minimal keeps only the model.
-  const advisor =
-    density === 'minimal' || !state.advisor
-      ? undefined
-      : `advisor ${sanitizeTerminalText(formatStatusContextLabel(state.advisor))}`;
-  const detail = [thinking, effort, advisor]
-    .filter((part): part is string => Boolean(part))
-    .map((part) => `  ${chalk.hex(colors.dim)(part)}`)
-    .join('');
-  return `${chalk.hex(colors.muted)(model)}${detail}`;
+  const details = density === 'minimal' ? '' : renderModelDetails(state, density);
+  return details ? `${model}  ${details}` : model;
+}
+
+/** How the model works: its effort, or plain thinking where it has none, and the advisor. */
+function renderModelDetails(
+  state: Pick<TuiShellState, 'thinking' | 'effort' | 'advisor'>,
+  density: 'full' | 'compact' = 'full',
+): string {
+  const thinking = state.thinking === 'on' ? 'On' : 'Off';
+  return [
+    state.effort ||
+      (state.thinking ? `${density === 'compact' ? 'Think' : 'Thinking'} ${thinking}` : ''),
+    state.advisor
+      ? `advisor ${sanitizeTerminalText(formatStatusContextLabel(state.advisor))}`
+      : '',
+  ]
+    .filter(Boolean)
+    .map((part) => chalk.hex(colors.dim)(part))
+    .join('  ');
 }
 
 function contextWindowTokens(state: TuiShellState): number | undefined {

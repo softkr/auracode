@@ -13,6 +13,7 @@ import {
   rememberFirstFrame,
   type PaintFirstFrameInput,
 } from '../../../../src/tui/first-frame.js';
+import { composerText } from '../../../../src/tui/features/composer/copy.js';
 import { stripAnsi } from '../../../../src/tui/rendering/text.js';
 import { AURA_CODE_DARK_THEME } from '../../../../src/tui/theme/palettes.js';
 
@@ -94,12 +95,18 @@ describe('first frame', () => {
     const { painted, out, raw } = start();
     expect(painted).toBe(true);
     const text = stripAnsi(out.join(''));
-    for (const part of [...renderWordmark('dark').map(stripAnsi), 'Acme M3  high', '~/my-shop', '› ', '────']) {
+    for (const part of [...renderWordmark('dark').map(stripAnsi), 'Acme M3  high', '~/my-shop', '› Ask Aura Code to do anything', '────']) {
       expect(text).toContain(part);
     }
     expect(firstFrameTips()).toHaveLength(3);
     // Keys typed while loading must wait unechoed for the prompt.
     expect(raw).toEqual([true]);
+  });
+
+  it('writes the prompt line that every language shares', () => {
+    for (const locale of ['en-US', 'ko-KR']) {
+      expect(composerText('placeholder', locale)).toBe('Ask Aura Code to do anything');
+    }
   });
 
   it.each<[string, Parameters<typeof start>[0]]>([

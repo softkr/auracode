@@ -106,7 +106,7 @@ describe("TuiComposer", () => {
     );
   });
 
-  it("renders a next-message suggestion in muted placeholder text with a Tab hint", () => {
+  it("renders a next-message suggestion in dim placeholder text with a Tab hint", () => {
     const input = new Editor(
       { terminal: { rows: 24 }, requestRender: () => undefined },
       tuiEditorTheme,
@@ -125,7 +125,7 @@ describe("TuiComposer", () => {
 
     expect(rendered).toContain("Suggested next message   Tab accept");
     expect(rendered).toContain(suggestion);
-    // Everything after the cursor cell uses the editor's muted placeholder style.
+    // Everything after the cursor cell uses the editor's placeholder style.
     expect(lines.join("\n")).toContain(tuiEditorTheme.placeholder!(suggestion.slice(1)));
   });
 

@@ -41,6 +41,14 @@ interface HeightAwareComponent extends Component {
   renderViewport(width: number, height: number): string[];
 }
 
+/** A status line that can leave out what the welcome above it already says. */
+interface StatusComponent extends Component {
+  renderViewport(width: number, height: number, belowWelcome?: boolean): string[];
+}
+
+/** Lines the rows below the prompt up with the draft, which stands after the prompt mark. */
+const DOCK_INDENT = 2;
+
 interface ActiveAwareComponent extends Component {
   isActive(): boolean;
 }
@@ -273,14 +281,15 @@ export class TuiChatLayout implements Component {
         ? []
         : renderPart(this.parts.interaction);
     const interactionActive = interactionMounted ?? fullInteraction.length > 0;
-    const run = this.parts.activity.render(frame.contentWidth);
-    const activity = insetLines(run, frame.horizontalPadding);
+    const dockFrame = resolveDockFrame(frame);
+    const run = this.parts.activity.render(dockFrame.contentWidth);
+    const activity = insetLines(run, dockFrame.horizontalPadding);
     const composerRows = interactionActive ? [] : renderPart(this.parts.composer);
     const followUp = interactionActive ? [] : renderPart(this.parts.followUp);
     const goal = !interactionActive && this.parts.goal ? renderPart(this.parts.goal) : [];
     const notice = surface === 'welcome' && this.parts.notice ? renderPart(this.parts.notice) : [];
     const status = this.renderStatus(
-      frame,
+      dockFrame,
       activity.length +
         composerRows.length +
         followUp.length +
@@ -296,8 +305,9 @@ export class TuiChatLayout implements Component {
             )
           : 0) +
         2,
+      surface === 'welcome' && !interactionActive && this.viewport() === 'document',
     );
-    const dock = this.dockRunLine(frame, run, status);
+    const dock = this.dockRunLine(dockFrame, run, status);
     const interaction =
       interactionActive && isHeightAwareComponent(this.parts.interaction)
         ? insetLines(
@@ -631,12 +641,17 @@ export class TuiChatLayout implements Component {
     return this.isSinglePane() ? [''] : [];
   }
 
-  private renderStatus(frame: ChatFrameLayout, reservedRows: number): string[] {
+  private renderStatus(
+    frame: ChatFrameLayout,
+    reservedRows: number,
+    belowWelcome = false,
+  ): string[] {
     const status = this.parts.status;
-    const lines = isHeightAwareComponent(status)
+    const lines = isStatusComponent(status)
       ? status.renderViewport(
           frame.contentWidth,
           Math.max(0, this.frameRows() - reservedRows),
+          belowWelcome,
         )
       : status.render(frame.contentWidth);
     return [...insetLines(lines, frame.horizontalPadding)];
@@ -716,6 +731,10 @@ function isHeightAwareComponent(component: Component): component is HeightAwareC
   return 'renderViewport' in component && typeof component.renderViewport === 'function';
 }
 
+function isStatusComponent(component: Component): component is StatusComponent {
+  return isHeightAwareComponent(component);
+}
+
 function isActiveAwareComponent(component: Component): component is ActiveAwareComponent {
   return 'isActive' in component && typeof component.isActive === 'function';
 }
@@ -784,6 +803,15 @@ function resolveChatFrame(width: number, rows: number): ChatFrameLayout {
   return {
     contentWidth: Math.max(1, policy.columns - horizontalPadding * 2),
     horizontalPadding,
+  };
+}
+
+/** Narrow terminals have no column to spare, so their rows keep the full width. */
+function resolveDockFrame(frame: ChatFrameLayout): ChatFrameLayout {
+  if (frame.horizontalPadding === 0) return frame;
+  return {
+    contentWidth: Math.max(1, frame.contentWidth - DOCK_INDENT),
+    horizontalPadding: frame.horizontalPadding + DOCK_INDENT,
   };
 }
 

@@ -18,3 +18,11 @@ export function mixRgb(from: Rgb, to: Rgb, amount: number): Rgb {
 export function trueColor([red, green, blue]: Rgb): string {
   return `\x1b[38;2;${red};${green};${blue}m`;
 }
+
+/** The color at `position` (0–1) of a sweep through evenly spaced stops. */
+export function sweepRgb(stops: readonly Rgb[], position: number): Rgb {
+  const scaled = Math.max(0, Math.min(1, position)) * (stops.length - 1);
+  const index = Math.min(Math.max(0, stops.length - 2), Math.floor(scaled));
+  const from = stops[index]!;
+  return mixRgb(from, stops[index + 1] ?? from, scaled - index);
+}

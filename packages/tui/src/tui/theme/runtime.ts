@@ -342,6 +342,6 @@ export const tuiSelectListTheme: SelectListTheme = {
 
 export const tuiEditorTheme: EditorTheme = {
   borderColor: (text) => tuiChalk.hex(tuiColors.line)(text),
-  placeholder: (text) => tuiChalk.hex(tuiColors.muted)(text),
+  placeholder: (text) => tuiChalk.hex(tuiColors.dim)(text),
   selectList: tuiSelectListTheme,
 };

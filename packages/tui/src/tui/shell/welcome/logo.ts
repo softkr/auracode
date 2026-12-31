@@ -67,6 +67,12 @@ const LIGHT_INKS = [
   '#A42B6F', '#3C2973', '#514AB4', '#AE2D60', '#3D256D', '#662C99',
 ];
 
+/** The logo's colors from its cyan fold to its pink corner, for what stands beside it. */
+export const LOGO_SWEEP = {
+  dark: ['#40D3F0', '#66B7FF', '#8F8FFF', '#A97CF0', '#E373C6'],
+  light: ['#0087A0', '#246FAD', '#514AB4', '#6736A5', '#972B7F'],
+} as const;
+
 export function renderLogo(appearance: 'dark' | 'light'): string[] {
   const inks = appearance === 'light' ? LIGHT_INKS : DARK_INKS;
   return DOTS.map((dots, row) => {

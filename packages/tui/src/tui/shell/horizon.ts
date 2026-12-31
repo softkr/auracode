@@ -1,5 +1,5 @@
 /** The one line above the prompt: bright where the light falls, fading out on both sides. */
-import { mixRgb, parseHex, trueColor } from '../theme/tone.js';
+import { mixRgb, parseHex, sweepRgb, trueColor } from '../theme/tone.js';
 
 export interface HorizonLight {
   /** Center of the light, 0 at the left edge and 1 at the right. */
@@ -8,7 +8,8 @@ export interface HorizonLight {
   readonly strength: number;
 }
 
-export const WELCOME_LIGHT: HorizonLight = { at: 0.12, spread: 0.42, strength: 0.62 };
+/** Under the logo: it starts below the drawing and fades out to the right. */
+export const WELCOME_LIGHT: HorizonLight = { at: 0.06, spread: 0.75, strength: 0.62 };
 export const RESTING_LIGHT: HorizonLight = { at: 0.5, spread: 0.6, strength: 0.34 };
 
 /** One slow way across and back. */
@@ -26,15 +27,23 @@ export function workingLight(elapsedMs: number): HorizonLight {
 export function renderHorizon(
   width: number,
   light: HorizonLight,
-  tone: { readonly base: string; readonly lit: string },
+  /** Several `lit` colors sweep from the left edge across the reach of the light. */
+  tone: { readonly base: string; readonly lit: string | readonly string[] },
 ): string {
   const base = parseHex(tone.base);
-  const lit = parseHex(tone.lit);
+  const lit = (typeof tone.lit === 'string' ? [tone.lit] : tone.lit).map(parseHex);
   let line = '';
   let pen = '';
   for (let column = 0; column < width; column += 1) {
-    const distance = Math.abs((column + 0.5) / width - light.at) / light.spread;
-    const next = trueColor(mixRgb(base, lit, light.strength * Math.exp(-3 * distance ** 2)));
+    const position = (column + 0.5) / width;
+    const distance = Math.abs(position - light.at) / light.spread;
+    const next = trueColor(
+      mixRgb(
+        base,
+        sweepRgb(lit, position / light.spread),
+        light.strength * Math.exp(-3 * distance ** 2),
+      ),
+    );
     if (next !== pen) line += next;
     pen = next;
     line += '─';

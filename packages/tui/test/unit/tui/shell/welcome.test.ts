@@ -2,11 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { stripAnsi, visibleWidth } from '../../../../src/tui/rendering/text.js';
 import {
   RESTING_LIGHT,
+  WELCOME_LIGHT,
   renderHorizon,
   workingLight,
 } from '../../../../src/tui/shell/horizon.js';
 import { TuiWelcome, type TuiWelcomeContent } from '../../../../src/tui/shell/welcome/component.js';
-import { LOGO_COLUMNS, LOGO_ROWS, renderLogo } from '../../../../src/tui/shell/welcome/logo.js';
+import { LOGO_COLUMNS, LOGO_ROWS, LOGO_SWEEP, renderLogo } from '../../../../src/tui/shell/welcome/logo.js';
 import {
   renderWordmark,
   WORDMARK_COLUMNS,
@@ -95,6 +96,17 @@ describe('horizon', () => {
     expect(brightest(renderHorizon(100, RESTING_LIGHT, tone))).toBeLessThan(
       brightest(renderHorizon(100, workingLight(0), tone)),
     );
+  });
+
+  it.each(['dark', 'light'] as const)('carries the colors of the logo below it on %s', (appearance) => {
+    const base = '#808080';
+    const line = renderHorizon(120, WELCOME_LIGHT, { base, lit: LOGO_SWEEP[appearance] });
+    expect(stripAnsi(line)).toBe('─'.repeat(120));
+    const colors = penColors(line);
+    const [red, , blue] = colors[0]!;
+    // Cyan at the left edge, and nothing but the plain line at the right one.
+    expect(blue! - red!).toBeGreaterThan(40);
+    for (const channel of colors.at(-1)!) expect(Math.abs(channel - 128)).toBeLessThan(6);
   });
 
   it('moves the light slowly enough to follow without effort', () => {
