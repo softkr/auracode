@@ -379,7 +379,9 @@ and initial prompt are not applied.
 ## Feature panels and chat restoration
 
 In regular mode, independent feature panels occupy the complete visible terminal
-area, including short Rewind previews and scope pickers. Closing a panel restores
+area, including short Rewind previews and scope pickers. Their title, content and
+keys follow one another directly, at the column of the draft text; the rows left
+over stay empty, and longer content scrolls between the title and the keys. Closing a panel restores
 the current conversation. Closing, replacing or shrinking a transient region
 restores the exposed chat rows. This includes inline selectors such as `/theme`,
 completion menus, multi-line drafts, image previews, queued messages, task and

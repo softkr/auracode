@@ -234,7 +234,7 @@ describe('TuiSessionMutationHistoryPicker', () => {
     expect(onSelect).not.toHaveBeenCalled();
   });
 
-  it('exposes a stable surface id and pads renderViewport to the requested height', () => {
+  it('exposes a stable surface id and takes no more rows than its content', () => {
     const summary = makeSummary();
     const picker = new TuiSessionMutationHistoryPicker({
       summaries: [summary],
@@ -245,12 +245,13 @@ describe('TuiSessionMutationHistoryPicker', () => {
 
     expect(picker.id).toBe('session-mutation:history');
 
-    const padded = picker.renderViewport(80, 24);
-    expect(padded.length).toBe(24);
-    expect(padded.some((line) => line.length > 0)).toBe(true);
+    const natural = picker.renderViewport(80, 24);
+    expect(natural.length).toBeLessThan(24);
+    expect(stripAnsi(natural.at(-1) ?? '').trim()).toMatch(/esc/iu);
 
     const clipped = picker.renderViewport(80, 4);
-    expect(clipped.length).toBe(4);
+    expect(clipped.length).toBeGreaterThan(0);
+    expect(clipped.length).toBeLessThanOrEqual(4);
     expect(clipped.length).toBeLessThanOrEqual(picker.render(80).length);
   });
 

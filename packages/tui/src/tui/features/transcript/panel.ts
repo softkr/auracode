@@ -10,7 +10,6 @@ import {
   Markdown,
   matchesKey,
   Text,
-  VStack,
 } from '../../engine/public.js';
 import { projectAssistantContentForTerminal } from '../../../application/assistant-content.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
@@ -34,6 +33,7 @@ import {
   type TranscriptCellPresentation,
   type TranscriptPresentationTone,
 } from '../../transcript/presentation/content.js';
+import { createPanelScreenLayout, insetPart } from '../../shell/panel-screen.js';
 import type { TuiFeatureScreen } from '../../shell/surface-host.js';
 import {
   formatTuiTranscriptMarkdown,
@@ -108,28 +108,17 @@ export class TuiTranscriptPanel implements TuiFeatureScreen, Component, Focusabl
   constructor(private readonly options: TuiTranscriptPanelOptions) {
     this.selectedIndex = Math.max(0, options.source.length - 1);
     this.selectedCellId = options.source.cellAt(this.selectedIndex)?.id;
-    const header: Component = {
-      render: (width) => this.renderHeader(width),
-      invalidate: () => undefined,
-    };
-    const body: Component = {
-      render: (width) => this.renderFramedBody(width),
-      invalidate: () => undefined,
-    };
-    const footer: Component = {
-      render: (width) => this.renderFooter(width),
-      invalidate: () => undefined,
-    };
+    const body = insetPart((width) => this.renderFramedBody(width));
     this.bodyViewport = new TuiSelectionScrollView(body, {
       follow: 'end',
       primary: true,
       overscroll: 'contain',
     });
-    this.layoutRoot = new VStack([
-      { component: header, basis: 'auto', shrink: 1, minSize: 1 },
-      { component: this.bodyViewport, basis: 0, grow: 1, shrink: 1, minSize: 1 },
-      { component: footer, basis: 'auto', shrink: 1, minSize: 1 },
-    ]);
+    this.layoutRoot = createPanelScreenLayout({
+      header: insetPart((width) => this.renderHeader(width)),
+      body: this.bodyViewport,
+      footer: insetPart((width) => this.renderFooter(width)),
+    });
   }
 
   get focused(): boolean {
@@ -283,7 +272,6 @@ export class TuiTranscriptPanel implements TuiFeatureScreen, Component, Focusabl
 
   private renderFramedBody(width: number, rows = this.bodyViewport.viewportHeight || 24): string[] {
     const body = this.renderBody(panelContentWidth(width), rows);
-    while (body.length < this.bodyViewport.viewportHeight) body.push('');
     return body.map((line) => renderPanelRow(line, width));
   }
 

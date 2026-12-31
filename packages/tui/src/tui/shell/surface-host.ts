@@ -1,5 +1,6 @@
 import { getLayoutNode, LAYOUT_NODE, type LayoutNode, type TuiMode } from '../engine/public.js';
 import { type Component, disposeComponents } from '../rendering/component.js';
+import { renderInset } from './panel-screen.js';
 import type {
   TuiFeaturePresentationSource,
   TuiRegularFeaturePresentationHandle,
@@ -237,7 +238,9 @@ export class TuiSurfaceHost implements Component {
       this.viewportRows &&
       !getLayoutNode(active.screen.layoutRoot)
     ) {
-      return [...active.screen.renderViewport(width, Math.max(1, this.viewportRows()))];
+      const { screen } = active;
+      const rows = Math.max(1, this.viewportRows());
+      return renderInset(width, (inner) => screen.renderViewport?.(inner, rows) ?? []);
     }
     return active.screen.render(width);
   }

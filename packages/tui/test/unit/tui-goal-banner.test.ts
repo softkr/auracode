@@ -67,6 +67,8 @@ describe("TuiGoalBanner", () => {
 
     const lines = banner.render(100);
     expect(lines[0]).toContain("Goal · Active · 45s active · Attachment");
+    // Every row starts at the draft column.
+    expect(lines.every((line) => /^ {2}\S/u.test(line))).toBe(true);
     expect(lines[1]).toContain("1.2K tokens");
     expect(lines[1]).toContain("3 turns");
     expect(lines.join("\n")).toContain(activeGoal.objective);

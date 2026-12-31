@@ -9,6 +9,7 @@ import {
   type Terminal,
   type TUI,
 } from '../engine/public.js';
+import { renderInset } from './panel-screen.js';
 
 const PAGE_SCROLL_OVERLAP = 4;
 
@@ -90,7 +91,10 @@ class TuiRegularFeatureViewport implements Component {
     if (this.screen.renderViewport && !getLayoutNode(this.screen.layoutRoot)) {
       this.layout = undefined;
       const height = Math.max(1, this.terminal.rows);
-      const lines = this.screen.renderViewport(width, height);
+      const lines = renderInset(
+        width,
+        (inner) => this.screen.renderViewport?.(inner, height) ?? [],
+      );
       // Feature screens own the viewport even when their content is short.
       return Array.from({ length: height }, (_, index) => lines[index] ?? '');
     }

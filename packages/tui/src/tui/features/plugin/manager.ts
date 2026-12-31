@@ -1,9 +1,10 @@
 import type { AuraPluginView } from '../../../plugin/contract.js';
 import { formatTuiActionFailure } from '../../../user-facing-failure.js';
-import { Input, matchesKey, VStack } from '../../engine/public.js';
+import { Input, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
 import { visibleWidth } from '../../rendering/text.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
+import { createPanelScreenLayout, insetPart } from '../../shell/panel-screen.js';
 import type { TuiFeatureScreen } from '../../shell/surface-host.js';
 import {
   tuiChalk as chalk,
@@ -48,28 +49,17 @@ export class TuiPluginManager implements TuiFeatureScreen, Component, Focusable 
     this.plugins = [...options.plugins];
     this.searchInput.setValue(options.initialQuery?.trim() ?? '');
     this.searchInput.moveCursorToEnd();
-    const header: Component = {
-      render: (width) => this.renderHeader(width),
-      invalidate: () => undefined,
-    };
-    const body: Component = {
-      render: (width) => this.renderBody(width),
-      invalidate: () => undefined,
-    };
-    const footer: Component = {
-      render: (width) => this.renderFooter(width),
-      invalidate: () => undefined,
-    };
+    const body = insetPart((width) => this.renderBody(width));
     this.bodyViewport = new TuiSelectionScrollView(body, {
       primary: true,
       overscroll: 'contain',
     });
     this.bodyViewport.setActiveRow(0, true);
-    this.layoutRoot = new VStack([
-      { component: header, basis: 'auto', shrink: 1, minSize: 1 },
-      { component: this.bodyViewport, basis: 0, grow: 1, shrink: 1, minSize: 1 },
-      { component: footer, basis: 'auto', shrink: 1, minSize: 1 },
-    ]);
+    this.layoutRoot = createPanelScreenLayout({
+      header: insetPart((width) => this.renderHeader(width)),
+      body: this.bodyViewport,
+      footer: insetPart((width) => this.renderFooter(width)),
+    });
   }
 
   handleInput(data: string): void {

@@ -14,6 +14,7 @@ export interface TuiGoalBannerOptions {
 }
 
 const TICK_INTERVAL_MS = 1_000;
+const MIN_INDENTED_WIDTH = 40;
 
 export class TuiGoalBanner implements Component {
   private goal: GlobalThreadGoal | undefined;
@@ -70,7 +71,10 @@ export class TuiGoalBanner implements Component {
   invalidate(): void {}
 
   render(rawWidth: number): string[] {
-    const width = normalizeWidth(rawWidth);
+    // Lines up with the draft below; a narrow terminal has no columns to spare.
+    const fullWidth = normalizeWidth(rawWidth);
+    const indent = fullWidth >= MIN_INDENTED_WIDTH ? '  ' : '';
+    const width = fullWidth - indent.length;
     const goal = this.goal;
     if (!goal || goal.status === 'complete' || width === 0) return [];
 
@@ -78,7 +82,6 @@ export class TuiGoalBanner implements Component {
     const elapsed = formatGoalElapsed(this.elapsedSeconds(this.now()));
     const attachment = goal.hasKickoffAttachments ? ' · Attachment' : '';
     let header =
-      this.chalk.hex(colors.dim)('  ') +
       this.chalk.bold.hex(presentation.color)('◎ Goal') +
       this.chalk.hex(colors.dim)(' · ') +
       this.chalk.bold.hex(presentation.color)(presentation.label) +
@@ -99,10 +102,10 @@ export class TuiGoalBanner implements Component {
 
     if (visibleWidth(`${objective} · ${actions}`) <= width) {
       lines.push(fit(`${objective} · ${actions}`, width, this.chalk));
-      return lines;
+      return lines.map((line) => `${indent}${line}`);
     }
     lines.push(fit(objective, width, this.chalk), fit(actions, width, this.chalk));
-    return lines;
+    return lines.map((line) => `${indent}${line}`);
   }
 
   dispose(): void {

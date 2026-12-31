@@ -185,10 +185,7 @@ export class TuiSessionHistoryExplorer implements TuiFeatureScreen, Component, F
         : undefined,
       body,
     });
-    const fitted = lines.map((line) => fitLine(line, width));
-    if (fitted.length >= height) return fitted.slice(0, height);
-    while (fitted.length < height) fitted.push('');
-    return fitted;
+    return lines.map((line) => fitLine(line, width));
   }
 
   setBusy(value: boolean, label?: string): void {

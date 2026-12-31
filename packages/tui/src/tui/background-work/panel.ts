@@ -6,12 +6,13 @@ import {
   renderPanelRow,
   renderPanelHints,
 } from '../widgets/panel-frame.js';
-import { decodePrintableKey, matchesKey, VStack, type Component } from '../engine/public.js';
+import { decodePrintableKey, matchesKey, type Component } from '../engine/public.js';
 import type {
   TuiBackgroundTask,
   TuiBunnyArtifact,
   TuiBunnyArtifactPage,
 } from '../../runtime/port.js';
+import { createPanelScreenLayout, insetPart } from '../shell/panel-screen.js';
 import type { TuiFeatureScreen } from '../shell/surface-host.js';
 import {
   tuiAgentTeamElapsedMs,
@@ -79,27 +80,16 @@ export class TuiBackgroundWorkPanel implements TuiFeatureScreen {
   private readonly deliveredFiles = new Map<string, DeliveredFilesState>();
 
   constructor(private readonly options: TuiBackgroundWorkPanelOptions) {
-    const header: Component = {
-      render: (width) => this.renderHeader(width),
-      invalidate: () => undefined,
-    };
-    const body: Component = {
-      render: (width) => this.renderFramedBody(width),
-      invalidate: () => undefined,
-    };
-    const footer: Component = {
-      render: (width) => this.renderFooter(width),
-      invalidate: () => undefined,
-    };
+    const body = insetPart((width) => this.renderFramedBody(width));
     this.bodyViewport = new TuiSelectionScrollView(body, {
       primary: true,
       overscroll: 'contain',
     });
-    this.layoutRoot = new VStack([
-      { component: header, basis: 'auto', shrink: 1, minSize: 1 },
-      { component: this.bodyViewport, basis: 0, grow: 1, shrink: 1, minSize: 1 },
-      { component: footer, basis: 'auto', shrink: 1, minSize: 1 },
-    ]);
+    this.layoutRoot = createPanelScreenLayout({
+      header: insetPart((width) => this.renderHeader(width)),
+      body: this.bodyViewport,
+      footer: insetPart((width) => this.renderFooter(width)),
+    });
   }
 
   invalidate(): void {
@@ -226,7 +216,6 @@ export class TuiBackgroundWorkPanel implements TuiFeatureScreen {
 
   private renderFramedBody(width: number, view = this.view()): string[] {
     const body = this.renderBody(panelContentWidth(width), view);
-    while (body.length < this.bodyViewport.viewportHeight) body.push('');
     return body.map((line) => renderPanelRow(line, width));
   }
 

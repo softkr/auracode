@@ -4281,6 +4281,7 @@
     "packages/tui/src/tui/shell/interaction-surface.ts",
     "packages/tui/src/tui/shell/keybindings.ts",
     "packages/tui/src/tui/shell/layout-policy.ts",
+    "packages/tui/src/tui/shell/panel-screen.ts",
     "packages/tui/src/tui/shell/regular-feature-presenter.ts",
     "packages/tui/src/tui/shell/shortcut-labels.ts",
     "packages/tui/src/tui/shell/single-pane.ts",

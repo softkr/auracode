@@ -139,8 +139,6 @@ export class TuiSessionMutationHistoryPicker implements TuiFeatureScreen, Compon
         )
       : this.renderEmpty(layout.contentWidth);
     const content = [...header, ...body, ...error];
-    if (Number.isFinite(layout.bodyHeight))
-      while (content.length < layout.bodyHeight) content.push('');
     return layout.render({
       title: sessionMutationText(`sessionMutation.history.${this.options.mode}.title`),
       body: content,

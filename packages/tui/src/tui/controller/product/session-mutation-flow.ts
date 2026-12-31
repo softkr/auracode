@@ -1,3 +1,4 @@
+import { panelLayout } from '../../widgets/panel-frame.js';
 import { submittedEditorTransport } from '../../widgets/editor/editor.js';
 import type { TuiChatController } from '../chat-controller.js';
 import type { Component, Focusable } from '../../rendering/component.js';
@@ -5,7 +6,6 @@ import { matchesKey } from '../../engine/public.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
 import { truncateToWidth, visibleWidth } from '../../rendering/text.js';
 import {
-  renderTuiActionHint,
   tuiChalk as chalk,
   tuiColors as colors,
 } from '../../theme/runtime.js';
@@ -1565,11 +1565,14 @@ export class TuiSessionMutationForkConfirmation implements TuiFeatureScreen, Com
               sessionMutationText('sessionMutation.confirm.fork.worktreeUnavailable'),
           })
       : sessionMutationText('sessionMutation.confirm.fork.workspaceCurrent');
-    const status = this.busy
-      ? chalk.hex(colors.signal)(sessionMutationText('sessionMutation.confirm.fork.busy'))
-      : renderTuiActionHint(sessionMutationText('sessionMutation.confirm.confirmHint'));
-    const content = [
-      chalk.bold.hex(colors.signal)(sessionMutationText('sessionMutation.confirm.fork.title')),
+    const layout = panelLayout(
+      width,
+      height,
+      sessionMutationText(
+        this.busy ? 'sessionMutation.confirm.fork.busy' : 'sessionMutation.confirm.confirmHint',
+      ),
+    );
+    const body = [
       chalk.hex(colors.muted)(sessionMutationText('sessionMutation.confirm.fork.helper')),
       '',
       `${chalk.hex(colors.muted)(sessionMutationText('sessionMutation.confirm.titleLabel'))}  ${chalk.hex(colors.text)(title)}`,
@@ -1578,13 +1581,10 @@ export class TuiSessionMutationForkConfirmation implements TuiFeatureScreen, Com
       chalk.hex(colors.muted)(sanitizeTerminalText(worktree)),
       ...(this.error ? ['', chalk.hex(colors.warning)(sanitizeTerminalText(this.error))] : []),
     ];
-    const lines = pinMutationFooter(content, ['', status], height).map((line) =>
-      fitLine(line, width),
-    );
-    if (lines.length >= height) return lines.slice(0, height);
-    const padded = [...lines];
-    while (padded.length < height) padded.push('');
-    return padded;
+    return layout.render({
+      title: sessionMutationText('sessionMutation.confirm.fork.title'),
+      body: body.map((line) => fitLine(line, layout.contentWidth)),
+    });
   }
 
   setBusy(busy: boolean): void {
@@ -1658,8 +1658,7 @@ class TuiSessionMutationRewindConfirmation implements TuiFeatureScreen, Componen
       this.options.scope === 'conversation_and_files'
         ? sessionMutationText('sessionMutation.confirm.rewind.filesWarning')
         : sessionMutationText('sessionMutation.confirm.rewind.conversationWarning');
-    const content = [
-      chalk.bold.hex(colors.signal)(sessionMutationText('sessionMutation.confirm.rewind.title')),
+    const body = [
       chalk.hex(colors.muted)(sanitizeTerminalText(warning)),
       `${chalk.hex(colors.muted)(sessionMutationText('sessionMutation.confirm.targetLabel'))} ${chalk.hex(colors.text)(sanitizeTerminalText(target))}`,
       `${chalk.hex(colors.muted)(sessionMutationText('sessionMutation.confirm.impactLabel'))} ${chalk.hex(colors.text)(impact)}`,
@@ -1674,18 +1673,20 @@ class TuiSessionMutationRewindConfirmation implements TuiFeatureScreen, Componen
         : []),
       ...(this.error ? [chalk.hex(colors.warning)(sanitizeTerminalText(this.error))] : []),
     ];
-    const footer = [
-      '',
-      this.busy
-        ? chalk.hex(colors.signal)(sessionMutationText('sessionMutation.confirm.rewind.busy'))
-        : renderTuiActionHint(sessionMutationText('sessionMutation.confirm.confirmHint')),
-    ];
-    const lines = pinMutationFooter(content, footer, safeHeight).map((line) =>
-      fitLine(line, safeWidth),
+    const layout = panelLayout(
+      safeWidth,
+      safeHeight,
+      sessionMutationText(
+        this.busy ? 'sessionMutation.confirm.rewind.busy' : 'sessionMutation.confirm.confirmHint',
+      ),
     );
-    if (lines.length >= safeHeight) return lines.slice(0, safeHeight);
-    while (lines.length < safeHeight) lines.push('');
-    return lines;
+    return layout.render(
+      {
+        title: sessionMutationText('sessionMutation.confirm.rewind.title'),
+        body: body.map((line) => fitLine(line, layout.contentWidth)),
+      },
+      'warning',
+    );
   }
   setBusy(value: boolean): void {
     this.busy = value;
@@ -1894,15 +1895,6 @@ function safeRewindErrorCode(value: string): string {
 function fitLine(value: string, width: number): string {
   if (visibleWidth(value) <= width) return value;
   return truncateToWidth(value, width, chalk.hex(colors.dim)('…'));
-}
-
-function pinMutationFooter(
-  content: readonly string[],
-  footer: readonly string[],
-  height: number,
-): string[] {
-  if (height <= footer.length) return footer.slice(Math.max(0, footer.length - height));
-  return [...content.slice(0, height - footer.length), ...footer];
 }
 
 function forkUnavailableMessage(options: TuiSessionForkOptions): string {
