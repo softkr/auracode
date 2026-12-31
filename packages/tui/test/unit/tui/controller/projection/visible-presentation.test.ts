@@ -704,20 +704,28 @@ describe("visible presentation selector", () => {
   it.each([
     [
       'defaultModel "custom_provider:deepseek/deepseek-flash" is not available; choose a configured provider/model.',
-      "deepseek/deepseek-flash is unavailable. Choose a model with /model",
+      "Choose a /model · deepseek/deepseek-flash is unavailable",
     ],
     [
       'defaultModel must use the "provider/model" format.',
-      "No default model. Choose one with /model",
+      "Choose a /model · no default is set",
     ],
     [
       "Config file is not valid YAML at line 3, column 2.",
-      "Config file is not valid YAML at line 3, column 2. See /doctor",
+      "See /doctor · Config file is not valid YAML at line 3, column 2",
     ],
   ])("says what is wrong with the setup and what to do: %s", (warning, notice) => {
     const { shell } = resolve({
-      snapshot: { ...idleChat, account: { status: "warning", warnings: [warning] } },
+      snapshot: {
+        ...idleChat,
+        account: {
+          status: "warning",
+          defaultModel: "custom_provider:deepseek/deepseek-flash",
+          warnings: [warning],
+        },
+      },
     });
+    expect(shell.model).toBe("deepseek/deepseek-flash");
     const rendered = stripAnsi(new TuiWelcome(shell).render(80).join("\n"));
     expect(rendered).toContain(notice);
     expect(rendered).not.toContain("Setup warning");

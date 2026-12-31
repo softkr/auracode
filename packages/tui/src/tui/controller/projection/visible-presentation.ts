@@ -447,7 +447,9 @@ function resolveAccountShellState(
   const accountNotice =
     account?.status === 'warning' ? describeSetupWarning(account.warnings[0]) : undefined;
   return {
-    model: selectedModel ? `${selectedModelLabel}${variant}` : account?.defaultModel,
+    model: selectedModel
+      ? `${selectedModelLabel}${variant}`
+      : account?.defaultModel && formatTuiProviderName(account.defaultModel),
     ...(thinking ? { thinking } : {}),
     ...(effort ? { effort } : {}),
     accountStatus: resolveWelcomeAccountStatus(account),
@@ -460,14 +462,17 @@ function resolveAdvisorShellState(advisor: TuiAdvisor | undefined): Partial<TuiS
   return { advisor: formatTuiModelName(advisor.providerId, advisor.modelId) };
 }
 
-/** The cause and the next step in one short line; nothing for a warning it does not know. */
+/**
+ * The next step and the cause in one line, the step first because a narrow screen cuts the end.
+ * Nothing for a warning it does not know.
+ */
 function describeSetupWarning(warning: string | undefined): string | undefined {
   if (!warning) return undefined;
   const model = /^defaultModel "(.+)" is not available;/u.exec(warning)?.[1];
-  if (model) return `${formatTuiProviderName(model)} is unavailable. Choose a model with /model`;
-  if (warning.startsWith('defaultModel ')) return 'No default model. Choose one with /model';
+  if (model) return `Choose a /model · ${formatTuiProviderName(model)} is unavailable`;
+  if (warning.startsWith('defaultModel ')) return 'Choose a /model · no default is set';
   // The Runtime names the file and, for a syntax error, the line.
-  if (warning.startsWith('Config ')) return `${warning.replace(/\.$/u, '')}. See /doctor`;
+  if (warning.startsWith('Config ')) return `See /doctor · ${warning.replace(/\.$/u, '')}`;
   return undefined;
 }
 
