@@ -1,3 +1,5 @@
+import { GLYPH } from '../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../theme/key-hints.js';
 import type { Component } from '../rendering/component.js';
 import type { Editor } from '../widgets/editor/editor.js';
 import {
@@ -144,7 +146,7 @@ export class TuiComposer implements Component {
         highlightedToken = decorated.highlighted;
       }
       const first = row === (hasTop ? 1 : 0);
-      const mark = first ? chalk.hex(resolveTuiComposerColor(this.state))('›') : ' ';
+      const mark = first ? chalk.hex(resolveTuiComposerColor(this.state))(GLYPH.focus) : ' ';
       const prefix = `${mark}${' '.repeat(markWidth - 1)}`;
       return [truncateToWidth(`${prefix}${content}`, safeWidth, chalk.hex(colors.dim)('…'))];
     });
@@ -400,7 +402,7 @@ function composerLabels(
     if (attachment) {
       return [`Goal · ${attachment} · ${submit} start`, `Goal · ${submit} start`, 'Goal'];
     }
-    return [`Goal · ${submit} start · Esc cancel`, `Goal · ${submit} start`, 'Goal'];
+    return [keyHints('Goal', `${submit} start`, KEY_HINT.cancel), `Goal · ${submit} start`, 'Goal'];
   }
   const inputIntent = state.inputIntent;
   // Run controls (steer, interrupt) live on the activity line; this row only explains the draft.

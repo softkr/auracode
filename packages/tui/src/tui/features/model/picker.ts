@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { panelLayout } from '../../widgets/panel-frame.js';
 import { getKeybindings, Input, Key, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
@@ -38,7 +40,7 @@ const ADD_PROVIDER_ITEM_VALUE = '\u0000add-provider';
 const LEADING_ITEM_VALUE = '\u0000leading';
 /** Favorite rows repeat a provider row, so they need a distinct list value. */
 const FAVORITE_ROW_PREFIX = '\u0000favorite\u0000';
-const FAVORITE_UPDATE_FAILED = "Couldn't update favorites. Press ctrl+s to retry.";
+const FAVORITE_UPDATE_FAILED = "Couldn't update favorites. Press Ctrl+S to retry.";
 
 interface ModelGroup {
   readonly label: string;
@@ -352,7 +354,7 @@ export class TuiModelPicker implements Component, Focusable {
 
     const row = (model: TuiModel, value: string, groupLabel: string, star: boolean) => ({
       value,
-      label: `${model.selected ? '● ' : ''}${star ? '★ ' : ''}${sanitizeTerminalText(model.displayName ?? model.modelId)}`,
+      label: `${model.selected ? `${GLYPH.on} ` : ''}${star ? '★ ' : ''}${sanitizeTerminalText(model.displayName ?? model.modelId)}`,
       description: formatModelDescription({ ...model, contextLimit: this.contextChoice(model) }),
       groupLabel,
     });
@@ -367,7 +369,7 @@ export class TuiModelPicker implements Component, Focusable {
         ? [
             {
               value: LEADING_ITEM_VALUE,
-              label: `${leading.selected ? '● ' : ''}${leading.label}`,
+              label: `${leading.selected ? `${GLYPH.on} ` : ''}${leading.label}`,
               description: leading.description,
             },
           ]
@@ -479,26 +481,26 @@ export class TuiModelPicker implements Component, Focusable {
 
   private renderHint(): string {
     if (this.list.getSelectedItem()?.value === CONNECT_CODEX_ITEM_VALUE) {
-      return '↑↓ select · type to search · enter connect Codex · esc cancel';
+      return keyHints(KEY_HINT.select, KEY_HINT.search, 'Enter connect Codex', KEY_HINT.close);
     }
     if (this.list.getSelectedItem()?.value === ADD_PROVIDER_ITEM_VALUE) {
-      return '↑↓ select · type to search · enter add provider · esc cancel';
+      return keyHints(KEY_HINT.select, KEY_HINT.search, 'Enter add provider', KEY_HINT.close);
     }
     const model = this.focusedModel();
     const switchable = model?.thinkingConfig?.mode === 'switchable';
-    const contextHint = model && contextWindowOptions(model).length > 1 ? ' · tab context' : '';
+    const contextHint = model && contextWindowOptions(model).length > 1 ? ' · Tab context' : '';
     const favoriteHint =
       model && this.availability.onToggleFavorite
         ? this.isFavorite(model)
-          ? ' · ctrl+s unfavorite'
-          : ' · ctrl+s favorite'
+          ? ' · Ctrl+S unfavorite'
+          : ' · Ctrl+S favorite'
         : '';
     if (supportsTuiEffort(model)) {
-      return `↑↓ select · type to search · ←/→ effort · enter apply${contextHint}${favoriteHint} · esc cancel`;
+      return keyHints(KEY_HINT.select, KEY_HINT.search, '←→ effort', `Enter apply${contextHint}${favoriteHint}`, KEY_HINT.close);
     }
     return switchable
-      ? `↑↓ select · type to search · ←/→ thinking · enter apply${contextHint}${favoriteHint} · esc cancel`
-      : `↑↓ select · type to search · enter apply${contextHint}${favoriteHint} · esc cancel`;
+      ? keyHints(KEY_HINT.select, KEY_HINT.search, '←→ thinking', `Enter apply${contextHint}${favoriteHint}`, KEY_HINT.close)
+      : keyHints(KEY_HINT.select, KEY_HINT.search, `Enter apply${contextHint}${favoriteHint}`, KEY_HINT.close);
   }
 
 
@@ -512,7 +514,7 @@ export class TuiModelPicker implements Component, Focusable {
     }
     return [
       '',
-      `${chalk.hex(colors.muted)('Think effort')} ${chalk.hex(colors.dim)('(←/→ to switch)')}`,
+      `${chalk.hex(colors.muted)('Think effort')} ${chalk.hex(colors.dim)('(←→ to switch)')}`,
       options
         .map((option) =>
           option === choice
@@ -559,7 +561,7 @@ export class TuiModelPicker implements Component, Focusable {
         : chalk.hex(colors.text)(label);
     return [
       '',
-      `${chalk.hex(colors.muted)('Thinking')} ${chalk.hex(colors.dim)('(←/→ to switch)')}`,
+      `${chalk.hex(colors.muted)('Thinking')} ${chalk.hex(colors.dim)('(←→ to switch)')}`,
       `${option('on', 'On')}  ${option('off', 'Off')}`,
     ];
   }
@@ -570,7 +572,7 @@ function codexOAuthAction(state: Exclude<AuraCodexOAuthState, 'hidden'>): {
   readonly description: string;
 } {
   if (state === 'connected') {
-    return { label: '✓ ChatGPT connected', description: 'OAuth credentials are ready' };
+    return { label: `${GLYPH.done} ChatGPT connected`, description: 'OAuth credentials are ready' };
   }
   if (state === 'pending') {
     return {

@@ -1,3 +1,4 @@
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { panelLayout } from '../../widgets/panel-frame.js';
 import { Key, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
@@ -114,10 +115,10 @@ export class TuiReportInspectionPanel implements Component, Focusable {
   private renderFrame(rawWidth: number, maxRows: number | undefined): string[] {
     const width = Math.max(0, Math.floor(rawWidth));
     if (width === 0) return [];
-    const initial = panelLayout(width, maxRows, 'Esc close');
+    const initial = panelLayout(width, maxRows, KEY_HINT.close);
     const body = this.renderBody(initial.contentWidth);
     const progress = (start: number, end: number) =>
-      `${start}-${end}/${body.length} · ↑↓ scroll · PgUp/PgDn scroll · Esc close`;
+      keyHints(`${start}-${end}/${body.length}`, KEY_HINT.scroll, KEY_HINT.page, KEY_HINT.close);
     const layout =
       body.length > initial.bodyHeight
         ? panelLayout(width, maxRows, progress(body.length, body.length))
@@ -134,7 +135,7 @@ export class TuiReportInspectionPanel implements Component, Focusable {
       maxRows,
       this.lastMaxScrollOffset > 0
         ? progress(this.scrollOffset + 1, Math.min(body.length, this.scrollOffset + pageSize))
-        : 'Esc close',
+        : KEY_HINT.close,
     ).render({
       title: cleanInline(this.options.title),
       body: body.slice(this.scrollOffset, this.scrollOffset + pageSize),

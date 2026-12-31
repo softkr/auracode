@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import type { Component } from '../rendering/component.js';
 import { truncateToWidth, visibleWidth } from '../rendering/text.js';
 import { renderTuiActionHint, tuiChalk as chalk, tuiColors as colors } from '../theme/runtime.js';
@@ -66,7 +67,7 @@ function renderFailedItem(item: TuiFollowUpPanelItem, width: number): string[] {
   const title = `Couldn't send${reason ? ` · ${reason}` : ''}`;
   return [
     truncateToWidth(
-      `${chalk.bold.hex(colors.error)('×')} ${chalk.bold.hex(colors.error)(title)}`,
+      `${chalk.bold.hex(colors.error)(GLYPH.failed)} ${chalk.bold.hex(colors.error)(title)}`,
       width,
       chalk.hex(colors.muted)('…'),
     ),
@@ -126,7 +127,7 @@ function renderWaitingHeader(
   manage: string,
   width: number,
 ): string[] {
-  const status = `${chalk.bold.hex(colors.signal)('○')} ${chalk.bold.hex(colors.signal)(
+  const status = `${chalk.bold.hex(colors.signal)(GLYPH.off)} ${chalk.bold.hex(colors.signal)(
     title,
   )}${chalk.hex(colors.dim)(' · ')}${chalk.hex(colors.muted)(sendTiming)}`;
   const actionText = [restore, manage].join(' · ');

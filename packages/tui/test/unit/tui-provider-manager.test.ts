@@ -204,7 +204,7 @@ describe("TuiProviderManager", () => {
     expect(onDelete).toHaveBeenCalledWith("custom_provider:openai");
     const rows = stripAnsi(manager.render(90).join("\n"));
     expect(rows).not.toContain("Enabled · 1 model");
-    expect(rows).toContain("› ○ OpenAI Codex");
+    expect(rows).toContain("› OpenAI Codex");
   });
 
   it("reports a stale list instead of a failed deletion when only the reload fails", async () => {
@@ -277,7 +277,7 @@ describe("TuiProviderManager", () => {
     const customRow = lines.find((line) => line.includes("OpenAI") && !line.includes("Codex"));
 
     expect(customRow).not.toContain("●");
-    expect(customRow).toContain("○");
+    expect(customRow).toContain("Enabled");
     expect(lines.filter((line) => line.includes("●"))).toHaveLength(0);
   });
 
@@ -366,7 +366,6 @@ describe("TuiProviderManager", () => {
 
     expect(row).toBeDefined();
     expect(row).toContain("Disabled");
-    expect(row).toContain("–");
     expect(row).not.toContain("●");
   });
 

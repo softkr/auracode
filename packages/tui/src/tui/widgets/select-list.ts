@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import {
   SelectList as FoundationSelectList,
   type SelectItem,
@@ -15,7 +16,7 @@ export class SelectList extends FoundationSelectList {
   ) {
     const selection = { text: '' };
     const paintSelection = (paint: (text: string) => string) => (text: string) => {
-      const rendered = paint(text.replace(/^→ /u, '› '));
+      const rendered = paint(text.replace(/^→ /u, `${GLYPH.focus} `));
       selection.text = rendered;
       return rendered;
     };

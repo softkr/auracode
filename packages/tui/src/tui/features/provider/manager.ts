@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { getKeybindings, Key, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
 import { truncateToWidth, visibleWidth } from '../../rendering/text.js';
@@ -127,7 +129,7 @@ export class TuiProviderManager implements Component, Focusable {
     const contentWidth = panelContentWidth(width);
     const lines = this.providers().map((provider, index) => {
       const selected = index === this.selectedIndex;
-      const label = `${selected ? chalk.bold.hex(colors.signal)('›') : ' '} ${chalk.hex(colors.text)(`${markerFor(provider)} ${sanitizeTerminalText(provider.name)}`)}`;
+      const label = `${selected ? chalk.bold.hex(colors.signal)(GLYPH.focus) : ' '} ${chalk.hex(colors.text)(sanitizeTerminalText(provider.name))}`;
       return composeLine(label, renderTuiActionHint(providerSummary(provider)), contentWidth);
     });
     if (lines.length === 0) {
@@ -147,7 +149,7 @@ export class TuiProviderManager implements Component, Focusable {
         '',
         this.status.tone === 'error'
           ? chalk.hex(colors.error)(`! ${this.status.text}`)
-          : chalk.hex(colors.accent)(`✓ ${this.status.text}`),
+          : chalk.hex(colors.accent)(`${GLYPH.done} ${this.status.text}`),
       );
     }
     return renderPanelFrame(
@@ -157,7 +159,15 @@ export class TuiProviderManager implements Component, Focusable {
         body: lines,
         footer: this.busy
           ? 'Working…'
-          : '↑↓ select · Space use · r refresh models · e edit · t test · d delete · Esc close',
+          : keyHints(
+              KEY_HINT.select,
+              'Space use',
+              'r refresh models',
+              'e edit',
+              't test',
+              'd delete',
+              KEY_HINT.close,
+            ),
       },
       width,
     );
@@ -432,13 +442,6 @@ export class TuiProviderManager implements Component, Focusable {
 /** Only OAuth connections are read-only, and ChatGPT is the only OAuth provider. */
 function isChatGptConnection(provider: AuraProviderView): boolean {
   return provider.kind === 'custom' && provider.readOnly;
-}
-
-function markerFor(provider: AuraProviderView): string {
-  if (provider.kind === 'codex-oauth') {
-    return provider.status?.state === 'connected' ? '✓' : '○';
-  }
-  return provider.enabled ? '○' : '–';
 }
 
 function providerModelList(provider: AuraProviderView): string | undefined {

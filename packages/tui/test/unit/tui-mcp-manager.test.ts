@@ -104,7 +104,7 @@ describe('TuiMcpManager', () => {
     const rendered = screen(manager);
 
     expect(rendered).toContain('MCP servers');
-    expect(rendered).toContain('1 NEED AUTH');
+    expect(rendered).toContain('1 need sign-in');
     expect(rendered).toContain('User-configured · 3');
     expect(rendered).toContain('! error · streamable-http · ! Needs authorization');
     // A remote row's connection error wins over its origin; the origin fills an empty detail.

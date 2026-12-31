@@ -645,10 +645,10 @@ function formatInspectionReport(report: TranscriptInspectionReport): string {
 function accountStatusBadge(
   status: TuiAccountStatus['status'] | 'unknown',
 ): NonNullable<TranscriptInspectionReport['badge']> {
-  if (status === 'ready') return { label: 'READY', tone: 'success' };
-  if (status === 'needs-provider') return { label: 'SETUP', tone: 'warning' };
-  if (status === 'warning') return { label: 'WARNING', tone: 'warning' };
-  return { label: 'UNAVAILABLE', tone: 'error' };
+  if (status === 'ready') return { label: 'Ready', tone: 'success' };
+  if (status === 'needs-provider') return { label: 'Setup needed', tone: 'warning' };
+  if (status === 'warning') return { label: 'Warning', tone: 'warning' };
+  return { label: 'Unavailable', tone: 'error' };
 }
 
 function accountStatusTone(

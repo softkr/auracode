@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import { truncateToWidth, wrapTextWithAnsi } from '../rendering/text.js';
 import { sanitizeTerminalText } from '../rendering/terminal-text.js';
 import { tuiChalk as chalk, tuiColors as colors } from '../theme/runtime.js';
@@ -18,12 +19,12 @@ export function renderShellBlock(cell: TranscriptCell, width: number): string[] 
         : colors.warning;
   const marker =
     cell.status === 'failed'
-      ? '×'
+      ? GLYPH.failed
       : cell.status === 'succeeded'
-        ? '✓'
+        ? GLYPH.done
         : cell.status === 'cancelled'
-          ? '○'
-          : '●';
+          ? GLYPH.off
+          : GLYPH.on;
   const heading = command.startsWith('!!') ? 'Shell · Local only' : 'Shell';
   const status = `${marker} ${footer}`;
   if (columns < 5) {

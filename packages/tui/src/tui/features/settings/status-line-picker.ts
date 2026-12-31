@@ -1,3 +1,4 @@
+import { GLYPH } from '../../theme/glyphs.js';
 import { panelLayout, renderPanelFrame } from '../../widgets/panel-frame.js';
 import { getKeybindings, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
@@ -146,7 +147,7 @@ export class TuiStatusLinePicker implements Component, Focusable {
     if (previewLines.length === 0) previewLines.push(text('empty'));
     const row = (item: SelectableItem) =>
       (item === focused ? chalk.bold.hex(colors.signal) : chalk.hex(colors.text))(
-        `${item === focused ? '›' : ' '} [${this.enabled.has(item) ? 'x' : ' '}] ${item}`,
+        `${item === focused ? GLYPH.focus : ' '} ${this.enabled.has(item) ? GLYPH.on : GLYPH.off} ${item}`,
       );
     if (rows < 9) {
       return layout.render({

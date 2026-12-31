@@ -35,7 +35,7 @@ describe('status line picker', () => {
     picker.handleInput('\x1b[200~current-dir\x1b[201~');
     const lines = picker.render(80);
     expect(lines.some((line) => line.includes('current-dir') && line.includes(CURSOR_MARKER))).toBe(true);
-    expect(lines.join('\n')).toContain('[x] current-dir');
+    expect(lines.join('\n')).toContain('● current-dir');
     expect(options.save).not.toHaveBeenCalled();
     picker.focused = false;
     expect(picker.render(80).join('\n')).not.toContain(CURSOR_MARKER);
@@ -155,7 +155,7 @@ describe('context meter settings', () => {
     const { picker, options } = fixture({ locale });
     picker.handleInput('context-meter');
     expect(picker.render(100).join('\n')).toContain(description);
-    expect(picker.render(100).join('\n')).toContain('[ ] context-meter');
+    expect(picker.render(100).join('\n')).toContain('○ context-meter');
     picker.handleInput(' ');
     picker.handleInput('\r');
     await vi.waitFor(() => expect(options.onClose).toHaveBeenCalledOnce());

@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { decodePrintableKey, matchesKey } from '../../engine/public.js';
 import type { Component } from '../../rendering/component.js';
 import { truncateToWidth } from '../../rendering/text.js';
@@ -85,11 +87,11 @@ export class TuiPlanEntryPanel implements Component {
             const available = this.availableActions.has(action);
             const renderedLabel = available ? label : `${label} (unavailable)`;
             return index === this.selectedIndex
-              ? `${chalk.bold.hex(colors.signal)('›')} ${chalk.bold.hex(available ? colors.text : colors.muted)(renderedLabel)}`
+              ? `${chalk.bold.hex(colors.signal)(GLYPH.focus)} ${chalk.bold.hex(available ? colors.text : colors.muted)(renderedLabel)}`
               : `  ${chalk.hex(colors.muted)(renderedLabel)}`;
           }),
         ],
-        footer: '↑/↓ select · Enter confirm · Esc deny',
+        footer: keyHints(KEY_HINT.select, KEY_HINT.confirm, 'Esc deny'),
       },
       safeWidth,
       'signal',

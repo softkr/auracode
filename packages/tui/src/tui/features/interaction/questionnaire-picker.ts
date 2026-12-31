@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { Text, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
 import {
@@ -371,7 +373,7 @@ export class TuiQuestionnairePicker implements Component, Focusable {
           footer: fitLine(
             buildQuestionnaireFooter(
               contentWidth,
-              `↑↓ move · 1-${Math.min(
+              `↑↓ select · 1-${Math.min(
                 9,
                 (this.step.options?.length ?? 0) + (this.step.allowOther ? 1 : 0),
               )} select · Enter ${
@@ -401,7 +403,7 @@ export class TuiQuestionnairePicker implements Component, Focusable {
         footer: fitLine(
           buildQuestionnaireFooter(
             contentWidth,
-            `↑↓ move · Space toggle · Enter ${
+            `↑↓ select · Space toggle · Enter ${
               isLastUnansweredQuestion(this.state, this.step.id) ? 'send' : 'next'
             }`,
             allowsBackNavigation(this.state),
@@ -468,7 +470,7 @@ export class TuiQuestionnairePicker implements Component, Focusable {
     for (const [offset, choice] of visibleChoices.items.entries()) {
       const index = visibleChoices.start + offset;
       const selected = index === this.singleIndex;
-      const prefix = `${selected ? '›' : ' '} ${choice.number}  `;
+      const prefix = `${selected ? GLYPH.focus : ' '} ${choice.number}  `;
       lines.push(
         ...renderQuestionnaireOptionRow({
           prefix,
@@ -512,8 +514,8 @@ export class TuiQuestionnairePicker implements Component, Focusable {
     for (let index = start; index < end; index += 1) {
       const option = options[index];
       if (!option) continue;
-      const cursor = index === this.multiIndex ? '→' : ' ';
-      const checked = this.multiSelected.has(index) ? '●' : '○';
+      const cursor = index === this.multiIndex ? GLYPH.focus : ' ';
+      const checked = this.multiSelected.has(index) ? GLYPH.on : GLYPH.off;
       lines.push(
         ...renderQuestionnaireOptionRow({
           prefix: `${cursor} ${checked} ${index + 1}  `,
@@ -533,7 +535,7 @@ export class TuiQuestionnairePicker implements Component, Focusable {
 
   private renderMultiOther(index: number, width: number): string {
     const selected = index === this.multiIndex;
-    const prefix = `${selected ? '→' : ' '}   o  `;
+    const prefix = `${selected ? GLYPH.focus : ' '}      `;
     const label = 'Other…';
     return highlightQuestionnaireOption(
       selected
@@ -743,7 +745,8 @@ function renderQuestionnaireProgress(
   const items = steps.slice(start, end).map((step, offset) => {
     const index = start + offset;
     const label = sanitizeTerminalText(step.header ?? `Question ${index + 1}`).trim();
-    const marker = index === currentStepIndex ? '●' : state.answers.has(step.id) ? '✓' : '○';
+    const marker =
+      index === currentStepIndex ? GLYPH.on : state.answers.has(step.id) ? GLYPH.done : GLYPH.off;
     const truncatedLabel = truncateToWidth(label, Math.max(1, chipWidth - 4), '');
     const rendered = ` ${marker} ${truncatedLabel} `;
     const padded = `${rendered}${' '.repeat(Math.max(0, chipWidth - visibleWidth(rendered)))}`;
@@ -887,10 +890,10 @@ function allowsBackNavigation(state: ActiveTuiQuestionnaire): boolean {
 
 function buildQuestionnaireFooter(width: number, primary: string, canGoBack: boolean): string {
   const primaryAction = /Enter (?:send|next)/u.exec(primary)?.[0] ?? 'Enter';
-  const full = `${primary}${canGoBack ? ' · Tab/←/→ questions' : ''} · Esc cancel`;
-  const compact = `${primary} · Esc cancel`;
-  const narrow = `${primaryAction} · Esc cancel`;
-  const narrower = 'Enter · Esc cancel';
+  const full = `${primary}${canGoBack ? ' · Tab/←→ questions' : ''} · Esc cancel`;
+  const compact = keyHints(primary, KEY_HINT.cancel);
+  const narrow = keyHints(primaryAction, KEY_HINT.cancel);
+  const narrower = keyHints('Enter', KEY_HINT.cancel);
   const tiny = 'Enter · Esc';
   return (
     [full, compact, narrow, narrower, tiny].find((candidate) => visibleWidth(candidate) <= width) ??

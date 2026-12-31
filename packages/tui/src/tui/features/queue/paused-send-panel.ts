@@ -1,11 +1,9 @@
+import { renderPanelFrame } from '../../widgets/panel-frame.js';
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
-import { truncateToWidth } from '../../rendering/text.js';
-import {
-  tuiChalk as chalk,
-  tuiColors as colors,
-  renderTuiActionHint,
-} from '../../theme/runtime.js';
+import { tuiChalk as chalk, tuiColors as colors } from '../../theme/runtime.js';
 import type { TuiPausedQueueSendIntent } from '../../../runtime/port.js';
 
 type Decision = TuiPausedQueueSendIntent | 'cancel';
@@ -40,18 +38,26 @@ export class TuiPausedQueueSendPanel implements Component, Focusable {
   }
 
   render(width: number): string[] {
-    return [
-      chalk.bold.hex(colors.warning)(`Queue paused · ${this.options.pendingCount} pending`),
+    const body = [
       'How should this message continue the Session?',
       '',
       ...choices.map((choice, index) =>
         index === this.selectedIndex
-          ? chalk.hex(colors.accent)(`› ${choice.label}`)
+          ? chalk.hex(colors.accent)(`${GLYPH.focus} ${choice.label}`)
           : `  ${choice.label}`,
       ),
-      '',
-      renderTuiActionHint('↑↓ select · Enter confirm · Esc keep draft'),
-    ].map((line) => truncateToWidth(line, Math.max(0, width)));
+    ];
+    return renderPanelFrame(
+      {
+        title: 'Queue paused',
+        meta: `${this.options.pendingCount} pending`,
+        body,
+        footer: keyHints(KEY_HINT.select, KEY_HINT.confirm, 'Esc keep draft'),
+      },
+      width,
+      undefined,
+      'warning',
+    );
   }
 
   invalidate(): void {}

@@ -19,11 +19,11 @@ const PERMISSION_MODE_LABELS: Record<TuiPermissionChoice, string> = {
 };
 
 const PERMISSION_MODE_COMPACT_LABELS: Record<TuiPermissionChoice, string> = {
-  default: 'ASK',
-  auto: 'AUTO',
-  bypassPermissions: 'FULL',
-  autonomous: 'AUTONOMOUS',
-  off: 'OFF',
+  default: 'Ask',
+  auto: 'Auto',
+  bypassPermissions: 'Full',
+  autonomous: 'Autonomous',
+  off: 'Off',
 };
 
 export function normalizeTuiPermissionMode(value: unknown): TuiPermissionMode | undefined {

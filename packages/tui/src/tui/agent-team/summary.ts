@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import { truncateToWidth } from '../rendering/text.js';
 import { tuiChalk as chalk, tuiColors as colors } from '../theme/runtime.js';
 import {
@@ -45,9 +46,9 @@ export function renderTuiAgentTeamSummary(
   ].filter((value): value is string => Boolean(value));
   const headingMarker =
     status === 'succeeded'
-      ? chalk.hex(colors.success)('✓')
+      ? chalk.hex(colors.success)(GLYPH.done)
       : status === 'failed'
-        ? chalk.hex(colors.error)('×')
+        ? chalk.hex(colors.error)(GLYPH.failed)
         : status === 'cancelled'
           ? chalk.hex(colors.muted)('■')
           : status === 'blocked'
@@ -87,14 +88,14 @@ function renderMember(
   const branch = last ? '└' : '├';
   const marker =
     member.status === 'failed'
-      ? chalk.hex(colors.error)('×')
+      ? chalk.hex(colors.error)(GLYPH.failed)
       : member.status === 'waiting'
         ? chalk.hex(colors.warning)('◉')
         : member.status === 'done'
-          ? chalk.hex(colors.success)('✓')
+          ? chalk.hex(colors.success)(GLYPH.done)
           : member.status === 'stopped'
             ? chalk.hex(colors.muted)('■')
-            : chalk.hex(colors.accent)('●');
+            : chalk.hex(colors.accent)(GLYPH.on);
   const status =
     member.status === 'done'
       ? 'Done'

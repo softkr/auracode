@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import type {
   AuraProviderApiFormat,
   AuraDiscoverProviderModelsInput,
@@ -272,7 +274,7 @@ export class TuiProviderOnboarding implements Component, Focusable {
         chalk.hex(colors.text)(
           `Base URL: ${sanitizeTerminalText(this.presetBaseUrl || this.connection?.baseUrl || this.template?.baseUrl || '')}`,
         ),
-        chalk.hex(colors.dim)('ctrl+e edit URL · match the endpoint to your API plan'),
+        chalk.hex(colors.dim)('Ctrl+E edit URL · match the endpoint to your API plan'),
         ...this.renderModelApiKey(width),
         '',
         `${prompt}${input}`,
@@ -297,7 +299,7 @@ export class TuiProviderOnboarding implements Component, Focusable {
   }
 
   private renderModelApiKey(width: number): string[] {
-    const prefix = this.modelFocus === 'api-key' ? '› ' : '  ';
+    const prefix = this.modelFocus === 'api-key' ? `${GLYPH.focus} ` : '  ';
     const configured = this.modelApiKeyDraft || this.connection?.hasApiKey;
     const state = this.modelApiKeyDraft
       ? 'Ready for test'
@@ -861,25 +863,36 @@ export class TuiProviderOnboarding implements Component, Focusable {
   private footer(): string {
     if (this.busy) return this.discovering ? 'Importing models…' : 'Testing and saving…';
     if (this.mode === 'custom-discovered')
-      return '↑↓ select · type to search · enter test, save all, and use · esc back';
+      return keyHints(
+        KEY_HINT.select,
+        KEY_HINT.search,
+        'Enter test, save all, and use',
+        KEY_HINT.back,
+      );
     if (this.mode === 'model') {
-      if (this.editingModelApiKey) return 'enter keep for setup · ↓ models · esc cancel edit';
-      if (this.modelFocus === 'api-key') return 'enter edit API Key · ↓/tab models · esc models';
+      if (this.editingModelApiKey) return 'Enter keep for setup · ↓ models · Esc cancel edit';
+      if (this.modelFocus === 'api-key') return 'Enter edit API Key · ↓/Tab models · Esc models';
       if (this.selectedModelId)
-        return 'enter test, save, and use · tab API Key · esc close details';
-      return '↑↓ select · type to search · tab API Key · enter details · esc back';
+        return 'Enter test, save, and use · Tab API Key · Esc close details';
+      return keyHints(
+        KEY_HINT.select,
+        KEY_HINT.search,
+        'Tab API Key',
+        'Enter details',
+        KEY_HINT.back,
+      );
     }
-    if (this.mode === 'api-key') return 'enter continue to models · esc back';
-    if (this.mode === 'custom-model') return 'enter test, save, and use · esc back';
+    if (this.mode === 'api-key') return keyHints('Enter continue to models', KEY_HINT.back);
+    if (this.mode === 'custom-model') return keyHints('Enter test, save, and use', KEY_HINT.back);
     if (
       this.mode === 'preset-url' ||
       this.mode === 'custom-name' ||
       this.mode === 'custom-url' ||
       this.mode === 'alias'
     ) {
-      return 'enter continue · esc back';
+      return keyHints('Enter continue', KEY_HINT.back);
     }
-    return '↑↓ select · type to search · enter continue · esc back';
+    return keyHints(KEY_HINT.select, KEY_HINT.search, 'Enter continue', KEY_HINT.back);
   }
 
   private syncFocus(): void {

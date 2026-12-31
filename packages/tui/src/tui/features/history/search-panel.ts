@@ -1,10 +1,12 @@
+import { panelContentWidth, renderPanelFrame } from '../../widgets/panel-frame.js';
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { decodePluginMentions } from '../../widgets/editor/plugin-mentions.js';
 import { Input, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
 import { truncateToWidth, visibleWidth } from '../../rendering/text.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
 import {
-  renderTuiActionHint,
   tuiChalk as chalk,
   tuiColors as colors,
 } from '../../theme/runtime.js';
@@ -59,25 +61,29 @@ export class TuiHistorySearchPanel implements Component, Focusable {
     const matches = this.matches();
     this.selectedIndex = Math.min(this.selectedIndex, Math.max(0, matches.length - 1));
     this.searchInput.focused = this.focused;
-    const title = chalk.bold.hex(colors.signal)('Search prompt history');
-    const searchWidth = Math.max(1, safeWidth - visibleWidth(title) - 2);
+    const contentWidth = panelContentWidth(safeWidth);
+    const label = chalk.hex(colors.muted)('Search: ');
+    const searchWidth = Math.max(1, contentWidth - visibleWidth(label));
     const search = this.searchInput.render(searchWidth)[0] ?? '';
     const visible = matches.slice(0, 6);
     const rows = visible.length
       ? visible.map((entry, index) => {
           const selected = index === this.selectedIndex;
-          const prefix = selected ? chalk.bold.hex(colors.signal)('› ') : '  ';
+          const prefix = selected ? chalk.bold.hex(colors.signal)(`${GLYPH.focus} `) : '  ';
           const value = selected
             ? chalk.bold.hex(colors.text)(sanitizeTerminalText(decodePluginMentions(entry).text))
             : chalk.hex(colors.muted)(sanitizeTerminalText(decodePluginMentions(entry).text));
-          return fit(`${prefix}${value}`, safeWidth);
+          return fit(`${prefix}${value}`, contentWidth);
         })
-      : [fit(chalk.hex(colors.muted)('  No matching prompts'), safeWidth)];
-    return [
-      fit(`${title}  ${search}`, safeWidth),
-      ...rows,
-      fit(renderTuiActionHint('↑↓ select · Enter restore · Esc keep draft'), safeWidth),
-    ];
+      : [fit(chalk.hex(colors.muted)('  No matching prompts'), contentWidth)];
+    return renderPanelFrame(
+      {
+        title: 'Prompt history',
+        body: [`${label}${search}`, '', ...rows],
+        footer: keyHints(KEY_HINT.select, 'Enter restore', 'Esc keep draft'),
+      },
+      safeWidth,
+    );
   }
 
   private matches(): string[] {

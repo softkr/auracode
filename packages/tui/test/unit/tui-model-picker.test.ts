@@ -557,7 +557,7 @@ describe("TuiModelPicker", () => {
     );
 
     expect(stripAnsi(forced.render(80).join("\n"))).toContain("Thinking On");
-    expect(stripAnsi(forced.render(80).join("\n"))).not.toContain("←/→");
+    expect(stripAnsi(forced.render(80).join("\n"))).not.toContain("←→");
     forced.handleInput("\u001b[D");
     forced.handleInput("\r");
     expect(onSelect).toHaveBeenCalledWith(
@@ -670,7 +670,7 @@ describe("TuiModelPicker", () => {
     );
 
     const rendered = stripAnsi(picker.render(90).join("\n"));
-    expect(rendered).toContain("←/→ effort");
+    expect(rendered).toContain("←→ effort");
     expect(rendered).not.toContain("t thinking");
     expect(rendered).not.toContain("Thinking (");
     expect(rendered).not.toContain("[ Off ]");
@@ -778,7 +778,7 @@ describe("TuiModelPicker", () => {
     const rendered = stripAnsi(picker.render(100).join("\n"));
     expect(rendered).toContain("Effort max (fixed)");
     expect(rendered).not.toContain("Thinking On");
-    expect(rendered).not.toContain("←/→ effort");
+    expect(rendered).not.toContain("←→ effort");
     picker.handleInput("\r");
     expect(onSelect).toHaveBeenCalledWith(model, "max");
   });
@@ -836,7 +836,7 @@ describe("TuiModelPicker", () => {
 
     const rendered = stripAnsi(picker.render(80).join("\n"));
     expect(rendered).not.toContain("Think effort");
-    expect(rendered).toContain("←/→ thinking");
+    expect(rendered).toContain("←→ thinking");
 
     picker.handleInput("\u001b[D");
     picker.handleInput("\r");
@@ -889,7 +889,7 @@ describe("TuiModelPicker favorites", () => {
     expect(deepseek).toBeGreaterThan(kimi);
     expect(rendered.join("\n")).toContain("● ★ kimi-k3");
     expect(rendered.join("\n")).toContain("★ deepseek-v4-pro");
-    expect(rendered.join("\n")).toContain("ctrl+s unfavorite");
+    expect(rendered.join("\n")).toContain("Ctrl+S unfavorite");
 
     // The selected model is focused on its Favorites row and applies as itself.
     const focused = rendered.findIndex((line) => line.includes("› "));
@@ -907,7 +907,7 @@ describe("TuiModelPicker favorites", () => {
     const picker = new TuiModelPicker(catalog(), onSelect, vi.fn(), { onToggleFavorite });
 
     picker.handleInput("M2.7");
-    expect(lines(picker).join("\n")).toContain("ctrl+s favorite");
+    expect(lines(picker).join("\n")).toContain("Ctrl+S favorite");
     picker.handleInput(CTRL_S);
     expect(onToggleFavorite).toHaveBeenLastCalledWith(
       expect.objectContaining({ modelId: "acme-M2.7" }),

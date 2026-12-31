@@ -1,3 +1,4 @@
+import { GLYPH } from './glyphs.js';
 import { Chalk, type ChalkInstance } from 'chalk';
 import { highlight, supportsLanguage } from 'cli-highlight';
 import type { MarkdownTheme } from '../engine/public.js';
@@ -351,7 +352,9 @@ export const tuiStreamingMarkdownTheme = tuiMarkdownTheme;
 
 export const tuiSelectListTheme: SelectListTheme = {
   selectedPrefix: (text) => tuiChalk.hex(tuiColors.signal)(text),
-  selectedText: (text) => tuiChalk.bold.hex(tuiColors.signal)(text),
+  // The engine marks the row with an arrow; every other list here uses this sign.
+  selectedText: (text) =>
+    tuiChalk.bold.hex(tuiColors.signal)(text.replace(/^→ /u, `${GLYPH.focus} `)),
   description: (text) => tuiChalk.hex(tuiColors.muted)(text),
   scrollInfo: (text) => tuiChalk.hex(tuiColors.dim)(text),
   noMatch: (text) => tuiChalk.hex(tuiColors.dim)(text),

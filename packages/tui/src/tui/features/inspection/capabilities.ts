@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import type { TuiSkillList } from '../../../runtime/port.js';
 import { classifyTuiSkillSource, type TuiSkill } from './product-inspection.js';
 import {
@@ -49,11 +51,11 @@ export function createTuiSkillsInspectionPanel(
     title: 'Skills',
     subtitle,
     badge: {
-      label: `${skills.length}${result.hasMore ? '+' : ''} FOUND`,
+      label: `${skills.length}${result.hasMore ? '+' : ''} found`,
       tone: skills.length > 0 ? 'accent' : 'neutral',
     },
     sections,
-    footer: 'Esc close · read only',
+    footer: keyHints(KEY_HINT.close, 'read only'),
     layout: 'stacked',
     maxRows,
     onCancel,
@@ -64,7 +66,7 @@ function skillRow(skill: TuiSkill): TuiInspectionRow {
   const available = skill.enabled !== false;
   return {
     label: skill.displayName ?? skill.name,
-    value: `${available ? '● available' : '○ unavailable'} · ${skillSourceLabel(skill)}`,
+    value: `${available ? 'available' : `${GLYPH.off} unavailable`} · ${skillSourceLabel(skill)}`,
     tone: available ? 'success' : 'neutral',
     labelTone: 'neutral',
     labelBold: true,

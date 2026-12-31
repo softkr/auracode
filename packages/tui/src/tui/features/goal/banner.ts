@@ -1,3 +1,4 @@
+import { GLYPH } from '../../theme/glyphs.js';
 import type { ChalkInstance } from 'chalk';
 import type { GlobalThreadGoal } from '@mavis/shared/global-events';
 import { formatTuiDuration } from '../../rendering/duration.js';
@@ -82,13 +83,13 @@ export class TuiGoalBanner implements Component {
     const elapsed = formatGoalElapsed(this.elapsedSeconds(this.now()));
     const attachment = goal.hasKickoffAttachments ? ' · Attachment' : '';
     let header =
-      this.chalk.bold.hex(presentation.color)('◎ Goal') +
+      this.chalk.bold.hex(presentation.color)(`${GLYPH.goal} Goal`) +
       this.chalk.hex(colors.dim)(' · ') +
       this.chalk.bold.hex(presentation.color)(presentation.label) +
       this.chalk.hex(colors.muted)(` · ${elapsed} active${attachment}`);
     if (visibleWidth(header) > width) {
       header =
-        this.chalk.bold.hex(presentation.color)('◎ Goal') +
+        this.chalk.bold.hex(presentation.color)(`${GLYPH.goal} Goal`) +
         this.chalk.hex(colors.dim)(' · ') +
         this.chalk.bold.hex(presentation.color)(presentation.label) +
         this.chalk.hex(colors.muted)(` · ${elapsed}`);
@@ -137,7 +138,7 @@ export function formatGoalElapsed(rawSeconds: number): string {
 
 export function formatGoalCompletionReceipt(goal: GlobalThreadGoal): string {
   return [
-    '✓ Goal complete',
+    `${GLYPH.done} Goal complete`,
     formatGoalElapsed(goal.timeUsedSeconds),
     `${formatGoalCount(goal.tokensUsed)} tokens`,
     `${formatGoalCount(goal.turnsUsed)} turns`,

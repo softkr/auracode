@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import type { TuiBackgroundTask } from '../../runtime/port.js';
 import type { TuiAgentTeamSnapshot } from '../agent-team/model.js';
 import type { Component } from '../rendering/component.js';
@@ -153,14 +154,14 @@ function renderWorkHeader(
   ].filter((value): value is string => Boolean(value));
   const marker =
     failed > 0
-      ? chalk.hex(colors.error)('×')
+      ? chalk.hex(colors.error)(GLYPH.failed)
       : agentWaiting > 0 || tasks.some((task) => task.status === 'stopping')
         ? chalk.hex(colors.warning)('◉')
         : agentActive > 0 || backgroundActive > 0
           ? chalk.hex(colors.accent)('◐')
           : cancelled > 0 && ready === 0
             ? chalk.hex(colors.muted)('■')
-            : chalk.hex(colors.success)('✓');
+            : chalk.hex(colors.success)(GLYPH.done);
   return truncateToWidth(
     `${marker} ${chalk.bold.hex(colors.text)('Tasks')}${chalk.hex(colors.muted)(` · ${counts.join(' · ')} · /tasks details`)}`,
     width,

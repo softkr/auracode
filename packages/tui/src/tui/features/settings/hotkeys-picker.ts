@@ -1,3 +1,4 @@
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { panelLayout } from '../../widgets/panel-frame.js';
 import { matchesKey, parseKey, type KeyId } from '../../engine/public.js';
 import type { Component } from '../../rendering/component.js';
@@ -79,8 +80,8 @@ export class TuiHotkeysPicker implements Component {
       width,
       height,
       this.editing
-        ? 'Press a key · Enter save · Backspace clear · Esc cancel'
-        : '↑↓ select · Enter modify · r reset · Esc close',
+        ? keyHints('Press a key', 'Enter save', 'Backspace clear', KEY_HINT.cancel)
+        : keyHints(KEY_HINT.select, 'Enter modify', 'r reset', KEY_HINT.close),
     );
     const details = [
       ...(selected && layout.bodyHeight >= 6

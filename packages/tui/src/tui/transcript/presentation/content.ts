@@ -1,3 +1,4 @@
+import { GLYPH } from '../../theme/glyphs.js';
 import { formatTuiDuration } from '../../rendering/duration.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
 import { formatTuiToolSummary } from './tool-summary.js';
@@ -127,18 +128,18 @@ function transcriptCellTarget(cell: TranscriptCell): string | undefined {
 function statusPresentation(
   cell: TranscriptCell,
 ): Pick<TranscriptCellPresentation, 'marker' | 'tone'> {
-  if (cell.status === 'failed') return { marker: '×', tone: 'error' };
-  if (cell.status === 'blocked') return { marker: '◆', tone: 'warning' };
+  if (cell.status === 'failed') return { marker: GLYPH.failed, tone: 'error' };
+  if (cell.status === 'blocked') return { marker: GLYPH.waiting, tone: 'warning' };
   if (cell.status === 'pending' || cell.status === 'running')
-    return { marker: '●', tone: 'accent' };
-  if (cell.status === 'cancelled') return { marker: '○', tone: 'warning' };
+    return { marker: GLYPH.on, tone: 'accent' };
+  if (cell.status === 'cancelled') return { marker: GLYPH.off, tone: 'warning' };
   if (cell.kind === 'warning') return { marker: '!', tone: 'warning' };
-  if (cell.kind === 'error') return { marker: '×', tone: 'error' };
-  if (cell.kind === 'user') return { marker: '●', tone: 'accent' };
-  if (cell.kind === 'assistant') return { marker: '●', tone: 'neutral' };
-  if (cell.kind === 'thinking') return { marker: '◆', tone: 'neutral' };
+  if (cell.kind === 'error') return { marker: GLYPH.failed, tone: 'error' };
+  if (cell.kind === 'user') return { marker: GLYPH.on, tone: 'accent' };
+  if (cell.kind === 'assistant') return { marker: GLYPH.on, tone: 'neutral' };
+  if (cell.kind === 'thinking') return { marker: GLYPH.waiting, tone: 'neutral' };
   if (cell.kind === 'assistant-preamble') return { marker: '·', tone: 'neutral' };
-  if (cell.kind === 'review') return { marker: '✓', tone: 'success' };
+  if (cell.kind === 'review') return { marker: GLYPH.done, tone: 'success' };
   if (
     cell.kind === 'turn-duration' ||
     cell.kind === 'usage' ||
@@ -148,8 +149,8 @@ function statusPresentation(
     return { marker: '·', tone: 'neutral' };
   }
   if (cell.kind === 'diff') return { marker: '±', tone: 'success' };
-  if (cell.kind === 'final-summary') return { marker: '◆', tone: 'success' };
-  return { marker: '✓', tone: 'success' };
+  if (cell.kind === 'final-summary') return { marker: GLYPH.waiting, tone: 'success' };
+  return { marker: GLYPH.done, tone: 'success' };
 }
 
 function titleCase(value: string): string {

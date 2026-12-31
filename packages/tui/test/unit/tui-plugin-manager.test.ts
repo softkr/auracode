@@ -83,7 +83,7 @@ describe('TuiPluginManager', () => {
     await vi.waitFor(() =>
       expect(options.onInstall).toHaveBeenCalledWith(expect.objectContaining({ name: 'calendar' })),
     );
-    expect(stripVTControlCharacters(manager.render(80).join('\n'))).toContain('[*]');
+    expect(stripVTControlCharacters(manager.render(80).join('\n'))).toContain('●');
 
     manager.handleInput('\x1b');
     manager.handleInput('\t');
@@ -134,7 +134,7 @@ describe('TuiPluginManager', () => {
     );
     const rendered = stripVTControlCharacters(manager.render(80).join('\n'));
     expect(rendered).toContain('Search: doc');
-    expect(rendered).toContain('[-] Documents');
+    expect(rendered).toContain('○ Documents');
   });
 
   it.each(['\u001B[32;2u', '\u001B[27;2;32~'])(
@@ -168,7 +168,9 @@ describe('TuiPluginManager', () => {
     manager.handleInput('新');
 
     const lines = manager.render(80);
-    const searchLine = lines.find((line) => stripVTControlCharacters(line).startsWith('  Search: '));
+    const searchLine = lines.find((line) =>
+      stripVTControlCharacters(line).startsWith('  Search: '),
+    );
     expect(searchLine).toBeDefined();
     expect(searchLine).toContain(CURSOR_MARKER);
     expect(stripAnsi(searchLine ?? '')).toContain('Search: 文新档');
@@ -187,12 +189,12 @@ describe('TuiPluginManager', () => {
     await vi.waitFor(() => expect(options.onSetEnabled).toHaveBeenCalledTimes(1));
     let rendered = stripVTControlCharacters(manager.render(80).join('\n'));
     expect(rendered).toContain("Couldn't update Documents");
-    expect(rendered).toContain('[*] Documents');
+    expect(rendered).toContain('● Documents');
 
     manager.handleInput(' ');
     await vi.waitFor(() => expect(options.onSetEnabled).toHaveBeenCalledTimes(2));
     rendered = stripVTControlCharacters(manager.render(80).join('\n'));
-    expect(rendered).toContain('[-] Documents');
+    expect(rendered).toContain('○ Documents');
 
     manager.handleInput('\x12');
     await vi.waitFor(() => expect(options.onRefresh).toHaveBeenCalledTimes(1));
@@ -226,6 +228,6 @@ describe('TuiPluginManager', () => {
     await Promise.resolve();
 
     expect(options.requestRender).toHaveBeenCalledTimes(rendersBeforeDispose);
-    expect(stripVTControlCharacters(manager.render(80).join('\n'))).toContain('[*] Documents');
+    expect(stripVTControlCharacters(manager.render(80).join('\n'))).toContain('● Documents');
   });
 });

@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import type {
   AuraProviderView,
   AuraSaveProviderCandidateInput,
@@ -86,7 +88,7 @@ export class TuiProviderEditor implements Component, Focusable {
       '',
     ];
     const rows = FIELDS.map((field, index) => {
-      const label = `${this.selected === index ? '›' : ' '} ${field}: ${sanitizeTerminalText(values[index] ?? '')}`;
+      const label = `${this.selected === index ? GLYPH.focus : ' '} ${field}: ${sanitizeTerminalText(values[index] ?? '')}`;
       return this.selected === index ? chalk.hex(colors.signal)(label) : label;
     });
     const body = [
@@ -96,7 +98,12 @@ export class TuiProviderEditor implements Component, Focusable {
       '',
       ...rows,
       ...(this.editing
-        ? ['', ...(this.selected === 0 ? this.secretInput : this.textInput).render(panelContentWidth(width))]
+        ? [
+            '',
+            ...(this.selected === 0 ? this.secretInput : this.textInput).render(
+              panelContentWidth(width),
+            ),
+          ]
         : []),
       ...(this.selected === 2
         ? [
@@ -114,8 +121,8 @@ export class TuiProviderEditor implements Component, Focusable {
         footer: this.busy
           ? 'Testing and saving…'
           : this.editing
-            ? 'Enter keep change · Esc back'
-            : '↑↓ select · Enter edit or save · Esc back',
+            ? keyHints('Enter keep change', KEY_HINT.back)
+            : keyHints(KEY_HINT.select, 'Enter edit or save', KEY_HINT.back),
       },
       width,
     );

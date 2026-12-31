@@ -1,3 +1,4 @@
+import { KEY_HINT } from '../../theme/key-hints.js';
 import { getKeybindings, Markdown } from '../../engine/public.js';
 import type { ActiveTuiQuestionnaire } from '../../interaction/questionnaire.js';
 import type { Component } from '../../rendering/component.js';
@@ -110,7 +111,7 @@ export class TuiPlanViewerPanel implements Component {
           ...navigation.map(renderTuiActionHint),
         ],
         body,
-        footer: this.options.footer?.() ?? 'Esc close',
+        footer: this.options.footer?.() ?? KEY_HINT.close,
       },
       width,
       'signal',

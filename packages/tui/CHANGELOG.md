@@ -9,6 +9,7 @@
 - One slow light above the prompt replaces the spinner; `tui.motion: off` keeps it still.
 - A calmer foot of the screen: the welcome no longer repeats the model and folder below the prompt, the rows there line up with your text, and starting up no longer flickers.
 - Panels lost their boxes: a line in the logo colors, the title, the content, and the keys. A request for your approval has an ochre line. Full-screen panels line up with your text too, and a short list keeps its keys next to it.
+- One word for each key and one sign for each state, everywhere: `Esc close`, `Esc back`, `● current`, and the same permission names in the picker and the status line.
 
 ## 0.8.5 · 2026-12-28
 

@@ -1,3 +1,5 @@
+import { GLYPH } from '../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../theme/key-hints.js';
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import { formatProductTime } from '@mavis/shared/product-time';
 import {
@@ -324,7 +326,7 @@ export class TuiBackgroundWorkPanel implements TuiFeatureScreen {
     if (width === 0) return [];
     let hint: string;
     if (this.detailTaskId || this.deliveredSessionId) {
-      hint = 'PgUp/PgDn scroll · Esc back · Q close';
+      hint = keyHints(KEY_HINT.page, KEY_HINT.back, 'q close');
     } else {
       this.syncSelection(view.entries);
       const selected = view.entries[this.selectedIndex];
@@ -336,7 +338,7 @@ export class TuiBackgroundWorkPanel implements TuiFeatureScreen {
       } else if (selected?.kind === 'runtime-task') {
         actions.push('Enter inspect');
       }
-      hint = ['↑↓ select', 'PgUp/PgDn scroll', ...actions, 'Esc return'].join(' · ');
+      hint = [KEY_HINT.select, KEY_HINT.page, ...actions, KEY_HINT.close].join(' · ');
     }
     return renderPanelHints(hint, width);
   }
@@ -467,7 +469,7 @@ function renderEntry(
   snapshot: TuiAgentTeamSnapshot,
   width: number,
 ): string {
-  const rail = selected ? chalk.bold.hex(colors.signal)('›') : ' ';
+  const rail = selected ? chalk.bold.hex(colors.signal)(GLYPH.focus) : ' ';
   if (entry.kind === 'agent') {
     const member = entry.member;
     const label = tuiAgentTeamMemberLabel(member, snapshot);
@@ -512,11 +514,11 @@ function isActiveTask(status: TuiBackgroundTask['status']): boolean {
 }
 
 function entryMarker(status: TuiAgentTeamMember['status'] | TuiBackgroundTask['status']): string {
-  if (status === 'failed' || status === 'lost') return chalk.hex(colors.error)('×');
+  if (status === 'failed' || status === 'lost') return chalk.hex(colors.error)(GLYPH.failed);
   if (status === 'waiting' || status === 'stopping') return chalk.hex(colors.warning)('◉');
-  if (status === 'done' || status === 'succeeded') return chalk.hex(colors.success)('✓');
+  if (status === 'done' || status === 'succeeded') return chalk.hex(colors.success)(GLYPH.done);
   if (status === 'stopped' || status === 'canceled') return chalk.hex(colors.muted)('■');
-  return chalk.hex(colors.accent)('●');
+  return chalk.hex(colors.accent)(GLYPH.on);
 }
 
 function statusColor(status: TuiBackgroundTask['status']): string {

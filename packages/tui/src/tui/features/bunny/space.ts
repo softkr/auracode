@@ -1,3 +1,4 @@
+import { GLYPH } from '../../theme/glyphs.js';
 import type {
   TuiBunnyAssignment,
   TuiBunnyAssignmentState,
@@ -81,7 +82,7 @@ export class TuiBunnySpaceFlow {
       ? `현재 업무: ${spaceLabel(currentId, spaces)}(${currentId})`
       : '현재 업무: 선택 안 함';
     const rows = spaces.map(
-      (space) => `${space.id === currentId ? '●' : '·'} ${space.name}  ${space.id}`,
+      (space) => `${space.id === currentId ? GLYPH.on : '·'} ${space.name}  ${space.id}`,
     );
     this.options.append(
       [current, '', '업무:', ...(rows.length > 0 ? rows : ['(없음)']), '', USAGE].join('\n'),

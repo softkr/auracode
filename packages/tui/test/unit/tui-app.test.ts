@@ -623,7 +623,7 @@ describe("createTuiApp", () => {
         terminal.input?.("\r");
         await vi.waitFor(() => expect(app.interaction.isActive()).toBe(true));
         expect(stripAnsi(app.interaction.render(80).join("\n"))).toContain(
-          "[x] current-dir",
+          "● current-dir",
         );
         terminal.input?.(" ");
         terminal.input?.("\r");
@@ -633,7 +633,7 @@ describe("createTuiApp", () => {
         terminal.input?.("\r");
         await vi.waitFor(() => expect(app.interaction.isActive()).toBe(true));
         expect(stripAnsi(app.interaction.render(80).join("\n"))).toContain(
-          "[ ] current-dir",
+          "○ current-dir",
         );
         terminal.input?.("\x1b");
         expect(app.interaction.isActive()).toBe(false);
@@ -4780,7 +4780,7 @@ describe("createTuiApp", () => {
     await app.ready;
     await app.submit("/permission");
     expect(app.interaction.current()?.render?.(100).join("\n")).toContain(
-      "AUTONOMOUS  Never stop to ask, until you quit",
+      "Autonomous   Never stop to ask, until you quit",
     );
     terminal.input?.("4");
     await vi.waitFor(() =>
@@ -5083,11 +5083,10 @@ describe("createTuiApp", () => {
 
     expect(app.interaction.isActive()).toBe(true);
     const rendered = app.interaction.current()?.render?.(100).join("\n") ?? "";
-    expect(rendered).toMatch(/^─+\n {2}Permission /u);
-    expect(rendered).toContain("Current · Auto");
-    expect(rendered).toContain("ASK");
-    expect(rendered).toContain("› AUTO");
-    expect(rendered).toContain("FULL");
+    expect(rendered).toMatch(/^─+\n {2}Permission\n/u);
+    expect(rendered).toContain("Ask ");
+    expect(rendered).toMatch(/› Auto .*● current/u);
+    expect(rendered).toContain("Full access");
     expect(runtime.setPermissionMode).not.toHaveBeenCalled();
 
     terminal.input?.("\u001b[B");
@@ -5298,7 +5297,7 @@ describe("createTuiApp", () => {
     expect(skillsOutput).toContain("Skills");
     expect(skillsOutput).toContain("Built-in · 1");
     expect(skillsOutput).toContain("Docs");
-    expect(skillsOutput).toContain("● available · builtin");
+    expect(skillsOutput).toContain("available · builtin");
     expect(mcpOutput).toContain("MCP servers");
     expect(mcpOutput).toContain("browser");
     expect(mcpOutput).toContain("◆ configured · stdio");

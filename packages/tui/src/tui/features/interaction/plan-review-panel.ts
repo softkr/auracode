@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT } from '../../theme/key-hints.js';
 import { matchesKey, type TuiMouseEvent } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
 import {
@@ -224,7 +226,7 @@ export class TuiPlanReviewPanel implements Component, Focusable {
           footer: [
             'Enter send',
             ...(shortcut ? [`${shortcut} view full plan`] : []),
-            'Esc back',
+            KEY_HINT.back,
           ].join(' · '),
         },
         safeWidth,
@@ -285,7 +287,11 @@ export class TuiPlanReviewPanel implements Component, Focusable {
         renderPlanReviewOption(label, index === this.selectedIndex),
       ),
     ];
-    const firstOptionRow = panelLayout(safeWidth, undefined, undefined, { dense: true }).bodyStart + descriptionLines.length + pathLines.length + 1;
+    const firstOptionRow =
+      panelLayout(safeWidth, undefined, undefined, { dense: true }).bodyStart +
+      descriptionLines.length +
+      pathLines.length +
+      1;
     this.optionRows = PLAN_REVIEW_OPTIONS.map((_, index) => firstOptionRow + index);
     return renderQuestionnaireFrame(
       {
@@ -293,8 +299,8 @@ export class TuiPlanReviewPanel implements Component, Focusable {
         meta: chalk.hex(colors.muted)('frozen snapshot'),
         body,
         footer: [
-          '↑/↓ select',
-          'Enter confirm',
+          KEY_HINT.select,
+          KEY_HINT.confirm,
           ...(shortcut ? [`${shortcut} view full plan`] : []),
           'Esc skip',
         ].join(' · '),
@@ -313,6 +319,6 @@ export function isTuiPlanReview(state: ActiveTuiQuestionnaire): boolean {
 
 function renderPlanReviewOption(label: string, selected: boolean): string {
   if (selected)
-    return `${chalk.bold.hex(colors.signal)('›')} ${chalk.bold.hex(colors.text)(label)}`;
+    return `${chalk.bold.hex(colors.signal)(GLYPH.focus)} ${chalk.bold.hex(colors.text)(label)}`;
   return `  ${chalk.hex(colors.muted)(label)}`;
 }

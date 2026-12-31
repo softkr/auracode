@@ -34,12 +34,12 @@ describe('Aura Code capability inspection', () => {
     const rendered = stripVTControlCharacters(panel.render(80).join('\n'));
 
     expect(rendered).toContain('Skills');
-    expect(rendered).toContain('2+ FOUND');
+    expect(rendered).toContain('2+ found');
     expect(rendered).toContain('Matching “doc”');
     expect(rendered).toContain('Built-in · 1');
     expect(rendered).toContain('User · 1');
     expect(rendered).toContain('Docs');
-    expect(rendered).toContain('● available · builtin-agent');
+    expect(rendered).toContain('available · builtin-agent');
     expect(rendered).toContain('Read project documentation');
     expect(rendered).toContain('○ unavailable · workspace');
     expect(rendered).toContain('read only   Esc close');

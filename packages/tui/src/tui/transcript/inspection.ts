@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import { sanitizeTerminalText } from '../rendering/terminal-text.js';
 import { BorderedTable, type BorderedTableSection } from '../foundation/bordered-table.js';
 import { truncateToWidth } from '../rendering/text.js';
@@ -110,10 +111,10 @@ function flatten(value: string): string {
 }
 
 function badgeMarker(tone: TranscriptInspectionTone): string {
-  if (tone === 'success') return '●';
+  if (tone === 'success') return GLYPH.on;
   if (tone === 'warning' || tone === 'error') return '!';
-  if (tone === 'accent') return '◆';
-  return '○';
+  if (tone === 'accent') return GLYPH.waiting;
+  return GLYPH.off;
 }
 
 function paintTone(value: string, tone: TranscriptInspectionTone): string {

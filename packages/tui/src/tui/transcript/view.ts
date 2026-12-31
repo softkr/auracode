@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import { TranscriptReplayCache, type TranscriptRenderedUnit } from './replay-cache.js';
 import { formatTokensPerSecond } from '../rendering/output-rate.js';
 import { Markdown, Text, type TuiMouseEvent } from '../engine/public.js';
@@ -1374,10 +1375,10 @@ function renderCell(
     const failed = cell.status === 'failed';
     const cancelled = cell.status === 'cancelled';
     const marker = failed
-      ? chalk.hex(colors.error)('×')
+      ? chalk.hex(colors.error)(GLYPH.failed)
       : cancelled
-        ? chalk.hex(colors.warning)('○')
-        : chalk.hex(running ? colors.warning : colors.success)(running ? '…' : '✓');
+        ? chalk.hex(colors.warning)(GLYPH.off)
+        : chalk.hex(running ? colors.warning : colors.success)(running ? '…' : GLYPH.done);
     const heading = chalk.bold.hex(
       failed ? colors.error : cancelled ? colors.warning : colors.text,
     )(sanitizeTerminalText(cell.title ?? 'Code review'));
@@ -1545,7 +1546,7 @@ function renderCell(
   }
 
   if (cell.kind === 'error') {
-    return [...new Text(chalk.hex(colors.error)(`× Error  ${cell.content}`), 2, 0).render(width)];
+    return [...new Text(chalk.hex(colors.error)(`${GLYPH.failed} Error  ${cell.content}`), 2, 0).render(width)];
   }
 
   if (cell.kind === 'warning') {
@@ -1693,7 +1694,7 @@ function sanitizeDelegationLabel(value: string | undefined, fallback: string): s
 function renderUserIntent(content: string, width: number): string[] {
   const normalizedWidth = Math.max(0, Math.floor(width));
   if (normalizedWidth === 0) return [];
-  const mark = `${chalk.hex(colors.signal)('›')} `;
+  const mark = `${chalk.hex(colors.signal)(GLYPH.focus)} `;
   const body = wrapLiteralUserText(content, Math.max(1, normalizedWidth - 2));
   return (body.length > 0 ? body : ['']).map((line, index) =>
     truncateToWidth(
@@ -1713,7 +1714,7 @@ function renderUserMessage(cell: TranscriptCell, width: number): string[] {
   // A cancelled user row (prompt restored to the composer on abort) stays in
   // the history with a muted marker, matching the cancelled-todo precedent.
   if (cell.status === 'cancelled') {
-    return [chalk.hex(colors.muted)('× Cancelled'), ...rows];
+    return [chalk.hex(colors.muted)(`${GLYPH.failed} Cancelled`), ...rows];
   }
   return rows;
 }
@@ -1753,7 +1754,7 @@ function renderPendingSteerMessage(cell: TranscriptCell, width: number): string[
 }
 
 function pendingSteerPresentation(status: TranscriptCell['status']): {
-  marker: '↳' | '×';
+  marker: '↳' | typeof GLYPH.failed;
   label: string;
   color: string;
 } {
@@ -1761,9 +1762,9 @@ function pendingSteerPresentation(status: TranscriptCell['status']): {
     return { marker: '↳', label: 'Next', color: colors.signal };
   }
   if (status === 'failed') {
-    return { marker: '×', label: 'May not have applied', color: colors.error };
+    return { marker: GLYPH.failed, label: 'May not have applied', color: colors.error };
   }
-  return { marker: '×', label: 'Not applied', color: colors.muted };
+  return { marker: GLYPH.failed, label: 'Not applied', color: colors.muted };
 }
 
 function trimTerminalLineEnd(line: string): string {
@@ -1894,24 +1895,24 @@ function todoItemPresentation(status: NonNullable<TranscriptCell['todoItems']>[n
 } {
   if (status === 'completed') {
     return {
-      marker: chalk.hex(colors.success)('✓'),
+      marker: chalk.hex(colors.success)(GLYPH.done),
       text: (content) => chalk.hex(colors.muted).strikethrough(content),
     };
   }
   if (status === 'in_progress') {
     return {
-      marker: chalk.hex(colors.accent)('●'),
+      marker: chalk.hex(colors.accent)(GLYPH.on),
       text: (content) => chalk.hex(colors.text)(content),
     };
   }
   if (status === 'cancelled') {
     return {
-      marker: chalk.hex(colors.muted)('×'),
+      marker: chalk.hex(colors.muted)(GLYPH.failed),
       text: (content) => chalk.hex(colors.muted).strikethrough(content),
     };
   }
   return {
-    marker: chalk.hex(colors.muted)('○'),
+    marker: chalk.hex(colors.muted)(GLYPH.off),
     text: (content) => chalk.hex(colors.muted)(content),
   };
 }
@@ -1934,7 +1935,7 @@ function renderPermissionReceipt(cell: TranscriptCell, width: number): string[] 
   if (cell.status !== 'resolved') return [];
   const denied = cell.detail?.startsWith('Denied') ?? false;
   const color = denied ? colors.error : resolveTuiDecisionColor('permission', true);
-  const marker = denied ? '×' : '✓';
+  const marker = denied ? GLYPH.failed : GLYPH.done;
   const title = cell.detail ?? `Resolved: ${cell.title ?? 'tool action'}`;
   const heading = truncateToWidth(
     `${chalk.bold.hex(color)(marker)} ${chalk.bold.hex(colors.text)(title)}`,
@@ -1956,7 +1957,7 @@ function renderQuestionReceipt(cell: TranscriptCell, width: number): string[] {
   // native scrollback owns reading it; the decision panel below stays compact.
   if (cell.contentFormat === 'markdown') {
     const resolved = cell.status === 'resolved';
-    const marker = resolved ? '✓' : '◆';
+    const marker = resolved ? GLYPH.done : GLYPH.waiting;
     const color = resolved ? colors.success : colors.signal;
     const heading = truncateToWidth(
       `${chalk.bold.hex(color)(marker)} ${chalk.bold.hex(colors.text)(cell.title ?? 'Plan Review')}`,
@@ -1973,10 +1974,10 @@ function renderQuestionReceipt(cell: TranscriptCell, width: number): string[] {
 
   const presentation =
     cell.status === 'resolved'
-      ? { marker: '✓', title: cell.title ?? 'Answers sent', color: colors.success }
+      ? { marker: GLYPH.done, title: cell.title ?? 'Answers sent', color: colors.success }
       : cell.status === 'pending'
-        ? { marker: '●', title: 'Sending answers…', color: colors.accent }
-        : { marker: '◆', title: 'Answers so far', color: colors.signal };
+        ? { marker: GLYPH.on, title: 'Sending answers…', color: colors.accent }
+        : { marker: GLYPH.waiting, title: 'Answers so far', color: colors.signal };
   const heading = truncateToWidth(
     `${chalk.bold.hex(presentation.color)(presentation.marker)} ${chalk.bold.hex(colors.text)(presentation.title)}`,
     Math.max(0, width),

@@ -1,3 +1,5 @@
+import { GLYPH } from '../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../theme/key-hints.js';
 import {
   panelContentWidth,
   renderPanelHeader,
@@ -123,7 +125,10 @@ export class TuiAgentTeamPanel implements TuiFeatureScreen {
   private renderFooter(rawWidth: number): string[] {
     const width = Math.max(0, Math.floor(rawWidth));
     if (width === 0) return [];
-    return renderPanelHints('↑↓ select · PgUp/PgDn scroll · Enter open transcript · Esc return', width);
+    return renderPanelHints(
+      keyHints(KEY_HINT.select, KEY_HINT.page, 'Enter open transcript', KEY_HINT.close),
+      width,
+    );
   }
 
   private syncSelection(members: readonly TuiAgentTeamMember[]): void {
@@ -165,7 +170,7 @@ function renderMember(
   activeSessionId: string | undefined,
   width: number,
 ): string {
-  const rail = selected ? chalk.bold.hex(colors.signal)('›') : ' ';
+  const rail = selected ? chalk.bold.hex(colors.signal)(GLYPH.focus) : ' ';
   const name = (selected ? chalk.bold.hex(colors.signal) : chalk.hex(colors.text))(
     tuiAgentTeamMemberLabel(member, snapshot),
   );

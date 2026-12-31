@@ -1,16 +1,12 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import {
   panelContentWidth,
   renderPanelHeader,
   renderPanelRow,
   renderPanelHints,
 } from '../../widgets/panel-frame.js';
-import {
-  decodePrintableKey,
-  Input,
-  Markdown,
-  matchesKey,
-  Text,
-} from '../../engine/public.js';
+import { decodePrintableKey, Input, Markdown, matchesKey, Text } from '../../engine/public.js';
 import { projectAssistantContentForTerminal } from '../../../application/assistant-content.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
 import type { Component, Focusable } from '../../rendering/component.js';
@@ -256,7 +252,11 @@ export class TuiTranscriptPanel implements TuiFeatureScreen, Component, Focusabl
     const matchStatus = chalk.hex(colors.muted)(
       `${this.searchMatches.length} ${this.searchMatches.length === 1 ? 'match' : 'matches'}`,
     );
-    return [...heading, renderPanelRow(`${prompt}${search}`, width), renderPanelRow(matchStatus, width)];
+    return [
+      ...heading,
+      renderPanelRow(`${prompt}${search}`, width),
+      renderPanelRow(matchStatus, width),
+    ];
   }
 
   private renderFooter(width: number): string[] {
@@ -265,8 +265,8 @@ export class TuiTranscriptPanel implements TuiFeatureScreen, Component, Focusabl
     const primary = expanded ? 'Enter collapse' : 'Enter expand';
     const action = `${primary}${this.options.onForkFromUserMessage ? ' · w fork' : ''}${presentTranscriptCellSafe(selected)?.target ? ' · o open' : ''} · y last reply · e export · / find · c copy · r raw`;
     const footer = this.notice
-      ? `Esc close · ${this.notice}`
-      : `${action} · Esc close`;
+      ? keyHints(KEY_HINT.close, this.notice)
+      : keyHints(action, KEY_HINT.close);
     return renderPanelHints(footer, width);
   }
 
@@ -466,7 +466,7 @@ export class TuiTranscriptPanel implements TuiFeatureScreen, Component, Focusabl
   private renderBlock(cell: TranscriptCell, width: number, selected: boolean): string[] {
     const presentation = presentTranscriptCell(cell);
     const marker = paintTone(presentation.marker, presentation.tone);
-    const selector = selected ? chalk.bold.hex(colors.signal)('›') : ' ';
+    const selector = selected ? chalk.bold.hex(colors.signal)(GLYPH.focus) : ' ';
     const title = selected
       ? chalk.bold.hex(colors.signal)(presentation.title)
       : chalk.hex(colors.text)(presentation.title);
@@ -568,7 +568,7 @@ export class TuiTranscriptPanel implements TuiFeatureScreen, Component, Focusabl
     return [
       truncateToWidth(chalk.bold.hex(colors.signal)('Transcript'), width, '…'),
       truncateToWidth(title, width, '…'),
-      truncateToWidth(renderTuiActionHint('Esc close'), width, '…'),
+      truncateToWidth(renderTuiActionHint(KEY_HINT.close), width, '…'),
     ].slice(0, height);
   }
 

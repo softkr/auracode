@@ -4312,6 +4312,8 @@
     "packages/tui/src/tui/theme/controller.ts",
     "packages/tui/src/tui/theme/custom-themes.ts",
     "packages/tui/src/tui/theme/detection.ts",
+    "packages/tui/src/tui/theme/glyphs.ts",
+    "packages/tui/src/tui/theme/key-hints.ts",
     "packages/tui/src/tui/theme/palettes.ts",
     "packages/tui/src/tui/theme/registry.ts",
     "packages/tui/src/tui/theme/render-binding.ts",

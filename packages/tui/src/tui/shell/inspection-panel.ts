@@ -1,3 +1,4 @@
+import { KEY_HINT, keyHints } from '../theme/key-hints.js';
 import { panelLayout } from '../widgets/panel-frame.js';
 import { Key, matchesKey } from '../engine/public.js';
 import type { Component, Focusable } from '../rendering/component.js';
@@ -90,8 +91,9 @@ export class TuiInspectionPanel implements Component, Focusable {
   }
 
   renderViewport(width: number, height?: number): string[] {
-    const base = flatten(this.options.footer ?? 'Esc close');
-    const footer = width < 44 ? `↑↓ scroll · ${base}` : `↑↓ / PgUp/PgDn scroll · ${base}`;
+    const base = flatten(this.options.footer ?? KEY_HINT.close);
+    const footer =
+      width < 44 ? keyHints(KEY_HINT.scroll, base) : keyHints(KEY_HINT.scroll, KEY_HINT.page, base);
     const initial = panelLayout(width, height, footer);
     const body = this.renderBody(initial.contentWidth + 4, height !== undefined && height <= 12);
     const scrollable = body.length > initial.bodyHeight;

@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import {
   describeMcpAuthError,
   describeMcpAuthTarget,
@@ -231,7 +233,14 @@ export class TuiMcpManager implements Component, Focusable {
     const layout = panelLayout(
       width,
       height,
-      'Enter authorize · R reauthorize · D disconnect · Ctrl+R refresh · ↑↓ select · Esc close',
+      keyHints(
+        'Enter authorize',
+        'R reauthorize',
+        'D disconnect',
+        'Ctrl+R refresh',
+        KEY_HINT.select,
+        KEY_HINT.close,
+      ),
     );
     const contentWidth = Math.max(1, layout.contentWidth);
     const header = [
@@ -254,8 +263,8 @@ export class TuiMcpManager implements Component, Focusable {
       {
         title: 'MCP servers',
         meta: attention
-          ? chalk.bold.hex(colors.error)(`${attention} NEED AUTH`)
-          : chalk.bold.hex(colors.success)(`${available}/${this.rows.length} AVAILABLE`),
+          ? chalk.hex(colors.error)(`${attention} need sign-in`)
+          : `${available} of ${this.rows.length} available`,
         body: [...header, ...lines.slice(this.scrollOffset, this.scrollOffset + rowsHeight)],
       },
       attention ? 'warning' : 'signal',
@@ -303,7 +312,7 @@ export class TuiMcpManager implements Component, Focusable {
     width: number,
     height?: number,
   ): string[] {
-    const layout = panelLayout(width, height, 'Y continue · N cancel · Esc cancel');
+    const layout = panelLayout(width, height, keyHints('Y continue', 'N cancel', KEY_HINT.cancel));
     const contentWidth = Math.max(1, layout.contentWidth);
     const confirmation = phase.attempt.confirmation;
     const body = [
@@ -327,7 +336,7 @@ export class TuiMcpManager implements Component, Focusable {
     const layout = panelLayout(
       width,
       height,
-      phase.manual ? `${copy}Enter submit · Esc cancel` : `${copy}Esc cancel`,
+      phase.manual ? keyHints(`${copy}Enter submit`, KEY_HINT.cancel) : `${copy}Esc cancel`,
     );
     const contentWidth = Math.max(1, layout.contentWidth);
     const url = sanitizeTerminalText(phase.attempt.authUrl);
@@ -710,7 +719,7 @@ function renderRow(
   labelWidth: number,
   width: number,
 ): string[] {
-  const cursor = selected ? chalk.bold.hex(colors.signal)('›') : ' ';
+  const cursor = selected ? chalk.bold.hex(colors.signal)(GLYPH.focus) : ' ';
   const name = truncateToWidth(sanitizeTerminalText(row.name), labelWidth, '…');
   const paddedName = `${name}${' '.repeat(Math.max(0, labelWidth - visibleWidth(name)))}`;
   const label = selected
@@ -736,7 +745,9 @@ function rowValue(row: McpServerRow): string {
   const catalog = row.catalog;
   if (catalog) {
     const marker =
-      catalog.builtin && catalog.status === 'unavailable' ? '○' : statusMarker(catalog.status);
+      catalog.builtin && catalog.status === 'unavailable'
+        ? GLYPH.off
+        : statusMarker(catalog.status);
     const where = catalog.builtin
       ? `${catalog.managed ? 'runtime-managed' : 'built-in'} · ${catalog.tools.length} ${
           catalog.tools.length === 1 ? 'tool' : 'tools'
@@ -781,10 +792,10 @@ function rowDetail(
 }
 
 function statusMarker(status: McpCatalogStatus): string {
-  if (status === 'available') return '●';
+  if (status === 'available') return GLYPH.on;
   if (status === 'error' || status === 'unavailable') return '!';
-  if (status === 'disabled') return '○';
-  return '◆';
+  if (status === 'disabled') return GLYPH.off;
+  return GLYPH.waiting;
 }
 
 function paintCatalog(value: string, status: McpCatalogStatus): string {
@@ -795,7 +806,7 @@ function paintCatalog(value: string, status: McpCatalogStatus): string {
 }
 
 function authMarker(state: TuiMcpAuthState): string {
-  if (state === 'authorized') return '✓';
+  if (state === 'authorized') return GLYPH.done;
   if (mcpAuthNeedsAttention(state) || state === 'failed') return '!';
   if (state === 'authorizing') return '…';
   return '·';

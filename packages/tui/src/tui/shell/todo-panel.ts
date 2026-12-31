@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import type { Component } from '../rendering/component.js';
 import { truncateToWidth } from '../rendering/text.js';
 import { sanitizeTerminalText } from '../rendering/terminal-text.js';
@@ -56,7 +57,7 @@ export class TuiTodoPanel implements Component {
     if (completed === this.items.length) {
       return [
         truncateToWidth(
-          `  ${chalk.hex(colors.success)(`✓ Todo list ${completed}/${this.items.length} completed`)}`,
+          `  ${chalk.hex(colors.success)(`${GLYPH.done} Todo list ${completed}/${this.items.length} completed`)}`,
           safeWidth,
           chalk.hex(colors.muted)('…'),
         ),
@@ -203,13 +204,13 @@ function renderTodoRow(item: TuiTodoItem): string {
 function renderMarker(status: TuiTodoStatus): string {
   switch (status) {
     case 'completed':
-      return chalk.hex(colors.success)('✓');
+      return chalk.hex(colors.success)(GLYPH.done);
     case 'in_progress':
-      return chalk.bold.hex(colors.signal)('●');
+      return chalk.bold.hex(colors.signal)(GLYPH.on);
     case 'cancelled':
       return chalk.hex(colors.muted)('–');
     case 'pending':
-      return chalk.hex(colors.dim)('○');
+      return chalk.hex(colors.dim)(GLYPH.off);
   }
 }
 

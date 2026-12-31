@@ -1,3 +1,4 @@
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { panelLayout } from '../../widgets/panel-frame.js';
 import { decodePrintableKey, matchesKey } from '../../engine/public.js';
 import type { Component } from '../../rendering/component.js';
@@ -147,11 +148,12 @@ export class TuiHelpPanel implements Component {
   private renderFooter(position?: { first: number; last: number; total: number }): string {
     const keybindings = this.options.keybindings ?? getDefaultTuiKeybindingRegistry();
     const closeKey = formatTuiKeybinding('app.interrupt', keybindings);
-    const close = closeKey === 'Esc' ? 'Esc close' : `Esc close · ${closeKey} to close`;
+    const close =
+      closeKey === 'Esc' ? KEY_HINT.close : keyHints(KEY_HINT.close, `${closeKey} close`);
     const range = position
       ? `showing ${String(position.first)}-${String(position.last)} of ${String(position.total)}`
       : '';
-    const scroll = `↑↓ / ${formatTuiKeybinding('interaction.scroll-up', keybindings)} / ${formatTuiKeybinding('interaction.scroll-down', keybindings)} scroll`;
+    const scroll = `↑↓ scroll · ${formatTuiKeybinding('interaction.scroll-up', keybindings)}/${formatTuiKeybinding('interaction.scroll-down', keybindings)} page`;
     return renderTuiActionHint([range, scroll, close].filter(Boolean).join(' · '));
   }
 

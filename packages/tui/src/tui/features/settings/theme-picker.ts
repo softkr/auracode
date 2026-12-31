@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { panelLayout, renderPanelFrame } from '../../widgets/panel-frame.js';
 import { getKeybindings, matchesKey } from '../../engine/public.js';
 import type { Component } from '../../rendering/component.js';
@@ -235,7 +237,7 @@ function renderRow(
   appearance: TuiResolvedAppearance,
   theme: TuiThemeDefinition,
 ): string {
-  const marker = focused ? '›' : ' ';
+  const marker = focused ? GLYPH.focus : ' ';
   const name = focused ? chalk.bold.hex(colors.signal)(label) : chalk.hex(colors.text)(label);
   // Pad both columns so the swatches line up regardless of which row is current.
   const pad = ' '.repeat(Math.max(0, nameWidth - visibleWidth(label)));
@@ -244,11 +246,11 @@ function renderRow(
   return `${marker} ${name}${pad} ${badge}${badgePad} ${renderSwatch(theme, appearance)}`;
 }
 
-const CURRENT_BADGE = ' current ';
+const CURRENT_BADGE = `${GLYPH.on} current`;
 
 function footerText(width: number, busy: boolean): string {
   if (busy) return 'Saving…';
   return width >= 64
-    ? '↑↓ theme · ←→ appearance · Enter save · Esc cancel'
+    ? keyHints('↑↓ theme', '←→ appearance', 'Enter save', KEY_HINT.cancel)
     : '↑↓ ←→ · Enter · Esc';
 }

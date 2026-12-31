@@ -1,3 +1,4 @@
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import type { AuraProviderApplication } from '../../../provider/application.js';
 import type {
   AuraCodexOAuthLoginMethod,
@@ -116,10 +117,10 @@ export class TuiCodexLogin implements Component {
   renderViewport(width: number, height: number): string[] {
     const footer =
       this.phase === 'select'
-        ? '↑↓ select · Enter continue · Esc cancel'
+        ? keyHints(KEY_HINT.select, 'Enter continue', KEY_HINT.cancel)
         : this.phase === 'failed'
-          ? 'Enter retry · Esc cancel'
-          : 'Esc cancel';
+          ? keyHints('Enter retry', KEY_HINT.cancel)
+          : KEY_HINT.cancel;
     const layout = panelLayout(width, height, footer);
     const body =
       this.phase === 'select'

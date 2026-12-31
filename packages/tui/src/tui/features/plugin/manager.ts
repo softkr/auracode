@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import type { AuraPluginView } from '../../../plugin/contract.js';
 import { formatTuiActionFailure } from '../../../user-facing-failure.js';
 import { Input, matchesKey } from '../../engine/public.js';
@@ -6,10 +8,7 @@ import { visibleWidth } from '../../rendering/text.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
 import { createPanelScreenLayout, insetPart } from '../../shell/panel-screen.js';
 import type { TuiFeatureScreen } from '../../shell/surface-host.js';
-import {
-  tuiChalk as chalk,
-  tuiColors as colors,
-} from '../../theme/runtime.js';
+import { tuiChalk as chalk, tuiColors as colors } from '../../theme/runtime.js';
 import {
   panelContentWidth,
   renderPanelHeader,
@@ -152,7 +151,8 @@ export class TuiPluginManager implements TuiFeatureScreen, Component, Focusable 
     const rows = this.visiblePlugins();
     this.selectedIndex = rows.length ? Math.min(this.selectedIndex, rows.length - 1) : 0;
     this.bodyViewport.setActiveRow(this.selectedIndex);
-    if (rows.length === 0) return [renderPanelRow(chalk.hex(colors.muted)('No matching plugins'), safeWidth)];
+    if (rows.length === 0)
+      return [renderPanelRow(chalk.hex(colors.muted)('No matching plugins'), safeWidth)];
     return rows.map((plugin, index) =>
       renderPanelRow(
         renderPluginRow(plugin, index === this.selectedIndex, panelContentWidth(safeWidth)),
@@ -170,8 +170,15 @@ export class TuiPluginManager implements TuiFeatureScreen, Component, Focusable 
         : []),
       ...renderPanelHints(
         [
-          '↑↓ select · Enter install · Space turn on or off · Delete remove · Tab filter · Ctrl+R refresh',
-          this.searchInput.getValue() ? 'Esc clear' : 'Esc close',
+          keyHints(
+            KEY_HINT.select,
+            'Enter install',
+            'Space turn on or off',
+            'Delete remove',
+            'Tab filter',
+            'Ctrl+R refresh',
+          ),
+          this.searchInput.getValue() ? 'Esc clear' : KEY_HINT.close,
         ],
         safeWidth,
       ),
@@ -284,9 +291,9 @@ function renderTabs(tab: PluginTab, installedCount: number): string {
 }
 
 function renderPluginRow(plugin: AuraPluginView, selected: boolean, width: number): string {
-  const marker = plugin.enabled ? '[*]' : plugin.installed ? '[-]' : '[ ]';
+  const marker = plugin.enabled ? GLYPH.on : plugin.installed ? GLYPH.off : ' ';
   const state = plugin.installed ? (plugin.enabled ? 'Enabled' : 'Disabled') : 'Available';
-  const left = `${selected ? '›' : ' '} ${marker} ${sanitizeTerminalText(plugin.displayName)}`;
+  const left = `${selected ? GLYPH.focus : ' '} ${marker} ${sanitizeTerminalText(plugin.displayName)}`;
   const detail = `${state} · ${sanitizeTerminalText(plugin.description ?? capabilitySummary(plugin))}`;
   const gap = Math.max(1, width - visibleWidth(left) - visibleWidth(detail));
   return `${selected ? chalk.bold.hex(colors.signal)(left) : chalk.hex(colors.text)(left)}${' '.repeat(gap)}${chalk.hex(colors.muted)(detail)}`;

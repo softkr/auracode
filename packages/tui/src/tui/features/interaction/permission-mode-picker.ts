@@ -1,6 +1,7 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import {
   formatTuiPermissionMode,
-  formatTuiPermissionModeCompact,
   isDangerousTuiPermissionMode,
   TUI_PERMISSION_CHOICES,
   type TuiPermissionChoice,
@@ -21,7 +22,7 @@ const PERMISSION_MODE_DESCRIPTIONS: Record<VisiblePermissionMode, string> = {
 };
 
 const LABEL_WIDTH = Math.max(
-  ...TUI_PERMISSION_CHOICES.map((mode) => formatTuiPermissionModeCompact(mode).length),
+  ...TUI_PERMISSION_CHOICES.map((mode) => formatTuiPermissionMode(mode).length),
 );
 
 export class TuiPermissionModePicker implements Component {
@@ -73,16 +74,13 @@ export class TuiPermissionModePicker implements Component {
     if (safeWidth === 0) return [];
     const contentWidth = questionnaireFrameContentWidth(safeWidth);
     const compact = contentWidth < 56;
-    const currentMode = formatTuiPermissionMode(this.currentMode);
+    const listed = TUI_PERMISSION_CHOICES.some((mode) => mode === this.currentMode);
     return renderQuestionnaireFrame(
       {
-        title: safeWidth < 42 ? `Permission · ${currentMode}` : 'Permission',
-        ...(safeWidth >= 42 ? { meta: `Current · ${currentMode}` } : {}),
+        title: 'Permission',
+        // A mode set elsewhere has no row of its own to mark.
+        ...(listed ? {} : { meta: `Current · ${formatTuiPermissionMode(this.currentMode)}` }),
         body: [
-          chalk.hex(colors.muted)(
-            compact ? 'Choose a tool access policy.' : 'Choose how Aura Code handles tool access.',
-          ),
-          '',
           ...TUI_PERMISSION_CHOICES.flatMap((mode, index) =>
             renderMode(mode, {
               active: mode === this.currentMode,
@@ -93,7 +91,7 @@ export class TuiPermissionModePicker implements Component {
           ),
         ],
         footer:
-          safeWidth < 42 ? '↑/↓ move · Enter · Esc back' : '↑/↓ select · Enter apply · Esc cancel',
+          safeWidth < 42 ? keyHints('↑↓', 'Enter', KEY_HINT.close) : keyHints(KEY_HINT.select, 'Enter apply', KEY_HINT.close),
       },
       safeWidth,
       'signal',
@@ -110,21 +108,16 @@ function renderMode(
     readonly width: number;
   },
 ): string[] {
-  const prefix = options.focused ? chalk.bold.hex(colors.signal)('›') : ' ';
+  const prefix = options.focused ? chalk.bold.hex(colors.signal)(GLYPH.focus) : ' ';
   const labelColor = options.focused
     ? colors.signal
     : isDangerousTuiPermissionMode(mode)
       ? colors.error
       : colors.text;
   const label = (options.focused ? chalk.bold : chalk).hex(labelColor)(
-    formatTuiPermissionModeCompact(mode).padEnd(LABEL_WIDTH),
+    formatTuiPermissionMode(mode).padEnd(LABEL_WIDTH),
   );
-  const status = [
-    isDangerousTuiPermissionMode(mode) ? chalk.hex(colors.error)('⚠') : '',
-    options.active ? chalk.hex(colors.signal)('● active') : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const status = options.active ? chalk.hex(colors.signal)(`${GLYPH.on} current`) : '';
   const description = chalk.hex(colors.muted)(PERMISSION_MODE_DESCRIPTIONS[mode]);
   const heading = `${prefix} ${label}`;
 

@@ -1,3 +1,4 @@
+import { GLYPH } from '../../theme/glyphs.js';
 import { panelLayout } from '../../widgets/panel-frame.js';
 import { Key, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
@@ -262,7 +263,7 @@ export class TuiSessionHistoryExplorer implements TuiFeatureScreen, Component, F
         const title = formatPromptHead(sanitizeTerminalText(summary.contentHead ?? ''), width - 2);
         lines.push(
           (selected ? chalk.bold.hex(colors.signal) : chalk.hex(colors.text))(
-            `${selected ? '›' : ' '} ${title}`,
+            `${selected ? GLYPH.focus : ' '} ${title}`,
           ),
         );
         if (entryRows > 1) {
@@ -302,7 +303,7 @@ export class TuiSessionHistoryExplorer implements TuiFeatureScreen, Component, F
     ].slice(0, Math.max(0, height - 2));
     const body = actions.flatMap((action, index) => {
       const selected = index === this.actionIndex;
-      const prefix = selected ? chalk.bold.hex(colors.signal)('› ') : '  ';
+      const prefix = selected ? chalk.bold.hex(colors.signal)(`${GLYPH.focus} `) : '  ';
       const label = action.disabledReason
         ? chalk.hex(colors.dim)(action.label)
         : selected

@@ -1,3 +1,4 @@
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { getRuntimeLocaleLanguage } from '@mavis/shared/runtime-i18n';
 import type { TuiStatusLineItem } from '../../shell/status-line-items.js';
 
@@ -12,7 +13,7 @@ const en = {
   saving: 'Saving…',
   failed: 'Could not save. Check config.yaml syntax and permissions; previous settings kept.',
   locked: 'build-mode is startup-only. Edit config.yaml and restart to change it.',
-  help: 'Space toggle · ←/→ reorder · Enter save · Esc cancel',
+  help: keyHints('Space toggle', '←→ reorder', 'Enter save', KEY_HINT.cancel),
   compactHelp: 'Space · ←→ · Enter · Esc',
   reset: 'Ctrl+R restores defaults; type to search',
   filtered: 'Clear search before reordering',
@@ -30,7 +31,7 @@ const ko: Record<keyof typeof en, string> = {
   saving: '저장 중…',
   failed: '저장하지 못했습니다. config.yaml 문법과 권한을 확인하세요. 이전 설정은 유지됩니다.',
   locked: 'build-mode는 시작할 때만 적용됩니다. 바꾸려면 config.yaml을 수정하고 다시 시작하세요.',
-  help: 'Space 선택 · ←/→ 순서 변경 · Enter 저장 · Esc 취소',
+  help: 'Space 선택 · ←→ 순서 변경 · Enter 저장 · Esc 취소',
   compactHelp: 'Space · ←→ · Enter · Esc',
   reset: 'Ctrl+R 기본값 복원, 입력하면 검색',
   filtered: '순서를 바꾸려면 검색어를 지우세요',

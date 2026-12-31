@@ -6,10 +6,7 @@ import { resolveTuiLayoutPolicy } from './layout-policy.js';
 const MIN_NATURAL_ROWS = 12;
 
 /** Draws at the same left column as the conversation behind it. */
-export function renderInset(
-  width: number,
-  render: (width: number) => readonly string[],
-): string[] {
+export function renderInset(width: number, render: (width: number) => readonly string[]): string[] {
   const padding = resolveTuiLayoutPolicy(width).horizontalPadding;
   if (padding === 0) return [...render(width)];
   const prefix = ' '.repeat(padding);

@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import type { TranscriptCell, TranscriptDisplayMode } from './model.js';
 import { normalizeToolName, type TranscriptToolDefinition } from './tool-definitions.js';
 import { Text } from '../engine/public.js';
@@ -362,7 +363,7 @@ function presentFailureEvidence(
   const lines = selection.map((entry) =>
     entry.kind === 'line'
       ? toolLine(
-          `${chalk.bold.hex(colors.error)('×')} ${chalk.hex(colors.error)(entry.value)}`,
+          `${chalk.bold.hex(colors.error)(GLYPH.failed)} ${chalk.hex(colors.error)(entry.value)}`,
           options,
         )
       : toolLine(chalk.hex(colors.muted)(entry.label), options),

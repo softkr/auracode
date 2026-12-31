@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { stripAnsi, visibleWidth } from '../../../../src/tui/rendering/text.js';
 import { selectInteractionViewportRows } from '../../../../src/tui/shell/inline-panel.js';
@@ -19,6 +21,27 @@ const frame = {
 };
 
 afterEach(() => applyTuiRenderTheme(palette, 3));
+
+describe('shared vocabulary', () => {
+  const root = fileURLToPath(new URL('../../../../src/tui/', import.meta.url));
+  const sources = (readdirSync(root, { recursive: true }) as string[])
+    .filter((path) => /^(?:agent-team|background-work|features|shell)\/.*\.ts$/u.test(path))
+    .map((path) => ({
+      path,
+      code: readFileSync(`${root}${path}`, 'utf8').replace(/^\s*(?:\/\/|\/?\*).*$/gmu, ''),
+    }));
+
+  it('spells every key one way and says one thing for each', () => {
+    const other =
+      /[↑←]\/[↓→]|↑↓ (?:move|choose)|Esc (?:return|go back|dismiss)|['`] ?(?:enter|esc|tab) [a-z]+ · |· (?:enter|esc|tab|ctrl\+[a-z]) /u;
+    expect(sources.filter(({ code }) => other.test(code)).map(({ path }) => path)).toEqual([]);
+  });
+
+  it('takes status signs from the shared list', () => {
+    const sign = /['`][✓×◆●○◎›]/u;
+    expect(sources.filter(({ code }) => sign.test(code)).map(({ path }) => path)).toEqual([]);
+  });
+});
 
 describe('panel frame', () => {
   it('draws a line, the title, the content and the hints, without a box', () => {

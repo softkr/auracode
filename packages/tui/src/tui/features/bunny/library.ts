@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT } from '../../theme/key-hints.js';
 import { createPanelScreenLayout, insetPart } from '../../shell/panel-screen.js';
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path';
 import { formatProductTime } from '@mavis/shared/product-time';
@@ -173,10 +175,10 @@ export class TuiBunnyLibraryPanel implements TuiFeatureScreen {
   private renderFooter(rawWidth: number): string[] {
     const width = normalizeWidth(rawWidth);
     if (width === 0) return [];
-    const actions = ['↑↓ select', 'PgUp/PgDn scroll'];
+    const actions: string[] = [KEY_HINT.select, KEY_HINT.page];
     // Only advertise the handover when this host can perform it for the selected row.
     if (this.canOpenSelectedSession()) actions.push('o open session');
-    actions.push('Esc close');
+    actions.push(KEY_HINT.close);
     return renderPanelHints(actions.join(' · '), width);
   }
 
@@ -198,7 +200,7 @@ function renderArtifact(
   width: number,
   nowMs: number,
 ): string {
-  const rail = selected ? chalk.bold.hex(colors.signal)('›') : ' ';
+  const rail = selected ? chalk.bold.hex(colors.signal)(GLYPH.focus) : ' ';
   const category = chalk.hex(colors.dim)(`[${categoryLabel(artifact.category)}]`);
   const name = chalk.bold.hex(selected ? colors.signal : colors.text)(
     oneLine(artifact.name) || 'file',

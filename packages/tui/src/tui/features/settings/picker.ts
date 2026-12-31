@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { getKeybindings, type TuiMode } from '../../engine/public.js';
 import type { Component } from '../../rendering/component.js';
 import { truncateToWidth, visibleWidth } from '../../rendering/text.js';
@@ -245,10 +247,10 @@ function rowKey(row: SettingsRow | undefined): string | undefined {
 }
 
 function footerText(width: number, hasSwitches: boolean): string {
-  if (width < 42) return '↑/↓ move · Enter · Esc close';
+  if (width < 42) return keyHints('↑↓', 'Enter', KEY_HINT.close);
   return hasSwitches
-    ? '↑/↓ select · Enter apply or switch · Esc close'
-    : '↑/↓ select · Enter apply · Esc cancel';
+    ? keyHints(KEY_HINT.select, 'Enter apply or switch', KEY_HINT.close)
+    : keyHints(KEY_HINT.select, 'Enter apply', KEY_HINT.close);
 }
 
 function renderMode(
@@ -260,11 +262,11 @@ function renderMode(
     readonly width: number;
   },
 ): string[] {
-  const prefix = options.focused ? chalk.bold.hex(colors.signal)('›') : ' ';
+  const prefix = options.focused ? chalk.bold.hex(colors.signal)(GLYPH.focus) : ' ';
   const label = (options.focused ? chalk.bold.hex(colors.signal) : chalk.hex(colors.text))(
     formatTuiMode(mode).padEnd(10),
   );
-  const status = options.active ? chalk.hex(colors.signal)('● current') : '';
+  const status = options.active ? chalk.hex(colors.signal)(`${GLYPH.on} current`) : '';
   const description = chalk.hex(colors.muted)(TUI_MODE_DESCRIPTIONS[mode]);
   const heading = `${prefix} ${label}`;
 
@@ -282,7 +284,7 @@ function renderSwitch(
   view: SwitchView,
   options: { readonly focused: boolean; readonly width: number },
 ): string[] {
-  const prefix = options.focused ? chalk.bold.hex(colors.signal)('›') : ' ';
+  const prefix = options.focused ? chalk.bold.hex(colors.signal)(GLYPH.focus) : ' ';
   const labelText = item.tag ? `${item.label} (${item.tag})` : item.label;
   const label = (options.focused ? chalk.bold.hex(colors.signal) : chalk.hex(colors.text))(
     labelText,
@@ -295,8 +297,8 @@ function renderSwitch(
         ? chalk.hex(colors.muted)('saving…')
         : state
           ? state.enabled
-            ? chalk.hex(colors.signal)('● on')
-            : chalk.hex(colors.muted)('○ off')
+            ? chalk.hex(colors.signal)(`${GLYPH.on} on`)
+            : chalk.hex(colors.muted)(`${GLYPH.off} off`)
           : chalk.hex(colors.error)('unavailable');
   const lines = [fitWithRightMeta(`${prefix} ${label}`, value, options.width)];
   const indent = '    ';

@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { panelLayout } from '../../widgets/panel-frame.js';
 import { decodePrintableKey, getKeybindings, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
@@ -178,7 +180,7 @@ export class TuiQueuePanel implements Component, Focusable {
       const listStart = lines.length;
       let selectedRow = listStart;
       for (const [index, item] of this.items.entries()) {
-        const marker = index === this.selectedIndex ? '›' : ' ';
+        const marker = index === this.selectedIndex ? GLYPH.focus : ' ';
         const color =
           index === this.selectedIndex ? chalk.bold.hex(colors.signal) : chalk.hex(colors.muted);
         const state = item.status === 'failed' ? `[${chalk.hex(colors.error)('failed')}] ` : '';
@@ -207,7 +209,7 @@ export class TuiQueuePanel implements Component, Focusable {
   renderViewport(width: number, height: number): string[] {
     const hint =
       this.mode === 'edit'
-        ? 'Enter save · Esc cancel'
+        ? keyHints('Enter save', KEY_HINT.cancel)
         : this.mode === 'confirm-delete'
           ? 'Enter remove · Esc keep'
           : `${this.summary.paused && this.options.onContinue ? 'c continue queue · ' : ''}↑↓ select · Enter ${this.selected()?.status === 'failed' ? 'retry' : 'edit'}${this.options.onRestore ? ' · r restore' : ''}${this.selected()?.status === 'failed' ? ' · e edit · d discard' : ' · d remove'} · Esc close`;

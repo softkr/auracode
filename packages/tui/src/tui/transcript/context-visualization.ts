@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import type { Component } from '../rendering/component.js';
 import { truncateToWidth } from '../rendering/text.js';
 import { sanitizeTerminalText } from '../rendering/terminal-text.js';
@@ -73,7 +74,7 @@ export class ContextVisualization implements Component {
     const heading = `${title}${chalk.hex(colors.dim)(' · ')}${healthLabel}`;
     const stateLabel = this.data.snapshotState === 'stale' ? 'Last completed run' : 'Live now';
     const stateColor = this.data.snapshotState === 'stale' ? colors.warning : colors.success;
-    const marker = this.data.snapshotState === 'stale' ? '○' : '●';
+    const marker = this.data.snapshotState === 'stale' ? GLYPH.off : GLYPH.on;
     const metadata = `${chalk.bold.hex(stateColor)(marker)} ${chalk.hex(stateColor)(
       stateLabel,
     )} · ${chalk.hex(colors.dim)(safeInline(this.data.model))} · ${chalk.hex(colors.dim)(

@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import {
   panelLayout,
   renderPanelFrame,
@@ -272,7 +274,7 @@ export class TuiSessionManager implements Component, Focusable {
             }${this.hasMore ? ' · Ctrl+L more' : ''} · Tab ${
               this.view === 'active' ? 'archived' : 'recent'
             } · Esc`
-          : `↑↓ move · Enter ${this.view === 'active' ? 'switch' : 'restore'} · Tab ${
+          : `↑↓ select · Enter ${this.view === 'active' ? 'switch' : 'restore'} · Tab ${
               this.view === 'active' ? 'archived' : 'recent'
             }`
     }${listPosition}`;
@@ -369,7 +371,7 @@ export class TuiSessionManager implements Component, Focusable {
               ),
             ),
             chalk.hex(colors.accent)(
-              selected.sessionId === this.activeSessionId ? '● current' : '○ selected',
+              selected.sessionId === this.activeSessionId ? `${GLYPH.on} current` : '',
             ),
             Math.max(1, panelContentWidth(width)),
           ),
@@ -430,15 +432,12 @@ export class TuiSessionManager implements Component, Focusable {
         frameRow(
           this.status.tone === 'error'
             ? chalk.hex(colors.error)(`! ${this.status.text}`)
-            : chalk.hex(colors.accent)(`✓ ${this.status.text}`),
+            : chalk.hex(colors.accent)(`${GLYPH.done} ${this.status.text}`),
           width,
         ),
       );
     }
-    lines.push(
-      '',
-      ...footerRows.map((line) => frameRow(line, width)),
-    );
+    lines.push('', ...footerRows.map((line) => frameRow(line, width)));
     return lines;
   }
 
@@ -478,8 +477,10 @@ export class TuiSessionManager implements Component, Focusable {
 
   private renderSessionLine(session: TuiSession, selected: boolean, width: number): string {
     const isCurrent = session.sessionId === this.activeSessionId;
-    const prefix = selected ? chalk.bold.hex(colors.signal)('› ') : chalk.hex(colors.dim)('  ');
-    const currentMark = isCurrent ? chalk.hex(colors.success)('● ') : '';
+    const prefix = selected
+      ? chalk.bold.hex(colors.signal)(`${GLYPH.focus} `)
+      : chalk.hex(colors.dim)('  ');
+    const currentMark = isCurrent ? chalk.hex(colors.success)(`${GLYPH.on} `) : '';
     const title = sanitizeTerminalText(session.title?.trim() || 'Untitled session');
     const delegated = isTuiDelegatedSession(session);
     const identity = delegated
@@ -554,7 +555,11 @@ export class TuiSessionManager implements Component, Focusable {
       if (rows.length >= rowBudget) break;
       rows.push(
         frameRow(
-          this.renderSessionLine(session, session.sessionId === this.selectedSessionId, panelContentWidth(width)),
+          this.renderSessionLine(
+            session,
+            session.sessionId === this.selectedSessionId,
+            panelContentWidth(width),
+          ),
           width,
         ),
       );
@@ -573,7 +578,11 @@ export class TuiSessionManager implements Component, Focusable {
   }
 
   private renderTextMode(width: number, height?: number): string[] {
-    const layout = panelLayout(width, height, 'Ctrl+U clear · Enter save · Esc cancel');
+    const layout = panelLayout(
+      width,
+      height,
+      keyHints('Ctrl+U clear', 'Enter save', KEY_HINT.cancel),
+    );
     return layout.render({
       title: 'Sessions / Rename session',
       body: [
@@ -598,7 +607,7 @@ export class TuiSessionManager implements Component, Focusable {
           sanitizeTerminalText(target?.title?.trim() || target?.sessionId || 'Unknown session'),
           chalk.hex(colors.muted)('History stays available under Archived.'),
         ],
-        footer: 'Enter archive · Esc cancel',
+        footer: keyHints('Enter archive', KEY_HINT.cancel),
       },
       width,
       height,

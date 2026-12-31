@@ -1,3 +1,4 @@
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { getKeybindings, Markdown, Key, matchesKey } from '../../engine/public.js';
 import type { Component } from '../../rendering/component.js';
 import { truncateToWidth } from '../../rendering/text.js';
@@ -48,18 +49,18 @@ export class TuiChangelogPanel implements Component {
     const height = Math.max(1, Math.floor(rawHeight));
     if (safeWidth === 0) return [];
     const lines = this.renderMarkdown(safeWidth);
-    const closeLayout = panelLayout(safeWidth, height, 'Esc close');
+    const closeLayout = panelLayout(safeWidth, height, KEY_HINT.close);
     if (lines.length <= closeLayout.bodyHeight) {
       this.viewportOffset = 0;
       this.viewportRows = lines.length;
       this.viewportLineCount = lines.length;
-      return this.renderFrame(safeWidth, lines, 'Esc close', height);
+      return this.renderFrame(safeWidth, lines, KEY_HINT.close, height);
     }
     const count = lines.length;
     const layout = panelLayout(
       safeWidth,
       height,
-      `Lines ${count}-${count} of ${count} · PgUp/PgDn scroll · Esc close`,
+      keyHints(`Lines ${count}-${count} of ${count}`, KEY_HINT.page, KEY_HINT.close),
     );
     this.viewportRows = layout.bodyHeight;
     this.viewportLineCount = count;
@@ -68,7 +69,11 @@ export class TuiChangelogPanel implements Component {
     return this.renderFrame(
       safeWidth,
       lines.slice(this.viewportOffset, end),
-      `Lines ${this.viewportOffset + 1}-${end} of ${count} · PgUp/PgDn scroll · Esc close`,
+      keyHints(
+        `Lines ${this.viewportOffset + 1}-${end} of ${count}`,
+        KEY_HINT.page,
+        KEY_HINT.close,
+      ),
       height,
     );
   }
@@ -97,7 +102,7 @@ export class TuiChangelogPanel implements Component {
   private renderFrame(
     width: number,
     body: readonly string[],
-    footer = 'Esc close',
+    footer: string = KEY_HINT.close,
     height?: number,
   ): string[] {
     return renderPanelFrame(

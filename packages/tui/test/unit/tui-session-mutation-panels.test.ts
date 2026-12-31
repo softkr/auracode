@@ -209,7 +209,7 @@ describe('TuiSessionMutationHistoryPicker', () => {
 
     const rendered = stripAnsi(picker.render(80).join('\n'));
     expect(rendered).toMatch(/No previous user messages/i);
-    expect(rendered).toMatch(/Esc cancel/);
+    expect(rendered).toMatch(/Esc close/);
     // No summaries means there is nothing to select, so onSelect must not fire.
     picker.handleInput('\r');
     picker.handleInput('\u001b');
@@ -401,7 +401,7 @@ describe('TuiSessionMutationRewindPreviewPanel', () => {
     });
 
     const first = stripAnsi(panel.renderViewport(70, 10).join('\n'));
-    expect(first).toContain('PgUp/PgDn scroll');
+    expect(first).toContain('PgUp/PgDn page');
     expect(first).toContain('Enter rewind');
     expect(first).toContain('Esc back');
 

@@ -1,3 +1,4 @@
+import { GLYPH } from '../theme/glyphs.js';
 import type { Component } from '../rendering/component.js';
 import { visibleWidth, wrapTextWithAnsi } from '../rendering/text.js';
 import { sanitizeTerminalText } from '../rendering/terminal-text.js';
@@ -112,10 +113,10 @@ function renderRow(
 }
 
 function badgeMarker(tone: TranscriptInspectionTone): string {
-  if (tone === 'success') return '●';
+  if (tone === 'success') return GLYPH.on;
   if (tone === 'warning' || tone === 'error') return '!';
-  if (tone === 'accent') return '◆';
-  return '○';
+  if (tone === 'accent') return GLYPH.waiting;
+  return GLYPH.off;
 }
 
 function humanBadge(value: string): string {

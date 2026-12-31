@@ -1,3 +1,5 @@
+import { GLYPH } from '../../theme/glyphs.js';
+import { KEY_HINT, keyHints } from '../../theme/key-hints.js';
 import { homedir } from 'node:os';
 import { stripVTControlCharacters } from 'node:util';
 import { Text, matchesKey } from '../../engine/public.js';
@@ -397,7 +399,7 @@ export class TuiPermissionPicker implements Component, Focusable {
     return this.decisions.map((decision, index) => {
       const label = labels[index] ?? '';
       const focused = decision === selected;
-      const marker = focused ? `${chalk.bold.hex(colors.signal)('›')} ` : DECISION_GUTTER;
+      const marker = focused ? `${chalk.bold.hex(colors.signal)(GLYPH.focus)} ` : DECISION_GUTTER;
       const paintedLabel = focused
         ? chalk.bold.hex(colors.signal)(label)
         : chalk.hex(colors.text)(label);
@@ -670,9 +672,9 @@ function fitPermissionDecisionLabel(
 
 function buildPermissionFooter(width: number): string {
   const candidates = [
-    '↑/↓ choose · Enter confirm · Esc deny · Ctrl+C stop',
-    '↑/↓ · Enter confirm · Esc deny · Ctrl+C stop',
-    'Enter confirm · Esc deny · Ctrl+C stop',
+    keyHints(KEY_HINT.select, KEY_HINT.confirm, 'Esc deny', KEY_HINT.stop),
+    keyHints('↑↓', KEY_HINT.confirm, 'Esc deny', KEY_HINT.stop),
+    keyHints(KEY_HINT.confirm, 'Esc deny', KEY_HINT.stop),
     'Enter · Esc deny · Ctrl+C',
   ];
   return candidates.find((candidate) => visibleWidth(candidate) <= width) ?? 'Enter · Esc';
@@ -680,18 +682,18 @@ function buildPermissionFooter(width: number): string {
 
 function buildAlwaysConfirmationFooter(width: number): string {
   const candidates = [
-    'Enter save and allow · Esc go back · Ctrl+C stop',
-    'Enter save · Esc go back · Ctrl+C stop',
-    'Enter save · Esc back',
+    keyHints('Enter save and allow', KEY_HINT.back, KEY_HINT.stop),
+    keyHints('Enter save', KEY_HINT.back, KEY_HINT.stop),
+    keyHints('Enter save', KEY_HINT.back),
   ];
   return candidates.find((candidate) => visibleWidth(candidate) <= width) ?? 'Enter · Esc';
 }
 
 function buildDenyFooter(width: number): string {
   const candidates = [
-    'Enter deny · Esc go back · Ctrl+C stop',
-    'Enter deny · Esc back · Ctrl+C stop',
-    'Enter deny · Esc back',
+    keyHints('Enter deny', KEY_HINT.back, KEY_HINT.stop),
+    keyHints('Enter deny', KEY_HINT.back, KEY_HINT.stop),
+    keyHints('Enter deny', KEY_HINT.back),
   ];
   return candidates.find((candidate) => visibleWidth(candidate) <= width) ?? 'Enter · Esc';
 }
@@ -719,12 +721,17 @@ function createPermissionContextStatusLine(
     const candidates =
       context.expandable && !context.expanded
         ? [
-            `Details ${rangeLabel} of ${String(range.visibleTotal)} shown · ${String(context.totalLines)} total · PgUp/PgDn scroll · ${detailAction}`,
+            keyHints(
+              `Details ${rangeLabel} of ${String(range.visibleTotal)} shown`,
+              `${String(context.totalLines)} total`,
+              KEY_HINT.page,
+              detailAction,
+            ),
             `${rangeLabel}/${String(range.visibleTotal)} shown · ${String(context.totalLines)} total · PgUp/PgDn · Ctrl+E`,
             `${rangeLabel}/${String(range.visibleTotal)} · PgUp/PgDn · Ctrl+E`,
           ]
         : [
-            `Details ${rangeLabel} of ${String(context.totalLines)} · PgUp/PgDn scroll${context.expandable ? ` · ${detailAction}` : ''}`,
+            `Details ${rangeLabel} of ${String(context.totalLines)} · PgUp/PgDn page${context.expandable ? ` · ${detailAction}` : ''}`,
             `${rangeLabel}/${String(context.totalLines)} · PgUp/PgDn${context.expandable ? ' · Ctrl+E' : ''}`,
           ];
     return chooseStatusLine(candidates, width);
@@ -740,7 +747,7 @@ function buildViewportStatus(
   const rangeLabel = `${String(range.start)}-${String(range.end)}`;
   return chooseStatusLine(
     [
-      `${label} ${rangeLabel} of ${String(totalLines)} · PgUp/PgDn scroll`,
+      keyHints(`${label} ${rangeLabel} of ${String(totalLines)}`, KEY_HINT.page),
       `${label} ${rangeLabel}/${String(totalLines)} · PgUp/PgDn`,
       `${rangeLabel}/${String(totalLines)} · PgUp/PgDn`,
     ],
@@ -760,7 +767,7 @@ function renderPermissionPreview(request: TuiPendingPermission, width: number): 
   const isShellCommand =
     toolName === 'bash' || toolName.includes('shell') || toolName.includes('exec');
   const shellCommand = isShellCommand ? resolveTuiShellCommand(request.toolInput) : undefined;
-  const marker = shellCommand ? '$' : '›';
+  const marker = shellCommand ? '$' : GLYPH.focus;
   const contentWidth = Math.max(1, width - 4);
   const input = sanitizeTerminalText(shellCommand ?? request.toolInput ?? '');
   const rendered = new Text(
