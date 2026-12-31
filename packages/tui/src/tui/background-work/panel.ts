@@ -4,9 +4,7 @@ import {
   panelContentWidth,
   renderPanelHeader,
   renderPanelRow,
-  renderPanelFooter,
-  renderPanelDivider,
-  renderPanelBottom,
+  renderPanelHints,
 } from '../widgets/panel-frame.js';
 import { decodePrintableKey, matchesKey, VStack, type Component } from '../engine/public.js';
 import type {
@@ -223,13 +221,11 @@ export class TuiBackgroundWorkPanel implements TuiFeatureScreen {
       waiting > 0 ? `${String(waiting)} waiting` : undefined,
       failed > 0 ? `${String(failed)} failed` : undefined,
     ].filter((value): value is string => Boolean(value));
-    return [renderPanelHeader('Tasks', counts.join(' · '), width)].map((line) =>
-      truncateToWidth(line, width, ''),
-    );
+    return renderPanelHeader('Tasks', counts.join(' · '), width);
   }
 
   private renderFramedBody(width: number, view = this.view()): string[] {
-    const body = this.renderBody(panelContentWidth(width, width >= 4), view);
+    const body = this.renderBody(panelContentWidth(width), view);
     while (body.length < this.bodyViewport.viewportHeight) body.push('');
     return body.map((line) => renderPanelRow(line, width));
   }
@@ -353,13 +349,7 @@ export class TuiBackgroundWorkPanel implements TuiFeatureScreen {
       }
       hint = ['↑↓ select', 'PgUp/PgDn scroll', ...actions, 'Esc return'].join(' · ');
     }
-    return [
-      renderPanelDivider(width),
-      ...renderPanelFooter(hint, panelContentWidth(width)).map((line) =>
-        renderPanelRow(line, width),
-      ),
-      renderPanelBottom(width),
-    ];
+    return renderPanelHints(hint, width);
   }
 
   private view(): BackgroundWorkView {

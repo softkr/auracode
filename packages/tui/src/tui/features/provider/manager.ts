@@ -15,6 +15,7 @@ import type {
   AuraSaveProviderCandidateInput,
   AuraSaveProviderCandidateResult,
 } from '../../../provider/contract.js';
+import { panelContentWidth, renderPanelFrame } from '../../widgets/panel-frame.js';
 import { TuiProviderEditor } from './editor.js';
 import { formatTuiActionFailure } from '../../../user-facing-failure.js';
 
@@ -123,103 +124,62 @@ export class TuiProviderManager implements Component, Focusable {
   }
 
   private renderList(width: number): string[] {
-    const providers = this.providers();
-    const lines = [
-      frameTop(width),
-      frameRow(
-        composeLine(
-          chalk.bold.hex(colors.signal)('Providers'),
-          chalk.hex(colors.muted)('Model sources and credentials'),
-          Math.max(1, width - 4),
-        ),
-        width,
-      ),
-      frameRow(
-        chalk.hex(colors.dim)('Choose a source or edit a connection; keys stay masked.'),
-        width,
-      ),
-      frameDivider(width),
-    ];
-    for (const [index, provider] of providers.entries()) {
+    const contentWidth = panelContentWidth(width);
+    const lines = this.providers().map((provider, index) => {
       const selected = index === this.selectedIndex;
       const label = `${selected ? chalk.bold.hex(colors.signal)('›') : ' '} ${chalk.hex(colors.text)(`${markerFor(provider)} ${sanitizeTerminalText(provider.name)}`)}`;
-      lines.push(
-        frameRow(
-          composeLine(label, renderTuiActionHint(providerSummary(provider)), width - 4),
-          width,
-        ),
-      );
-    }
-    if (providers.length === 0) {
-      lines.push(
-        frameRow(chalk.hex(colors.muted)('No connections yet. Add one with /model.'), width),
-      );
+      return composeLine(label, renderTuiActionHint(providerSummary(provider)), contentWidth);
+    });
+    if (lines.length === 0) {
+      lines.push(chalk.hex(colors.muted)('No connections yet. Add one with /model.'));
     }
     const provider = this.selectedProvider();
     if (provider) {
-      lines.push(frameDivider(width));
-      lines.push(frameRow(renderTuiActionHint(providerDetail(provider)), width));
+      lines.push('', renderTuiActionHint(providerDetail(provider)));
       if (provider.kind === 'custom') {
-        if (provider.baseUrl) {
-          lines.push(frameRow(chalk.hex(colors.dim)(sanitizeTuiUrl(provider.baseUrl)), width));
-        }
+        if (provider.baseUrl) lines.push(chalk.hex(colors.dim)(sanitizeTuiUrl(provider.baseUrl)));
         const models = providerModelList(provider);
-        if (models) lines.push(frameRow(chalk.hex(colors.dim)(models), width));
+        if (models) lines.push(chalk.hex(colors.dim)(models));
       }
     }
     if (this.status) {
       lines.push(
-        frameRow(
-          this.status.tone === 'error'
-            ? chalk.hex(colors.error)(`! ${this.status.text}`)
-            : chalk.hex(colors.accent)(`✓ ${this.status.text}`),
-          width,
-        ),
+        '',
+        this.status.tone === 'error'
+          ? chalk.hex(colors.error)(`! ${this.status.text}`)
+          : chalk.hex(colors.accent)(`✓ ${this.status.text}`),
       );
     }
-    lines.push(
-      frameDivider(width),
-      frameRow(
-        renderTuiActionHint(
-          this.busy
-            ? 'Working…'
-            : '↑↓ move · Space use · r refresh models · e edit · t test · d delete · Esc close',
-        ),
-        width,
-      ),
-      frameRow(
-        chalk.hex(colors.dim)('Select a custom connection and press r to fetch its latest models.'),
-        width,
-      ),
-      frameBottom(width),
+    return renderPanelFrame(
+      {
+        title: 'Providers',
+        meta: 'Model sources and credentials',
+        body: lines,
+        footer: this.busy
+          ? 'Working…'
+          : '↑↓ select · Space use · r refresh models · e edit · t test · d delete · Esc close',
+      },
+      width,
     );
-    return lines;
   }
 
   private renderDeleteConfirmation(provider: AuraProviderView, width: number): string[] {
     const count = provider.models.length;
     const signOut = isChatGptConnection(provider);
-    return [
-      frameTop(width),
-      frameRow(
-        chalk.bold.hex(colors.warning)(
-          signOut ? 'Sign out of ChatGPT?' : `Delete ${sanitizeTerminalText(provider.name)}?`,
-        ),
-        width,
-      ),
-      frameRow(
-        chalk.hex(colors.muted)(
-          `This removes its saved ${signOut ? 'sign-in' : 'API Key'} and all ${count} configured model${count === 1 ? '' : 's'}.`,
-        ),
-        width,
-      ),
-      frameDivider(width),
-      frameRow(
-        renderTuiActionHint(`y ${signOut ? 'sign out' : 'delete'} · any other key cancel`),
-        width,
-      ),
-      frameBottom(width),
-    ];
+    return renderPanelFrame(
+      {
+        title: signOut ? 'Sign out of ChatGPT?' : `Delete ${sanitizeTerminalText(provider.name)}?`,
+        body: [
+          chalk.hex(colors.muted)(
+            `This removes its saved ${signOut ? 'sign-in' : 'API Key'} and all ${count} configured model${count === 1 ? '' : 's'}.`,
+          ),
+        ],
+        footer: `y ${signOut ? 'sign out' : 'delete'} · any other key cancel`,
+      },
+      width,
+      undefined,
+      'warning',
+    );
   }
 
   private providers(): readonly AuraProviderView[] {
@@ -529,28 +489,4 @@ function providerSummary(provider: AuraProviderView): string {
 function composeLine(left: string, right: string, width: number): string {
   const gap = width - visibleWidth(left) - visibleWidth(right);
   return gap >= 2 ? `${left}${' '.repeat(gap)}${right}` : truncateToWidth(left, width, '…');
-}
-
-function frameTop(width: number): string {
-  if (width < 2) return '─'.repeat(Math.max(0, width));
-  return chalk.hex(colors.line)(`╭${'─'.repeat(Math.max(0, width - 2))}╮`);
-}
-
-function frameDivider(width: number): string {
-  if (width < 2) return '─'.repeat(Math.max(0, width));
-  return chalk.hex(colors.line)(`├${'─'.repeat(Math.max(0, width - 2))}┤`);
-}
-
-function frameBottom(width: number): string {
-  if (width < 2) return '─'.repeat(Math.max(0, width));
-  return chalk.hex(colors.line)(`╰${'─'.repeat(Math.max(0, width - 2))}╯`);
-}
-
-function frameRow(content: string, width: number): string {
-  if (width < 4) return truncateToWidth(content, width, '…');
-  const innerWidth = width - 4;
-  const fitted = truncateToWidth(content, innerWidth, '…');
-  return `${chalk.hex(colors.line)('│')} ${fitted}${' '.repeat(
-    Math.max(0, innerWidth - visibleWidth(fitted)),
-  )} ${chalk.hex(colors.line)('│')}`;
 }

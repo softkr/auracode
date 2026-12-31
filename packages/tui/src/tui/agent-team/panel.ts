@@ -2,9 +2,7 @@ import {
   panelContentWidth,
   renderPanelHeader,
   renderPanelRow,
-  renderPanelFooter,
-  renderPanelDivider,
-  renderPanelBottom,
+  renderPanelHints,
 } from '../widgets/panel-frame.js';
 import { decodePrintableKey, matchesKey, VStack, type Component } from '../engine/public.js';
 import type { TuiFeatureScreen } from '../shell/surface-host.js';
@@ -104,9 +102,7 @@ export class TuiAgentTeamPanel implements TuiFeatureScreen {
     const width = Math.max(0, Math.floor(rawWidth));
     if (width === 0) return [];
     const snapshot = this.options.snapshot();
-    return [renderPanelHeader(formatHeader(snapshot), undefined, width)].map((line) =>
-      truncateToWidth(line, width, ''),
-    );
+    return renderPanelHeader(formatHeader(snapshot), undefined, width);
   }
 
   private renderFramedBody(width: number): string[] {
@@ -138,14 +134,7 @@ export class TuiAgentTeamPanel implements TuiFeatureScreen {
   private renderFooter(rawWidth: number): string[] {
     const width = Math.max(0, Math.floor(rawWidth));
     if (width === 0) return [];
-    return [
-      renderPanelDivider(width),
-      ...renderPanelFooter(
-        '↑↓ select · PgUp/PgDn scroll · Enter open transcript · Esc return',
-        panelContentWidth(width),
-      ).map((line) => renderPanelRow(line, width)),
-      renderPanelBottom(width),
-    ];
+    return renderPanelHints('↑↓ select · PgUp/PgDn scroll · Enter open transcript · Esc return', width);
   }
 
   private syncSelection(members: readonly TuiAgentTeamMember[]): void {

@@ -3,9 +3,8 @@ import {
   renderPanelFrame,
   renderPanelHeader,
   renderPanelFooter,
+  panelContentWidth,
   renderPanelRow as frameRow,
-  renderPanelDivider as frameDivider,
-  renderPanelBottom as frameBottom,
 } from '../../widgets/panel-frame.js';
 // Keyboard-first durable Session management over the Runtime projection.
 import { formatProductTime } from '@mavis/shared/product-time';
@@ -284,10 +283,10 @@ export class TuiSessionManager implements Component, Focusable {
         }${this.hasMore ? ' · More sessions available · Ctrl+L more' : ''} · Esc close`;
     const footerRows = renderPanelFooter(
       [primaryFooter, ...(secondaryFooter ? [secondaryFooter] : [])],
-      Math.max(1, width - 4),
+      Math.max(1, panelContentWidth(width)),
     );
     const lines: string[] = [
-      renderPanelHeader(
+      ...renderPanelHeader(
         narrow ? `Sessions · ${viewLabel}` : 'Sessions',
         `${viewLabel} · ${scopeLabel}`,
         width,
@@ -337,7 +336,7 @@ export class TuiSessionManager implements Component, Focusable {
         ),
       );
     } else {
-      const reservedFooterRows = footerRows.length + 2;
+      const reservedFooterRows = footerRows.length + 1;
       const statusRows = this.status ? 1 : 0;
       const detailRows = this.detailRowBudget(width, maxRows);
       const showSections =
@@ -359,7 +358,7 @@ export class TuiSessionManager implements Component, Focusable {
     const detailRowBudget = this.detailRowBudget(width, maxRows);
     if (selected && detailRowBudget > 0) {
       lines.push(
-        frameDivider(width),
+        '',
         frameRow(
           composeLine(
             chalk.bold.hex(colors.text)(
@@ -372,7 +371,7 @@ export class TuiSessionManager implements Component, Focusable {
             chalk.hex(colors.accent)(
               selected.sessionId === this.activeSessionId ? '● current' : '○ selected',
             ),
-            Math.max(1, width - 4),
+            Math.max(1, panelContentWidth(width)),
           ),
           width,
         ),
@@ -437,9 +436,8 @@ export class TuiSessionManager implements Component, Focusable {
       );
     }
     lines.push(
-      frameDivider(width),
+      '',
       ...footerRows.map((line) => frameRow(line, width)),
-      frameBottom(width),
     );
     return lines;
   }
@@ -461,7 +459,7 @@ export class TuiSessionManager implements Component, Focusable {
         : 'No matching sessions.'
       : `No ${viewLabel.toLowerCase()} sessions in this workspace.`;
     const selectedLine = selected
-      ? this.renderSessionLine(selected, true, width - 4)
+      ? this.renderSessionLine(selected, true, panelContentWidth(width))
       : chalk.hex(colors.warning)(emptyMessage);
 
     const layout = panelLayout(width, maxRows, '↑↓ · Enter · Tab · Ctrl+A · Esc');
@@ -556,7 +554,7 @@ export class TuiSessionManager implements Component, Focusable {
       if (rows.length >= rowBudget) break;
       rows.push(
         frameRow(
-          this.renderSessionLine(session, session.sessionId === this.selectedSessionId, width - 4),
+          this.renderSessionLine(session, session.sessionId === this.selectedSessionId, panelContentWidth(width)),
           width,
         ),
       );

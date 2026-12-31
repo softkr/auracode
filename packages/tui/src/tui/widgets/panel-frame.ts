@@ -1,5 +1,12 @@
 import { stripAnsi, truncateToWidth, visibleWidth, wrapTextWithAnsi } from '../rendering/text.js';
-import { renderTuiActionHint, tuiChalk as chalk, tuiColors as colors } from '../theme/runtime.js';
+import { renderHorizon, WELCOME_LIGHT } from '../shell/horizon.js';
+import { LOGO_SWEEP } from '../shell/welcome/logo.js';
+import {
+  getTuiThemeSnapshot,
+  renderTuiKeyHints,
+  tuiChalk as chalk,
+  tuiColors as colors,
+} from '../theme/runtime.js';
 
 export type TuiPanelTone = 'signal' | 'warning' | 'error' | 'success';
 
@@ -10,11 +17,25 @@ export interface TuiPanelFrame {
   readonly footer?: string | readonly string[];
 }
 
-/** Use the same size budget for content layout and final rendering so borders cannot displace focus or close hints. */
-export function panelLayout(width: number, height?: number, footer?: TuiPanelFrame['footer']) {
+/** Panel text starts where the draft text does, after the prompt mark. */
+export const PANEL_INDENT = 2;
+/** From this height on, a blank row sets the title apart from the content. */
+const ROOMY_HEIGHT = 14;
+
+/**
+ * A panel is open: a line in the logo colors, the title, the content, then the key hints.
+ * Layout and rendering share one size budget so the content cannot displace the close hint.
+ */
+export function panelLayout(
+  width: number,
+  height?: number,
+  footer?: TuiPanelFrame['footer'],
+  options: { readonly dense?: boolean } = {},
+) {
   const safeWidth = Math.max(0, Math.floor(width));
   const safeHeight = height === undefined ? Infinity : Math.max(0, Math.floor(height));
   const framed = safeWidth >= 12 && safeHeight >= 6;
+  const roomy = framed && !options.dense && safeHeight >= ROOMY_HEIGHT;
   const contentWidth = panelContentWidth(safeWidth, framed);
   const footerLines = renderPanelFooter(footer, contentWidth);
   const footerBudget = Math.max(1, Math.floor((safeHeight - 2) / 3));
@@ -23,30 +44,33 @@ export function panelLayout(width: number, height?: number, footer?: TuiPanelFra
       ? footerLines
       : [...footerLines.slice(0, Math.max(0, footerBudget - 1)), ...footerLines.slice(-1)];
   const overhead =
-    (framed ? 2 : 1) + visibleFooter.length + (framed && visibleFooter.length ? 1 : 0);
+    (framed ? 2 : 1) +
+    (roomy ? 1 : 0) +
+    visibleFooter.length +
+    (framed && visibleFooter.length ? 1 : 0);
   const bodyHeight = Math.max(0, safeHeight - overhead);
   return {
     contentWidth,
     bodyHeight,
+    /** Rendered row of the first content row, for panels that map mouse rows. */
+    bodyStart: (framed ? 2 : 1) + (roomy ? 1 : 0),
     render(frame: Omit<TuiPanelFrame, 'footer'>, tone: TuiPanelTone = 'signal'): string[] {
       if (!safeWidth || !safeHeight) return [];
       const body = frame.body.slice(0, bodyHeight);
-      const header = framed
-        ? renderPanelHeader(frame.title, frame.meta, safeWidth, tone)
-        : truncateToWidth(chalk.bold.hex(colors[tone])(frame.title), safeWidth, '…');
       const lines = framed
         ? [
-            header,
+            ...renderPanelHeader(frame.title, frame.meta, safeWidth, tone),
+            ...(roomy && body.length ? [''] : []),
             ...body.map((line) => renderPanelRow(line, safeWidth)),
             ...(visibleFooter.length
-              ? [
-                  renderPanelDivider(safeWidth),
-                  ...visibleFooter.map((line) => renderPanelRow(line, safeWidth)),
-                ]
+              ? ['', ...visibleFooter.map((line) => renderPanelRow(line, safeWidth))]
               : []),
-            renderPanelBottom(safeWidth),
           ]
-        : [header, ...body, ...visibleFooter];
+        : [
+            truncateToWidth(chalk.bold.hex(colors[tone])(frame.title), safeWidth, '…'),
+            ...body,
+            ...visibleFooter,
+          ];
       // In very short windows, prioritize the final cancel/close hint.
       return (
         safeHeight === 1 && visibleFooter.length
@@ -62,12 +86,13 @@ export function renderPanelFrame(
   width: number,
   height?: number,
   tone: TuiPanelTone = 'signal',
+  options: { readonly dense?: boolean } = {},
 ): string[] {
-  return panelLayout(width, height, frame.footer).render(frame, tone);
+  return panelLayout(width, height, frame.footer, options).render(frame, tone);
 }
 
 export function panelContentWidth(width: number, framed = width >= 12): number {
-  return Math.max(0, Math.floor(width) - (framed ? 4 : 0));
+  return Math.max(0, Math.floor(width) - (framed ? PANEL_INDENT : 0));
 }
 
 export function renderPanelFooter(footer: TuiPanelFrame['footer'], width: number): string[] {
@@ -92,54 +117,54 @@ export function renderPanelFooter(footer: TuiPanelFrame['footer'], width: number
       line = wrapped.at(-1) ?? '';
     }
     if (line) lines.push(line);
-    return lines.map(renderTuiActionHint);
+    return lines.map(renderTuiKeyHints);
   });
 }
 
+/** The line and the title row under it; a panel too narrow for the line keeps the title. */
 export function renderPanelHeader(
   title: string,
   meta: string | undefined,
   width: number,
   tone: TuiPanelTone = 'signal',
-): string {
-  if (width < 12)
-    return truncateToWidth(chalk.bold.hex(colors[tone])(title), Math.max(0, width), '');
-  const border = chalk.hex(colors.line);
-  const metaTitleBudget = meta ? width - visibleWidth(meta) - 8 : 0;
-  const titleBudget = metaTitleBudget >= 6 ? metaTitleBudget : width - 6;
-  const label = chalk.bold.hex(colors[tone])(truncateToWidth(title, Math.max(1, titleBudget), '…'));
-  const start = `${border('╭─')} ${label} `;
-  const end = meta ? ` ${chalk.hex(colors.muted)(meta)} ${border('─╮')}` : border('╮');
-  if (visibleWidth(start) + visibleWidth(end) <= width) {
-    return `${start}${border('─'.repeat(width - visibleWidth(start) - visibleWidth(end)))}${end}`;
+): string[] {
+  const paint = chalk.bold.hex(colors[tone]);
+  if (width < 12) return [truncateToWidth(paint(title), Math.max(0, width), '')];
+  const contentWidth = panelContentWidth(width);
+  const metaBudget = meta ? contentWidth - visibleWidth(meta) - 2 : 0;
+  // The meta line gives way before it would cut the title down to a stub.
+  const shownMeta = meta && metaBudget >= Math.min(6, visibleWidth(title)) ? meta : undefined;
+  const label = paint(truncateToWidth(title, shownMeta ? metaBudget : contentWidth, '…'));
+  const gap = contentWidth - visibleWidth(label) - visibleWidth(shownMeta ?? '');
+  return [
+    renderPanelLine(width, tone),
+    renderPanelRow(
+      shownMeta ? `${label}${' '.repeat(gap)}${chalk.hex(colors.muted)(shownMeta)}` : label,
+      width,
+    ),
+  ];
+}
+
+/** The logo colors for an ordinary panel; its own color for one that warns or reports. */
+export function renderPanelLine(width: number, tone: TuiPanelTone = 'signal'): string {
+  const { appearance, colorLevel } = getTuiThemeSnapshot();
+  if (colorLevel < 3) {
+    return chalk.hex(tone === 'signal' ? colors.line : colors[tone])('─'.repeat(width));
   }
-  return truncateToWidth(
-    `${start}${border('─'.repeat(Math.max(0, width - visibleWidth(start) - 1)))}${border('╮')}`,
-    width,
-    '',
-  );
+  return renderHorizon(width, WELCOME_LIGHT, {
+    base: colors.border,
+    lit: tone === 'signal' ? LOGO_SWEEP[appearance] : colors[tone],
+  });
 }
 
 export function renderPanelRow(content: string, width: number): string {
-  if (width < 4) return truncateToWidth(content, Math.max(0, width), '');
-  const border = chalk.hex(colors.line);
-  const contentWidth = Math.max(0, width - 4);
-  const fitted = truncateToWidth(content, contentWidth, '');
-  return `${border('│')} ${fitted}${' '.repeat(Math.max(0, contentWidth - visibleWidth(fitted)))} ${border('│')}`;
+  if (width < 12) return truncateToWidth(content, Math.max(0, width), '');
+  if (!content) return '';
+  return `${' '.repeat(PANEL_INDENT)}${truncateToWidth(content, panelContentWidth(width), '')}`;
 }
 
-export function renderPanelDivider(width: number): string {
-  return truncateToWidth(
-    chalk.hex(colors.line)(`├${'─'.repeat(Math.max(0, width - 2))}┤`),
-    Math.max(0, width),
-    '',
-  );
-}
-
-export function renderPanelBottom(width: number): string {
-  return truncateToWidth(
-    chalk.hex(colors.line)(`╰${'─'.repeat(Math.max(0, width - 2))}╯`),
-    Math.max(0, width),
-    '',
-  );
+/** The closing rows of a panel: a blank row, then the key hints. */
+export function renderPanelHints(footer: TuiPanelFrame['footer'], width: number): string[] {
+  const rows = renderPanelFooter(footer, panelContentWidth(width));
+  return rows.length ? ['', ...rows.map((line) => renderPanelRow(line, width))] : [];
 }

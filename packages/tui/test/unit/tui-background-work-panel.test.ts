@@ -169,7 +169,7 @@ describe("TuiBackgroundWorkPanel", () => {
       expect(lines.every((line) => visibleWidth(line) <= width)).toBe(true);
       const body = lines.map((line) =>
         stripVTControlCharacters(line)
-          .replace(/^│ | │$/gu, "")
+          .replace(/^ {2}/u, "")
           .trimEnd(),
       );
       const text = body.join("\n");

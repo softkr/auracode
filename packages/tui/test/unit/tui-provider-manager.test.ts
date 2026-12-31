@@ -185,7 +185,7 @@ describe("TuiProviderManager", () => {
     const confirmation = stripAnsi(manager.render(90).join("\n"));
     expect(confirmation).toContain("Delete OpenAI?");
     expect(confirmation).toContain("all 1 configured model.");
-    expect(confirmation).toContain("y delete · any other key cancel");
+    expect(confirmation).toContain("y delete   any other key cancel");
 
     manager.handleInput("\r");
     expect(stripAnsi(manager.render(90).join("\n"))).toContain("Providers");

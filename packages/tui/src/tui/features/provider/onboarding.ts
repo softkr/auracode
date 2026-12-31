@@ -12,7 +12,8 @@ import { additiveProviderModels, matchesProviderTemplate } from './connections.j
 import { formatTuiActionFailure } from '../../../user-facing-failure.js';
 import { getKeybindings, Input, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
-import { truncateToWidth, visibleWidth } from '../../rendering/text.js';
+import { visibleWidth } from '../../rendering/text.js';
+import { panelContentWidth, renderPanelFrame } from '../../widgets/panel-frame.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
 import { tuiChalk as chalk, tuiColors as colors, tuiSelectListTheme } from '../../theme/runtime.js';
 import { SelectList } from '../../widgets/select-list.js';
@@ -156,21 +157,18 @@ export class TuiProviderOnboarding implements Component, Focusable {
   render(width: number): string[] {
     const safeWidth = Math.max(0, width);
     if (!safeWidth) return [];
-    const lines = [
-      chalk.bold.hex(colors.signal)('Add provider'),
+    const body = [
       chalk.hex(colors.muted)(this.subtitle()),
       ...(this.mode === 'provider' && this.options.catalogWarning
         ? [chalk.hex(colors.warning)(sanitizeTerminalText(this.options.catalogWarning))]
         : []),
       '',
-      ...this.renderBody(safeWidth),
+      ...this.renderBody(panelContentWidth(safeWidth)),
       ...(this.status
         ? ['', chalk.hex(colors.error)(`! ${sanitizeTerminalText(this.status)}`)]
         : []),
-      '',
-      chalk.hex(colors.dim)(this.footer()),
     ];
-    return lines.map((line) => truncateToWidth(line, safeWidth, chalk.hex(colors.dim)('…')));
+    return renderPanelFrame({ title: 'Add provider', body, footer: this.footer() }, safeWidth);
   }
 
   private handleSearchableListInput(data: string): void {
@@ -299,7 +297,7 @@ export class TuiProviderOnboarding implements Component, Focusable {
   }
 
   private renderModelApiKey(width: number): string[] {
-    const prefix = this.modelFocus === 'api-key' ? '→ ' : '  ';
+    const prefix = this.modelFocus === 'api-key' ? '› ' : '  ';
     const configured = this.modelApiKeyDraft || this.connection?.hasApiKey;
     const state = this.modelApiKeyDraft
       ? 'Ready for test'

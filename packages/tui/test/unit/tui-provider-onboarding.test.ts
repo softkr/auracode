@@ -51,7 +51,7 @@ describe("TuiProviderOnboarding", () => {
 
     onboarding.handleInput("\u001b[A");
     expect(stripAnsi(onboarding.render(90).join("\n"))).toContain(
-      "→ API Key: Not configured · Enter to configure",
+      "› API Key: Not configured · Enter to configure",
     );
 
     onboarding.handleInput("\r");
@@ -177,7 +177,7 @@ describe("TuiProviderOnboarding", () => {
     onboarding.handleInput("key-from-model-details");
     const narrow = onboarding.render(40);
     const editing = stripAnsi(narrow.join("\n"));
-    expect(editing).toContain("→ API Key: Not configured · Enter to");
+    expect(editing).toContain("› API Key: Not configured · Enter to");
     expect(editing).toContain("Edit:");
     expect(editing).toContain("Model ID: deepseek-reasoner");
     expect(editing).not.toContain("key-from-model-details");

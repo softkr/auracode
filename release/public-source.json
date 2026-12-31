@@ -4474,6 +4474,7 @@
     "packages/tui/test/unit/tui/transcript/step-row.test.ts",
     "packages/tui/test/unit/tui/transcript/streaming-presentation.test.ts",
     "packages/tui/test/unit/tui/widgets/editor/editor-behavior.test.ts",
+    "packages/tui/test/unit/tui/widgets/panel-frame.test.ts",
     "packages/tui/test/unit/wsl-attachment-paths.test.ts",
     "patches/@google__genai@3.12.0.patch",
     "release/dependency-licenses.json",

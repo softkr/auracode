@@ -131,7 +131,8 @@ describe('TuiSessionManager', () => {
     const initial = renderPlain(manager);
     expect(initial).toContain('Sessions');
     expect(initial).toContain('Sessions');
-    expect(initial).toMatch(/╰─+╯/);
+    expect(initial).toMatch(/^─+\n {2}Sessions /u);
+    expect(initial).not.toMatch(/[╭╮╰╯│├┤]/u);
     expect(initial).toContain('›');
     expect(initial).toContain('current');
     expect(renderPlain(manager)).not.toContain('SESSIONS');
@@ -415,7 +416,7 @@ describe('TuiSessionManager', () => {
     const lines = manager.render(34);
     expect(lines.every((line) => visibleWidth(line) <= 34)).toBe(true);
     expect(stripVTControlCharacters(lines.join('\n'))).toContain('Sessions');
-    expect(stripVTControlCharacters(lines.join('\n'))).toMatch(/╰─+╯/);
+    expect(stripVTControlCharacters(lines.join('\n'))).toMatch(/^─+\n {2}Sessions/u);
 
     manager.handleInput('\r');
     await vi.waitFor(() =>
@@ -438,7 +439,7 @@ describe('TuiSessionManager', () => {
     expect(lines.length).toBeLessThanOrEqual(maxRows);
     expect(lines.every((line) => visibleWidth(line) <= 24)).toBe(true);
     expect(rendered).toContain('Sessions');
-    expect(rendered).toMatch(/╰─+╯/);
+    expect(rendered).toMatch(/^─+\n {2}Sessions/u);
     expect(rendered).toContain('Sessions · Recent');
     expect(rendered).toContain('Workspace');
     expect(rendered).toContain('Search');

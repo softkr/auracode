@@ -7,6 +7,7 @@ import {
 } from '../../theme/runtime.js';
 import { Input } from '../../widgets/input.js';
 import type { ActiveTuiQuestionnaire } from '../../interaction/questionnaire.js';
+import { panelLayout } from '../../widgets/panel-frame.js';
 import { selectInteractionViewportRows } from '../../shell/inline-panel.js';
 import { questionnaireFrameContentWidth, renderQuestionnaireFrame } from './decision-frame.js';
 import { renderPlanPathRows } from './plan-path.js';
@@ -284,8 +285,7 @@ export class TuiPlanReviewPanel implements Component, Focusable {
         renderPlanReviewOption(label, index === this.selectedIndex),
       ),
     ];
-    const headerRows = safeWidth < 12 ? 0 : 1;
-    const firstOptionRow = headerRows + descriptionLines.length + pathLines.length + 1;
+    const firstOptionRow = panelLayout(safeWidth, undefined, undefined, { dense: true }).bodyStart + descriptionLines.length + pathLines.length + 1;
     this.optionRows = PLAN_REVIEW_OPTIONS.map((_, index) => firstOptionRow + index);
     return renderQuestionnaireFrame(
       {
@@ -301,6 +301,8 @@ export class TuiPlanReviewPanel implements Component, Focusable {
       },
       safeWidth,
       'signal',
+      // The plan itself is above; leave it the row.
+      { dense: true },
     );
   }
 }

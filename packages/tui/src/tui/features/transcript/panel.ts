@@ -2,9 +2,7 @@ import {
   panelContentWidth,
   renderPanelHeader,
   renderPanelRow,
-  renderPanelFooter,
-  renderPanelDivider,
-  renderPanelBottom,
+  renderPanelHints,
 } from '../../widgets/panel-frame.js';
 import {
   decodePrintableKey,
@@ -256,10 +254,10 @@ export class TuiTranscriptPanel implements TuiFeatureScreen, Component, Focusabl
       : this.allExpanded
         ? 'all details'
         : 'focused details';
-    const left = renderPanelHeader('Transcript', count, width);
+    const heading = renderPanelHeader('Transcript', count, width);
     const right = chalk.hex(searchQuery ? colors.signal : colors.dim)(mode);
     if (!this.searchEditing) {
-      return [left, renderPanelRow(right, width)];
+      return [...heading, renderPanelRow(right, width)];
     }
     this.searchInput.focused = this._focused;
     const prompt = chalk.hex(colors.signal)('/ ');
@@ -269,7 +267,7 @@ export class TuiTranscriptPanel implements TuiFeatureScreen, Component, Focusabl
     const matchStatus = chalk.hex(colors.muted)(
       `${this.searchMatches.length} ${this.searchMatches.length === 1 ? 'match' : 'matches'}`,
     );
-    return [left, renderPanelRow(`${prompt}${search}`, width), renderPanelRow(matchStatus, width)];
+    return [...heading, renderPanelRow(`${prompt}${search}`, width), renderPanelRow(matchStatus, width)];
   }
 
   private renderFooter(width: number): string[] {
@@ -278,15 +276,9 @@ export class TuiTranscriptPanel implements TuiFeatureScreen, Component, Focusabl
     const primary = expanded ? 'Enter collapse' : 'Enter expand';
     const action = `${primary}${this.options.onForkFromUserMessage ? ' · w fork' : ''}${presentTranscriptCellSafe(selected)?.target ? ' · o open' : ''} · y last reply · e export · / find · c copy · r raw`;
     const footer = this.notice
-      ? `${renderTuiActionHint('Esc close')} · ${chalk.hex(colors.signal)(this.notice)}`
-      : renderTuiActionHint(`${action} · Esc close`);
-    return [
-      renderPanelDivider(width),
-      ...renderPanelFooter(footer, panelContentWidth(width)).map((line) =>
-        renderPanelRow(line, width),
-      ),
-      renderPanelBottom(width),
-    ];
+      ? `Esc close · ${this.notice}`
+      : `${action} · Esc close`;
+    return renderPanelHints(footer, width);
   }
 
   private renderFramedBody(width: number, rows = this.bodyViewport.viewportHeight || 24): string[] {

@@ -7,7 +7,7 @@ import { formatTuiActionFailure } from '../../../user-facing-failure.js';
 import { getKeybindings, Input, Key, matchesKey } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
-import { truncateToWidth } from '../../rendering/text.js';
+import { panelContentWidth, renderPanelFrame } from '../../widgets/panel-frame.js';
 import { sanitizeTuiUrl } from '../../rendering/url.js';
 import { tuiChalk as chalk, tuiColors as colors } from '../../theme/runtime.js';
 
@@ -86,18 +86,17 @@ export class TuiProviderEditor implements Component, Focusable {
       '',
     ];
     const rows = FIELDS.map((field, index) => {
-      const label = `${this.selected === index ? '→' : ' '} ${field}: ${sanitizeTerminalText(values[index] ?? '')}`;
+      const label = `${this.selected === index ? '›' : ' '} ${field}: ${sanitizeTerminalText(values[index] ?? '')}`;
       return this.selected === index ? chalk.hex(colors.signal)(label) : label;
     });
-    return [
-      chalk.bold.hex(colors.signal)(`Edit ${sanitizeTerminalText(this.options.provider.name)}`),
+    const body = [
       chalk.hex(colors.muted)(
         'Changes apply to all models in this connection after a successful test.',
       ),
       '',
       ...rows,
       ...(this.editing
-        ? ['', ...(this.selected === 0 ? this.secretInput : this.textInput).render(width)]
+        ? ['', ...(this.selected === 0 ? this.secretInput : this.textInput).render(panelContentWidth(width))]
         : []),
       ...(this.selected === 2
         ? [
@@ -107,15 +106,19 @@ export class TuiProviderEditor implements Component, Focusable {
           ]
         : []),
       ...(this.status ? ['', chalk.hex(colors.error)(sanitizeTerminalText(this.status))] : []),
-      '',
-      chalk.hex(colors.dim)(
-        this.busy
+    ];
+    return renderPanelFrame(
+      {
+        title: `Edit ${sanitizeTerminalText(this.options.provider.name)}`,
+        body,
+        footer: this.busy
           ? 'Testing and saving…'
           : this.editing
-            ? 'Enter keep change · Esc cancel edit'
-            : '↑↓ move · Enter edit / save · Esc cancel',
-      ),
-    ].map((line) => truncateToWidth(line, Math.max(0, width), '…'));
+            ? 'Enter keep change · Esc back'
+            : '↑↓ select · Enter edit or save · Esc back',
+      },
+      width,
+    );
   }
 
   invalidate(): void {

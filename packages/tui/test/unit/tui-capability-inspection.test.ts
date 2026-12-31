@@ -42,7 +42,7 @@ describe('Aura Code capability inspection', () => {
     expect(rendered).toContain('● available · builtin-agent');
     expect(rendered).toContain('Read project documentation');
     expect(rendered).toContain('○ unavailable · workspace');
-    expect(rendered).toContain('read only · Esc close');
+    expect(rendered).toContain('read only   Esc close');
     expect(rendered).not.toContain('narrow the list with');
 
     const compact = stripVTControlCharacters(panel.render(50).join('\n'));

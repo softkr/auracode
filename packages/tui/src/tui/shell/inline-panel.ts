@@ -136,6 +136,19 @@ export function selectInteractionViewportRows(
   const height = Math.max(1, Math.floor(rawHeight));
   if (lines.length <= height) return lines.map((_, index) => index);
 
+  // Spacing goes first; it must not take the place of a row that says something.
+  const filled = lines.flatMap((line, index) => (stripAnsi(line).trim() ? [index] : []));
+  if (filled.length <= height) {
+    let spare = height - filled.length;
+    return lines.flatMap((_, index) => (filled.includes(index) || spare-- > 0 ? [index] : []));
+  }
+  return selectFilledRows(
+    filled.map((index) => lines[index] ?? ''),
+    height,
+  ).map((position) => filled[position] ?? 0);
+}
+
+function selectFilledRows(lines: readonly string[], height: number): number[] {
   const selectedRows = new Set<number>();
   const headRows = Math.min(5, Math.max(1, height - 3));
   const tailRows = Math.min(2, Math.max(0, height - headRows));

@@ -18,9 +18,7 @@ import type {
 import { tuiChalk as chalk, tuiColors as colors } from '../../theme/runtime.js';
 import {
   panelContentWidth,
-  renderPanelBottom,
-  renderPanelDivider,
-  renderPanelFooter,
+  renderPanelHints,
   renderPanelHeader,
   renderPanelRow,
 } from '../../widgets/panel-frame.js';
@@ -155,13 +153,11 @@ export class TuiBunnyLibraryPanel implements TuiFeatureScreen {
     // A failed index means files are missing from the page entirely; silence reads as "you
     // have everything", so say how many Sessions did not make it in.
     if (indexErrorCount > 0) counts.push(`세션 ${String(indexErrorCount)}개 색인 실패`);
-    return [renderPanelHeader('Library', counts.join(' · '), width)].map((line) =>
-      truncateToWidth(line, width, ''),
-    );
+    return renderPanelHeader('Library', counts.join(' · '), width);
   }
 
   private renderFramedBody(width: number): string[] {
-    const body = this.renderBody(panelContentWidth(width, width >= 4));
+    const body = this.renderBody(panelContentWidth(width));
     while (body.length < this.bodyViewport.viewportHeight) body.push('');
     return body.map((line) => renderPanelRow(line, width));
   }
@@ -192,13 +188,7 @@ export class TuiBunnyLibraryPanel implements TuiFeatureScreen {
     // Only advertise the handover when this host can perform it for the selected row.
     if (this.canOpenSelectedSession()) actions.push('o open session');
     actions.push('Esc close');
-    return [
-      renderPanelDivider(width),
-      ...renderPanelFooter(actions.join(' · '), panelContentWidth(width)).map((line) =>
-        renderPanelRow(line, width),
-      ),
-      renderPanelBottom(width),
-    ];
+    return renderPanelHints(actions.join(' · '), width);
   }
 
   private canOpenSelectedSession(): boolean {

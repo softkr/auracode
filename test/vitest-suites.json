@@ -186,6 +186,7 @@
       "packages/tui/test/unit/tui/theme/eye-comfort.test.ts",
       "packages/tui/test/unit/tui/shell/welcome.test.ts",
       "packages/tui/test/unit/tui/shell/first-frame.test.ts",
+      "packages/tui/test/unit/tui/widgets/panel-frame.test.ts",
       "packages/tui/test/unit/tui/transcript/step-row.test.ts",
       "packages/tui/test/unit/tui/theme/runtime.test.ts",
       "packages/tui/test/unit/tui-plugin-mentions.test.ts",

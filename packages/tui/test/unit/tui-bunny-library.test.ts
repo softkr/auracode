@@ -190,13 +190,13 @@ describe('TuiBunnyLibraryPanel', () => {
     const onOpenSession = vi.fn();
     const panel = createPanel({ onOpenSession });
 
-    expect(rowWith(render(panel), 'report.md').startsWith('│ ›')).toBe(true);
+    expect(rowWith(render(panel), 'report.md').startsWith('  ›')).toBe(true);
     expect(render(panel)).toContain('o open session');
 
     panel.handleInput('\u001B[B');
-    expect(rowWith(render(panel), 'chart.png').startsWith('│ ›')).toBe(true);
+    expect(rowWith(render(panel), 'chart.png').startsWith('  ›')).toBe(true);
     panel.handleInput('\u001B[A');
-    expect(rowWith(render(panel), 'report.md').startsWith('│ ›')).toBe(true);
+    expect(rowWith(render(panel), 'report.md').startsWith('  ›')).toBe(true);
 
     panel.handleInput('o');
     expect(onOpenSession).toHaveBeenCalledWith('sess-1');

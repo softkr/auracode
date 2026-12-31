@@ -168,11 +168,11 @@ describe('TuiPluginManager', () => {
     manager.handleInput('新');
 
     const lines = manager.render(80);
-    const searchLine = lines.find((line) => stripVTControlCharacters(line).startsWith('Search: '));
+    const searchLine = lines.find((line) => stripVTControlCharacters(line).startsWith('  Search: '));
     expect(searchLine).toBeDefined();
     expect(searchLine).toContain(CURSOR_MARKER);
     expect(stripAnsi(searchLine ?? '')).toContain('Search: 文新档');
-    expect(visibleWidth((searchLine ?? '').slice(0, searchLine?.indexOf(CURSOR_MARKER)))).toBe(12);
+    expect(visibleWidth((searchLine ?? '').slice(0, searchLine?.indexOf(CURSOR_MARKER)))).toBe(14);
   });
 
   it('shows mutation and refresh failures without losing state or remaining busy', async () => {

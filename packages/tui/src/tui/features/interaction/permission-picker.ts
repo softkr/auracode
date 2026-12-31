@@ -16,7 +16,7 @@ import {
 import { renderTuiStructuredPreview } from '../../transcript/presentation/structured-preview.js';
 import {
   questionnaireFrameContentWidth,
-  renderDecisionFrame,
+  renderDecisionRows,
   renderQuestionnaireFrame,
   type TuiDecisionTone,
 } from './decision-frame.js';
@@ -51,6 +51,8 @@ interface PermissionFrameModel {
   readonly title: string;
   readonly meta?: string;
   readonly tone: TuiDecisionTone;
+  /** Drop the blank row under the title, once the frame has to share a short terminal. */
+  readonly dense?: boolean;
   readonly leading: readonly string[];
   readonly evidence: readonly string[];
   readonly trailing: readonly string[];
@@ -224,6 +226,7 @@ export class TuiPermissionPicker implements Component, Focusable {
 
     const compactModel: PermissionFrameModel = {
       ...model,
+      dense: true,
       leading: trimTrailingBlankLines(model.leading),
       trailing: trimLeadingBlankLines(model.trailing),
     };
@@ -288,7 +291,7 @@ export class TuiPermissionPicker implements Component, Focusable {
 
     if (this.submitting) {
       return {
-        title: '◌ Applying permission…',
+        title: 'Applying permission…',
         meta: toolLabel,
         tone,
         leading: [
@@ -311,7 +314,7 @@ export class TuiPermissionPicker implements Component, Focusable {
     if (this.confirmAlways) {
       const rules = renderPermissionRules(this.request, contentWidth);
       return {
-        title: '◆ Save permission rule',
+        title: 'Save permission rule',
         meta: toolLabel,
         tone: 'warning',
         leading: [chalk.bold.hex(colors.text)('Always allow matching actions?'), ''],
@@ -334,7 +337,7 @@ export class TuiPermissionPicker implements Component, Focusable {
       const context = renderPermissionContext(this.request, contentWidth, this.detailsExpanded);
       this.detailsExpandable = context.expandable;
       return {
-        title: '× Deny action',
+        title: 'Deny action',
         meta: toolLabel,
         tone: 'warning',
         leading: [chalk.bold.hex(colors.text)('Deny this action?'), ''],
@@ -355,7 +358,7 @@ export class TuiPermissionPicker implements Component, Focusable {
     this.detailsExpandable = context.expandable;
     const inlineScope = this.renderInlineAlwaysScope(contentWidth);
     return {
-      title: '◆ Approval required',
+      title: 'Approval required',
       meta: toolLabel,
       tone,
       leading: [chalk.bold.hex(colors.text)(permissionPromptTitle(toolName)), ''],
@@ -472,11 +475,12 @@ function renderPermissionFrame(
     },
     width,
     model.tone,
+    { dense: model.dense },
   );
 }
 
 function renderCompactPermissionFrame(model: PermissionFrameModel, width: number): string[] {
-  return renderDecisionFrame(
+  return renderDecisionRows(
     [
       chalk.bold.hex(colors[model.tone])(model.title),
       ...trimTrailingBlankLines(model.leading),
@@ -484,7 +488,6 @@ function renderCompactPermissionFrame(model: PermissionFrameModel, width: number
       ...(model.footer ? [renderTuiActionHint(model.footer)] : []),
     ],
     width,
-    model.tone,
   );
 }
 

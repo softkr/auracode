@@ -2,14 +2,19 @@ import type { AuraPluginView } from '../../../plugin/contract.js';
 import { formatTuiActionFailure } from '../../../user-facing-failure.js';
 import { Input, matchesKey, VStack } from '../../engine/public.js';
 import type { Component, Focusable } from '../../rendering/component.js';
-import { truncateToWidth, visibleWidth } from '../../rendering/text.js';
+import { visibleWidth } from '../../rendering/text.js';
 import { sanitizeTerminalText } from '../../rendering/terminal-text.js';
 import type { TuiFeatureScreen } from '../../shell/surface-host.js';
 import {
-  renderTuiActionHint,
   tuiChalk as chalk,
   tuiColors as colors,
 } from '../../theme/runtime.js';
+import {
+  panelContentWidth,
+  renderPanelHeader,
+  renderPanelHints,
+  renderPanelRow,
+} from '../../widgets/panel-frame.js';
 import { TuiSelectionScrollView } from '../../widgets/selection-scroll-view.js';
 
 type PluginTab = 'all' | 'installed';
@@ -137,17 +142,18 @@ export class TuiPluginManager implements TuiFeatureScreen, Component, Focusable 
     const installedCount = this.plugins.filter((plugin) => plugin.installed).length;
     this.searchInput.focused = this.focused;
     const searchPrompt = chalk.hex(colors.muted)('Search: ');
-    const searchWidth = Math.max(0, safeWidth - visibleWidth(searchPrompt));
+    const searchWidth = Math.max(0, panelContentWidth(safeWidth) - visibleWidth(searchPrompt));
     const searchLine = `${searchPrompt}${this.searchInput.render(searchWidth)[0] ?? ''}`;
     return [
-      chalk.bold.hex(colors.signal)('Plugins'),
-      chalk.hex(colors.muted)(
-        `Browse local plugins · Installed ${installedCount} of ${this.plugins.length}`,
+      ...renderPanelHeader(
+        'Plugins',
+        `${installedCount} of ${this.plugins.length} installed`,
+        safeWidth,
       ),
-      renderTabs(this.tab, installedCount),
-      searchLine,
-      chalk.hex(colors.line)('─'.repeat(safeWidth)),
-    ].map((line) => truncateToWidth(line, safeWidth, '…'));
+      renderPanelRow(renderTabs(this.tab, installedCount), safeWidth),
+      renderPanelRow(searchLine, safeWidth),
+      '',
+    ];
   }
 
   private renderBody(width: number): string[] {
@@ -156,12 +162,11 @@ export class TuiPluginManager implements TuiFeatureScreen, Component, Focusable 
     const rows = this.visiblePlugins();
     this.selectedIndex = rows.length ? Math.min(this.selectedIndex, rows.length - 1) : 0;
     this.bodyViewport.setActiveRow(this.selectedIndex);
-    if (rows.length === 0) return [chalk.hex(colors.muted)('No matching plugins')];
+    if (rows.length === 0) return [renderPanelRow(chalk.hex(colors.muted)('No matching plugins'), safeWidth)];
     return rows.map((plugin, index) =>
-      truncateToWidth(
-        renderPluginRow(plugin, index === this.selectedIndex, safeWidth),
+      renderPanelRow(
+        renderPluginRow(plugin, index === this.selectedIndex, panelContentWidth(safeWidth)),
         safeWidth,
-        '…',
       ),
     );
   }
@@ -170,15 +175,17 @@ export class TuiPluginManager implements TuiFeatureScreen, Component, Focusable 
     const safeWidth = Math.max(0, width);
     if (!safeWidth) return [];
     return [
-      this.status
-        ? chalk.hex(colors.accent)(this.status)
-        : renderTuiActionHint(
-            'Enter install · Space enable/disable · Delete remove · Ctrl+R refresh',
-          ),
-      renderTuiActionHint(
-        '↑↓ select · PgUp/PgDn scroll · Tab filter · ←→ edit search · Esc clear/close',
+      ...(this.status
+        ? ['', renderPanelRow(chalk.hex(colors.accent)(this.status), safeWidth)]
+        : []),
+      ...renderPanelHints(
+        [
+          '↑↓ select · Enter install · Space turn on or off · Delete remove · Tab filter · Ctrl+R refresh',
+          this.searchInput.getValue() ? 'Esc clear' : 'Esc close',
+        ],
+        safeWidth,
       ),
-    ].map((line) => truncateToWidth(line, safeWidth, '…'));
+    ];
   }
 
   private visiblePlugins(): AuraPluginView[] {

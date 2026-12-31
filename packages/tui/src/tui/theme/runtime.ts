@@ -228,6 +228,23 @@ export function renderTuiActionHint(value: string): string {
     .join('');
 }
 
+/** Key hints that close a panel: `Enter apply · Esc close` reads as quiet, evenly spaced pairs. */
+export function renderTuiKeyHints(value: string): string {
+  return value
+    .split(' · ')
+    .map((action) => {
+      const keys = [...action.matchAll(TUI_ACTION_KEY_PATTERN)];
+      const last = keys.at(-1);
+      const single = /^[a-z0-9/](?=\s)/iu.exec(action)?.[0];
+      const end = last ? (last.index ?? 0) + last[0].length : (single?.length ?? 0);
+      const words = action.slice(end);
+      return `${end ? tuiChalk.hex(tuiColors.muted)(action.slice(0, end)) : ''}${
+        words ? tuiChalk.hex(tuiColors.dim)(words) : ''
+      }`;
+    })
+    .join('   ');
+}
+
 /**
  * Identity of a palette's *content*, not just its name. Editing a custom theme
  * file in place keeps the same id and appearance, so comparing ids alone would

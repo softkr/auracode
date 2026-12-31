@@ -5083,7 +5083,7 @@ describe("createTuiApp", () => {
 
     expect(app.interaction.isActive()).toBe(true);
     const rendered = app.interaction.current()?.render?.(100).join("\n") ?? "";
-    expect(rendered).toContain("╭─ Permission");
+    expect(rendered).toMatch(/^─+\n {2}Permission /u);
     expect(rendered).toContain("Current · Auto");
     expect(rendered).toContain("ASK");
     expect(rendered).toContain("› AUTO");
