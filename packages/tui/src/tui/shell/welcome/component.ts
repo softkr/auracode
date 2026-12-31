@@ -152,7 +152,7 @@ export function shortenHome(folder: string, homeDir: string | undefined): string
 function resolveAccountNotice(state: TuiShellState): string | undefined {
   if (state.accountStatus === TUI_PROVIDER_REQUIRED_STATUS) return state.accountStatus;
   if (state.accountStatus === 'Connected with warnings') {
-    return 'Setup warning. Check /provider or /status for details.';
+    return state.accountNotice ?? 'Setup warning. Check /provider or /status for details.';
   }
   return state.accountStatus === 'Provider unavailable'
     ? 'Provider unavailable. Check /status for details.'

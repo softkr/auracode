@@ -47,6 +47,8 @@ export interface TuiShellState {
   /** Advisor model as `provider/model` while the advisor is on; absent when it is off. */
   advisor?: string;
   accountStatus?: string;
+  /** What is wrong with the setup and what to do about it, when the Runtime says so. */
+  accountNotice?: string;
   sessionCount?: number;
   /** Aggregate cache-read share of prompt tokens for the active Session. */
   sessionCacheReadRatio?: number;

@@ -1,4 +1,5 @@
 
+import { formatTuiProviderName } from './model-name.js';
 import type { TuiConfigurationPort, TuiInspectionPort, TuiSessionPort } from '../runtime/port.js';
 import type { TuiMessage } from '../runtime/stream-events.js';
 import type { TuiModel, TuiSessionUsageRow } from '../types/runtime-models.js';
@@ -319,18 +320,36 @@ function resolveModelIdentity(
   };
 }
 
+/**
+ * Usage rows name the provider the call went to. For a ChatGPT sign-in that is `openai-codex`,
+ * while the catalog and the request say `custom_provider:openai-codex`. The two are one model
+ * unless the catalog offers both.
+ */
+function isSameModel(
+  requested: TuiTurnModelIdentity,
+  actual: TuiTurnModelIdentity,
+  models: readonly TuiModel[],
+): boolean {
+  if (requested.modelId !== actual.modelId) return false;
+  if (requested.providerId === actual.providerId) return true;
+  if (formatTuiProviderName(requested.providerId) !== formatTuiProviderName(actual.providerId)) {
+    return false;
+  }
+  return [requested, actual].some(
+    ({ providerId, modelId }) =>
+      !models.some(
+        (candidate) => candidate.providerId === providerId && candidate.modelId === modelId,
+      ),
+  );
+}
+
 function detectModelReplacement(
   requestedInput: TuiTurnRunModel | undefined,
   requested: TuiTurnModelIdentity,
   actual: TuiTurnModelIdentity,
   models: readonly TuiModel[],
 ): TuiModelReplacement | undefined {
-  if (
-    !requestedInput ||
-    (requested.providerId === actual.providerId && requested.modelId === actual.modelId)
-  ) {
-    return undefined;
-  }
+  if (!requestedInput || isSameModel(requested, actual, models)) return undefined;
   const requestedInCatalog = models.some(
     (candidate) =>
       candidate.providerId === requested.providerId && candidate.modelId === requested.modelId,

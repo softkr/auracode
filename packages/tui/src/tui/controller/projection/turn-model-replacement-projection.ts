@@ -16,9 +16,13 @@ export function projectModelReplacementMessage(input: {
   timestamp: number;
 }): TranscriptCell | undefined {
   if (input.eventType !== 'model_replacement') return undefined;
-  const requested = readModelReference(input.data.requestedModel);
-  const actual = readModelReference(input.data.actualModel);
-  if (!requested || !actual) return undefined;
+  const requestedModel = readModelReference(input.data.requestedModel);
+  const actualModel = readModelReference(input.data.actualModel);
+  if (!requestedModel || !actualModel) return undefined;
+  // Two routes to one model differ only in the stored provider id, so that is what tells them apart.
+  const sameName = requestedModel.name === actualModel.name;
+  const requested = sameName ? requestedModel.id : requestedModel.name;
+  const actual = sameName ? actualModel.id : actualModel.name;
   const tier = readText(input.data.tier);
   const reason = readText(input.data.reason);
   const detail = [tier, reason].filter((value) => value !== undefined).join(': ');
@@ -38,13 +42,13 @@ export function projectModelReplacementMessage(input: {
   };
 }
 
-function readModelReference(value: unknown): string | undefined {
+function readModelReference(value: unknown): { id: string; name: string } | undefined {
   if (!value || typeof value !== 'object') return undefined;
   const record = value as Record<string, unknown>;
   const providerId = readText(record.providerId);
   const modelId = readText(record.modelId);
   if (!providerId || !modelId) return undefined;
-  return formatTuiModelName(providerId, modelId);
+  return { id: `${providerId}/${modelId}`, name: formatTuiModelName(providerId, modelId) };
 }
 
 function readText(value: unknown): string | undefined {

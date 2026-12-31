@@ -31,4 +31,36 @@ describe('TuiRunCoordinator response usage', () => {
     expect(result.outcome.usageResponses).toHaveLength(2);
     expect(result.outcome.usageResponses?.map((response) => response.messageId)).toEqual(['response-1', 'response-2']);
   });
+
+  const codex = { providerId: 'custom_provider:openai-codex', modelId: 'gpt-test' };
+  it.each([
+    ['one model under its stored and its short name', 'openai-codex/gpt-test', [codex], false],
+    ['the same when the catalog cannot be read', 'openai-codex/gpt-test', [], false],
+    ['another model', 'openai-codex/gpt-other', [codex], true],
+    [
+      'another route to a model of that name',
+      'openai-codex/gpt-test',
+      [codex, { ...codex, providerId: 'openai-codex' }],
+      true,
+    ],
+  ])('reports a replaced model only when it differs: %s', async (_name, served, models, replaced) => {
+    const runtime = {
+      sendMessage: vi.fn(async function* () {
+        yield { type: 'session-status' as const, status: 'finished' as const };
+      }),
+      abortSession: vi.fn(async () => true),
+      steer: vi.fn(async () => ({ queueItemId: 'unused' })),
+      getSessionUsage: vi.fn(async () => ({ rows: [{ turnId: 'turn-1', model: served }] })),
+      listModels: vi.fn(async () => models),
+    };
+    const { outcome } = await new TuiRunCoordinator(runtime as never).execute({
+      turnId: 'turn-1',
+      session: Promise.resolve({ sessionId: 'session-1', model: codex }),
+      content: 'Fix it',
+      workspace: '/tmp/workspace',
+      version: 'test',
+    });
+
+    expect(outcome.modelReplacement !== undefined).toBe(replaced);
+  });
 });

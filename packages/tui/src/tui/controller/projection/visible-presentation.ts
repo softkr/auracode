@@ -1,4 +1,4 @@
-import { formatTuiModelName } from '../../../application/model-name.js';
+import { formatTuiModelName, formatTuiProviderName } from '../../../application/model-name.js';
 import type { TuiChatSnapshot } from '../chat-controller.js';
 import type { TuiActivityControl, TuiActivityLineState } from '../../shell/activity-line.js';
 import type { TuiComposerState, TuiShellState, TuiSurface } from '../../shell/index.js';
@@ -444,17 +444,31 @@ function resolveAccountShellState(
     selectedModel?.variant && selectedModel.variant !== 'thinking'
       ? `#${selectedModel.variant}`
       : '';
+  const accountNotice =
+    account?.status === 'warning' ? describeSetupWarning(account.warnings[0]) : undefined;
   return {
     model: selectedModel ? `${selectedModelLabel}${variant}` : account?.defaultModel,
     ...(thinking ? { thinking } : {}),
     ...(effort ? { effort } : {}),
     accountStatus: resolveWelcomeAccountStatus(account),
+    ...(accountNotice ? { accountNotice } : {}),
   };
 }
 
 function resolveAdvisorShellState(advisor: TuiAdvisor | undefined): Partial<TuiShellState> {
   if (!advisor?.enabled || !advisor.providerId || !advisor.modelId) return {};
   return { advisor: formatTuiModelName(advisor.providerId, advisor.modelId) };
+}
+
+/** The cause and the next step in one short line; nothing for a warning it does not know. */
+function describeSetupWarning(warning: string | undefined): string | undefined {
+  if (!warning) return undefined;
+  const model = /^defaultModel "(.+)" is not available;/u.exec(warning)?.[1];
+  if (model) return `${formatTuiProviderName(model)} is unavailable. Choose a model with /model`;
+  if (warning.startsWith('defaultModel ')) return 'No default model. Choose one with /model';
+  // The Runtime names the file and, for a syntax error, the line.
+  if (warning.startsWith('Config ')) return `${warning.replace(/\.$/u, '')}. See /doctor`;
+  return undefined;
 }
 
 function resolveWelcomeAccountStatus(account: TuiAccountStatus | undefined): string {
