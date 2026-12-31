@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Terminal } from '../../../../src/tui/engine/public.js';
+import { renderWordmark } from '../../../../src/tui/shell/welcome/wordmark.js';
 import {
   adoptFirstFrame,
   firstFrameTips,
@@ -93,7 +94,7 @@ describe('first frame', () => {
     const { painted, out, raw } = start();
     expect(painted).toBe(true);
     const text = stripAnsi(out.join(''));
-    for (const part of ['A u r a   C o d e', 'Acme M3  high', '~/my-shop', '› ', '────']) {
+    for (const part of [...renderWordmark('dark').map(stripAnsi), 'Acme M3  high', '~/my-shop', '› ', '────']) {
       expect(text).toContain(part);
     }
     expect(firstFrameTips()).toHaveLength(3);

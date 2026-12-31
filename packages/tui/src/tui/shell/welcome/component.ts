@@ -21,6 +21,7 @@ import {
   type WelcomePaint,
 } from './frame.js';
 import { renderLogo } from './logo.js';
+import { renderWordmark } from './wordmark.js';
 
 export interface TuiWelcomeContent {
   readonly tips?: readonly TuiWelcomeTip[];
@@ -116,7 +117,9 @@ export class TuiWelcome implements Component {
     const frame: WelcomeFrame = {
       width: normalizeWidth(width),
       height,
-      ...(logo && colorLevel === 3 ? { logo: renderLogo(appearance) } : {}),
+      ...(logo && colorLevel === 3
+        ? { logo: renderLogo(appearance), wordmark: renderWordmark(appearance) }
+        : {}),
       ...(model ? { model: sanitizeTerminalText(model.model) } : {}),
       ...(model?.effort ? { effort: sanitizeTerminalText(model.effort) } : {}),
       folder: sanitizeTerminalText(shortenHome(state.workspace, state.homeDir)),

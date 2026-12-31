@@ -52,6 +52,7 @@ and terminals without true color skip the early drawing. Deleting the file is sa
 The default theme takes its colors from Korean ceramics. Text stays below pure white,
 no color is neon, and the red is kept for failures, removed lines and destructive states. The logo on the welcome
 screen needs true color, 72 columns and 24 rows; smaller terminals show the words only.
+The name beside it is drawn in the same dots from 79 columns, and written as text below that.
 
 While a turn runs, a soft light travels slowly along the line above the prompt. It moves
 four times a second at most and stops with the turn. To keep it still, set this in

@@ -4296,6 +4296,7 @@
     "packages/tui/src/tui/shell/welcome/design.ts",
     "packages/tui/src/tui/shell/welcome/frame.ts",
     "packages/tui/src/tui/shell/welcome/logo.ts",
+    "packages/tui/src/tui/shell/welcome/wordmark.ts",
     "packages/tui/src/tui/shell/workspace-status-line.ts",
     "packages/tui/src/tui/startup-status.ts",
     "packages/tui/src/tui/state/actions.ts",

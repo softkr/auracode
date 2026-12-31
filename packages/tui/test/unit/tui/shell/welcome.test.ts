@@ -7,6 +7,11 @@ import {
 } from '../../../../src/tui/shell/horizon.js';
 import { TuiWelcome, type TuiWelcomeContent } from '../../../../src/tui/shell/welcome/component.js';
 import { LOGO_COLUMNS, LOGO_ROWS, renderLogo } from '../../../../src/tui/shell/welcome/logo.js';
+import {
+  renderWordmark,
+  WORDMARK_COLUMNS,
+  WORDMARK_ROWS,
+} from '../../../../src/tui/shell/welcome/wordmark.js';
 import type { TuiShellState } from '../../../../src/tui/shell/contracts.js';
 import {
   AURA_CODE_DARK_THEME,
@@ -55,6 +60,19 @@ describe('logo', () => {
       .map(([r, g, b]) => 0.2126 * r! + 0.7152 * g! + 0.0722 * b!);
     expect(Math.min(...lightness)).toBeGreaterThan(90);
     expect(Math.max(...lightness)).toBeLessThan(200);
+  });
+});
+
+describe('wordmark', () => {
+  it.each(['dark', 'light'] as const)('draws the name in the dots of the logo on %s', (appearance) => {
+    const rows = renderWordmark(appearance);
+    expect(rows).toHaveLength(WORDMARK_ROWS);
+    for (const row of rows) {
+      expect(visibleWidth(row)).toBe(WORDMARK_COLUMNS);
+      expect(stripAnsi(row)).toMatch(/^[ \u2801-\u28ff]+$/u);
+      expect(row).not.toMatch(/\x1b\[48;/u);
+      expect(penColors(row).flat().every(Number.isFinite)).toBe(true);
+    }
   });
 });
 
@@ -107,9 +125,25 @@ describe('welcome', () => {
   it('sets the name, model, folder and three tips beside the logo', () => {
     const lines = plain(welcome().render(120));
     const beside = lines.map((line) => line.slice(36)).filter(Boolean);
+    const name = plain(renderWordmark('dark'));
     expect(drawsLogo(lines)).toBe(true);
-    expect(beside.slice(0, 3)).toEqual(['A u r a   C o d e', 'Acme M3  high', '~/my-shop']);
-    expect(beside).toHaveLength(6);
+    expect(beside.slice(0, 5)).toEqual([...name, 'Acme M3  high', '~/my-shop']);
+    expect(beside).toHaveLength(8);
+    expect(lines.join('\n')).not.toContain('A u r a');
+  });
+
+  it('writes the name as text where the drawn one does not fit beside the logo', () => {
+    const room = 36 + WORDMARK_COLUMNS;
+    expect(plain(welcome().render(room)).join('\n')).not.toContain('A u r a');
+    const narrow = plain(welcome().render(room - 1));
+    expect(drawsLogo(narrow)).toBe(true);
+    expect(narrow.join('\n')).toContain('A u r a   C o d e');
+  });
+
+  it('keeps a notice in view below the drawn name', () => {
+    const lines = plain(welcome({}, { runtimeStatus: 'error' }).render(120));
+    expect(lines).toHaveLength(LOGO_ROWS + 2);
+    expect(lines.join('\n')).toContain('Aura Code hit an error.');
   });
 
   it.each([

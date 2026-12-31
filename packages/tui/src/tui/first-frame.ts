@@ -22,6 +22,7 @@ import {
 } from './shell/welcome/design.js';
 import { composeWelcomeFrame, welcomeShowsLogo } from './shell/welcome/frame.js';
 import { renderLogo } from './shell/welcome/logo.js';
+import { renderWordmark } from './shell/welcome/wordmark.js';
 import { parseHex, trueColor } from './theme/tone.js';
 
 const RECORD_FILE = 'first-frame.json';
@@ -193,7 +194,9 @@ function composeFirstFrame(
     {
       width,
       height: Number.POSITIVE_INFINITY,
-      ...(welcomeShowsLogo(width, rows) ? { logo: renderLogo(record.appearance) } : {}),
+      ...(welcomeShowsLogo(width, rows)
+        ? { logo: renderLogo(record.appearance), wordmark: renderWordmark(record.appearance) }
+        : {}),
       ...(record.model ? { model: record.model } : {}),
       ...(record.effort ? { effort: record.effort } : {}),
       folder: plainText(

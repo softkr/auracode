@@ -4,6 +4,7 @@
  */
 import { LOGO_COLUMNS, LOGO_ROWS } from './logo.js';
 import type { TuiWelcomeTip } from './design.js';
+import { WORDMARK_COLUMNS } from './wordmark.js';
 
 export type WelcomeRole = 'text' | 'muted' | 'dim' | 'brand' | 'warning' | 'error';
 
@@ -19,6 +20,8 @@ export interface WelcomeFrame {
   readonly height: number;
   /** Drawn rows; omitted when the terminal cannot show the logo's colors. */
   readonly logo?: readonly string[];
+  /** The name in drawn rows, used beside the logo where it fits; elsewhere the name is text. */
+  readonly wordmark?: readonly string[];
   readonly model?: string;
   readonly effort?: string;
   readonly folder: string;
@@ -46,11 +49,13 @@ export function composeWelcomeFrame(frame: WelcomeFrame, paint: WelcomePaint): s
   const { logo } = frame;
   if (logo && logo.length + 2 <= frame.height) {
     const left = LOGO_INDENT + LOGO_COLUMNS + LOGO_GAP;
-    const words = wordRows(frame, width - left, paint);
+    const room = width - left;
+    const words = wordRows(frame, room, paint);
+    const name = frame.wordmark && room >= WORDMARK_COLUMNS ? frame.wordmark : [words.name];
     const beside: readonly string[] = [
       '',
       '',
-      words.name,
+      ...name,
       '',
       words.model,
       words.folder,
