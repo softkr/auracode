@@ -23,9 +23,9 @@ describe('TuiActivityLine', () => {
       render({
         phase: 'retrying',
         runId: 'turn-1',
-        message: 'Retrying model request · 2/5',
+        message: 'Retrying 2/5',
       }),
-    ).toContain('Retrying model request · 2/5');
+    ).toContain('Retrying 2/5');
   });
 
   it('mentions a loading session, and moves the light, only once it takes a second', () => {

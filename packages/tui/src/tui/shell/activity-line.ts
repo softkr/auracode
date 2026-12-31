@@ -273,7 +273,7 @@ function renderPhase(state: TuiActivityLineState): {
   }
   if (state.phase === 'retrying') {
     return {
-      label: state.message ? oneLine(state.message) : 'Retrying model request',
+      label: state.message ? oneLine(state.message) : 'Retrying',
       color: colors.warning,
     };
   }

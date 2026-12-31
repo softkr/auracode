@@ -462,7 +462,7 @@ describe("visible presentation selector", () => {
     });
   });
 
-  it("shows bounded retry reason, delay, and code while Runtime automatic retry is active", () => {
+  it("keeps the automatic retry line to attempt, delay, and reason", () => {
     const presentation = resolve({
       snapshot: { ...idleChat, activeTurnId: "turn-1" },
       llmRetry: {
@@ -484,8 +484,32 @@ describe("visible presentation selector", () => {
 
     expect(presentation.activity).toMatchObject({
       phase: "retrying",
-      message:
-        "Retrying model request · 2/5 · next in 3s · Rate Limited · code 50111",
+      message: "Retrying 2/5 in 3s · Rate Limited",
+    });
+  });
+
+  it("falls back to the error code when an automatic retry has no known reason", () => {
+    const presentation = resolve({
+      snapshot: { ...idleChat, activeTurnId: "turn-1" },
+      llmRetry: {
+        type: "session.llm_retry",
+        timestampMs: 100,
+        source: "runtime",
+        sessionId: "session-1",
+        turnId: "turn-1",
+        callId: "call-1",
+        scope: "agent",
+        status: "waiting",
+        retryAttempt: 2,
+        maxRetries: 5,
+        requestAttempt: 3,
+        error: { reason: "unknown", code: 50_113 },
+      },
+    });
+
+    expect(presentation.activity).toMatchObject({
+      phase: "retrying",
+      message: "Retrying 2/5 · code 50113",
     });
   });
 

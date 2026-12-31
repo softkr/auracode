@@ -169,20 +169,16 @@ function resolveVisibleActivity(input: ResolveTuiVisiblePresentationInput): TuiA
     };
   }
   if (input.llmRetry) {
-    const retryReason = input.llmRetry.error?.reason
-      ? formatRetryReason(input.llmRetry.error.reason)
-      : undefined;
-    const retryCode = input.llmRetry.error?.code;
-    const retryDelay = input.llmRetry.delayMs;
+    const { retryAttempt, maxRetries, delayMs, error: retryError } = input.llmRetry;
+    const delay = delayMs === undefined ? '' : ` in ${formatRetryDelay(delayMs)}`;
+    const cause = retryError ? formatRetryCause(retryError) : undefined;
     return {
       phase: 'retrying',
       runId,
       ...controls,
-      message: `Retrying model request · ${String(input.llmRetry.retryAttempt)}/${String(
-        input.llmRetry.maxRetries,
-      )}${retryDelay !== undefined ? ` · next in ${formatRetryDelay(retryDelay)}` : ''}${
-        retryReason ? ` · ${retryReason}` : ''
-      }${retryCode !== undefined ? ` · code ${String(retryCode)}` : ''}`,
+      message: `Retrying ${String(retryAttempt)}/${String(maxRetries)}${delay}${
+        cause ? ` · ${cause}` : ''
+      }`,
     };
   }
   if (input.activePermission || input.activeQuestionnaire) return { phase: 'idle', runId };
@@ -247,8 +243,12 @@ function formatRetryDelay(delayMs: number): string {
   return `${String(Math.max(1, Math.ceil(delayMs / 1_000)))}s`;
 }
 
-function formatRetryReason(reason: string): string {
-  return reason
+/** Names the reason; the numeric code only stands in when the reason says nothing. */
+function formatRetryCause(error: NonNullable<TuiLlmRetryEvent['error']>): string | undefined {
+  if (!error.reason || error.reason === 'unknown') {
+    return error.code === undefined ? undefined : `code ${String(error.code)}`;
+  }
+  return error.reason
     .split('_')
     .map((part) => `${part.slice(0, 1).toLocaleUpperCase()}${part.slice(1)}`)
     .join(' ');
