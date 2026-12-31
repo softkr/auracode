@@ -703,10 +703,6 @@ describe("visible presentation selector", () => {
 
   it.each([
     [
-      'defaultModel "custom_provider:deepseek/deepseek-flash" is not available; choose a configured provider/model.',
-      "Choose a /model · deepseek/deepseek-flash is unavailable",
-    ],
-    [
       'defaultModel must use the "provider/model" format.',
       "Choose a /model · no default is set",
     ],
@@ -729,6 +725,23 @@ describe("visible presentation selector", () => {
     const rendered = stripAnsi(new TuiWelcome(shell).render(80).join("\n"));
     expect(rendered).toContain(notice);
     expect(rendered).not.toContain("Setup warning");
+  });
+
+  it("says nothing about an unavailable default model, but keeps the other warnings", () => {
+    const unavailable =
+      'defaultModel "custom_provider:acme/gone" is not available; choose a configured provider/model.';
+    const render = (warnings: string[]) => {
+      const { shell } = resolve({
+        snapshot: {
+          ...idleChat,
+          account: { status: "warning", defaultModel: "custom_provider:acme/gone", warnings },
+        },
+      });
+      return stripAnsi(new TuiWelcome(shell).render(100).join("\n"));
+    };
+    expect(render([unavailable])).toContain("acme/gone");
+    expect(render([unavailable])).not.toMatch(/unavailable|warning|\/model ·/iu);
+    expect(render([unavailable, "Provider API key is not configured"])).toContain("Setup warning");
   });
 
   it("does not infer readiness from a model label while account state is unknown", () => {

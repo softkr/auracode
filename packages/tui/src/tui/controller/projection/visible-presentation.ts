@@ -445,7 +445,7 @@ function resolveAccountShellState(
       ? `#${selectedModel.variant}`
       : '';
   const accountNotice =
-    account?.status === 'warning' ? describeSetupWarning(account.warnings[0]) : undefined;
+    account?.status === 'warning' ? describeSetupWarning(setupWarning(account)) : undefined;
   return {
     model: selectedModel
       ? `${selectedModelLabel}${variant}`
@@ -463,23 +463,33 @@ function resolveAdvisorShellState(advisor: TuiAdvisor | undefined): Partial<TuiS
 }
 
 /**
+ * The first warning worth a line above the prompt. A default model that cannot be used is not:
+ * the model is on the screen already, a message sent to it says what failed, and /status has it.
+ */
+function setupWarning(account: TuiAccountStatus): string | undefined {
+  return account.warnings.find((warning) => !/^defaultModel ".+" is not available;/u.test(warning));
+}
+
+/**
  * The next step and the cause in one line, the step first because a narrow screen cuts the end.
  * Nothing for a warning it does not know.
  */
 function describeSetupWarning(warning: string | undefined): string | undefined {
   if (!warning) return undefined;
-  const model = /^defaultModel "(.+)" is not available;/u.exec(warning)?.[1];
-  if (model) return `Choose a /model · ${formatTuiProviderName(model)} is unavailable`;
   if (warning.startsWith('defaultModel ')) return 'Choose a /model · no default is set';
   // The Runtime names the file and, for a syntax error, the line.
   if (warning.startsWith('Config ')) return `See /doctor · ${warning.replace(/\.$/u, '')}`;
   return undefined;
 }
 
-function resolveWelcomeAccountStatus(account: TuiAccountStatus | undefined): string {
+function resolveWelcomeAccountStatus(account: TuiAccountStatus | undefined): string | undefined {
   if (!account) return 'Checking provider';
   if (tuiAccountNeedsProvider(account)) return TUI_PROVIDER_REQUIRED_STATUS;
   if (account.status === 'ready') return 'Provider ready';
-  if (account.status === 'warning') return 'Connected with warnings';
+  if (account.status === 'warning') {
+    return account.warnings.length && !setupWarning(account)
+      ? undefined
+      : 'Connected with warnings';
+  }
   return 'Provider unavailable';
 }

@@ -13,6 +13,7 @@
 - Clearer content: an approval says why it asks in one sentence and names the rule it would save (`Ctrl+E` shows the full reason), a failed edit no longer says it edited, results of code runs show their text, and reports no longer repeat their title or show internal ids.
 - Fewer keys: `/permission ask`, `/plan on` and the like run with one Enter, and a mistyped command is pointed out before it goes to the model as a message.
 - The welcome screen says what is wrong with the setup and which command fixes it, and a ChatGPT model is no longer reported as replaced by itself.
+- A default model from the built-in catalog is no longer reported as unavailable, and the line about it above the prompt is gone.
 
 ## 0.8.5 · 2026-12-28
 

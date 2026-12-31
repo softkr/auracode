@@ -1163,7 +1163,7 @@ export function buildRuntimeDoctorSnapshot(input: {
   const authModeResolution = resolveProviderAuthMode({
     authMode: providerOptions?.authMode,
   });
-  const warnings = validateRuntimeConfigFile(configPath);
+  const warnings = validateRuntimeConfigFile(configPath, input.config);
   const tokenPresent = Boolean(input.authContext?.accessToken?.trim());
   const apiKeyPresent = Boolean(
     typeof providerOptions?.apiKey === "string" &&
@@ -1230,7 +1230,15 @@ export function buildRuntimeDoctorSnapshot(input: {
   };
 }
 
-function validateRuntimeConfigFile(configPath: string): string[] {
+/**
+ * What is wrong with the config file. Models are looked up in the effective config, because the
+ * file may leave them to the catalog; `effective.defaultModel` can be the session's own choice, so
+ * the default comes from the file.
+ */
+function validateRuntimeConfigFile(
+  configPath: string,
+  effective: LocalRuntimeConfig,
+): string[] {
   if (!existsSync(configPath)) return ["Config file does not exist."];
 
   let parsed: unknown;
@@ -1253,14 +1261,18 @@ function validateRuntimeConfigFile(configPath: string): string[] {
     return ["Config root must be a YAML object."];
   }
 
-  const fileConfig = parsed as LocalRuntimeConfig;
-  const defaultModel = resolveDefaultModelKey(fileConfig);
+  const { defaultModel: fileDefault } = parsed as { defaultModel?: unknown };
+  const config = {
+    ...effective,
+    defaultModel: typeof fileDefault === "string" ? fileDefault : undefined,
+  };
+  const defaultModel = resolveDefaultModelKey(config);
   const selection = parseSourceQualifiedModelKey(defaultModel);
   if (!defaultModel || !selection) {
     return ['defaultModel must use the "provider/model" format.'];
   }
   const availability = resolveModelAvailability({
-    config: fileConfig,
+    config,
     providerId: selection.providerId,
     modelId: selection.modelId,
     source: "config_default",
