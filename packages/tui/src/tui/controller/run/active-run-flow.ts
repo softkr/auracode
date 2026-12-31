@@ -686,7 +686,18 @@ class TuiAutocompleteProvider implements AutocompleteProvider {
       force: false,
     });
     if (!suggestions) return null;
-    if (suggestions.kind === 'argument') return suggestions;
+    if (suggestions.kind === 'argument') {
+      // The Editor submits accepted commands; an item that is not complete yet goes on instead.
+      return suggestions.items.some((item) => item.submitOnEnter)
+        ? {
+            ...suggestions,
+            kind: 'command',
+            items: suggestions.items.map((item) =>
+              item.submitOnEnter ? item : { ...item, continueCompletion: true },
+            ),
+          }
+        : suggestions;
+    }
     const seenCommands = new Set<string>();
     const items = suggestions.items
       .map((item) => {
@@ -738,6 +749,12 @@ class TuiAutocompleteProvider implements AutocompleteProvider {
   ): { lines: string[]; cursorLine: number; cursorCol: number } {
     if (this.shellProvider.isShellInput(lines)) {
       return this.shellProvider.applyCompletion(lines, cursorLine, cursorCol, item);
+    }
+    // Typing can be ahead of the list. An argument that has changed since stays as typed, because
+    // Enter also runs it.
+    const argument = /^\/\S+ (.*)$/su.exec((lines[cursorLine] ?? '').slice(0, cursorCol))?.[1];
+    if (item.submitOnEnter && argument !== undefined && argument !== prefix) {
+      return { lines, cursorLine, cursorCol };
     }
     return this.baseProvider.applyCompletion(lines, cursorLine, cursorCol, item, prefix);
   }

@@ -168,8 +168,12 @@ describe('Bunny /new-bunny in the TUI', () => {
     const ordinary = createHarness({ bunny: false });
     expect(commandNames(ordinary.flow)).not.toContain('new-bunny');
 
-    await ordinary.enter('/new-bunny x10');
-    await ordinary.enter('/abc10 x10');
+    // Each is announced first and goes out with the second Enter.
+    for (const text of ['/new-bunny x10', '/abc10 x10']) {
+      await ordinary.enter(text);
+      expect(ordinary.controllerSubmit).not.toHaveBeenCalledWith(text, expect.anything());
+      await ordinary.enter(text);
+    }
 
     expect(ordinary.requestCompaction).not.toHaveBeenCalled();
     expect(ordinary.controllerSubmit.mock.calls.map(([content]) => content)).toEqual([

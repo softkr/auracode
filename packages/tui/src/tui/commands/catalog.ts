@@ -178,7 +178,7 @@ const COMMAND_SOURCES: readonly TuiCommandSource[] = [
       ['help', 'Show Goal syntax and budget examples'],
       ['budget=', 'Set token budget; enter a value such as 50K'],
       ['budget=clear', 'Remove the Goal token budget'],
-    ]),
+    ], { freeText: true }),
   },
   {
     name: 'plan',
@@ -853,13 +853,22 @@ export function filterTuiCommands(
   });
 }
 
+/**
+ * Enter runs a choice at once. Where the argument may also be free text, only a choice typed in
+ * full does: a suggestion that merely resembles the text is filled in and waits for another Enter.
+ * A choice that ends in `=` is never complete.
+ */
 function argumentCompleter(
   choices: readonly (readonly [value: string, description: string])[],
+  options: { readonly freeText?: boolean } = {},
 ): NonNullable<SlashCommand['getArgumentCompletions']> {
   const items = choices.map(([value, description]) => ({ value, label: value, description }));
   return (prefix) => {
     const query = prefix.trimStart();
     if (/\s/u.test(query)) return null;
-    return fuzzyFilter(items, query, (item) => item.value);
+    return fuzzyFilter(items, query, (item) => item.value).map((item) => ({
+      ...item,
+      submitOnEnter: !item.value.endsWith('=') && (!options.freeText || item.value === query),
+    }));
   };
 }

@@ -53,6 +53,15 @@ describe('approval panel', () => {
     expect(onSelect).toHaveBeenCalledWith('allowAlways');
   });
 
+  it('shows the command before the rule when there is no room for both', () => {
+    const { picker, onSelect, text } = openPicker();
+
+    for (const height of [8, 9, 10, 11]) expect(text(80, height)).toContain(`$ ${COMMAND}`);
+    expect(text(80, 9)).toContain('Review the saved scope next');
+    picker.handleInput('2');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
   it.each([
     [60, 30],
     [120, 6],

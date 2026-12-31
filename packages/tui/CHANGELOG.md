@@ -11,6 +11,7 @@
 - Panels lost their boxes: a line in the logo colors, the title, the content, and the keys. A request for your approval has an ochre line. Full-screen panels line up with your text too, and a short list keeps its keys next to it.
 - One word for each key and one sign for each state, everywhere: `Esc close`, `Esc back`, `● current`, and the same permission names in the picker and the status line.
 - Clearer content: an approval says why it asks in one sentence and names the rule it would save (`Ctrl+E` shows the full reason), a failed edit no longer says it edited, results of code runs show their text, and reports no longer repeat their title or show internal ids.
+- Fewer keys: `/permission ask`, `/plan on` and the like run with one Enter, and a mistyped command is pointed out before it goes to the model as a message.
 
 ## 0.8.5 · 2026-12-28
 

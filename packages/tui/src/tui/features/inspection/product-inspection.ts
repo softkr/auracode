@@ -418,7 +418,7 @@ export function formatTuiContextSnapshot(
   const utilization =
     contextWindow === undefined ? undefined : Math.min(1, usage.usedTokens / contextWindow);
   const model = response.model
-    ? `${safeInline(response.model.provider)}/${safeInline(response.model.id)}`
+    ? safeInline(formatTuiModelName(response.model.provider, response.model.id))
     : fallbackModel
       ? safeInline(formatTuiModelName(fallbackModel.providerId, fallbackModel.modelId))
       : 'not selected';
@@ -459,7 +459,7 @@ export function createTuiContextInspection(
   const visualization: TranscriptContextVisualization = {
     kind: 'context',
     model: response.model
-      ? `${safeInline(response.model.provider)}/${safeInline(response.model.id)}`
+      ? safeInline(formatTuiModelName(response.model.provider, response.model.id))
       : 'not selected',
     snapshotState: stale ? 'stale' : 'live',
     usedTokens: usage.usedTokens,
@@ -482,7 +482,7 @@ export function createTuiContextInspection(
           {
             label: 'Model',
             value: response.model
-              ? `${safeInline(response.model.provider)}/${safeInline(response.model.id)}`
+              ? safeInline(formatTuiModelName(response.model.provider, response.model.id))
               : 'not selected',
           },
           { label: 'Compaction', value: response.compaction?.state ?? 'never' },

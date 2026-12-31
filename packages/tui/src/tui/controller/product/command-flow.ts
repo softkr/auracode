@@ -178,6 +178,8 @@ type SubmissionReadinessContext = {
   readonly options: TuiCommandSubmitOptions;
   readonly optimisticRequestId: string | undefined;
   readonly queueAdmissionId: string | undefined;
+  /** Text that looks like a command but resolves to none is held back once. */
+  readonly announceUnknownCommand: boolean;
   readonly preservePreparingHint: boolean;
 };
 
@@ -189,6 +191,8 @@ export class TuiCommandFlow {
   private hotkeysPicker: TuiHotkeysPicker | undefined;
   private submissionCounter = 0;
   private preparingMessages = 0;
+  /** Text that looks like a command but is none, announced once before it is sent. */
+  private announcedUnknownCommand: string | undefined;
   private shellSubmissionPending = false;
   private bunnyContextReset: Promise<boolean> | undefined;
   private readonly recoverableSubmissions = new Map<string, TuiSubmissionSnapshot>();
@@ -404,7 +408,9 @@ export class TuiCommandFlow {
       }
     }
     const chat = this.options.controller.snapshot();
-    const canStageSubmission = this.canStageSubmission(command, seed, submitOptions, chat);
+    const announceUnknownCommand = this.shouldAnnounceUnknownCommand(command, seed, submitOptions);
+    const canStageSubmission =
+      !announceUnknownCommand && this.canStageSubmission(command, seed, submitOptions, chat);
     const queueAdmissionId =
       canStageSubmission && this.shouldQueueSubmission(submitOptions.busyAction)
         ? this.nextSubmissionId()
@@ -449,6 +455,7 @@ export class TuiCommandFlow {
         options: submitOptions,
         optimisticRequestId,
         queueAdmissionId,
+        announceUnknownCommand,
         preservePreparingHint: Boolean(preparingHint),
       });
     } finally {
@@ -471,6 +478,7 @@ export class TuiCommandFlow {
     options,
     optimisticRequestId,
     queueAdmissionId,
+    announceUnknownCommand,
     preservePreparingHint,
   }: SubmissionReadinessContext): Promise<TuiCommandSubmitDisposition> {
     if (this.options.isStopped?.()) {
@@ -526,6 +534,13 @@ export class TuiCommandFlow {
         this.options.setHint(dispatch.reason);
         this.options.onChanged();
         return 'consumed';
+      }
+      if (announceUnknownCommand) {
+        this.announcedUnknownCommand = command;
+        this.options.setHint(
+          `${unknownCommandToken(command) ?? command} is not a command · Enter again sends it as a message`,
+        );
+        return this.restoreSeed(seed, input);
       }
     }
     if (await this.holdSubmissionWhileRunningElsewhere()) {
@@ -1014,6 +1029,26 @@ export class TuiCommandFlow {
   private nextSubmissionId(): string {
     this.submissionCounter += 1;
     return `${String(Date.now())}-${String(this.submissionCounter)}`;
+  }
+
+  /** Asked before the message is staged, so an announced one never flashes in the transcript. */
+  private shouldAnnounceUnknownCommand(
+    command: string,
+    seed: TuiSubmissionSeed | undefined,
+    options: TuiCommandSubmitOptions,
+  ): boolean {
+    const announced = this.announcedUnknownCommand;
+    this.announcedUnknownCommand = undefined;
+    const token = unknownCommandToken(command);
+    return Boolean(
+      seed &&
+      token &&
+      !options.forceMessage &&
+      announced !== command &&
+      !this.catalog.resolve(command) &&
+      // Prose after a real command, `/context is unclear`, is a message about it.
+      !this.catalog.resolve(token),
+    );
   }
 
   private canStageSubmission(
@@ -1942,6 +1977,11 @@ function isCatalogCommand(command: string, catalog: TuiCommandCatalog): boolean 
 function looksLikeSessionReference(value: string): boolean {
   const normalized = value.trim();
   return /^\d+$/u.test(normalized) || /^(?:mvs_|ses_|session[-_:]|[0-9a-f]{8}-)/iu.test(normalized);
+}
+
+/** `/word`, alone or before other text. A path such as `/usr/bin` is not one. */
+function unknownCommandToken(command: string): string | undefined {
+  return /^\/[a-z][\w:-]*(?=\s|$)/iu.exec(command)?.[0];
 }
 
 function isBareSlashCommand(input: string): boolean {

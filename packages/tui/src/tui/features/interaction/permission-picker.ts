@@ -234,11 +234,13 @@ export class TuiPermissionPicker implements Component, Focusable {
       return rendered;
     }
 
+    // The action comes before the rule: without room for both, the rule moves to its review step.
+    const shortModel = this.buildFrameModel(safeWidth, false);
     const compactModel: PermissionFrameModel = {
-      ...model,
+      ...shortModel,
       dense: true,
-      leading: trimTrailingBlankLines(model.leading),
-      trailing: trimLeadingBlankLines(model.trailing),
+      leading: trimTrailingBlankLines(shortModel.leading),
+      trailing: trimLeadingBlankLines(shortModel.trailing),
     };
     if (compactModel.evidence.length === 0) {
       return renderCompactPermissionFrame(compactModel, safeWidth).slice(0, height);
@@ -252,7 +254,12 @@ export class TuiPermissionPicker implements Component, Focusable {
     const fixedRows = renderPermissionFrame(compactModel, safeWidth, [], placeholderRange).length;
     if (fixedRows >= height) {
       this.resetViewport();
-      return renderCompactPermissionFrame(compactModel, safeWidth).slice(0, height);
+      const spareRows = height - renderCompactPermissionFrame(compactModel, safeWidth).length;
+      return renderCompactPermissionFrame(
+        compactModel,
+        safeWidth,
+        compactModel.evidence.slice(0, Math.max(0, spareRows)),
+      ).slice(0, height);
     }
 
     const evidenceRows = height - fixedRows;
@@ -291,7 +298,7 @@ export class TuiPermissionPicker implements Component, Focusable {
     return this.scrollByRows(direction * Math.max(1, this.viewportEvidenceRows - 1));
   }
 
-  private buildFrameModel(width: number): PermissionFrameModel {
+  private buildFrameModel(width: number, roomForScope = true): PermissionFrameModel {
     const contentWidth = questionnaireFrameContentWidth(width);
     const toolName = sanitizeTerminalText(this.request.toolName ?? 'unknown');
     const toolLabel = formatPermissionToolLabel(toolName);
@@ -367,7 +374,8 @@ export class TuiPermissionPicker implements Component, Focusable {
     const context = renderPermissionContext(this.request, contentWidth, this.detailsExpanded);
     this.detailsExpandable = context.expandable;
     const namedRule = this.fitNamedAlwaysRule(contentWidth);
-    const inlineScope = namedRule ? [] : this.renderInlineAlwaysScope(contentWidth);
+    const inlineScope =
+      namedRule || !roomForScope ? [] : this.renderInlineAlwaysScope(contentWidth);
     if (namedRule) this.inlineScopeRows = [namedRule];
     return {
       title: 'Approval required',
@@ -522,11 +530,16 @@ function renderPermissionFrame(
   );
 }
 
-function renderCompactPermissionFrame(model: PermissionFrameModel, width: number): string[] {
+function renderCompactPermissionFrame(
+  model: PermissionFrameModel,
+  width: number,
+  evidence: readonly string[] = [],
+): string[] {
   return renderDecisionRows(
     [
       chalk.bold.hex(colors[model.tone])(model.title),
       ...trimTrailingBlankLines(model.leading),
+      ...evidence,
       ...trimLeadingBlankLines(model.trailing),
       ...(model.footer ? [renderTuiActionHint(model.footer)] : []),
     ],

@@ -5247,6 +5247,86 @@ describe("createTuiApp", () => {
     );
   });
 
+  it("runs a picked command argument with one Enter", async () => {
+    const terminal = new FakeTerminal();
+    const app = createTuiApp({
+      runtime: createRuntime(),
+      terminal,
+      version: "0.1.0",
+      workspaceDir: "/workspace",
+    });
+    app.start();
+    await app.ready;
+    const submitted = vi.fn();
+    const submit = app.editor.onSubmit;
+    app.editor.onSubmit = (text, draft) => {
+      submitted(text);
+      submit?.(text, draft);
+    };
+    const type = (text: string) => {
+      for (const character of text) terminal.input?.(character);
+    };
+    const offered = (text: string) =>
+      vi.waitFor(() => expect(app.tui.render(100).join("\n")).toContain(text));
+
+    type("/plan st");
+    await offered("Show the current Plan Mode");
+    terminal.input?.("\r");
+    expect(submitted).toHaveBeenLastCalledWith("/plan status");
+    await vi.waitFor(() => expect(app.editor.getText()).toBe(""));
+
+    // The list still shows what was typed before; what is typed now wins.
+    type("/permission st");
+    await offered("Show the current permission mode");
+    type("atus");
+    terminal.input?.("\r");
+    expect(submitted).toHaveBeenLastCalledWith("/permission status");
+    await vi.waitFor(() => expect(app.editor.getText()).toBe(""));
+
+    // A Goal is free text, so a mere resemblance is only filled in.
+    submitted.mockClear();
+    type("/goal paus");
+    await offered("Pause Goal auto-continuation");
+    terminal.input?.("\r");
+    expect(submitted).not.toHaveBeenCalled();
+    expect(app.editor.getText()).toBe("/goal pause");
+    await app.stop();
+  });
+
+  it("announces an unknown command before sending it as a message", async () => {
+    const terminal = new FakeTerminal();
+    const runtime = createRuntime();
+    const app = createTuiApp({
+      runtime,
+      terminal,
+      version: "0.1.0",
+      workspaceDir: "/workspace",
+    });
+    app.start();
+    await app.ready;
+
+    app.editor.setText("/nonsense now");
+    app.editor.handleInput("\r");
+    await vi.waitFor(() =>
+      expect(app.tui.render(120).join("\n")).toMatch(
+        /\/nonsense is not a command .*Enter again sends it as a message/u,
+      ),
+    );
+    expect(app.editor.getText()).toBe("/nonsense now");
+    expect(runtime.sendMessage).not.toHaveBeenCalled();
+    expect(app.transcript.snapshot().some((cell) => cell.kind === "user")).toBe(false);
+
+    app.editor.handleInput("\r");
+    await vi.waitFor(() => expect(runtime.sendMessage).toHaveBeenCalledOnce());
+    await vi.waitFor(() => expect(app.editor.getText()).toBe(""));
+
+    // A path is not a command and goes out at once.
+    app.editor.setText("/usr/bin is empty");
+    app.editor.handleInput("\r");
+    await vi.waitFor(() => expect(runtime.sendMessage).toHaveBeenCalledTimes(2));
+    await app.stop();
+  });
+
   it("exposes sanitized checks and submits the hidden /config name as ordinary text", async () => {
     const terminal = new FakeTerminal();
     const runtime = createRuntime();
