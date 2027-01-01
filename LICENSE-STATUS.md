@@ -1,6 +1,6 @@
 # License status
 
-The default license for first-party code is [MIT](LICENSE), including the root workspace and first-party package manifests. Aura Code is based on MiniMax Code, so the root `LICENSE` and `NOTICE` keep the original **MiniMax Code** attribution, as the MIT license requires, next to the **Aura Code** line that covers this project's own changes. Existing third-party and file-level declarations take precedence for those materials; this change does not relicense upstream code, dependencies or assets.
+The default license for first-party code is [MIT](LICENSE), including the root workspace and first-party package manifests. The root `LICENSE` carries the **Aura Code** copyright line, which covers this project's own changes. Aura Code is based on MiniMax Code; its original copyright notice and MIT license text, which the MIT license requires every copy to include, are in [Third-party notices](THIRD_PARTY_NOTICES.md#minimax-code-license). Distributions must include that file together with `LICENSE`. Existing third-party and file-level declarations take precedence for those materials; this change does not relicense upstream code, dependencies or assets.
 
 ## Third-party exceptions
 
