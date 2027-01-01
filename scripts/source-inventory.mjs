@@ -54,7 +54,7 @@ violations.push(
 // Standard MIT text with the reviewed first-party attribution.
 // Source: https://opensource.org/license/mit
 const rootLicenseSha256 =
-  "6d577b84511446eceb27756f2b9872613134a72050b9bcdd85b9782ad4eb164a";
+  "91e87ace183ecd0e0496e1db86b08c92d86c72d46b468ebc7ee3abbbe7ae8be0";
 if (
   createHash("sha256")
     .update(readFileSync(path.join(root, "LICENSE")))
